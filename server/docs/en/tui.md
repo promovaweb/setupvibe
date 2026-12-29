@@ -30,6 +30,7 @@ with `--tab ansible`.
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
 | 8 Proxmox | third row, left | running guests over the total and up to four servers with their state, version and the highest RAM use among the nodes, or the cause of the failure |
 | Ansible (no number) | third row, beside Proxmox | how many projects are registered and the state of the key of each one, with the ones that have a problem first |
+| Machines (no number) | third row, after Ansible | how many machines answered in the last read against the total and how many have no confirmed identity; it reads only the saved list, never opens SSH; open it with the arrows, a click or `--tab machines` |
 | 9 Docker | third row, centre | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
 | 0 Service | third row, right | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
 
@@ -72,7 +73,7 @@ hold `Shift` while dragging. The keyboard stays complete.
 The TUI opens on the Home, or on the module of `tui.initialTab` in
 `settings.json` or of `--tab` (`overview` is the Home; `inventory`, `user`,
 `doctor`, `logs`, `tailscale`, `machine`, `about`, `proxmox`,
-`ansible`, `docker` or `service`). In a terminal with fewer
+`ansible`, `machines`, `docker` or `service`). In a terminal with fewer
 than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
 detail panel and reduces the spacing; the lists scroll when they do not fit.
 
@@ -234,6 +235,8 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Service | `u` | reads the state of the service again |
 
 In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve publishes and `a` opens the publish form (local port, path, protocol and port in the tailnet); `x` stops publishing the chosen address. **Funnel** says whether the tailnet allows Funnel and shows each HTTPS address; `f` opens or closes the address to the internet, with a warning that names the URL and the port. **Panel** (spec 0054) publishes SetupVibe by the name of this machine in the tailnet with Tailscale Serve, only inside the tailnet: it shows the state, the address, the target and the local port, and each impediment with the next step; `space` turns it on or off, and with another target at the address it plans the replacement with `--replace`. **Settings** shows the options of `tailscale set`; `space` toggles and `e` edits the name, the exit node and the routes. In **This machine**, `c` connects, `d` disconnects and `o` signs out, with the warning that the tailnet access drops. Every action goes through the plan of `--dry-run`: the same key confirms and any other key cancels. The auth key never shows on the screen.
+
+The **Credential** and **Network** views (spec 0117) sit at the end of Tailscale, after the diagnosis. In Credential, `C` connects or replaces the credential and `X` removes it, with the tailnet name typed; the secret goes into a hidden field and never comes back to the screen. In **This machine**, `e` puts this machine in the tailnet with the credential (`tailscale enroll --yes --after 5`). In Network, `enter` shows the chosen machine, `A` approves it, `V` turns its key expiry on or off, `R` removes it with the name typed, `t` prepares the `tag:setupvibe` tag and `N` only shows the `tailscale key create --reveal` command, because the key shows up only in the terminal. `u` reads again, `j` and `k` walk the list and `Tab` switches the view.
 
 ![Server Inventory help, with the screen keys](../../../docs/images/tui/en/server-ajuda.png)
 
@@ -499,6 +502,14 @@ With the Docker access off in the service settings, the module shows the warning
 ![Docker log history in the Server edition: sources, retention and disk use](../../../docs/images/tui/en/server-docker-historico.png)
 
 ![Saved lines of a day in the Server edition, filtered by text and output](../../../docs/images/tui/en/server-docker-historico-dia.png)
+
+### Machines
+
+Open the **Machines** card, run `{{bin}} tui --tab machines` or store the start screen with `{{bin}} config set tui.initialTab machines`. The Machines module (`machines`, spec 0118) shows the other machines you administer over SSH, in two views switched with `Tab`, **List** and **Keys**. Each row has the state with a symbol and a word, the address, the user, the tags and the origins; from 100 columns on, the detail and the plan stay beside the list. In the Machines list, `n` adds, `i` imports (the preview first, then the choice), `e` edits, `R` takes a machine out of the list with the name typed, `c` confirms the SSH identity, `u` reads the state now, `space` marks, `a` marks all, `t` installs Tailscale on the marked ones, `w` moves to the tailnet address, `k` installs a key and `Enter` opens the detail; in the detail, `j` walks the links and `g` opens the module of the link (Docker, Ansible, Proxmox or Tailscale).
+
+In the Machines keys, `n` creates a new key and `X` takes a key off a machine. Creating a key and installing a key on a machine that only takes a password suspend the screen and hand the terminal to `ssh-keygen` or `ssh`, which ask for the passphrase and the password; the TUI comes back when the program ends and never sees either value. The sudo password, when the Tailscale install needs it, goes into a hidden field and stays only in memory during the run.
+
+Every action shows the `--dry-run` plan first: the same key confirms and any other one cancels. A changed identity stops the action, with no option to ignore it ([Machine with a changed SSH identity](troubleshooting.md#machine-with-a-changed-ssh-identity)). Taking a machine out of the list changes nothing on the server. The web has the same module at `/machines`.
 
 ## Migration
 

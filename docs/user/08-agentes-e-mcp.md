@@ -83,8 +83,8 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_skills` | `remote`, `macos`, `windows`, `omarchy` | skills do catálogo por `agent` e `scope` |
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
-`setupvibe <edição> mcp --list` mostra quais a edição registra: 118 tools na
-Remote e na Omarchy, 115 na Linux e na Server, 32 na macOS, 27 na Windows e 21 na
+`setupvibe <edição> mcp --list` mostra quais a edição registra: 123 tools na
+Remote e na Omarchy, 120 na Linux e na Server, 32 na macOS, 27 na Windows e 21 na
 WSL.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`
@@ -218,7 +218,7 @@ O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH. Nas
 edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também responde
 MCP por HTTP, numa URL com hash gerada por `setupvibe <edição> service mcp-url
 --rotate`, com as tools de estatística e de Docker além das desta lista. Nessas
-quatro edições, as cinquenta e três tools `proxmox_*` leem os servidores
+quatro edições, as cinquenta e quatro tools `proxmox_*` leem os servidores
 [Proxmox](../conceitos/proxmox.md), baixam e apagam imagens, criam VMs e
 containers, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
 de rede, controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
@@ -274,6 +274,18 @@ diagnóstico, e `ansible_action` cria projetos, muda máquinas e variáveis, ger
 novo, cifra um valor aberto e testa a conexão. O agente nunca vê o valor de um segredo nem
 uma chave, porque tudo o que ele lê fica na conversa. Gravar uma senha sua, removê-la e
 cuidar das chaves ficam com você, no CLI, na TUI ou na web.
+Na Remote, na Server, na Linux e na Omarchy, `tailscale_network` lê a rede Tailscale pela
+[credencial única](../conceitos/tailscale-credencial.md): a credencial sem o valor, as máquinas,
+uma máquina, o plano da etiqueta `tag:setupvibe`, o plano de uma chave de entrada e a última
+entrada desta máquina. `tailscale_network_action` só aprova uma máquina, com plano por padrão e
+`confirm: true` para executar. Gravar a política, colocar esta máquina na rede, criar uma chave,
+remover uma máquina, mudar o vencimento da chave e remover a credencial ficam com você, porque
+podem cortar o acesso à rede ou levar um segredo para a conversa.
+Nas mesmas edições, `machines` lê a lista de [Máquinas](../conceitos/maquinas.md) administradas
+por SSH, uma máquina, as chaves públicas e o último estado guardado, sem abrir SSH, e
+`machines_action` lê o estado agora ou instala o Tailscale em máquinas Debian e Ubuntu, com
+plano por padrão. Nenhuma recebe senha, chave privada ou command livre. Adicionar, importar,
+confirmar a identidade, cuidar das chaves e trocar o endereço ficam com você.
 Voltar a um snapshot, apagar um snapshot, um
 backup, um agendamento, uma imagem ou o volume de um disco, tirar a proteção de
 um backup, restaurar por cima de uma máquina e remover uma máquina exigem também

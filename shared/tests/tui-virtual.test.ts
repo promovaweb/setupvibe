@@ -285,6 +285,16 @@ test("tui --tab and tui.initialTab accept wsl and qemu only where the screen exi
   expect(SETTINGS_SCHEMA.find((def) => def.key === "tui.initialTab")?.values).toEqual(expect.arrayContaining(["wsl", "qemu", "overview"]));
 });
 
+// SPECSFY: SPEC-0118 US-009 FR-020 NFR-006 AC-041
+test("tui --tab opens every screen the edition has, Machines among them", () => {
+  for (const id of ["remote", "server", "linux", "omarchy", "macos", "windows"] as EditionId[]) {
+    const tabs = createTuiCommand(id).options![0]!.argument!.values!;
+    const shown = withEdition(id, () => availableScreens().map((screen) => screen.id));
+    expect({ id, refused: shown.filter((screen) => !tabs.includes(screen)) }).toEqual({ id, refused: [] });
+  }
+  expect(createTuiCommand("server").options![0]!.argument!.values).toContain("machines");
+});
+
 test("the Home grid puts the edition card in the first row and keeps the arrows inside it", () => {
   const grid = withEdition("omarchy", () => bentoFor(availableScreens()));
   expect(grid[0]!.map((cell) => cell.id)).toEqual(["inventory", "doctor", "machine", "qemu"]);

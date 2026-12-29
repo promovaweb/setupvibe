@@ -633,7 +633,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Escolha um subcomando (`status`, `netcheck`, `login`, `serve`, `funnel`, `panel`, `prefs`, `set`, `up`, `down`, `logout`).
+Escolha um subcomando (`status`, `netcheck`, `login`, `serve`, `funnel`, `panel`, `prefs`, `set`, `up`, `down`, `logout`, `credential`, `network`, `enroll`, `key`, `devices`, `device`).
 
 #### Exemplos
 
@@ -1932,6 +1932,2134 @@ O acesso pela tailnet cai como no `down`, e voltar exige `tailscale login`.
 ```bash
 {{bin}} tailscale login
 ```
+
+<!-- setupvibe:d8-tailscale-machines:start -->
+
+### `tailscale credential`
+
+Guarde, consulte e remova a credencial única do Tailscale, que a máquina principal usa para falar com a API da sua rede.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale credential <show|connect|remove> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda com os subcommands e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. A ajuda só lê a árvore de commands.
+
+#### Permissões
+
+Qualquer conta pode ler a ajuda.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda e sai com `USAGE` (2). `--help` sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo só organiza os três subcommands. A credencial fica nesta máquina: nenhum subcommand a copia para outra.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale credential --help   # lista os subcommands
+```
+
+```bash
+{{bin}} tailscale credential show   # tipo, rede e permissões
+```
+
+```bash
+{{bin}} tailscale credential connect   # pede a credencial em campos ocultos
+```
+
+```bash
+{{bin}} tailscale credential show --json   # o mesmo, em JSON
+```
+
+```bash
+{{bin}} tailscale credential remove --confirm-name minha-rede --dry-run   # plano da remoção
+```
+
+### `tailscale credential show`
+
+Mostre que credencial está guardada: o tipo, a rede, cada permissão e o vencimento, sem o valor.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale credential show [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Em texto: `Cliente OAuth` ou `Token de API` e a rede, uma linha por permissão (`✓` liberada, `✗` faltando, `?` não conferida) com o que ela libera, a data em que foi guardada, o último teste e o vencimento. O aviso aparece quando o token vence em menos de 14 dias ou já venceu. Com `--json`, `data` traz `configured`, `kind` (`oauth` ou `api-token`), `tailnet`, `scopes[]` com `name`, `status` e `enables`, `savedAt`, `checkedAt`, `expiresAt`, `expired` e `expiresSoon`. Sem credencial, `configured: false` e `next` com o command de conectar.
+
+#### Efeitos persistentes
+
+Nenhum. Lê só `~/.setupvibe/tailscale-credential.json`, o arquivo de dados sem valores, e não chama a API.
+
+#### Permissões
+
+A sua conta, sem sudo. O arquivo é seu, com permissão 0600.
+
+#### Recusas e exit codes
+
+`CONFIG` (3) quando `tailscale-credential.json` não é um JSON válido: remova e conecte de novo. `CREDENTIALS` (4) quando o cofre não abre ou falta a chave mestra. Sem credencial, sai com 0 e diz como conectar.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Mostra o último teste, não um teste novo. Para saber se a credencial ainda vale agora, rode `tailscale devices`, que chama a API.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale credential show   # resumo em texto
+```
+
+```bash
+{{bin}} tailscale credential show --json   # campos para script
+```
+
+```bash
+{{bin}} tailscale credential show --help   # ajuda do command
+```
+
+```bash
+{{bin}} tailscale credential show --no-color   # sem cores, para colar numa issue
+```
+
+```bash
+{{bin}} tailscale devices   # testa a credencial com uma leitura real
+```
+
+### `tailscale credential connect`
+
+Teste e guarde a credencial do Tailscale: um cliente OAuth (recomendado) ou um token de API, lidos de um campo oculto ou do stdin.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale credential connect [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--expires` `<AAAA-MM-DD>` | – | data | – | com token de API, sem terminal | R O L S | Vencimento do token de API, o mesmo do painel do Tailscale, de 1 a 90 dias a partir de hoje. Num terminal, o command pergunta. Recusada com cliente OAuth, que não vence. |
+| `--replace` | – | flag | `false` | quando já há uma | R O L S | Troca a credencial guardada. A nova é testada antes; a antiga só sai se o teste passar. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Testa a credencial sem guardar nada no cofre. |
+
+#### Saída
+
+Em texto: o tipo e a rede, quantas máquinas a credencial enxerga, cada permissão com o que libera, o vencimento do token e o aviso de guardada ou de teste sem guardar. Com `--json`, `data` traz `kind`, `tailnet`, `tailnetKnown`, `scopes[]`, `devices`, `expiresAt`, `warnings`, `saved` e `dryRun`. O valor nunca aparece.
+
+#### Efeitos persistentes
+
+Guarda o valor cifrado no cofre do SetupVibe (`tailscale.client_id` e `tailscale.client_secret`, ou `tailscale.api_token`) e os dados sem valor em `~/.setupvibe/tailscale-credential.json` (0600). Com `--dry-run`, nada é gravado. A credencial não sai desta máquina: os servidores recebem uma chave de uso único, nunca a credencial.
+
+#### Permissões
+
+A sua conta, sem sudo. Precisa de acesso à internet para `api.tailscale.com`. O cliente OAuth com escopo `all` libera todas as permissões; um token de API tem as permissões do usuário que o criou.
+
+#### Recusas e exit codes
+
+`USAGE` (2) quando a credencial vem como argumento, quando já há uma guardada e falta `--replace`, quando o token chega sem `--expires` fora de um terminal, quando `--expires` vem com cliente OAuth, quando a data já passou ou passa de 90 dias, e quando o stdin traz mais de duas linhas, linha vazia ou o ID e o segredo trocados. `CREDENTIALS` (4) quando o Tailscale recusa a credencial (401 ou 403) ou o cofre não abre. `NETWORK_OR_API` (5) sem acesso à API ou com resposta inesperada. `CONFIG` (3) com o arquivo de dados corrompido.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nenhuma option, argumento ou variável de ambiente recebe o valor, para ele não aparecer na lista de processos nem no histórico do shell. Duas linhas no stdin são um cliente OAuth (ID e depois segredo); uma linha é um token de API. O SetupVibe não cria a credencial: você cria no painel do Tailscale e cola aqui.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale credential connect   # num terminal: dois campos ocultos
+```
+
+```bash
+{{bin}} tailscale credential connect --dry-run < cliente-oauth.txt   # testa sem guardar
+```
+
+```bash
+{{bin}} tailscale credential connect --expires 2027-02-01 < token-api.txt   # token de API com o vencimento
+```
+
+```bash
+{{bin}} tailscale credential connect --replace --json < cliente-oauth.txt   # troca a guardada e responde em JSON
+```
+
+```bash
+{{bin}} tailscale credential connect --replace   # troca num terminal
+```
+
+### `tailscale credential remove`
+
+Remova a credencial do cofre deste SetupVibe e lembre de revogá-la no painel do Tailscale.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale credential remove --confirm-name <tailnet> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<nome>` | – | texto | – | sim | R O L S | O nome da rede, digitado, para confirmar. Quando a rede é desconhecida, o nome é `tailscale`. O erro mostra o nome esperado. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o que sai e o link para revogar, sem apagar nada. |
+
+#### Saída
+
+Em texto: a rede da credencial removida e o link da página onde revogar (`trust-credentials` para cliente OAuth, `keys` para token). Com `--json`, `data` traz `removed`, `tailnet`, `revokeAt` e `devicesStayConnected: true`. Sem credencial, `removed: false`.
+
+#### Efeitos persistentes
+
+Apaga os valores do cofre e o arquivo `~/.setupvibe/tailscale-credential.json`. As máquinas que já estão na rede seguem conectadas. A credencial continua válida no Tailscale até você revogá-la no painel.
+
+#### Permissões
+
+A sua conta, sem sudo e sem rede: não chama a API do Tailscale.
+
+#### Recusas e exit codes
+
+`USAGE` (2) quando `--confirm-name` falta ou não bate com o nome da rede. `CREDENTIALS` (4) quando o cofre não abre. `CONFIG` (3) com o arquivo de dados corrompido. Sem credencial, sai com 0 e diz que nada mudou.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não revoga no Tailscale: só o painel faz isso. Não tira nenhuma máquina da rede.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale credential remove --confirm-name minha-rede --dry-run   # plano e link para revogar
+```
+
+```bash
+{{bin}} tailscale credential remove --confirm-name minha-rede   # remove do cofre
+```
+
+```bash
+{{bin}} tailscale credential remove --confirm-name minha-rede --yes --json   # sem pergunta, em JSON
+```
+
+```bash
+{{bin}} tailscale credential remove --confirm-name tailscale   # rede desconhecida
+```
+
+```bash
+{{bin}} tailscale credential show   # confere antes o nome da rede
+```
+
+### `tailscale network`
+
+Prepare a política da sua rede do Tailscale para o SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale network prepare [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda com os subcommands e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. A ajuda só lê a árvore de commands.
+
+#### Permissões
+
+Qualquer conta pode ler a ajuda.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda e sai com `USAGE` (2). `--help` sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Hoje o grupo tem só `prepare`.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale network --help   # mostra o subcommand
+```
+
+```bash
+{{bin}} tailscale network prepare --dry-run   # a diferença da política
+```
+
+```bash
+{{bin}} tailscale network prepare   # grava com pergunta
+```
+
+```bash
+{{bin}} tailscale network prepare --yes   # grava sem pergunta
+```
+
+```bash
+{{bin}} tailscale network prepare --dry-run --json   # o plano em JSON
+```
+
+### `tailscale network prepare`
+
+Crie a etiqueta `tag:setupvibe` em `tagOwners` da política da rede, para as máquinas que entram pela credencial ficarem com essa etiqueta.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale network prepare [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra a diferença exata da política e a validação feita pelo Tailscale, sem gravar. |
+
+#### Saída
+
+Em texto: que a etiqueta já existe, ou a diferença da política com a validação, ou o trecho para colar no painel quando a edição não é segura. Com `--json`, `data` traz `tailnet`, `tag`, `status`, `changed`, `diff`, `snippet`, `reason`, `validation` e `written`.
+
+#### Efeitos persistentes
+
+Grava a política da rede no Tailscale, mudando só a linha da etiqueta em `tagOwners`. Comentários, vírgulas e o resto do arquivo ficam como estão. A gravação usa a versão lida: se outra pessoa mudou a política no meio, nada é gravado.
+
+#### Permissões
+
+A credencial precisa de `policy_file` para gravar e de `policy_file:read` para o plano. Sem sudo.
+
+#### Recusas e exit codes
+
+`CONFIG` (3) quando a política não pode ser editada com segurança (sai o trecho para colar) ou mudou depois da leitura. `CREDENTIALS` (4) sem credencial ou sem a permissão. `NETWORK_OR_API` (5) sem acesso à API. `NOT_FOUND` (6) quando o Tailscale não acha a política. `USAGE` (2) sem `--yes` fora de um terminal. `SUDO_PASSWORD` (13) não ocorre neste command, que não usa sudo. Etiqueta já presente sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não mexe em ACLs, grants, grupos nem em outra etiqueta. Quem decide o que `tag:setupvibe` acessa é você, no painel do Tailscale.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale network prepare --dry-run   # diferença e validação
+```
+
+```bash
+{{bin}} tailscale network prepare   # grava depois da pergunta
+```
+
+```bash
+{{bin}} tailscale network prepare --yes --json   # grava sem pergunta, em JSON
+```
+
+```bash
+{{bin}} tailscale network prepare --dry-run --json   # plano para um script
+```
+
+```bash
+{{bin}} tailscale credential show   # confere a permissão `policy_file`
+```
+
+### `tailscale enroll`
+
+Coloque esta máquina na rede com a credencial: ela entra com a etiqueta `tag:setupvibe`, sem dono pessoal, por uma chave de uso único.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale enroll [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` | – | flag | `false` | não | R O L S | Passa para `tag:setupvibe` uma máquina que já está nesta rede sem a etiqueta. Pede `--confirm-disconnect`, porque ela entra de novo. |
+| `--confirm-disconnect` | – | flag | `false` | com `--tag` ou outra rede | R O L S | Confirma que a conexão atual da máquina com a rede cai enquanto ela entra de novo. Numa sessão SSH pela rede, a sessão cai junto. |
+| `--after` `<segundos>` | – | inteiro de 1 a 60 | – | não | R O L S | Cria a chave agora e entra em segundo plano depois desse tempo, para a resposta chegar antes da queda. A web usa 5. O resultado vai para `~/.setupvibe/tailscale-enroll.json`, sem a chave. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra a chave que seria criada e o `tailscale up` que roda, sem criar chave. |
+
+#### Saída
+
+Em texto: que a máquina entrou com a etiqueta e que a chave usada não vale mais, ou que ela já está na rede, ou o próximo passo quando a entrada fica pendente. O plano explica as duas formas de entrar. Com `--json`, `data` traz `tailnet`, `tag`, `keyId` e o estado; com `--after`, `scheduled`, `after` e `record`; no plano, `key`, `argv`, `forceReauth` e `explanation`.
+
+#### Efeitos persistentes
+
+Cria na rede uma chave de uso único, pré-aprovada, com `tag:setupvibe`, que vence em 15 minutos, e roda `tailscale up` com ela pelo stdin, repetindo as configurações atuais do cliente. A chave é apagada quando a entrada falha. A credencial não sai do cofre. A máquina fica com o vencimento de chave desligado, como servidor.
+
+#### Permissões
+
+A credencial precisa de `auth_keys`. O cliente `tailscale` precisa estar instalado. `tailscale up` tenta sem sudo e repete com sudo quando o `tailscaled` recusa.
+
+#### Recusas e exit codes
+
+`NOT_FOUND` (6) sem o cliente `tailscale`: instale com `init`. `USAGE` (2) com `--after` fora de 1 a 60, sem `--yes` fora de um terminal e quando a troca de rede ou de etiqueta pede `--confirm-disconnect`. `CONFIG` (3) quando a entrada fica pendente ou as configurações atuais não podem ser lidas. `CREDENTIALS` (4) sem credencial ou sem `auth_keys`. `NETWORK_OR_API` (5) sem acesso à API ou quando a entrada em segundo plano não começa. `SUDO_PASSWORD` (13) quando o `tailscale up` pede sudo e não há terminal.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Para o notebook pessoal, prefira `tailscale login` (URL ou QR), que deixa a máquina no seu nome. `enroll` é para servidor. Ele não fecha porta, não muda firewall e não desliga o SSH público.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale enroll --dry-run   # plano e explicação
+```
+
+```bash
+{{bin}} tailscale enroll   # entra depois da pergunta
+```
+
+```bash
+{{bin}} tailscale enroll --yes --after 5   # entra em segundo plano
+```
+
+```bash
+{{bin}} tailscale enroll --tag --confirm-disconnect --yes   # passa a máquina para a etiqueta
+```
+
+```bash
+{{bin}} tailscale enroll --yes --json   # resultado em JSON
+```
+
+### `tailscale key`
+
+Gere a chave de entrada para um servidor novo, que você usa uma vez e descarta.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale key create --reveal [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda com os subcommands e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. A ajuda só lê a árvore de commands.
+
+#### Permissões
+
+Qualquer conta pode ler a ajuda.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda e sai com `USAGE` (2). `--help` sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Hoje o grupo tem só `create`. Para colocar esta própria máquina na rede, use `tailscale enroll`.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale key --help   # mostra o subcommand
+```
+
+```bash
+{{bin}} tailscale key create --dry-run   # plano sem chave
+```
+
+```bash
+{{bin}} tailscale key create --reveal   # mostra a chave uma vez
+```
+
+```bash
+{{bin}} tailscale key create --hours 6 --reveal   # chave que vence em 6 h
+```
+
+```bash
+{{bin}} tailscale key create --dry-run --json   # o plano em JSON
+```
+
+### `tailscale key create`
+
+Crie e mostre uma vez, num terminal, uma chave de uso único, pré-aprovada, com `tag:setupvibe`, para colar num servidor novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale key create --reveal [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--hours` `<horas>` | – | inteiro de 1 a 24 | `1` | não | R O L S | Horas até a chave vencer. Depois disso ela não serve mais, mesmo sem uso. |
+| `--reveal` | – | flag | `false` | sim, sem `--dry-run` | R O L S | Obrigatória: mostra a chave uma vez, só num terminal e sem `--json`. Sem ela, nenhuma chave é criada. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o pedido da chave e o command com `--reveal`, sem criar nada. |
+
+#### Saída
+
+A chave numa linha, o vencimento e o aviso de que ela não aparece de novo. Com `--dry-run --json`, `data` traz `dryRun`, `key`, `expirySeconds`, `command` e `steps`. A chave nunca sai em JSON.
+
+#### Efeitos persistentes
+
+Cria uma chave na rede do Tailscale. Ela vale para uma entrada só e some quando vence. Nada é gravado nesta máquina.
+
+#### Permissões
+
+A credencial precisa de `auth_keys`. Um terminal interativo. Sem sudo.
+
+#### Recusas e exit codes
+
+`USAGE` (2) sem `--reveal`, com `--reveal` e `--json`, fora de um terminal, com `--hours` fora de 1 a 24 e sem `--yes` quando não há pergunta; nesses casos nenhuma chave é criada. `CREDENTIALS` (4) sem credencial ou sem `auth_keys`. `NETWORK_OR_API` (5) quando o Tailscale não devolve a chave. `CONFIG` (3) com o arquivo da credencial corrompido. `NOT_FOUND` (6) quando a API não acha a rede. `SUDO_PASSWORD` (13) não ocorre, porque não há sudo.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A web, a API e o MCP não criam chave: mostram este command para você rodar num terminal. Não guarde a chave em arquivo. No servidor novo, use `tailscale up --auth-key=file:/dev/stdin` e cole a chave.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale key create --reveal   # chave de 1 hora
+```
+
+```bash
+{{bin}} tailscale key create --hours 4 --reveal   # chave de 4 horas
+```
+
+```bash
+{{bin}} tailscale key create --hours 24 --reveal --yes   # sem pergunta, o prazo máximo
+```
+
+```bash
+{{bin}} tailscale key create --dry-run   # plano, sem chave
+```
+
+```bash
+{{bin}} tailscale key create --dry-run --json   # plano em JSON
+```
+
+### `tailscale devices`
+
+Liste as máquinas da rede pela API do Tailscale, com etiqueta, dono, conexão, vencimento da chave e aprovação.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale devices [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Uma linha por máquina: nome, ID, etiquetas ou dono, `conectada agora` ou a última vez vista, e os avisos (aguardando aprovação, versão nova, chave sem vencimento ou data de vencimento, esta máquina). Com `--json`, `data` traz `available`, `tailnet`, `devices[]` e `summary` com `total`, `approved`, `waiting` e `expiringSoon` (vence em até 14 dias). Sem credencial ou sem permissão, `available: false` e `reason`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a API.
+
+#### Permissões
+
+A credencial precisa de `devices:core:read`. Sem sudo.
+
+#### Recusas e exit codes
+
+Sem credencial ou sem permissão, sai com 0 e `available: false`. `CREDENTIALS` (4) quando o cofre não abre. `NETWORK_OR_API` (5) sem acesso à API ou com resposta inesperada. `CONFIG` (3) com o arquivo da credencial corrompido.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+É a visão da API, de toda a rede. `tailscale status` mostra só o que o cliente local enxerga e não precisa de credencial.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale devices   # todas as máquinas
+```
+
+```bash
+{{bin}} tailscale devices --json   # lista e resumo em JSON
+```
+
+```bash
+{{bin}} tailscale devices --no-color   # sem cores
+```
+
+```bash
+{{bin}} tailscale device show web-1   # uma delas em detalhe
+```
+
+```bash
+{{bin}} tailscale status   # a visão do cliente local
+```
+
+### `tailscale device`
+
+Leia e cuide de uma máquina da rede pela API: detalhe, aprovação, vencimento da chave e remoção.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale device <show|approve|expiry|remove> <device> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda com os subcommands e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. A ajuda só lê a árvore de commands.
+
+#### Permissões
+
+Qualquer conta pode ler a ajuda.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda e sai com `USAGE` (2). `--help` sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Cada subcommand recebe a máquina pelo nome ou pelo ID. Esta máquina nunca é removida por aqui.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale device --help   # lista os subcommands
+```
+
+```bash
+{{bin}} tailscale device show web-1   # detalhe
+```
+
+```bash
+{{bin}} tailscale device approve web-1 --dry-run   # plano da aprovação
+```
+
+```bash
+{{bin}} tailscale device expiry web-1 off --dry-run   # plano do vencimento
+```
+
+```bash
+{{bin}} tailscale device remove web-1 --confirm-name web-1 --dry-run   # plano da remoção
+```
+
+### `tailscale device show`
+
+Mostre uma máquina da rede com os endereços, o sistema e a versão do cliente.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale device show <device> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `device` | – | texto | – | sim | R O L S | Nome ou ID da máquina na rede, como `tailscale devices` mostra. Nome repetido pede o ID. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+A linha da máquina, como em `tailscale devices`, e depois os endereços, o sistema e a versão do cliente. Com `--json`, `data` traz `available`, `tailnet` e `device` com `id`, `name`, `fqdn`, `addresses`, `os`, `clientVersion`, `tags`, `user`, `authorized`, `keyExpiry` e `keyExpiryDisabled`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+A credencial precisa de `devices:core:read`. Sem sudo.
+
+#### Recusas e exit codes
+
+`NOT_FOUND` (6) quando nenhuma máquina tem esse nome ou ID. `USAGE` (2) sem a máquina ou com nome repetido, quando a mensagem lista os IDs. `CREDENTIALS` (4) quando o cofre não abre. `NETWORK_OR_API` (5) sem acesso à API. `CONFIG` (3) com o arquivo da credencial corrompido. Sem credencial, sai com 0 e `available: false`.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só lê. Para agir, use `approve`, `expiry` ou `remove`.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale device show web-1   # pelo nome
+```
+
+```bash
+{{bin}} tailscale device show n1a2b3c4CNTRL   # pelo ID
+```
+
+```bash
+{{bin}} tailscale device show web-1 --json   # campos em JSON
+```
+
+```bash
+{{bin}} tailscale device show db-1 --no-color   # sem cores
+```
+
+```bash
+{{bin}} tailscale devices   # acha o nome ou o ID
+```
+
+### `tailscale device approve`
+
+Aprove uma máquina que espera aprovação na rede.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale device approve <device> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `device` | – | texto | – | sim | R O L S | Nome ou ID da máquina na rede, como `tailscale devices` mostra. Nome repetido pede o ID. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra qual máquina seria aprovada, sem mandar nada. |
+
+#### Saída
+
+Em texto: que a máquina foi aprovada, ou que já estava. Com `--json`, `data` traz `changed`, `device` e `authorized`.
+
+#### Efeitos persistentes
+
+A máquina passa a ser aprovada na rede e pode falar com as outras, conforme a política.
+
+#### Permissões
+
+A credencial precisa de `devices:core`. Sem sudo.
+
+#### Recusas e exit codes
+
+`NOT_FOUND` (6) sem a máquina. `USAGE` (2) com nome repetido ou sem `--yes` fora de um terminal. `CREDENTIALS` (4) sem credencial ou sem `devices:core`. `NETWORK_OR_API` (5) sem acesso à API. `CONFIG` (3) com o arquivo da credencial corrompido. `SUDO_PASSWORD` (13) não ocorre. Máquina já aprovada sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não desaprova. É a única ação de rede que o MCP faz, sempre com plano antes.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale device approve web-1 --dry-run   # plano
+```
+
+```bash
+{{bin}} tailscale device approve web-1   # aprova depois da pergunta
+```
+
+```bash
+{{bin}} tailscale device approve web-1 --yes   # aprova sem pergunta
+```
+
+```bash
+{{bin}} tailscale device approve n1a2b3c4CNTRL --yes --json   # pelo ID, em JSON
+```
+
+```bash
+{{bin}} tailscale devices --json   # acha quem espera aprovação
+```
+
+### `tailscale device expiry`
+
+Ligue ou desligue o vencimento da chave de uma máquina da rede.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale device expiry <device> <on|off> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `device` | – | texto | – | sim | R O L S | Nome ou ID da máquina na rede, como `tailscale devices` mostra. Nome repetido pede o ID. |
+| `state` | – | `on`, `off` | – | sim | R O L S | `on`: a chave vence e a máquina pede novo login no prazo. `off`: a chave não vence. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o aviso do que muda, sem mandar nada. |
+
+#### Saída
+
+Em texto: o aviso do que muda (a máquina não pedirá novo login, ou pedirá quando a chave vencer, com a data). Com `--json`, `data` traz `changed`, `device` e `keyExpiryDisabled`.
+
+#### Efeitos persistentes
+
+Muda o vencimento da chave da máquina no Tailscale.
+
+#### Permissões
+
+A credencial precisa de `devices:core`. Sem sudo.
+
+#### Recusas e exit codes
+
+`USAGE` (2) sem `on` ou `off`, com nome repetido ou sem `--yes` fora de um terminal. `NOT_FOUND` (6) sem a máquina. `CREDENTIALS` (4) sem credencial ou sem `devices:core`. `NETWORK_OR_API` (5) sem acesso à API. `CONFIG` (3) com o arquivo da credencial corrompido. `SUDO_PASSWORD` (13) não ocorre. Vencimento já no estado pedido sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Ligar o vencimento num servidor faz ele sair da rede quando a chave vencer, até alguém entrar de novo. O MCP não muda o vencimento.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale device expiry web-1 off --dry-run   # aviso, sem mudar
+```
+
+```bash
+{{bin}} tailscale device expiry web-1 off   # desliga depois da pergunta
+```
+
+```bash
+{{bin}} tailscale device expiry notebook on --yes   # liga sem pergunta
+```
+
+```bash
+{{bin}} tailscale device expiry web-1 off --yes --json   # em JSON
+```
+
+```bash
+{{bin}} tailscale device show web-1   # confere o vencimento atual
+```
+
+### `tailscale device remove`
+
+Remova uma máquina da rede pela API; esta máquina nunca é removida por aqui.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale device remove <device> --confirm-name <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `device` | – | texto | – | sim | R O L S | Nome ou ID da máquina na rede, como `tailscale devices` mostra. Nome repetido pede o ID. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<nome>` | – | texto | – | sim | R O L S | O nome da máquina, digitado, para confirmar. O erro mostra o nome esperado. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o efeito da remoção, sem mandar nada. |
+
+#### Saída
+
+Em texto: que a máquina sai da rede e precisa de nova entrada para voltar. Com `--json`, `data` traz `removed` e `device`.
+
+#### Efeitos persistentes
+
+A máquina sai da rede do Tailscale. Ela não é desligada nem apagada: só perde o acesso à rede.
+
+#### Permissões
+
+A credencial precisa de `devices:core`. Sem sudo.
+
+#### Recusas e exit codes
+
+`USAGE` (2) quando a máquina é esta (a sessão cairia; use `tailscale logout`), quando `--confirm-name` falta ou não bate, e com nome repetido. `NOT_FOUND` (6) sem a máquina. `CREDENTIALS` (4) sem credencial ou sem `devices:core`. `NETWORK_OR_API` (5) sem acesso à API. `CONFIG` (3) com o arquivo da credencial corrompido. `SUDO_PASSWORD` (13) não ocorre.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não tira a máquina da lista de Máquinas do SetupVibe, que é outra coisa (`machines remove`). O MCP não remove máquinas.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale device remove web-1 --confirm-name web-1 --dry-run   # efeito, sem mudar
+```
+
+```bash
+{{bin}} tailscale device remove web-1 --confirm-name web-1   # remove
+```
+
+```bash
+{{bin}} tailscale device remove n1a2b3c4CNTRL --confirm-name web-1 --yes   # pelo ID
+```
+
+```bash
+{{bin}} tailscale device remove web-1 --confirm-name web-1 --json   # em JSON
+```
+
+```bash
+{{bin}} tailscale logout --dry-run   # o caminho para esta máquina
+```
+
+### `machines`
+
+Mantenha numa lista só as outras máquinas que você administra por SSH a partir desta: adicionar, importar, confirmar a identidade, ler o estado, cuidar das chaves e instalar o Tailscale.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines <list|show|add|edit|remove|import|trust|status|keys|tailscale> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda com os subcommands e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. A ajuda só lê a árvore de commands.
+
+#### Permissões
+
+Qualquer conta pode ler a ajuda.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda e sai com `USAGE` (2). `--help` sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Todo `ssh` do módulo usa `StrictHostKeyChecking=yes`. O SetupVibe não guarda senha, não fecha porta, não muda firewall e não desliga o SSH público das máquinas.
+
+#### Exemplos
+
+```bash
+{{bin}} machines --help   # lista os subcommands
+```
+
+```bash
+{{bin}} machines list   # as máquinas da lista
+```
+
+```bash
+{{bin}} machines add vps-1 --address 192.0.2.10 --user deploy --tag staycloud   # adiciona uma VPS
+```
+
+```bash
+{{bin}} machines trust vps-1   # confirma a identidade SSH
+```
+
+```bash
+{{bin}} machines status --all --json   # lê o estado de todas
+```
+
+### `machines list`
+
+Liste as máquinas da lista, com endereço, usuário, porta, etiquetas, origens e o último estado lido.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines list [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | não | R O L S | Mostra só as máquinas com esta etiqueta. |
+
+#### Saída
+
+Uma tabela com `NAME`, `ADDRESS`, `USER`, `PORT`, `TAGS`, `ORIGINS` e `STATE`; `never checked` quando o estado nunca foi lido. Lista vazia mostra o command de adicionar. Com `--json`, `data.machines[]` traz cada máquina com `origins`, `links`, `lastState`, `lastCheckedAt` e `hostFingerprint`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê a lista e não abre SSH.
+
+#### Permissões
+
+A sua conta, sem sudo.
+
+#### Recusas e exit codes
+
+`CONFIG` (3) quando o `service.db` não abre ou está numa versão que este binário não lê.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O estado é o último lido. Para ler agora, use `machines status`.
+
+#### Exemplos
+
+```bash
+{{bin}} machines list   # todas
+```
+
+```bash
+{{bin}} machines list --tag staycloud   # só as VPS da StayCloud
+```
+
+```bash
+{{bin}} machines list --json   # em JSON
+```
+
+```bash
+{{bin}} machines list --tag prod --json   # filtro e JSON
+```
+
+```bash
+{{bin}} machines list --no-color   # sem cores
+```
+
+### `machines show`
+
+Mostre uma máquina com a chave usada, o apelido do `~/.ssh/config`, a impressão digital confirmada, as origens e os vínculos com os outros módulos.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines show <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome da máquina na lista, como `machines list` mostra. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Linhas `Key`, `SSH alias`, `Tags`, `Fingerprint` (`not trusted yet` antes de confirmar), `Origins`, `Links` (nó do Swarm, host do Ansible, VM do Proxmox, nó do Tailscale) e `Last check`, e os avisos, como duas máquinas com a mesma identidade SSH. Com `--json`, `data.machine` traz os mesmos campos.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+A sua conta, sem sudo.
+
+#### Recusas e exit codes
+
+`NOT_FOUND` (6) quando o nome não está na lista. `CONFIG` (3) quando o `service.db` não abre.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não abre SSH. A impressão digital mostrada é a que você confirmou, não uma leitura nova.
+
+#### Exemplos
+
+```bash
+{{bin}} machines show vps-1   # detalhe
+```
+
+```bash
+{{bin}} machines show vps-1 --json   # em JSON
+```
+
+```bash
+{{bin}} machines show db-1   # outra máquina
+```
+
+```bash
+{{bin}} machines show vps-1 --no-color   # sem cores
+```
+
+```bash
+{{bin}} machines list   # acha o nome
+```
+
+### `machines add`
+
+Adicione uma máquina à mão, com o nome que você escolhe, o endereço, o usuário do SSH e, se quiser, a porta, a chave e etiquetas.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines add <name> --address <address> --user <user> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome único, com até 63 letras minúsculas, números e hífens, começando por letra ou número. `keys`, `import`, `new` e `tailscale` são reservados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<endereço>` | – | texto | – | sim | R O L S | Nome do host, IPv4 ou IPv6. Não pode começar com `-`. |
+| `--user` `<usuário>` | – | texto | – | sim | R O L S | Usuário Linux do login SSH, como `root` ou `deploy`. |
+| `--port` `<porta>` | – | inteiro de 1 a 65535 | `22` | não | R O L S | Porta do SSH. |
+| `--key` `<arquivo>` | – | caminho | – | não | R O L S | Par de chaves dentro de `~/.ssh`, com o `.pub` ao lado. Sem ela, vale a configuração do seu `ssh`. |
+| `--tag` `<etiqueta>` | – | texto, repetível | – | não | R O L S | Etiqueta para agrupar, com até 64 letras, números, `.`, `_`, `:` ou `-`. Repita para várias. |
+
+#### Saída
+
+`✓ Added machine <nome> (<usuário>@<endereço>:<porta>).` Com `--json`, `data.machine` traz a máquina gravada, com origem `manual`.
+
+#### Efeitos persistentes
+
+A lista fica em `~/.setupvibe/service.db` (tabelas `machines` e `machine_origins`), sem senha nem chave. Não conecta na máquina e não toca no `known_hosts`.
+
+#### Permissões
+
+A sua conta, sem sudo.
+
+#### Recusas e exit codes
+
+`CONFIG` (3) quando o `service.db` não abre. Nome inválido, reservado ou repetido, endereço, usuário, porta, etiqueta ou chave inválidos e chave fora de `~/.ssh` ou sem o `.pub` saem com `USAGE` (2), com o campo na mensagem.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Adicionar não confirma a identidade. Rode `machines trust` antes do primeiro uso. O SetupVibe não guarda senha: o login usa a sua chave ou o prompt do próprio `ssh`.
+
+#### Exemplos
+
+```bash
+{{bin}} machines add vps-1 --address 192.0.2.10 --user deploy   # o mínimo
+```
+
+```bash
+{{bin}} machines add vps-1 --address 192.0.2.10 --user deploy --port 2222 --key ~/.ssh/id_ed25519   # porta e chave
+```
+
+```bash
+{{bin}} machines add db-1 --address 192.0.2.11 --user root --tag staycloud --tag prod   # duas etiquetas
+```
+
+```bash
+{{bin}} machines add nas --address 100.64.0.12 --user admin --json   # endereço da rede Tailscale, em JSON
+```
+
+```bash
+{{bin}} machines trust vps-1   # o passo seguinte
+```
+
+### `machines edit`
+
+Mude o endereço, o usuário, a porta, a chave ou as etiquetas de uma máquina da lista.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines edit <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome da máquina na lista, como `machines list` mostra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<endereço>` | – | texto | – | não | R O L S | Novo nome do host ou IP. |
+| `--user` `<usuário>` | – | texto | – | não | R O L S | Novo usuário do SSH. |
+| `--port` `<porta>` | – | inteiro de 1 a 65535 | – | não | R O L S | Nova porta do SSH. |
+| `--key` `<arquivo>` | – | caminho | – | não | R O L S | Novo par de chaves dentro de `~/.ssh`. |
+| `--tag` `<etiqueta>` | – | texto, repetível | – | não | R O L S | Etiqueta a acrescentar. |
+| `--untag` `<etiqueta>` | – | texto, repetível | – | não | R O L S | Etiqueta a tirar. |
+
+#### Saída
+
+`✓ Updated machine <nome>.` Com `--json`, `data.machine` traz a máquina depois da mudança.
+
+#### Efeitos persistentes
+
+Grava a mudança no `service.db`. A máquina remota não muda.
+
+#### Permissões
+
+A sua conta, sem sudo.
+
+#### Recusas e exit codes
+
+`NOT_FOUND` (6) sem a máquina. `CONFIG` (3) quando o `service.db` não abre. Sem nenhum campo, ou com valor inválido, sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Trocar o endereço não confirma a identidade no endereço novo: rode `machines trust` depois. Para passar ao endereço da rede Tailscale com conferência, use `machines tailscale use-address`.
+
+#### Exemplos
+
+```bash
+{{bin}} machines edit vps-1 --port 2200   # nova porta
+```
+
+```bash
+{{bin}} machines edit vps-1 --user admin --key ~/.ssh/deploy   # usuário e chave
+```
+
+```bash
+{{bin}} machines edit vps-1 --tag prod --untag teste   # troca etiquetas
+```
+
+```bash
+{{bin}} machines edit vps-1 --address 192.0.2.20 --json   # novo endereço, em JSON
+```
+
+```bash
+{{bin}} machines edit vps-1 --address 192.0.2.10   # volta ao endereço anterior
+```
+
+### `machines remove`
+
+Tire uma máquina da lista do SetupVibe, sem mexer na máquina remota nem no `known_hosts`.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines remove <name> --confirm-name <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome da máquina na lista, como `machines list` mostra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<nome>` | – | texto | – | sim, sem `--dry-run` | R O L S | O nome da máquina, digitado de novo, para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o que sai da lista, sem apagar. |
+
+#### Saída
+
+`✓ Removed <nome>. Neither the remote machine nor known_hosts was modified.` Com `--json`, `data` traz `removed` e `machine`.
+
+#### Efeitos persistentes
+
+Apaga a máquina, as origens e os vínculos do `service.db`. A máquina remota, as chaves instaladas nela e a linha do `known_hosts` ficam como estão.
+
+#### Permissões
+
+A sua conta, sem sudo.
+
+#### Recusas e exit codes
+
+`NOT_FOUND` (6) sem a máquina. `CONFIG` (3) quando o `service.db` não abre. Sem `--confirm-name` igual ao nome, sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Remover da lista não muda nada no servidor. Para tirar a sua chave de lá, rode `machines keys remove` antes.
+
+#### Exemplos
+
+```bash
+{{bin}} machines remove vps-1 --confirm-name vps-1 --dry-run   # plano
+```
+
+```bash
+{{bin}} machines remove vps-1 --confirm-name vps-1   # tira da lista
+```
+
+```bash
+{{bin}} machines remove vps-1 --confirm-name vps-1 --json   # em JSON
+```
+
+```bash
+{{bin}} machines remove db-1 --confirm-name db-1   # outra máquina
+```
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --confirm-name vps-1   # tira a chave antes
+```
+
+### `machines import`
+
+Traga para a lista as máquinas que já existem em outra origem: o `~/.ssh/config`, a rede Tailscale, os nós do Swarm, um projeto Ansible ou um servidor Proxmox. Primeiro você vê a prévia; só depois escolhe.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines import <ssh-config|tailscale|swarm|ansible|proxmox> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `source` | – | `ssh-config`, `tailscale`, `swarm`, `ansible`, `proxmox` | – | sim | R O L S | De onde ler as máquinas. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--pick` `<nomes>` | – | lista separada por vírgula | – | para importar | R O L S | As máquinas da prévia que entram. |
+| `--all` | – | flag | `false` | para importar | R O L S | Importa todas as máquinas da prévia. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--project` `<nome>` | `-p` | texto | – | com `ansible` | R O L S | Projeto Ansible a ler. |
+| `--environment` `<nome>` | `-e`, `--env` | texto | – | com `ansible` | R O L S | Ambiente do projeto Ansible. |
+| `--connection` `<nome>` | `-c` | texto | – | com `proxmox` | R O L S | Conexão Proxmox cadastrada em `proxmox connection add`. |
+| `--address` `<par>` | – | `<nome>=<ip>`, repetível | – | não | R O L S | Endereço para uma máquina da prévia que veio sem endereço, como uma VM sem agente. |
+| `--rename` `<par>` | – | `<antigo>=<novo>`, repetível | – | não | R O L S | Outro nome para uma máquina na importação. |
+
+#### Saída
+
+Sem `--pick` nem `--all`, só a prévia: uma tabela com `NAME`, `ADDRESS` (`(no address)` quando falta), `USER`, `PORT`, `STATUS` (`new` ou `existing (<máquina>)`) e `REF`, e os avisos. Com a escolha, `✓ Imported from <origem>: N added, N already present, N link(s) saved`. Com `--json`, `data` traz `source`, `available`, `reason`, `warnings`, `candidates[]` e, depois de importar, `applied`, `added`, `existing`, `linked` e `skipped`.
+
+#### Efeitos persistentes
+
+A prévia não grava nada e não abre SSH. Importar grava as máquinas novas e os vínculos no `service.db`. A mesma máquina vinda de duas origens vira uma só, pela regra: o mesmo ID de nó do Tailscale; o mesmo endereço e porta; ou um endereço igual a um endereço ou nome MagicDNS da rede Tailscale. Identidade SSH igual com endereços diferentes só avisa, porque duas VMs clonadas podem ter a mesma chave de host. O `~/.ssh/config` só é lido.
+
+#### Permissões
+
+A sua conta, sem sudo. `tailscale` usa a credencial quando ela existe e, sem ela, os pares do cliente local, com o aviso de que a lista pode vir incompleta. `swarm` precisa de acesso ao Docker num manager. `proxmox` usa o token da conexão.
+
+#### Recusas e exit codes
+
+Origem fora da lista, `--address` ou `--rename` sem `=` e importação sem `--yes` fora de um terminal saem com `USAGE` (2). `NOT_FOUND` (6) quando o projeto, o ambiente ou a conexão não existe. `CONFIG` (3) quando o `service.db` não abre. `INTERRUPTED` (130) quando você responde não à pergunta. Origem indisponível sai com 0 e `available: false` com o motivo.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Importar não confirma a identidade: rode `machines trust` em cada máquina nova. Duas máquinas com a mesma identidade não são juntadas; a lista avisa e você remove uma.
+
+#### Exemplos
+
+```bash
+{{bin}} machines import ssh-config   # prévia do ~/.ssh/config
+```
+
+```bash
+{{bin}} machines import tailscale --all --yes   # toda a rede Tailscale
+```
+
+```bash
+{{bin}} machines import ansible --project infra --environment prod --pick web-1,web-2 --yes   # dois hosts do Ansible
+```
+
+```bash
+{{bin}} machines import proxmox --connection pve --pick vm-app --address vm-app=192.0.2.30 --yes   # VM sem endereço
+```
+
+```bash
+{{bin}} machines import swarm --pick worker-2 --rename worker-2=swarm-2 --yes --json   # um nó com outro nome
+```
+
+### `machines trust`
+
+Leia as chaves de host que a máquina apresenta, mostre a impressão digital e grave no seu `known_hosts` só o que você confirmar.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines trust <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome da máquina na lista, como `machines list` mostra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--fingerprint` `<sha256>` | – | `SHA256:...` | – | sem terminal | R O L S | A impressão digital esperada, que você conferiu com quem administra a máquina. Grava só se for igual à lida. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra as chaves que a máquina apresenta e não grava no `known_hosts`. |
+
+#### Saída
+
+As chaves com tipo e impressão digital e o pedido para conferir com quem administra a máquina. Depois da confirmação, `✓ Trusted <nome> (SHA256:...)`. Já confirmada, `already trusted`. Com `--dry-run`, termina com `Nothing was written to known_hosts.` Com `--json`, `data` traz `keys[]`, `fingerprint`, `alreadyTrusted` e `dryRun`.
+
+#### Efeitos persistentes
+
+Grava as linhas confirmadas em `~/.ssh/known_hosts` e a impressão digital na máquina da lista. O `ssh-keyscan` serve só para mostrar; nada entra antes da confirmação.
+
+#### Permissões
+
+A sua conta, sem sudo. A porta do SSH da máquina precisa responder.
+
+#### Recusas e exit codes
+
+`NETWORK_OR_API` (5) quando a máquina não responde, quando `--fingerprint` não bate e quando a identidade mudou em relação ao `known_hosts`: não há opção para ignorar. `NOT_FOUND` (6) sem a máquina. `INTERRUPTED` (130) quando você responde não. `CONFIG` (3) quando o `service.db` não abre. `--yes` sem `--fingerprint` fora de um terminal sai com `USAGE` (2); sem nenhum dos dois, só mostra as chaves.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Identidade trocada interrompe. Confirme com quem administra a máquina por outro canal. Se a troca é esperada, como numa reinstalação, tire a linha antiga com `ssh-keygen -R <endereço>` e rode `machines trust` de novo. O SetupVibe nunca desliga a verificação de host.
+
+#### Exemplos
+
+```bash
+{{bin}} machines trust vps-1   # mostra e pergunta
+```
+
+```bash
+{{bin}} machines trust vps-1 --dry-run   # só mostra as chaves
+```
+
+```bash
+{{bin}} machines trust vps-1 --fingerprint SHA256:Yb3mJq0PPrc6rU0b3TZz6M0wqEoqQ5nYV2s1n7cK8xA   # confirma em script
+```
+
+```bash
+{{bin}} machines trust vps-1 --fingerprint SHA256:Yb3mJq0PPrc6rU0b3TZz6M0wqEoqQ5nYV2s1n7cK8xA --yes --json   # em JSON
+```
+
+```bash
+{{bin}} machines trust db-1 --dry-run --json   # chaves de outra máquina
+```
+
+### `machines status`
+
+Leia agora o estado das máquinas: se respondem, sistema, tempo ligada, CPU, memória, disco, atualizações, Docker, Swarm e Tailscale.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines status [names...] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `names` | – | texto, um ou mais | – | ou `--tag` ou `--all` | R O L S | Nomes das máquinas que serão lidas. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Lê as máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Lê todas as máquinas da lista. |
+
+#### Saída
+
+Uma linha de progresso por máquina no stderr e a tabela `NAME`, `STATE` (`✓ up`, `✗ down`, `! refused`, `✗ failed`, `- cancelled` com o motivo), `SYSTEM`, `UPTIME`, `LOAD`, `MEMORY FREE`, `DISK FREE`, `UPDATES`, `DOCKER` e `TAILSCALE`, e uma linha `!` com o próximo passo de cada máquina com problema. Com `--json`, `data.machines[]` traz cada leitura; o campo que o sistema não informa vem `null`.
+
+#### Efeitos persistentes
+
+Manda um script fixo, só de leitura, pelo stdin de `sh -s`, sem sudo, e guarda o resumo como último estado no `service.db`. Oito máquinas ao mesmo tempo, 15 segundos cada.
+
+#### Permissões
+
+A sua conta, sem sudo, com a identidade de cada máquina confirmada e login por chave (`BatchMode=yes`).
+
+#### Recusas e exit codes
+
+`USAGE` (2) sem nomes, sem `--tag` e sem `--all`. `NOT_FOUND` (6) com um nome fora da lista ou etiqueta sem máquina. `PARTIAL` (10) quando alguma máquina não foi lida: identidade desconhecida ou trocada, login só por senha, sem resposta. `INTERRUPTED` (130) com Ctrl+C, que fecha as sessões abertas.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não roda nada além do script de leitura. Uma máquina que só entra com senha fica de fora: instale uma chave com `machines keys install`.
+
+#### Exemplos
+
+```bash
+{{bin}} machines status vps-1   # uma máquina
+```
+
+```bash
+{{bin}} machines status vps-1 db-1 --json   # duas, em JSON
+```
+
+```bash
+{{bin}} machines status --tag staycloud   # por etiqueta
+```
+
+```bash
+{{bin}} machines status --all   # todas
+```
+
+```bash
+{{bin}} machines status --all --json   # todas, em JSON
+```
+
+### `machines keys`
+
+Cuide das chaves SSH desta máquina: listar, criar, instalar numa máquina e tirar de lá com segurança.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines keys <list|create|install|remove> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda com os subcommands e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. A ajuda só lê a árvore de commands.
+
+#### Permissões
+
+Qualquer conta pode ler a ajuda.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda e sai com `USAGE` (2). `--help` sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nenhum subcommand lê o conteúdo da chave privada nem apaga uma chave local. Para apagar uma chave, use o sistema.
+
+#### Exemplos
+
+```bash
+{{bin}} machines keys --help   # lista os subcommands
+```
+
+```bash
+{{bin}} machines keys list   # as chaves de ~/.ssh
+```
+
+```bash
+{{bin}} machines keys create deploy   # cria uma ed25519
+```
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub --dry-run   # plano da instalação
+```
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --dry-run   # plano da remoção
+```
+
+### `machines keys list`
+
+Liste as chaves de `~/.ssh` com tipo, impressão digital, frase de proteção, presença no ssh-agent e as máquinas que usam cada uma.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines keys list [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Uma tabela `NAME`, `TYPE`, `FINGERPRINT`, `PASSPHRASE` (`yes`, `no` ou `-`), `AGENT`, `STATUS` (`pair` ou `public-only`) e `MACHINES`. Com `--json`, `data.keys[]` traz os mesmos campos e o caminho dos arquivos.
+
+#### Efeitos persistentes
+
+Nenhum. Lê as chaves públicas e o ssh-agent; nunca lê os bytes da chave privada.
+
+#### Permissões
+
+A sua conta, sem sudo.
+
+#### Recusas e exit codes
+
+`CONFIG` (3) quando o `service.db` não abre. `~/.ssh` vazio sai com 0 e `No SSH keys found`.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Pelo MCP e pela API, a lista vem sem o caminho da chave privada.
+
+#### Exemplos
+
+```bash
+{{bin}} machines keys list   # tabela
+```
+
+```bash
+{{bin}} machines keys list --json   # em JSON
+```
+
+```bash
+{{bin}} machines keys list --no-color   # sem cores
+```
+
+```bash
+{{bin}} machines keys list --help   # ajuda
+```
+
+```bash
+{{bin}} machines keys create deploy   # cria uma chave se faltar
+```
+
+### `machines keys create`
+
+Crie um par de chaves `ed25519` em `~/.ssh`, num terminal, com a frase de proteção pedida pelo próprio `ssh-keygen`.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines keys create <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome do arquivo dentro de `~/.ssh`, com letras, números, pontos, `_` e `-`, sem caminho. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--comment` `<texto>` | `-C` | texto | – | não | R O L S | Comentário gravado na chave pública, para reconhecer a chave nos servidores. |
+
+#### Saída
+
+`✓ Created SSH key ~/.ssh/<nome>.pub.` Com `--json`, `data.key` traz os caminhos, o tipo e a impressão digital.
+
+#### Efeitos persistentes
+
+Cria `~/.ssh/<nome>` e `~/.ssh/<nome>.pub` com `ssh-keygen -t ed25519`. Nunca sobrescreve um arquivo.
+
+#### Permissões
+
+A sua conta, num terminal interativo. A frase de proteção nunca passa pelo SetupVibe.
+
+#### Recusas e exit codes
+
+`CONFIG` (3) quando o `ssh-keygen` falha. Fora de um terminal, nome inválido ou arquivo que já existe saem com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A web, a API e o MCP não criam chave: mostram este command para você rodar num terminal.
+
+#### Exemplos
+
+```bash
+{{bin}} machines keys create deploy   # sem comentário
+```
+
+```bash
+{{bin}} machines keys create deploy --comment deploy@principal   # com comentário
+```
+
+```bash
+{{bin}} machines keys create staycloud -C vps@principal   # alias curto do comentário
+```
+
+```bash
+{{bin}} machines keys create deploy --json   # resultado em JSON
+```
+
+```bash
+{{bin}} machines keys list   # confere a chave nova
+```
+
+### `machines keys install`
+
+Instale uma chave pública sua numa máquina e teste o login com ela.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines keys install <machine> --key <file> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R O L S | Nome da máquina na lista. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<arquivo>` | – | caminho | – | sim | R O L S | A chave em `~/.ssh`, pelo `.pub` ou pelo par. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, sem conectar. |
+
+#### Saída
+
+`✓ Installed key on <máquina> (<chave>)`, ou `Key was already installed`. Com `--json`, `data` traz `machine`, `keyPath` e `status` (`installed` ou `already-installed`).
+
+#### Efeitos persistentes
+
+Acrescenta a chave pública ao `~/.ssh/authorized_keys` do usuário remoto, com um script que não duplica a linha, testa o login com ela e guarda a chave na máquina da lista.
+
+#### Permissões
+
+A sua conta, sem sudo local. Se a máquina só aceita senha, a instalação roda num terminal e o próprio `ssh` pede a senha; o SetupVibe não a vê.
+
+#### Recusas e exit codes
+
+`NETWORK_OR_API` (5) quando a identidade é desconhecida ou trocada, quando a máquina só aceita senha fora de um terminal, e quando o teste com a chave nova falha. `NOT_FOUND` (6) sem a máquina. `INTERRUPTED` (130) quando você responde não. `CONFIG` (3) quando o `service.db` não abre. Chave inválida ou ausente e falta de `--yes` fora de um terminal saem com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Confirme a identidade com `machines trust` antes. O login por senha só acontece no prompt do `ssh`, num terminal; nada de `sshpass`.
+
+#### Exemplos
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub --dry-run   # plano
+```
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub   # instala com pergunta
+```
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub --yes   # sem pergunta
+```
+
+```bash
+{{bin}} machines keys install db-1 --key ~/.ssh/id_ed25519 --yes --json   # pelo par, em JSON
+```
+
+```bash
+{{bin}} machines trust vps-1   # antes de instalar
+```
+
+### `machines keys remove`
+
+Tire uma chave de uma máquina, depois de conferir que outra chave sua ainda entra lá.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines keys remove <machine> --key <file> --confirm-name <machine> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | texto | – | sim | R O L S | Nome da máquina na lista. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<arquivo>` | – | caminho | – | sim | R O L S | A chave pública a tirar. |
+| `--confirm-name` `<nome>` | – | texto | – | sim, sem `--dry-run` | R O L S | O nome da máquina, digitado de novo, para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, sem conectar. |
+
+#### Saída
+
+`✓ Removed <chave> from <máquina>; active key is now <outra>`, ou que a chave não estava lá. Com `--json`, `data` traz `machine`, `status` e `activeKey`.
+
+#### Efeitos persistentes
+
+Tira do `authorized_keys` remoto só a linha exata da chave e passa a máquina da lista para a outra chave.
+
+#### Permissões
+
+A sua conta, com outra chave sua que entra na máquina.
+
+#### Recusas e exit codes
+
+`NETWORK_OR_API` (5) quando a identidade é desconhecida ou trocada, ou a máquina não responde. `NOT_FOUND` (6) sem a máquina. `CONFIG` (3) quando o `service.db` não abre. Sem `--confirm-name` igual ao nome, chave ausente ou quando ela é a única que entra agora, sai com `USAGE` (2): instale outra antes.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não apaga a chave local. A conferência da outra chave é feita na hora, com um login real.
+
+#### Exemplos
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --dry-run   # plano
+```
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --confirm-name vps-1   # tira a chave
+```
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --confirm-name vps-1 --json   # em JSON
+```
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub --yes   # instala a nova antes
+```
+
+```bash
+{{bin}} machines keys remove db-1 --key ~/.ssh/antiga.pub --confirm-name db-1   # outra máquina
+```
+
+### `machines tailscale`
+
+Instale o Tailscale nas máquinas da lista e passe cada uma para o endereço da rede Tailscale.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines tailscale <install|use-address> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda com os subcommands e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+Nenhum. A ajuda só lê a árvore de commands.
+
+#### Permissões
+
+Qualquer conta pode ler a ajuda.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda e sai com `USAGE` (2). `--help` sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A instalação vale para Debian e Ubuntu e usa a credencial de `tailscale credential connect`. Não muda firewall nem o SSH público.
+
+#### Exemplos
+
+```bash
+{{bin}} machines tailscale --help   # lista os subcommands
+```
+
+```bash
+{{bin}} machines tailscale install vps-1 --dry-run   # plano da instalação
+```
+
+```bash
+{{bin}} machines tailscale install --tag staycloud --yes   # instala em várias
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --dry-run   # plano da troca de endereço
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --yes   # troca o endereço
+```
+
+### `machines tailscale install`
+
+Instale o Tailscale em máquinas Debian e Ubuntu e coloque cada uma na rede com uma chave de uso único, sem copiar a credencial para elas.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines tailscale install [names...] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `names` | – | texto, um ou mais | – | ou `--tag` ou `--all` | R O L S | Nomes das máquinas que recebem o Tailscale. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Instala nas máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Instala em todas as máquinas da lista. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano por máquina e não roda nada. |
+
+#### Saída
+
+O plano por máquina: ação (`install`, `enter`, `skip` ou recusa com o motivo), sistema, método (repositório APT de `pkgs.tailscale.com` com a chave fixada), sudo, etiqueta e vencimento da chave. Depois, uma linha de progresso e o resultado de cada máquina (`connected`, `skipped`, `refused`, `failed`, `cancelled`). Com `--json`, `data` traz `applied`, `plan` e `results[]`.
+
+#### Efeitos persistentes
+
+Em cada máquina: adiciona o repositório do Tailscale, instala o pacote e roda `tailscale up --auth-key=file:/dev/stdin` com uma chave própria de uso único, pré-aprovada, com `tag:setupvibe`, que vence em 1 hora e chega só pelo stdin da sessão SSH. A chave de quem não entrou é apagada. Máquina já conectada é pulada; máquina em outra rede fica como está. Quatro máquinas ao mesmo tempo, 10 minutos cada.
+
+#### Permissões
+
+A credencial do Tailscale nesta máquina, com `auth_keys`. Em cada máquina, root, sudo sem senha ou a senha do sudo, pedida num campo oculto só num terminal da CLI ou da TUI e guardada só na memória durante a execução.
+
+#### Recusas e exit codes
+
+`CREDENTIALS` (4) sem credencial utilizável: nada roda. `USAGE` (2) sem nomes, `--tag` ou `--all`. `NOT_FOUND` (6) com nome fora da lista ou etiqueta sem máquina. `PARTIAL` (10) quando alguma máquina não entrou. `SUDO_PASSWORD` (13) quando o sudo pede senha e não há terminal. `INTERRUPTED` (130) com Ctrl+C ou resposta não. Sem `--yes` fora de um terminal, só mostra o plano e sai com 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Arch e Omarchy remotos ficam de fora. Nunca fecha porta, muda firewall ou a configuração do SSH. A web e o MCP recusam a máquina que pede senha do sudo e mostram este command.
+
+#### Exemplos
+
+```bash
+{{bin}} machines tailscale install vps-1 --dry-run   # plano de uma
+```
+
+```bash
+{{bin}} machines tailscale install vps-1 db-1   # duas, com pergunta
+```
+
+```bash
+{{bin}} machines tailscale install --tag staycloud --yes   # por etiqueta, sem pergunta
+```
+
+```bash
+{{bin}} machines tailscale install --all --dry-run --json   # plano de todas, em JSON
+```
+
+```bash
+{{bin}} machines tailscale install --all --yes --json   # todas, em JSON
+```
+
+### `machines tailscale use-address`
+
+Passe uma máquina para o endereço dela na rede Tailscale, depois de conferir a mesma identidade SSH e um login real por lá.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines tailscale use-address <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome da máquina na lista, como `machines list` mostra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dns` | – | flag | `false` | não | R O L S | Usa o nome MagicDNS do nó no lugar do IPv4 `100.x`. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o que será conferido, sem trocar. |
+
+#### Saída
+
+`✓ <nome> now uses <endereço> (same SSH identity SHA256:...)` e o command para voltar ao endereço anterior. Com `--json`, `data` traz `machine`, `address`, `previousAddress` e `fingerprint`.
+
+#### Efeitos persistentes
+
+Grava o endereço novo na máquina da lista e guarda o anterior. Antes, lê a chave de host no endereço novo, que precisa ser a confirmada, e entra com `BatchMode=yes`.
+
+#### Permissões
+
+A sua conta, sem sudo. A máquina precisa estar na rede e com a identidade confirmada.
+
+#### Recusas e exit codes
+
+`NETWORK_OR_API` (5) quando o endereço novo apresenta outra chave de host, quando o `known_hosts` já tem outra chave para ele ou o login falha; o endereço não muda. `NOT_FOUND` (6) sem a máquina ou sem o nó na rede. `USAGE` (2) sem `--yes` fora de um terminal. `INTERRUPTED` (130) quando você responde não.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não fecha o SSH público nem muda o firewall: isso fica com você. Para voltar, use `machines edit <nome> --address <anterior>`.
+
+#### Exemplos
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --dry-run   # plano
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1   # troca com pergunta
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --yes   # IPv4 da rede
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --dns --yes --json   # nome MagicDNS, em JSON
+```
+
+```bash
+{{bin}} machines edit vps-1 --address 192.0.2.10   # volta ao endereço público
+```
+
+<!-- setupvibe:d8-tailscale-machines:end -->
 
 ### `list`
 

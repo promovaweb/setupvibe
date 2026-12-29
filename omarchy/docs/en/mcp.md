@@ -16,7 +16,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-On Omarchy, the server exposes 118 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
+On Omarchy, the server exposes 123 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
 
 ## How the server answers
 
@@ -59,7 +59,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 31 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy`, `docker_stack_remove`, `docker_swarm`, `docker_swarm_action`, `docker_log_history_sources`, `docker_log_history_read` and `docker_log_history_enable`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The fifty-three `proxmox_*` tools work on both connections and do not depend on the Docker access.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 31 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy`, `docker_stack_remove`, `docker_swarm`, `docker_swarm_action`, `docker_log_history_sources`, `docker_log_history_read` and `docker_log_history_enable`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The fifty-four `proxmox_*` tools work on both connections and do not depend on the Docker access.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -147,6 +147,10 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_groups_action` | creates and edits a pool, adds and drops members, adds and removes tags and starts a group (dry run by default; never stops a group, removes a pool or acts on a whole node) | yes |
 | `ansible_projects` | Ansible projects, machines, variables, names of the secrets, open passwords, state of the keys, playbooks, execution history, roles and collections, modules, templates and diagnosis | no |
 | `ansible_action` | creates or registers a project, changes machines, groups and variables, generates or encrypts a secret, tests the connection, simulates/runs/retries/cancels playbooks, runs ad-hoc commands, installs what `requirements.yml` asks for, checks and corrects the files and applies templates | yes, with `confirm` |
+| `tailscale_network` | credential (without its value), tailnet machines, one machine, tag plan, entry key plan and last entry of this machine | no |
+| `tailscale_network_action` | approves a tailnet machine that waits for approval | yes, with `confirm` |
+| `machines` | list of SSH machines, one machine, keys of this machine and last saved state | no |
+| `machines_action` | reads the state now over SSH or installs Tailscale on Debian and Ubuntu machines | yes, with `confirm` for the install |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -3865,6 +3869,111 @@ No parameter beyond the URI.
 - **Solve a failure:** read `setupvibe://skill/troubleshooting`.
 - **Migrate a machine:** read `setupvibe://skill/migration` to bring a SetupVibe 1 setup to Omarchy.
 - **Find items:** read `setupvibe://skill/inventory` for one table per category.
+
+### Tool `tailscale_network`
+
+**Purpose.** Reads the Tailscale tailnet through the one credential a person connected on this machine, never returning its value: the credential, the tailnet machines, one machine, the plan of the `tag:setupvibe` tag, the plan of an entry key and the result of the last entry of this machine.
+
+**Input.**
+
+- `resource`: `credential`, `devices`, `device`, `policy`, `key` or `enroll`; required: yes; default: none. What to read.
+- `device`: string; required: no; default: none. Only in `device`, and required there: name or ID of the machine in the tailnet, as `devices` lists it. It cannot start with `-`.
+
+Common field: `edition`, optional text with the edition of the request (`remote`, `server`, `linux` or `omarchy`); without it, the edition of the connection applies.
+
+**Output.** Envelope with the same `data` as the command: `credential` (`tailscale credential show`: kind, tailnet, permissions and expiry), `devices` (`tailscale devices`: tags, owner, connection, key expiry, update and approval), `device` (`tailscale device show`: addresses, system and client version), `policy` (`tailscale network prepare --dry-run`: the difference, nothing written), `key` (`tailscale key create --dry-run`: the plan and the terminal command, no key created) and `enroll` (the record of the last entry by `tailscale enroll --after`, without the key). Without a credential, the read answers `available: false` with the reason.
+
+**Effects and permissions.** Read only. It uses the credential stored in the vault of this machine, through the account running the server, and queries the Tailscale API. Nothing is written to the tailnet or to this machine.
+
+**Refusals and limits.** The credential and entry keys do not go through here: the agent would see them and the conversation could keep them. To connect the credential, the person runs `tailscale credential connect` in a terminal or uses the web. `device` without the `device` field, or a name starting with `-`, returns `2`. A machine that does not exist returns `6`. A credential refused by Tailscale returns `4`; an API failure, `5`. An edition without the `tailscale` command refuses with the reason.
+
+**Examples.**
+
+- **See the credential:** `tailscale_network { "resource": "credential" }` returns the kind, tailnet, permissions and expiry, without the secret.
+- **List the machines:** `tailscale_network { "resource": "devices" }` shows who waits for approval and whose key is expiring.
+- **See one machine:** `tailscale_network { "resource": "device", "device": "web-1" }` returns addresses and client version.
+- **Check the tag:** `tailscale_network { "resource": "policy" }` shows what `tailscale network prepare` would change in the policy.
+- **Follow the entry:** `tailscale_network { "resource": "enroll" }` tells whether the last background entry worked.
+
+### Tool `tailscale_network_action`
+
+**Purpose.** Approves a tailnet machine that waits for approval, with the one credential. It is the only tailnet change an agent can ask for.
+
+**Input.**
+
+- `action`: `approve`; required: yes; default: none. The action.
+- `device`: string; required: yes; default: none. Name or ID of the machine to approve.
+- `confirm`: boolean; required: no; default: `false`. Without it, only the plan comes back and nothing is sent; with `true`, `tailscale device approve <device> --yes` runs.
+
+Common field: `edition`, optional text with the edition of the request (`remote`, `server`, `linux` or `omarchy`); without it, the edition of the connection applies.
+
+**Output.** Without `confirm`, the plan envelope (`--dry-run`) with the machine and what changes. With `confirm: true`, the envelope of `tailscale device approve`, with the approved machine or the notice that it was already approved.
+
+**Effects and permissions.** With `confirm: true`, it marks the machine as approved in the tailnet through the Tailscale API. The credential needs the `devices:core` permission.
+
+**Refusals and limits.** Writing the policy, putting this machine in the tailnet, creating an entry key, changing the key expiry, removing a machine and removing the credential are not here: each can cut tailnet access or hand a secret to the agent context, so a person does them in the CLI, the TUI or the web. Without `device`, or with an `action` other than `approve`, it returns `2`. A machine that does not exist returns `6`; a credential without the permission, `4`.
+
+**Examples.**
+
+- **See the plan:** `tailscale_network_action { "action": "approve", "device": "web-1" }` shows what changes, without sending anything.
+- **Approve:** `tailscale_network_action { "action": "approve", "device": "web-1", "confirm": true }` approves after the person saw the plan.
+- **Approve by ID:** `tailscale_network_action { "action": "approve", "device": "n1a2b3c4CNTRL", "confirm": true }` helps when two names look alike.
+- **Another edition:** `tailscale_network_action { "edition": "server", "action": "approve", "device": "db-1" }` asks for the plan on the Server edition.
+- **First, find who waits:** `tailscale_network { "resource": "devices" }` lists the machines with approval pending.
+
+### Tool `machines`
+
+**Purpose.** Reads the list of machines you administer over SSH: the list, one machine, the keys of this machine and the last saved state of a machine. It opens no SSH.
+
+**Input.**
+
+- `resource`: `list`, `show`, `keys` or `status`; required: yes; default: none. What to read.
+- `name`: string; required: no; default: none. Only in `show` and `status`, and required there: name of the machine in the list.
+- `tag`: string; required: no; default: none. Only in `list`: filters by tag.
+
+Common field: `edition`, optional text with the edition of the request (`remote`, `server`, `linux` or `omarchy`); without it, the edition of the connection applies.
+
+**Output.** Envelope with the same `data` as the command: `list` (`machines list`), `show` (`machines show`), `keys` (`machines keys list`, without the private key path) and `status` (the last saved state from `machines show`, with the time of the read).
+
+**Effects and permissions.** Read only, from `service.db` and the public keys in `~/.ssh`, through the account running the server. No connection leaves from here.
+
+**Refusals and limits.** Passwords, private keys, passphrases and free commands enter no tool. `show` or `status` without `name` returns `2`. A machine that does not exist returns `6`. Outside Remote, Server, Linux and Omarchy, it refuses with the reason. To read the state now, use `machines_action` with `status`.
+
+**Examples.**
+
+- **List:** `machines { "resource": "list" }` returns every machine with address, tags and origins.
+- **Filter:** `machines { "resource": "list", "tag": "staycloud" }` returns only the VPSs with that tag.
+- **See one machine:** `machines { "resource": "show", "name": "vps-1" }` returns the confirmed fingerprint and the links.
+- **See the keys:** `machines { "resource": "keys" }` lists type, fingerprint and who uses each key.
+- **Last state:** `machines { "resource": "status", "name": "vps-1" }` returns the last read without connecting.
+
+### Tool `machines_action`
+
+**Purpose.** Reads the state of the machines now, over SSH, or installs Tailscale on Debian and Ubuntu machines in the list.
+
+**Input.**
+
+- `action`: `status` or `tailscale-install`; required: yes; default: none. The action.
+- `names`: list of strings; required: no; default: none. Machine names.
+- `tag`: string; required: no; default: none. The machines with this tag.
+- `all`: boolean; required: no; default: `false`. Every machine in the list.
+- `confirm`: boolean; required: no; default: `false`. Only in `tailscale-install`: without it, the plan comes back (`--dry-run`); with `true`, `machines tailscale install --yes` runs.
+
+Common field: `edition`, optional text with the edition of the request (`remote`, `server`, `linux` or `omarchy`); without it, the edition of the connection applies.
+
+**Output.** `status` returns the envelope of `machines status`, with each machine, its state and the next step for the ones that failed. `tailscale-install` returns the plan per machine or the result of each one.
+
+**Effects and permissions.** `status` runs the read script of `machines status`, without sudo, and stores the last state. `tailscale-install` with `confirm: true` installs the package and puts each machine in the tailnet with a single use key. The server account needs key login and the confirmed identity of each machine; the install uses the Tailscale credential.
+
+**Refusals and limits.** Without `names`, `tag` or `all`, it returns `2`. A machine that asks for the sudo password or has no confirmed identity yet is refused with the CLI command for the person to run in a terminal. Adding, editing, removing, importing, confirming identities, handling keys and switching addresses stay out because they touch `known_hosts` and the access to the machines. Some machine without an answer returns `10`; without a credential, `4`.
+
+**Examples.**
+
+- **Read one state:** `machines_action { "action": "status", "names": ["vps-1"] }` connects now and returns the read.
+- **Read by tag:** `machines_action { "action": "status", "tag": "staycloud" }` reads the VPSs with the tag.
+- **Read all:** `machines_action { "action": "status", "all": true }` reads the whole list, eight at a time.
+- **Tailscale plan:** `machines_action { "action": "tailscale-install", "names": ["vps-1", "db-1"] }` shows what each machine would get.
+- **Install:** `machines_action { "action": "tailscale-install", "tag": "staycloud", "confirm": true }` installs after the person saw the plan.
 
 ## Prompts
 

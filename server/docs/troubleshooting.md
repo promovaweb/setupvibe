@@ -163,6 +163,7 @@ code envolvido.
 | `Ansible is not installed` | [Ansible que não está instalado](#ansible-que-não-está-instalado) |
 | `has no key in the vault` ou `does not open` no `ansible` | [Chave do Ansible ausente ou errada](#chave-do-ansible-ausente-ou-errada) |
 | `refused`, `down` ou `failed` no `ansible ping` | [Máquina do Ansible que não responde](#máquina-do-ansible-que-não-responde) |
+| `is not the known one`, `is not known yet` ou `! refused` em `machines` | [Máquina com identidade SSH trocada](#máquina-com-identidade-ssh-trocada) |
 
 ## Sudo sem senha
 
@@ -594,8 +595,8 @@ conta no limite de 5 tentativas por endereço em 15 minutos.
 **Comando.** A saída já traz o comando com o ID do token, para rodar no shell do Proxmox. `PVEAuditor` só deixa ver; `PVEAdmin` deixa ver e gerenciar as máquinas, mas não desliga o nó nem muda a rede dele, os usuários ou as permissões. Pelo painel: **Datacenter → Permissões → Adicionar → Permissão de token de API**, caminho `/`.
 
 ```bash
-pveum acl modify / --tokens 'painel@pve!setupvibe' --roles PVEAuditor
-{{bin}} proxmox connection test casa
+pveum acl modify / --tokens 'panel@pve!setupvibe' --roles PVEAuditor
+{{bin}} proxmox connection test home
 ```
 
 Quando o próprio usuário também não tem o papel, a saída traz uma segunda linha com `--users`. O valor do token nunca aparece.
@@ -611,7 +612,7 @@ Quando o próprio usuário também não tem o papel, a saída traz uma segunda l
 **Comando.** Faça sozinha, pela web, pela CLI ou pela TUI, digitando o nome dela. Pelo MCP e pelos lotes não há como.
 
 ```bash
-{{bin}} proxmox guest shutdown 100 --this-machine srv-painel --dry-run
+{{bin}} proxmox guest shutdown 100 --this-machine panel-vm --dry-run
 ```
 
 **Exit code.** 2 (`USAGE`), com `details.reason` igual a `this-machine`.
@@ -2891,3 +2892,20 @@ Se o token pode ter vazado, troque-o com `{{bin}} docker swarm rotate worker --y
 ```
 
 **Exit code.** `0`; `6` quando a fonte não tem histórico.
+
+## Máquina com identidade SSH trocada
+
+**Sintoma.** `machines trust`, `machines status`, `machines keys install` ou `machines tailscale use-address` param com `The SSH identity of <máquina> is not the known one` (5), ou a máquina aparece `! refused` com `is not known yet`. **Causa.** A chave de host que a máquina apresenta não é a do seu `~/.ssh/known_hosts`, ou ainda não foi confirmada. Pode ser uma reinstalação, um endereço que agora aponta para outra máquina ou alguém no meio do caminho. Não há opção para ignorar: todo `ssh` do módulo usa `StrictHostKeyChecking=yes`. **Comando.** Confirme a impressão digital com quem administra a máquina, por outro canal. Se a troca é esperada, tire a linha antiga e confirme de novo.
+
+```bash
+ssh-keygen -R 192.0.2.10
+{{bin}} machines trust vps-1 --dry-run
+{{bin}} machines trust vps-1
+```
+
+Login só por senha também deixa a máquina `! refused` no `machines status`: o SetupVibe não guarda senha. Instale uma chave e leia de novo.
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub
+{{bin}} machines status vps-1
+```

@@ -216,8 +216,9 @@ aparecer ali.
 
 O módulo Tailscale consulta o cliente local para mostrar esta máquina, os
 serviços publicados com `serve` e Funnel e os avisos de saúde. Na Remote, na
-Server, na Linux e na Omarchy, `Tab` troca entre sete visões (Esta máquina,
-Serviços, Funnel, Painel, Configurações, Máquinas e Diagnóstico), e cada uma
+Server, na Linux e na Omarchy, `Tab` troca entre nove visões (Esta máquina,
+Serviços, Funnel, Painel, Configurações, Máquinas, Diagnóstico, Credencial e
+Rede), e cada uma
 tem as suas ações: `a` publica e `x` remove um serviço, `f` abre ou fecha um
 endereço na internet, `espaço` no Painel publica o SetupVibe pelo nome da
 máquina na tailnet, `espaço` e `e` mudam uma configuração e `c`, `d` e `o` conectam,
@@ -230,6 +231,14 @@ tailnet identifica cada máquina pelo sistema e pelo IP, com o tipo de conexão
 Use `n` para testar a rede: o diagnóstico inclui UDP, IPv4, IPv6, UPnP,
 NAT-PMP, PCP, NAT difícil, portal cativo e latência por relay. Para recarregar
 as informações do módulo, use `u`.
+
+As visões Credencial e Rede usam a
+[credencial única do Tailscale](../conceitos/tailscale-credencial.md). Na
+Credencial, `C` liga ou troca a credencial e `X` a remove, com o nome da rede
+digitado. Na Rede, `enter` abre uma máquina, `A` aprova, `V` liga ou desliga o
+vencimento da chave, `R` remove com o nome digitado, `t` prepara a etiqueta
+`tag:setupvibe` e `N` mostra o command que gera uma chave de entrada no
+terminal. Em Esta máquina, `e` coloca a máquina na rede pela credencial.
 
 ![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/remote-tailscale.png)
 
@@ -641,6 +650,26 @@ mesma tecla confirma. Senhas, chaves e frases são digitadas num campo escondido
 tela nunca mostra um valor guardado. Depois de gerar uma chave, exporte a cópia: sem
 ela, perder esta máquina é perder os segredos.
 
+## Máquinas
+
+Na Remote, na Server, na Linux e na Omarchy, o cartão Máquinas do Início abre
+a lista das [máquinas que você administra por SSH](../conceitos/maquinas.md).
+Ele não tem número: abra com as setas, com um clique ou com `--tab machines`.
+O cartão mostra quantas máquinas responderam na última leitura e quantas estão
+sem identidade confirmada, sem abrir SSH.
+
+```bash
+setupvibe server config set tui.initialTab machines
+```
+
+Na Lista, `n` adiciona, `i` importa, `e` edita, `R` tira da lista, `c` confirma
+a identidade, `u` lê o estado agora, `espaço` marca, `a` marca todas, `t`
+instala o Tailscale nas marcadas, `w` passa para o endereço da rede Tailscale,
+`k` instala uma chave e `Enter` abre o detalhe. Em Chaves, `n` cria uma chave e
+`X` tira uma chave de uma máquina. Toda ação mostra o plano antes. Criar uma
+chave e instalar uma chave por senha entregam o terminal ao `ssh-keygen` ou ao
+`ssh`, que pedem a frase e a senha; a TUI não vê esses valores.
+
 ## Tema, ícones e mouse
 
 A TUI separa **modo de brilho** (`tui.theme`) de **tema de cores** (`tui.palette`),
@@ -710,7 +739,7 @@ setupvibe omarchy config set tui.initialTab qemu
 
 Os valores são `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`,
 `machine` e `about`, mais `wsl` nas edições `windows` e `wsl`, `qemu` na
-`omarchy`, `proxmox`, `docker` e `service` na Remote, Omarchy, Linux e Server e
+`omarchy`, `proxmox`, `machines`, `docker` e `service` na Remote, Omarchy, Linux e Server e
 `ansible` em todas, menos na `windows`.
 A edição `wsl` aceita só `overview`, `logs`, `tailscale`,
 `machine`, `about`, `wsl` e `ansible`, em `--tab` e em `tui.initialTab`. A option `--tab`

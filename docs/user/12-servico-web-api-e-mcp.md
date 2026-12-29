@@ -1022,6 +1022,52 @@ As pastas e os arquivos citados na página são da máquina onde o serviço roda
 computador. A cópia exportada de uma chave também fica lá. A página de conceito
 [Ansible](../conceitos/ansible.md) explica os termos e traz um exemplo completo.
 
+### Credencial e rede do Tailscale na web
+
+Na Remote, na Server, na Linux e na Omarchy, o Tailscale da web tem as visões
+**Credencial** e **Rede**, depois de Configurações (spec 0117). Elas usam a
+[credencial única](../conceitos/tailscale-credencial.md) guardada nesta
+máquina.
+
+- **Credencial** (`/tailscale/credential`) mostra o tipo (cliente OAuth ou token de API), a rede, cada
+  permissão com o que libera e o vencimento. **Conectar** abre
+  `/tailscale/credential/connect`, com o ID e o segredo em campos ocultos;
+  **Remover** abre `/tailscale/credential/remove` e pede o nome da rede
+  digitado. O valor nunca volta à tela.
+- **Rede** (`/tailscale/network`) lista as máquinas com etiquetas, dono, conexão, vencimento da chave
+  e aprovação. O detalhe (`/tailscale/network/devices/<id>`) tem **Aprovar**,
+  o vencimento da chave e **Remover**, com o nome digitado.
+- **Preparar a etiqueta** (`/tailscale/network/prepare`) mostra a diferença
+  na política antes de gravar `tag:setupvibe`.
+- **Chave de entrada** (`/tailscale/network/key`) mostra o plano e o command
+  `tailscale key create --reveal` com o botão de copiar: a chave só aparece
+  num terminal.
+- **Entrar na rede** (`/tailscale/enroll`) coloca esta máquina na rede pela
+  credencial, em segundo plano, e mostra o resultado quando ela volta.
+
+### Máquinas na web
+
+Na Remote, na Server, na Linux e na Omarchy, **Máquinas** (`/machines`)
+mostra as [máquinas que você administra por SSH](../conceitos/maquinas.md), em
+duas visões: **Lista** e **Chaves** (`/machines/keys`). Cada página roda os
+mesmos commands `machines` da CLI e da TUI, com plano e confirmação.
+
+| Página | O que faz |
+| --- | --- |
+| `/machines/new` | adiciona uma máquina com nome, endereço, usuário, porta, chave e etiquetas |
+| `/machines/import` | escolhe a origem: `ssh-config`, `tailscale`, `swarm`, `ansible` ou `proxmox` |
+| `/machines/import/ansible/<projeto>/<ambiente>` e `/machines/import/proxmox/<conexão>` | a prévia de um projeto e ambiente do Ansible ou de uma conexão Proxmox, sem gravar; depois, a escolha |
+| `/machines/<nome>` | o detalhe, com a impressão digital, as origens, os vínculos e o último estado |
+| `/machines/<nome>/edit` e `/machines/<nome>/remove` | edita ou tira da lista; tirar da lista não muda nada no servidor |
+| `/machines/<nome>/trust` | mostra as chaves de host e grava no `known_hosts` só o que você confirmar |
+| `/machines/<nome>/keys/install` e `/machines/<nome>/keys/remove` | instala ou tira uma chave pública |
+| `/machines/tailscale` e `/machines/<nome>/tailscale` | instala o Tailscale em várias máquinas ou passa uma para o endereço da rede |
+| `/machines/keys/new` | mostra o command `machines keys create` com o botão de copiar, porque a chave nasce num terminal |
+
+A web não pede senha. Uma máquina que só aceita senha no SSH, ou que precisa
+da senha do sudo para o Tailscale, aparece com o command da CLI para você rodar
+num terminal. Identidade trocada interrompe, sem opção para ignorar.
+
 ### Migração do SetupVibe 1
 
 Numa máquina preparada pelo SetupVibe 1, a web mostra o item **Migração** logo
@@ -1179,6 +1225,18 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/tailscale/netcheck` | sessão ou chave | teste de rede do Tailscale; `null` sem cliente rodando |
 | `GET /api/v1/tailscale/panel` | sessão ou chave | estado do Painel (spec 0054): se o Serve publica o SetupVibe pelo nome da máquina, endereço, destino, porta, alinhamento com a porta do serviço e impedimentos com o próximo passo; Remote, Server, Linux e Omarchy |
 | `GET /api/v1/tailscale/prefs` | sessão ou chave | configurações do nó de `tailscale set` (sem chaves), `sudoRequired` e as máquinas que oferecem exit node; Remote, Server, Linux e Omarchy |
+| `GET /api/v1/tailscale/credential` | sessão ou chave | a credencial guardada sem o valor: tipo, rede, permissões, datas e vencimento |
+| `POST /api/v1/tailscale/credential` | só sessão | testa a credencial e a guarda cifrada; com a chave da API, devolve 403 `session_required` sem ler nem guardar nada |
+| `GET /api/v1/tailscale/network` | sessão ou chave | as máquinas da rede pela API do Tailscale, com etiquetas, dono, conexão, vencimento da chave e aprovação; sem credencial, `available: false` |
+| `GET /api/v1/tailscale/network/devices/:id` | sessão ou chave | uma máquina da rede, por nome ou ID; desconhecida devolve 404 |
+| `GET /api/v1/tailscale/network/policy` | sessão ou chave | o plano de `tailscale network prepare`, com a diferença; nada é gravado |
+| `GET /api/v1/tailscale/network/key` | sessão ou chave | o plano de uma chave de entrada e o command que a mostra num terminal; nenhuma chave é criada |
+| `GET /api/v1/tailscale/enroll` | sessão ou chave | o resultado da última entrada desta máquina em segundo plano, sem a chave |
+| `GET /api/v1/machines` | sessão ou chave | as máquinas da lista, com endereço, usuário, porta, etiquetas, origens, vínculos e último estado; aceita `tag` |
+| `GET /api/v1/machines/keys` | sessão ou chave | as chaves de `~/.ssh` com tipo, impressão digital, frase, ssh-agent e máquinas que usam cada uma; nunca lê a chave privada |
+| `GET /api/v1/machines/import/:source` | sessão ou chave | a prévia de uma importação (`ssh-config`, `tailscale`, `swarm`, `ansible` ou `proxmox`), sem SSH e sem gravar; aceita `project`, `environment` e `connection` |
+| `GET /api/v1/machines/:name/status` | sessão ou chave | o último estado guardado de uma máquina, sem abrir SSH |
+| `GET /api/v1/machines/:name` | sessão ou chave | uma máquina, com impressão digital, origens, vínculos, último estado e avisos; desconhecida devolve 404 |
 | `GET /api/v1/machine` | sessão ou chave | fatos da máquina e a última leitura ao vivo |
 | `GET /api/v1/users` | sessão ou chave | contas e checklist do módulo Usuários |
 | `GET /api/v1/users/:name` | sessão ou chave | ficha de uma conta: grupos, pasta, shell, regras de sudo e datas da senha |
@@ -1889,6 +1947,8 @@ curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -
 A senha de `user create` vai em `stdin_secret`, só com sessão, direto para a
 entrada padrão do command. O serviço nunca grava essa senha.
 
+As mudanças da credencial única e de Máquinas também passam por `POST /api/v1/operations`, com o command no corpo: `tailscale credential remove`, `tailscale network prepare`, `tailscale enroll`, `tailscale device approve|expiry|remove` e os `machines` de adicionar, editar, remover, importar, confirmar a identidade, ler o estado, instalar e tirar chaves e instalar o Tailscale. `tailscale credential connect` e `tailscale key create` são recusados como operação, porque o valor passaria pela requisição, e `machines keys create` também, porque roda num terminal. `machines trust` pela API exige `--fingerprint`. Nenhuma operação aceita senha.
+
 ### Tempo real
 
 Quatro tópicos saem ao vivo: `stats` (uma leitura a cada 2 segundos),
@@ -2073,12 +2133,12 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 121 tools com o acesso ao Docker ligado: 115 da
-edição, entre elas as cinquenta e três do Proxmox e as duas do Ansible, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 126 tools com o acesso ao Docker ligado: 120 da
+edição, entre elas as cinquenta e quatro do Proxmox, as duas do Ansible, as duas da rede Tailscale e as duas de Máquinas, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
-`proxmox_connection_add`, `proxmox_connection_test`,
+`proxmox_connection_add`, `proxmox_connection_edit`, `proxmox_connection_test`,
 `proxmox_connection_remove`, `proxmox_guest_action`, `proxmox_snapshots`,
 `proxmox_snapshot_action`, `proxmox_guest_clone`, `proxmox_guest_remove`,
 `proxmox_backups`, `proxmox_backup_action`, `proxmox_backup_restore`,

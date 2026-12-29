@@ -11,6 +11,7 @@ O modo serviço existe nas edições Linux com systemd: `remote`, `linux`, `omar
 - **Coleta e histórico:** o coletor grava métricas do sistema a cada minuto (e tamanhos de diretórios de `service.directories` a cada 10 minutos, mais Docker quando autorizado) em `~/.setupvibe/service.db`, mantendo 7 dias de histórico.
 - **Autenticação e permissões:** na primeira execução, o terminal exibe um código de setup único para criar o PIN de 6 dígitos na interface web. Senhas usam `argon2id`, sessões usam cookie `HttpOnly` + `SameSite=Strict`, e a API HTTP, o acesso ao socket do Docker e o endpoint MCP por HTTP ficam desligados até você habilitá-los no painel. O serviço não faz TLS: exponha-o por Tailscale (`tailscale panel on` ou `tailscale serve`) ou atrás de um proxy reverso.
 - **Paridade TUI e web:** tudo o que a TUI da edição mostra ou executa (inventário, kits, plano, confirmação, progresso, Docker, [Proxmox](proxmox.md), Tailscale, usuários, logs e doctor) existe na interface web usando o mesmo motor de comandos.
+- **Credencial do Tailscale e Máquinas:** a web tem as visões Credencial e Rede do Tailscale e o módulo Máquinas (`/machines`), com as rotas `GET /api/v1/tailscale/credential`, `GET /api/v1/tailscale/network` e `GET /api/v1/machines`, e as mudanças por `POST /api/v1/operations`. A credencial entra só por `POST /api/v1/tailscale/credential`, com a sessão aberta, nunca com a chave da API. Nenhuma rota recebe senha. Veja [Credencial do Tailscale](tailscale-credencial.md) e [Máquinas](maquinas.md).
 
 ## Logs e serviços do Docker Swarm
 
@@ -36,6 +37,7 @@ O servidor MCP expõe tools, resources e prompts para agentes de IA (Claude Code
 
 - **MCP por stdio (todas as edições):** rode `setupvibe mcp` (usando a edição salva) ou `setupvibe <edição> mcp`. Para registrar o servidor automaticamente no Claude Code, Codex ou OpenCode, use `setupvibe <edição> mcp install --dry-run` e depois sem `--dry-run`.
 - **MCP por HTTP (edições com serviço):** quando a API e a chave de API estão ativadas no serviço, o mesmo servidor HTTP expõe o endpoint MCP pela rede, útil para um agente controlar uma VPS ou servidor remoto. Também é possível usar stdio via SSH sem TTY (`ssh -T dev@vps /usr/local/bin/setupvibe remote mcp`).
+- **Tailscale e Máquinas no MCP:** na Remote, na Server, na Linux e na Omarchy, `tailscale_network` lê a rede sem a credencial, `tailscale_network_action` só aprova uma máquina, `machines` lê a lista sem abrir SSH e `machines_action` lê o estado agora ou instala o Tailscale com plano por padrão. Nenhuma recebe senha, chave ou command livre.
 
 ```json
 {

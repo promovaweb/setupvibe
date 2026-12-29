@@ -269,6 +269,32 @@ Se a mudança pede permissão do operador, rode uma vez
 `sudo tailscale set --operator=$USER`. As options completas estão na
 referência do CLI da edição (`setupvibe server --skill cli`).
 
+### Uma credencial para a rede e as outras máquinas
+
+Na máquina principal, a que você usa para administrar as outras, ligue uma
+[credencial do Tailscale](../conceitos/tailscale-credencial.md): um cliente
+OAuth com escopo `all`, que não vence, ou um token de API, que vence de 1 a 90
+dias. Ela fica cifrada no cofre e nunca vai para um servidor.
+
+```bash
+setupvibe server tailscale credential connect
+setupvibe server tailscale network prepare
+setupvibe server tailscale devices
+```
+
+Com ela, a lista de [Máquinas](../conceitos/maquinas.md) instala o Tailscale
+nas suas VPS de uma vez, cada uma com uma chave de uso único que vence em 1
+hora. Confirme a identidade de cada máquina antes:
+
+```bash
+setupvibe server machines add vps-1 --address 192.0.2.10 --user deploy --tag staycloud
+setupvibe server machines trust vps-1
+setupvibe server machines tailscale install --tag staycloud --dry-run
+```
+
+O SetupVibe não fecha porta nem muda o firewall. Depois que as máquinas
+usarem o endereço da rede Tailscale, feche o SSH público você mesmo.
+
 ## Conferir o servidor
 
 Depois da instalação, a conferência é a mesma da linux, com o binário da

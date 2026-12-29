@@ -17,7 +17,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-O servidor expõe 115 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
+O servidor expõe 120 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
 
 ## Como o servidor responde
 
@@ -60,7 +60,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 31 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy`, `docker_stack_remove`, `docker_swarm`, `docker_swarm_action`, `docker_log_history_sources`, `docker_log_history_read` e `docker_log_history_enable`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As cinquenta e três tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 31 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy`, `docker_stack_remove`, `docker_swarm`, `docker_swarm_action`, `docker_log_history_sources`, `docker_log_history_read` e `docker_log_history_enable`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As cinquenta e quatro tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -149,6 +149,10 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_groups_action` | cria e edita pool, põe e tira membros, põe e tira etiquetas e liga um grupo (plano por padrão; não desliga em grupo, não remove pool nem age no nó inteiro) | sim |
 | `ansible_projects` | projetos Ansible, máquinas, variáveis, nomes dos segredos, senhas abertas, estado das chaves, playbooks, histórico, roles e coleções, módulos, modelos e diagnóstico | não |
 | `ansible_action` | cria ou registra um projeto, muda máquinas, grupos e variáveis, gera ou cifra um segredo, testa a conexão, simula/executa/repete/cancela playbooks, roda comando avulso, instala o que `requirements.yml` pede, confere e corrige os arquivos e aplica modelos | sim, com `confirm` |
+| `tailscale_network` | credencial (sem o valor), máquinas da rede, uma máquina, plano da etiqueta, plano de chave de entrada e última entrada desta máquina | não |
+| `tailscale_network_action` | aprova uma máquina da rede que espera aprovação | sim, com `confirm` |
+| `machines` | lista de máquinas por SSH, uma máquina, chaves desta máquina e último estado guardado | não |
+| `machines_action` | lê o estado agora por SSH ou instala o Tailscale em máquinas Debian e Ubuntu | sim, com `confirm` na instalação |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -3749,6 +3753,111 @@ Nenhum parâmetro além do URI.
 - **Resolver uma falha:** leia `setupvibe://skill/troubleshooting`.
 - **Migrar uma máquina:** leia `setupvibe://skill/migration` antes de chamar `migrate`.
 - **Achar itens:** leia `setupvibe://skill/inventory` para uma tabela por categoria.
+
+### Tool `tailscale_network`
+
+**Finalidade.** Lê a rede Tailscale pela credencial única que uma pessoa ligou nesta máquina, sem nunca trazer o valor dela: a credencial, as máquinas da rede, uma máquina, o plano da etiqueta `tag:setupvibe`, o plano de uma chave de entrada e o resultado da última entrada desta máquina.
+
+**Entrada.**
+
+- `resource`: `credential`, `devices`, `device`, `policy`, `key` ou `enroll`; obrigatório: sim; padrão: nenhum. O que ler.
+- `device`: string; obrigatório: não; padrão: nenhum. Só em `device`, e obrigatório nele: nome ou ID da máquina na rede, como `devices` lista. Não pode começar com `-`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `server`, `linux` ou `omarchy`); sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com o mesmo `data` do command: `credential` (`tailscale credential show`: tipo, rede, permissões e vencimento), `devices` (`tailscale devices`: etiquetas, dono, conexão, vencimento da chave, atualização e aprovação), `device` (`tailscale device show`: endereços, sistema e versão do cliente), `policy` (`tailscale network prepare --dry-run`: a diferença, nada gravado), `key` (`tailscale key create --dry-run`: o plano e o command do terminal, nenhuma chave criada) e `enroll` (o registro da última entrada por `tailscale enroll --after`, sem a chave). Sem credencial, a leitura responde `available: false` com o motivo.
+
+**Efeitos e permissões.** Só leitura. Usa a credencial guardada no cofre desta máquina, pela conta que roda o servidor, e consulta a API do Tailscale. Nada é gravado na rede nem nesta máquina.
+
+**Recusas e limites.** A credencial e as chaves de entrada não passam por aqui: o agente as veria e a conversa poderia guardá-las. Para ligar a credencial, a pessoa roda `tailscale credential connect` num terminal ou usa a web. `device` sem o campo `device`, ou nome que começa com `-`, devolve `2`. Máquina que não existe devolve `6`. Credencial recusada pelo Tailscale devolve `4`; falha da API, `5`. Edição sem o command `tailscale` recusa com o motivo.
+
+**Exemplos.**
+
+- **Ver a credencial:** `tailscale_network { "resource": "credential" }` traz o tipo, a rede, as permissões e o vencimento, sem o segredo.
+- **Listar as máquinas:** `tailscale_network { "resource": "devices" }` mostra quem espera aprovação e quem tem a chave vencendo.
+- **Ver uma máquina:** `tailscale_network { "resource": "device", "device": "web-1" }` traz endereços e versão do cliente.
+- **Conferir a etiqueta:** `tailscale_network { "resource": "policy" }` mostra o que `tailscale network prepare` mudaria na política.
+- **Acompanhar a entrada:** `tailscale_network { "resource": "enroll" }` diz se a última entrada em segundo plano deu certo.
+
+### Tool `tailscale_network_action`
+
+**Finalidade.** Aprova uma máquina da rede que espera aprovação, com a credencial única. É a única mudança na rede que um agente pode pedir.
+
+**Entrada.**
+
+- `action`: `approve`; obrigatório: sim; padrão: nenhum. A ação.
+- `device`: string; obrigatório: sim; padrão: nenhum. Nome ou ID da máquina a aprovar.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. Sem ele, só o plano volta e nada é enviado; com `true`, roda `tailscale device approve <device> --yes`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `server`, `linux` ou `omarchy`); sem ele, vale a edição da conexão.
+
+**Saída.** Sem `confirm`, o envelope do plano (`--dry-run`) com a máquina e o que muda. Com `confirm: true`, o envelope de `tailscale device approve`, com a máquina aprovada ou o aviso de que ela já estava aprovada.
+
+**Efeitos e permissões.** Com `confirm: true`, marca a máquina como aprovada na rede pela API do Tailscale. A credencial precisa da permissão `devices:core`.
+
+**Recusas e limites.** Gravar a política, colocar esta máquina na rede, criar uma chave de entrada, mudar o vencimento da chave, remover uma máquina e remover a credencial não estão aqui: cada uma pode cortar o acesso à rede ou entregar um segredo ao contexto do agente, então uma pessoa faz pela CLI, pela TUI ou pela web. Sem `device` ou com `action` diferente de `approve`, devolve `2`. Máquina que não existe devolve `6`; credencial sem a permissão, `4`.
+
+**Exemplos.**
+
+- **Ver o plano:** `tailscale_network_action { "action": "approve", "device": "web-1" }` mostra o que muda, sem enviar nada.
+- **Aprovar:** `tailscale_network_action { "action": "approve", "device": "web-1", "confirm": true }` aprova depois que a pessoa viu o plano.
+- **Aprovar pelo ID:** `tailscale_network_action { "action": "approve", "device": "n1a2b3c4CNTRL", "confirm": true }` serve quando dois nomes se parecem.
+- **Outra edição:** `tailscale_network_action { "edition": "server", "action": "approve", "device": "db-1" }` pede o plano na edição Server.
+- **Antes, achar quem espera:** `tailscale_network { "resource": "devices" }` lista as máquinas com a aprovação pendente.
+
+### Tool `machines`
+
+**Finalidade.** Lê a lista de máquinas que você administra por SSH: a lista, uma máquina, as chaves desta máquina e o último estado guardado de uma máquina. Não abre SSH.
+
+**Entrada.**
+
+- `resource`: `list`, `show`, `keys` ou `status`; obrigatório: sim; padrão: nenhum. O que ler.
+- `name`: string; obrigatório: não; padrão: nenhum. Só em `show` e `status`, e obrigatório neles: nome da máquina na lista.
+- `tag`: string; obrigatório: não; padrão: nenhum. Só em `list`: filtra pela etiqueta.
+
+Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `server`, `linux` ou `omarchy`); sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com o mesmo `data` do command: `list` (`machines list`), `show` (`machines show`), `keys` (`machines keys list`, sem o caminho da chave privada) e `status` (o último estado guardado de `machines show`, com a hora da leitura).
+
+**Efeitos e permissões.** Só leitura do `service.db` e das chaves públicas de `~/.ssh`, pela conta que roda o servidor. Nenhuma conexão sai daqui.
+
+**Recusas e limites.** Senha, chave privada, frase de proteção e command livre não entram em nenhuma tool. `show` ou `status` sem `name` devolve `2`. Máquina que não existe devolve `6`. Fora da Remote, da Server, da Linux e da Omarchy, recusa com o motivo. Para ler o estado agora, use `machines_action` com `status`.
+
+**Exemplos.**
+
+- **Listar:** `machines { "resource": "list" }` traz todas as máquinas com endereço, etiquetas e origens.
+- **Filtrar:** `machines { "resource": "list", "tag": "staycloud" }` traz só as VPS dessa etiqueta.
+- **Ver uma máquina:** `machines { "resource": "show", "name": "vps-1" }` traz a impressão digital confirmada e os vínculos.
+- **Ver as chaves:** `machines { "resource": "keys" }` lista tipo, impressão digital e quem usa cada chave.
+- **Último estado:** `machines { "resource": "status", "name": "vps-1" }` devolve a última leitura sem conectar.
+
+### Tool `machines_action`
+
+**Finalidade.** Lê o estado das máquinas agora, por SSH, ou instala o Tailscale em máquinas Debian e Ubuntu da lista.
+
+**Entrada.**
+
+- `action`: `status` ou `tailscale-install`; obrigatório: sim; padrão: nenhum. A ação.
+- `names`: lista de strings; obrigatório: não; padrão: nenhum. Nomes das máquinas.
+- `tag`: string; obrigatório: não; padrão: nenhum. As máquinas com esta etiqueta.
+- `all`: boolean; obrigatório: não; padrão: `false`. Todas as máquinas da lista.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. Só em `tailscale-install`: sem ele, volta o plano (`--dry-run`); com `true`, roda `machines tailscale install --yes`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `server`, `linux` ou `omarchy`); sem ele, vale a edição da conexão.
+
+**Saída.** `status` devolve o envelope de `machines status`, com cada máquina, o estado e o próximo passo das que falharam. `tailscale-install` devolve o plano por máquina ou o resultado de cada uma.
+
+**Efeitos e permissões.** `status` roda o script de leitura de `machines status`, sem sudo, e guarda o último estado. `tailscale-install` com `confirm: true` instala o pacote e coloca cada máquina na rede com uma chave de uso único. A conta do servidor precisa de login por chave e da identidade confirmada de cada máquina; a instalação usa a credencial do Tailscale.
+
+**Recusas e limites.** Sem `names`, `tag` ou `all`, devolve `2`. Máquina que pede a senha do sudo ou que ainda não tem a identidade confirmada é recusada com o command da CLI para a pessoa rodar no terminal. Adicionar, editar, remover, importar, confirmar identidade, cuidar de chaves e trocar o endereço ficam fora porque mexem no `known_hosts` e no acesso das máquinas. Alguma máquina sem resposta devolve `10`; sem credencial, `4`.
+
+**Exemplos.**
+
+- **Ler o estado de uma:** `machines_action { "action": "status", "names": ["vps-1"] }` conecta agora e traz a leitura.
+- **Ler por etiqueta:** `machines_action { "action": "status", "tag": "staycloud" }` lê as VPS da etiqueta.
+- **Ler todas:** `machines_action { "action": "status", "all": true }` lê a lista inteira, oito de cada vez.
+- **Plano do Tailscale:** `machines_action { "action": "tailscale-install", "names": ["vps-1", "db-1"] }` mostra o que cada máquina receberia.
+- **Instalar:** `machines_action { "action": "tailscale-install", "tag": "staycloud", "confirm": true }` instala depois que a pessoa viu o plano.
 
 ## Prompts
 

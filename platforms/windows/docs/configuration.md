@@ -42,7 +42,7 @@ servem noutra edição; a coluna Efeito diz o que vale no Windows.
 | --- | --- | --- | --- | --- |
 | `output.format` | `enum` | `text` | `text`, `json` | formato padrão da saída quando `--json` não é passado |
 | `output.colors` | `boolean` | `true` | `true`, `false` | cores ANSI na saída de texto; `NO_COLOR` sempre desliga |
-| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `proxmox`, `ansible`, `docker`, `service` | módulo aberto ao iniciar a TUI; `qemu` só existe na Omarchy, `proxmox`, na Remote, Omarchy, Linux e Server, e `ansible`, em todas menos Windows; aqui, os três abrem o Início |
+| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `proxmox`, `ansible`, `machines`, `docker`, `service` | módulo aberto ao iniciar a TUI; `qemu` só existe na Omarchy, `proxmox` e `machines`, na Remote, Omarchy, Linux e Server, e `ansible`, em todas menos Windows; aqui, todos eles abrem o Início |
 | `tui.language` | `enum` | `pt-BR` | `pt-BR`, `en` | idioma da TUI e do `docs` sem `--lang` |
 | `tui.icons` | `boolean` | `true` | `true`, `false` | ícones da Nerd Font; desligue sem uma Nerd Font no terminal |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | clique e roda do mouse na TUI |

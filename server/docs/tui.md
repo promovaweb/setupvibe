@@ -30,6 +30,7 @@ com `--tab ansible`.
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
 | 8 Proxmox | terceira linha, à esquerda | máquinas ligadas sobre o total e até quatro servidores com o estado, a versão e a maior RAM em uso entre os nós, ou a causa da falha |
 | Ansible (sem número) | terceira linha, ao lado do Proxmox | quantos projetos estão registrados e o estado da chave de cada um, com os que têm problema primeiro |
+| Máquinas (sem número) | terceira linha, depois do Ansible | quantas máquinas responderam na última leitura sobre o total e quantas estão sem identidade confirmada; lê só a lista salva, nunca abre SSH; abra com as setas, com um clique ou com `--tab machines` |
 | 9 Docker | terceira linha, ao centro | containers, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
 | 0 Serviço | terceira linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
 
@@ -73,7 +74,7 @@ completo.
 A TUI abre no Início, ou no módulo de `tui.initialTab` no `settings.json` ou de
 `--tab` (`overview` é o Início; `inventory`, `user`, `doctor`, `logs`,
 `tailscale`, `machine`, `about`, `proxmox`,
-`ansible`, `docker` ou `service`). Num terminal com menos de 110 colunas ou 32
+`ansible`, `machines`, `docker` ou `service`). Num terminal com menos de 110 colunas ou 32
 linhas, o Inventário estreita as colunas, encurta o painel de detalhes e reduz
 os espaços; as listas rolam quando não cabem.
 
@@ -235,6 +236,8 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Serviço | `u` | relê o estado do serviço |
 
 No Tailscale, `Tab` troca a visão (spec 0049). **Serviços** lista o que o Serve publica e `a` abre o formulário de publicar (porta local, caminho, protocolo e porta na tailnet); `x` deixa de publicar o endereço escolhido. **Funnel** diz se a tailnet permite o Funnel e mostra cada endereço HTTPS; `f` abre ou fecha o endereço na internet, com um aviso que nomeia a URL e a porta. **Painel** (spec 0054) publica o SetupVibe pelo nome desta máquina na tailnet com o Tailscale Serve, só dentro da tailnet: mostra o estado, o endereço, o destino e a porta local e cada impedimento com o próximo passo; `espaço` liga ou desliga, e com outro destino no endereço planeja a substituição com `--replace`. **Configurações** mostra as opções de `tailscale set`; `espaço` liga ou desliga e `e` edita nome, exit node e rotas. Em **Esta máquina**, `c` conecta, `d` desconecta e `o` sai da tailnet, com o aviso de que o acesso pela tailnet cai. Toda ação passa pelo plano do `--dry-run`: a mesma tecla confirma e qualquer outra cancela. A chave de autenticação nunca aparece na tela.
+
+As visões **Credencial** e **Rede** (spec 0117) ficam no fim do Tailscale, depois do diagnóstico. Na Credencial, `C` liga ou troca a credencial e `X` a remove, com o nome da rede digitado; o segredo entra num campo oculto e nunca volta à tela. Em **Esta máquina**, `e` coloca esta máquina na rede pela credencial (`tailscale enroll --yes --after 5`). Na Rede, `enter` mostra a máquina escolhida, `A` aprova, `V` liga ou desliga o vencimento da chave dela, `R` remove com o nome digitado, `t` prepara a etiqueta `tag:setupvibe` e `N` só mostra o command `tailscale key create --reveal`, porque a chave aparece apenas no terminal. `u` relê, `j` e `k` andam na lista e `Tab` troca a visão.
 
 ![Ajuda do Inventário da edição Server, com as teclas da tela](../../docs/images/tui/server-ajuda.png)
 
@@ -498,6 +501,14 @@ Com o acesso ao Docker desligado nas configurações do serviço, o módulo most
 ![Histórico de logs do Docker na edição Server: fontes, retenção e espaço usado](../../docs/images/tui/server-docker-historico.png)
 
 ![Linhas guardadas de um dia na edição Server, filtradas por texto e saída](../../docs/images/tui/server-docker-historico-dia.png)
+
+### Máquinas
+
+Abra o cartão **Máquinas**, execute `{{bin}} tui --tab machines` ou grave a tela inicial com `{{bin}} config set tui.initialTab machines`. O módulo Máquinas (`machines`, spec 0118) mostra as outras máquinas que você administra por SSH, em duas visões trocadas com `Tab`, **Lista** e **Chaves**. Cada linha traz o estado com símbolo e palavra, o endereço, o usuário, as etiquetas e as origens; a partir de 100 colunas, o detalhe e o plano ficam ao lado. Na Lista de Máquinas, `n` adiciona, `i` importa (primeiro a prévia, depois a escolha), `e` edita, `R` tira da lista com o nome digitado, `c` confirma a identidade SSH, `u` lê o estado agora, `espaço` marca, `a` marca todas, `t` instala o Tailscale nas marcadas, `w` passa para o endereço da rede Tailscale, `k` instala uma chave e `Enter` abre o detalhe; no detalhe, `j` anda pelos vínculos e `g` abre o módulo do vínculo (Docker, Ansible, Proxmox ou Tailscale).
+
+Nas Chaves de Máquinas, `n` cria uma chave nova e `X` tira uma chave de uma máquina. Criar uma chave e instalar uma chave numa máquina que só aceita senha suspendem a tela e entregam o terminal ao `ssh-keygen` ou ao `ssh`, que pedem a frase e a senha; a TUI volta quando o programa termina e nunca vê os dois valores. A senha do sudo, quando a instalação do Tailscale precisa dela, entra num campo oculto e fica só na memória durante a execução.
+
+Toda ação mostra antes o plano do `--dry-run`: a mesma tecla confirma e qualquer outra cancela. Identidade trocada interrompe, sem opção para ignorar ([Máquina com identidade SSH trocada](troubleshooting.md#máquina-com-identidade-ssh-trocada)). Tirar da lista não muda nada no servidor. A web tem o mesmo módulo em `/machines`.
 
 ## Migração
 

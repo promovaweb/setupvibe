@@ -1,8 +1,6 @@
 # Common problems on Remote
 
-Each section brings the symptom, the likely cause and the command that fixes it.
-`doctor` shows the same diagnosis in text and in `--json`, and the last run log
-is in `~/.setupvibe/logs/`.
+Each section brings the symptom, the likely cause and the command that fixes it. `doctor` shows the same diagnosis in text and in `--json`, and the last run log is in `~/.setupvibe/logs/`.
 
 | Symptom | Section |
 | --- | --- |
@@ -27,12 +25,11 @@ is in `~/.setupvibe/logs/`.
 | `is the VM where SetupVibe runs` in `proxmox` | [Action refused on this machine](#action-refused-on-this-machine) |
 | `snapshot feature is not available`, `The clone did not finish`, `shut it down before removing it`, `job errors`, `invalid calendar event`, `exists on more than one node`, `The restore did not finish`, `has local disks`, `has one node only`, `There is no ISO`, `does not take`, `is already in use`, `No bridge`, `The creation did not finish`, `The catalog of node ... is empty`, `The download did not finish`, `already exists on node`, `is the boot disk of`, `it does not show as an unused disk`, `container that is on`, `failed on 1 of 2 nodes`, `the image was not regenerated`, `the size of the network goes from`, `refuse a console opened with an API token`, `has no text console`, `needs an interactive terminal`, `only opens the consoles of`, `There is no address`, `you need ifupdown2`, `changed since the plan`, `Pass --allow-management`, `is not removed: node`, `address by DHCP`, `cannot be read through this connection`, `is already in`, `already has the gateway`, `inactive`, `This connection is local`, `Invalid --fingerprint`, `these machines have disks in it`, `of a storage after it is created`, `does not take the change of a password`, `does not keep the password in Proxmox`, `pvesh only takes the password as an argument`, `A new token has a secret`, `pass --allow-self`, `of this connection: it is not removed`, `comes with Proxmox`, `it is in use on`, `These may not be all`, `may become unreachable`, `pass --allow-lockout`, `changed since they were read`, `detected modified configuration`, `needs --proto`, `has no ports`, `already define in macro`, `is in use:`, `could not be read, and may use it`, `pass --force`, `a node has no policy of its own`, `this tool never runs it`, `SetupVibe never stops`, `pass --allow-essential`, `its task could not be followed`, `An enterprise repository is on without an active subscription`, `the cluster would be without quorum`, `To go on, pass --confirm-name`, `yes, for the kernel`, `Only the last 5000 lines`, `No line to show`, `There is no data in the period`, `not enough history`, `Only the first 200`, `Each node has its own`, `This needs the privilege` or `This tool does not restart or turn off a node` in `proxmox` | [Proxmox action refused](#proxmox-action-refused) |
 | `Ansible is not installed`, `has no key in the vault`, `does not open`, `refused` or `down` in `ansible` | [Ansible project with a problem](#ansible-project-with-a-problem) |
+| `is not the known one`, `is not known yet` or `! refused` in `machines` | [Machine with a changed SSH identity](#machine-with-a-changed-ssh-identity) |
 
 ## Root without a working account
 
-**Symptom.** `init` returns `ROOT` (12). **Cause.** You are root and did not
-name the account that will work. **Command.** Pass `--user` with a regular
-login. The account may exist or be created by the command.
+**Symptom.** `init` returns `ROOT` (12). **Cause.** You are root and did not name the account that will work. **Command.** Pass `--user` with a regular login. The account may exist or be created by the command.
 
 ```bash
 {{bin}} init --user dev --ssh-key ./dev.pub --dry-run
@@ -40,12 +37,7 @@ login. The account may exist or be created by the command.
 
 ## Password and sudo
 
-**Symptom.** `init` asks for a password, or returns `SUDO_PASSWORD` (13) in a
-run without a terminal. **Cause.** A new account with authenticated sudo needs a
-password; `--nopasswd` only applies to a new key-only account. An existing
-account keeps the policy it already had. **Command.** On a terminal, the
-password is asked without echo. In automation, send one stdin line and check
-sudo in a new session.
+**Symptom.** `init` asks for a password, or returns `SUDO_PASSWORD` (13) in a run without a terminal. **Cause.** A new account with authenticated sudo needs a password; `--nopasswd` only applies to a new key-only account. An existing account keeps the policy it already had. **Command.** On a terminal, the password is asked without echo. In automation, send one stdin line and check sudo in a new session.
 
 ```bash
 {{bin}} init --user dev --ssh-key ./dev.pub --password-stdin
@@ -63,14 +55,7 @@ sudo sshd -t
 
 ## Tailscale
 
-**Symptom.** `doctor` shows `daemon-pending`, `login-pending` or
-`approval-pending`. **Cause.** The daemon did not start, the device is not
-authorized yet or the tailnet requires administrative approval. These are
-different states. **Command.** Check the state, run the network check and open
-the login in a session with a terminal; the QR appears only on the connected
-terminal. With systemd, the superuser starts the daemon with
-`sudo systemctl enable --now tailscaled`; on WSL or QEMU without systemd, start
-`tailscaled` through the environment supervisor and repeat `init`.
+**Symptom.** `doctor` shows `daemon-pending`, `login-pending` or `approval-pending`. **Cause.** The daemon did not start, the device is not authorized yet or the tailnet requires administrative approval. These are different states. **Command.** Check the state, run the network check and open the login in a session with a terminal; the QR appears only on the connected terminal. With systemd, the superuser starts the daemon with `sudo systemctl enable --now tailscaled`; on WSL or QEMU without systemd, start `tailscaled` through the environment supervisor and repeat `init`.
 
 ```bash
 {{bin}} tailscale status
@@ -80,11 +65,7 @@ terminal. With systemd, the superuser starts the daemon with
 
 ## Incomplete Remote base
 
-**Symptom.** `doctor` returns `remote-base` with `fail` and lists Git, Zsh,
-mise, Starship or Tailscale. **Cause.** The base was installed on another PATH
-or a tool was removed after `init`; `doctor` looks on the PATH of an SSH session
-without a login shell, including `~/.local/bin` and the mise shims. **Command.**
-Run `init` again as root or as the user; it preserves what is already installed.
+**Symptom.** `doctor` returns `remote-base` with `fail` and lists Git, Zsh, mise, Starship or Tailscale. **Cause.** The base was installed on another PATH or a tool was removed after `init`; `doctor` looks on the PATH of an SSH session without a login shell, including `~/.local/bin` and the mise shims. **Command.** Run `init` again as root or as the user; it preserves what is already installed.
 
 ```bash
 {{bin}} doctor --fix
@@ -93,10 +74,7 @@ Run `init` again as root or as the user; it preserves what is already installed.
 
 ## APT busy
 
-**Symptom.** `init` or `install` fails to obtain the APT lock. **Cause.** An
-automatic update or another run is using APT. **Command.** Wait for the run to
-finish and repeat. `init` already waits for the APT lock for a limited time; do
-not remove the lock by force.
+**Symptom.** `init` or `install` fails to obtain the APT lock. **Cause.** An automatic update or another run is using APT. **Command.** Wait for the run to finish and repeat. `init` already waits for the APT lock for a limited time; do not remove the lock by force.
 
 ```bash
 sudo systemctl status unattended-upgrades
@@ -105,14 +83,7 @@ sudo systemctl status unattended-upgrades
 
 ## Conflicting APT sources
 
-**Symptom.** `doctor` fails with
-`conflicting APT sources (Signed-By): /etc/apt/sources.list.d/setupvibe-docker.list vs /etc/apt/sources.list.d/docker.list`.
-**Cause.** The same repository is active in two files with different keys: a
-`setupvibe-*.list` written by an earlier version and the file you keep. APT
-rejects the signature when both entries point at the same URL and the same
-suite. **Command.** `doctor --fix` removes only the SetupVibe file and runs
-`apt-get update`; your file stays in place. The current install reuses an active
-source that already covers the URL and the suite, without writing a new copy.
+**Symptom.** `doctor` fails with `conflicting APT sources (Signed-By): /etc/apt/sources.list.d/setupvibe-docker.list vs /etc/apt/sources.list.d/docker.list`. **Cause.** The same repository is active in two files with different keys: a `setupvibe-*.list` written by an earlier version and the file you keep. APT rejects the signature when both entries point at the same URL and the same suite. **Command.** `doctor --fix` removes only the SetupVibe file and runs `apt-get update`; your file stays in place. The current install reuses an active source that already covers the URL and the suite, without writing a new copy.
 
 ```bash
 {{bin}} doctor --fix --dry-run
@@ -120,14 +91,11 @@ source that already covers the URL and the suite, without writing a new copy.
 apt-cache policy docker-ce   # check the source that stays active
 ```
 
-**Exit code.** 3 (`CONFIG`) in `doctor` while the conflict exists; 0 after the
-repair, when there is no other `fail` finding.
+**Exit code.** 3 (`CONFIG`) in `doctor` while the conflict exists; 0 after the repair, when there is no other `fail` finding.
 
 ## Disk
 
-**Symptom.** `DISK_SPACE` (14). **Cause.** Less free space than the plan needs
-for runtimes, caches and tools. **Command.** Free space, clean the old cache and
-run again.
+**Symptom.** `DISK_SPACE` (14). **Cause.** Less free space than the plan needs for runtimes, caches and tools. **Command.** Free space, clean the old cache and run again.
 
 ```bash
 df -h "$HOME"
@@ -137,9 +105,7 @@ du -sh ~/.cache ~/.setupvibe/tmp 2>/dev/null
 
 ## Network, clock and locale
 
-**Symptom.** `NETWORK_OR_API` (5) or a warning that the locale is not UTF-8.
-**Cause.** Proxy, CA, DNS, clock or locale out of the expected range.
-**Command.** Point the proxy and the CA, check the time and generate the locale.
+**Symptom.** `NETWORK_OR_API` (5) or a warning that the locale is not UTF-8. **Cause.** Proxy, CA, DNS, clock or locale out of the expected range. **Command.** Point the proxy and the CA, check the time and generate the locale.
 
 ```bash
 date -u
@@ -150,12 +116,7 @@ curl -I https://github.com
 
 ## Guest without systemd
 
-**Symptom.** `doctor` says the client did not obtain the daemon state in the WSL
-or QEMU Debian. **Cause.** The guest does not use systemd as PID 1, so the
-`tailscaled` service does not start by itself. **Command.** Start the daemon
-through the environment supervisor and repeat `init`; the `NeedsLogin` state
-means the client already talks to the daemon. On WSL, confirm systemd inside the
-distribution and the WSL version on the host.
+**Symptom.** `doctor` says the client did not obtain the daemon state in the WSL or QEMU Debian. **Cause.** The guest does not use systemd as PID 1, so the `tailscaled` service does not start by itself. **Command.** Start the daemon through the environment supervisor and repeat `init`; the `NeedsLogin` state means the client already talks to the daemon. On WSL, confirm systemd inside the distribution and the WSL version on the host.
 
 ```bash
 {{bin}} tailscale status
@@ -164,10 +125,7 @@ distribution and the WSL version on the host.
 
 ## Invalid preferences
 
-**Symptom.** `CONFIG` (3) when reading a preference or a state file. **Cause.**
-`settings.json` with an unknown key, an unreadable file or a schema version
-newer than the binary. **Command.** Read the given path, check the schema and
-fix it through the CLI.
+**Symptom.** `CONFIG` (3) when reading a preference or a state file. **Cause.** `settings.json` with an unknown key, an unreadable file or a schema version newer than the binary. **Command.** Read the given path, check the schema and fix it through the CLI.
 
 ```bash
 {{bin}} config path
@@ -177,10 +135,7 @@ fix it through the CLI.
 
 ## Partial failure
 
-**Symptom.** `PARTIAL` (10) in `init`, `auto` or an `install`. **Cause.** One
-step failed and the previous ones stayed applied. **Command.** Read the run log,
-fix the cause and repeat; `init` is idempotent and skips what is already
-installed.
+**Symptom.** `PARTIAL` (10) in `init`, `auto` or an `install`. **Cause.** One step failed and the previous ones stayed applied. **Command.** Read the run log, fix the cause and repeat; `init` is idempotent and skips what is already installed.
 
 ```bash
 {{bin}} doctor --json
@@ -190,9 +145,7 @@ ls -t ~/.setupvibe/logs | head
 
 ## No terminal
 
-**Symptom.** `NO_TTY` (8) when opening the TUI. **Cause.** stdin or stdout is
-not a terminal, as in a pipe or a provisioning task. **Command.** Open an SSH
-session with an interactive terminal for the TUI, or use the CLI with `--json`.
+**Symptom.** `NO_TTY` (8) when opening the TUI. **Cause.** stdin or stdout is not a terminal, as in a pipe or a provisioning task. **Command.** Open an SSH session with an interactive terminal for the TUI, or use the CLI with `--json`.
 
 ```bash
 ssh -t dev@203.0.113.10 'setupvibe remote tui'
@@ -201,9 +154,7 @@ ssh -t dev@203.0.113.10 'setupvibe remote tui'
 
 ## Missing edition
 
-**Symptom.** `EDITION_REQUIRED` (15). **Cause.** The command did not carry the
-edition prefix and the user has no saved edition. **Command.** Pass `remote` in
-the command or save the choice.
+**Symptom.** `EDITION_REQUIRED` (15). **Cause.** The command did not carry the edition prefix and the user has no saved edition. **Command.** Pass `remote` in the command or save the choice.
 
 ```bash
 setupvibe edition set remote
@@ -212,11 +163,7 @@ setupvibe edition set remote
 
 ## PATH and shell block
 
-**Symptom.** A newly installed tool does not appear in an SSH session without a
-login shell; inside the systemd unit, the message is
-`! ~/.local/bin is not in the service unit's PATH`. **Cause.** The shell block
-was not applied, or the PATH was written to a file the session does not read.
-Inside the service, the PATH comes from the unit's `Environment=PATH=`, and a unit written by an earlier version has neither `~/.local/bin` nor the mise shims. **Command.** Reapply the block and open a new session; inside the service, rewrite the unit so the new PATH applies.
+**Symptom.** A newly installed tool does not appear in an SSH session without a login shell; inside the systemd unit, the message is `! ~/.local/bin is not in the service unit's PATH`. **Cause.** The shell block was not applied, or the PATH was written to a file the session does not read. Inside the service, the PATH comes from the unit's `Environment=PATH=`, and a unit written by an earlier version has neither `~/.local/bin` nor the mise shims. **Command.** Reapply the block and open a new session; inside the service, rewrite the unit so the new PATH applies.
 
 ```bash
 {{bin}} shell apply
@@ -289,4 +236,21 @@ When the user itself lacks the role too, the output carries a second line with `
 ```bash
 {{bin}} ansible doctor
 {{bin}} ansible ping --limit web-01
+```
+
+## Machine with a changed SSH identity
+
+**Symptom.** `machines trust`, `machines status`, `machines keys install` or `machines tailscale use-address` stop with `The SSH identity of <machine> is not the known one` (5), or the machine shows `! refused` with `is not known yet`. **Cause.** The host key the machine presents is not the one in your `~/.ssh/known_hosts`, or it was never confirmed. It can be a reinstall, an address that now points at another machine or someone in the middle. There is no option to ignore it: every `ssh` of the module uses `StrictHostKeyChecking=yes`. **Command.** Confirm the fingerprint with whoever runs the machine, through another channel. If the change is expected, remove the old line and confirm again.
+
+```bash
+ssh-keygen -R 192.0.2.10
+{{bin}} machines trust vps-1 --dry-run
+{{bin}} machines trust vps-1
+```
+
+A password-only login also leaves the machine `! refused` in `machines status`: SetupVibe stores no password. Install a key and read again.
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub
+{{bin}} machines status vps-1
 ```

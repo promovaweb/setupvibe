@@ -67,6 +67,38 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`tailscale up`](#tailscale-up) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`tailscale down`](#tailscale-down) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`tailscale logout`](#tailscale-logout) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale credential`](#tailscale-credential) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale credential show`](#tailscale-credential-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale credential connect`](#tailscale-credential-connect) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale credential remove`](#tailscale-credential-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale network`](#tailscale-network) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale network prepare`](#tailscale-network-prepare) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale enroll`](#tailscale-enroll) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale key`](#tailscale-key) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale key create`](#tailscale-key-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale devices`](#tailscale-devices) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale device`](#tailscale-device) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale device show`](#tailscale-device-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale device approve`](#tailscale-device-approve) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale device expiry`](#tailscale-device-expiry) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale device remove`](#tailscale-device-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines`](#machines) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines list`](#machines-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines show`](#machines-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines add`](#machines-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines edit`](#machines-edit) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines remove`](#machines-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines import`](#machines-import) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines trust`](#machines-trust) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines status`](#machines-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines keys`](#machines-keys) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines keys list`](#machines-keys-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines keys create`](#machines-keys-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines keys install`](#machines-keys-install) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines keys remove`](#machines-keys-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines tailscale`](#machines-tailscale) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines tailscale install`](#machines-tailscale-install) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines tailscale use-address`](#machines-tailscale-use-address) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`list`](#list) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [`show`](#show) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`install`](#install) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
@@ -13233,3 +13265,683 @@ Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omar
 ```bash
 setupvibe server tailscale logout --dry-run
 ```
+<!-- setupvibe:d8-tailscale-machines:start -->
+
+### `tailscale credential`
+
+Guarde, consulte e remova a credencial única do Tailscale, que a máquina principal usa para falar com a API da sua rede.
+
+```bash
+setupvibe server tailscale credential <show|connect|remove> [options]
+```
+
+Códigos de saída `0`, `2`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale credential show
+```
+
+### `tailscale credential show`
+
+Mostre que credencial está guardada: o tipo, a rede, cada permissão e o vencimento, sem o valor.
+
+```bash
+setupvibe server tailscale credential show [options]
+```
+
+Códigos de saída `0`, `3`, `4`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale credential show --json
+```
+
+### `tailscale credential connect`
+
+Teste e guarde a credencial do Tailscale: um cliente OAuth (recomendado) ou um token de API, lidos de um campo oculto ou do stdin.
+
+```bash
+setupvibe server tailscale credential connect [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--expires` `<AAAA-MM-DD>` | – | data | – | com token de API, sem terminal | R O L S | Vencimento do token de API, o mesmo do painel do Tailscale, de 1 a 90 dias a partir de hoje. Num terminal, o command pergunta. Recusada com cliente OAuth, que não vence. |
+| `--replace` | – | flag | `false` | quando já há uma | R O L S | Troca a credencial guardada. A nova é testada antes; a antiga só sai se o teste passar. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Testa a credencial sem guardar nada no cofre. |
+
+Códigos de saída `0`, `3`, `4`, `5`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale credential connect --dry-run < cliente-oauth.txt
+```
+
+### `tailscale credential remove`
+
+Remova a credencial do cofre deste SetupVibe e lembre de revogá-la no painel do Tailscale.
+
+```bash
+setupvibe server tailscale credential remove --confirm-name <tailnet> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<nome>` | – | texto | – | sim | R O L S | O nome da rede, digitado, para confirmar. Quando a rede é desconhecida, o nome é `tailscale`. O erro mostra o nome esperado. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o que sai e o link para revogar, sem apagar nada. |
+
+Códigos de saída `0`, `3`, `4`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale credential remove --confirm-name minha-rede
+```
+
+### `tailscale network`
+
+Prepare a política da sua rede do Tailscale para o SetupVibe.
+
+```bash
+setupvibe server tailscale network prepare [options]
+```
+
+Códigos de saída `0`, `2`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale network prepare --dry-run
+```
+
+### `tailscale network prepare`
+
+Crie a etiqueta `tag:setupvibe` em `tagOwners` da política da rede, para as máquinas que entram pela credencial ficarem com essa etiqueta.
+
+```bash
+setupvibe server tailscale network prepare [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra a diferença exata da política e a validação feita pelo Tailscale, sem gravar. |
+
+Códigos de saída `0`, `3`, `4`, `5`, `6`, `11`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale network prepare
+```
+
+### `tailscale enroll`
+
+Coloque esta máquina na rede com a credencial: ela entra com a etiqueta `tag:setupvibe`, sem dono pessoal, por uma chave de uso único.
+
+```bash
+setupvibe server tailscale enroll [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` | – | flag | `false` | não | R O L S | Passa para `tag:setupvibe` uma máquina que já está nesta rede sem a etiqueta. Pede `--confirm-disconnect`, porque ela entra de novo. |
+| `--confirm-disconnect` | – | flag | `false` | com `--tag` ou outra rede | R O L S | Confirma que a conexão atual da máquina com a rede cai enquanto ela entra de novo. Numa sessão SSH pela rede, a sessão cai junto. |
+| `--after` `<segundos>` | – | inteiro de 1 a 60 | – | não | R O L S | Cria a chave agora e entra em segundo plano depois desse tempo, para a resposta chegar antes da queda. A web usa 5. O resultado vai para `~/.setupvibe/tailscale-enroll.json`, sem a chave. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra a chave que seria criada e o `tailscale up` que roda, sem criar chave. |
+
+Códigos de saída `0`, `3`, `4`, `5`, `6`, `11`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale enroll
+```
+
+### `tailscale key`
+
+Gere a chave de entrada para um servidor novo, que você usa uma vez e descarta.
+
+```bash
+setupvibe server tailscale key create --reveal [options]
+```
+
+Códigos de saída `0`, `2`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale key create --dry-run
+```
+
+### `tailscale key create`
+
+Crie e mostre uma vez, num terminal, uma chave de uso único, pré-aprovada, com `tag:setupvibe`, para colar num servidor novo.
+
+```bash
+setupvibe server tailscale key create --reveal [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--hours` `<horas>` | – | inteiro de 1 a 24 | `1` | não | R O L S | Horas até a chave vencer. Depois disso ela não serve mais, mesmo sem uso. |
+| `--reveal` | – | flag | `false` | sim, sem `--dry-run` | R O L S | Obrigatória: mostra a chave uma vez, só num terminal e sem `--json`. Sem ela, nenhuma chave é criada. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o pedido da chave e o command com `--reveal`, sem criar nada. |
+
+Códigos de saída `0`, `3`, `4`, `5`, `6`, `11`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale key create --hours 4 --reveal
+```
+
+### `tailscale devices`
+
+Liste as máquinas da rede pela API do Tailscale, com etiqueta, dono, conexão, vencimento da chave e aprovação.
+
+```bash
+setupvibe server tailscale devices [options]
+```
+
+Códigos de saída `0`, `3`, `4`, `5`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale devices --json
+```
+
+### `tailscale device`
+
+Leia e cuide de uma máquina da rede pela API: detalhe, aprovação, vencimento da chave e remoção.
+
+```bash
+setupvibe server tailscale device <show|approve|expiry|remove> <device> [options]
+```
+
+Códigos de saída `0`, `2`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale device show web-1
+```
+
+### `tailscale device show`
+
+Mostre uma máquina da rede com os endereços, o sistema e a versão do cliente.
+
+```bash
+setupvibe server tailscale device show <device> [options]
+```
+
+Códigos de saída `0`, `3`, `4`, `5`, `6`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale device show n1a2b3c4CNTRL
+```
+
+### `tailscale device approve`
+
+Aprove uma máquina que espera aprovação na rede.
+
+```bash
+setupvibe server tailscale device approve <device> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra qual máquina seria aprovada, sem mandar nada. |
+
+Códigos de saída `0`, `3`, `4`, `5`, `6`, `11`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale device approve web-1
+```
+
+### `tailscale device expiry`
+
+Ligue ou desligue o vencimento da chave de uma máquina da rede.
+
+```bash
+setupvibe server tailscale device expiry <device> <on|off> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o aviso do que muda, sem mandar nada. |
+
+Códigos de saída `0`, `3`, `4`, `5`, `6`, `11`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale device expiry web-1 off
+```
+
+### `tailscale device remove`
+
+Remova uma máquina da rede pela API; esta máquina nunca é removida por aqui.
+
+```bash
+setupvibe server tailscale device remove <device> --confirm-name <name> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<nome>` | – | texto | – | sim | R O L S | O nome da máquina, digitado, para confirmar. O erro mostra o nome esperado. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Não pergunta: confirma o plano de uma vez. Sem terminal, é a única forma de seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o efeito da remoção, sem mandar nada. |
+
+Códigos de saída `0`, `3`, `4`, `5`, `6`, `11`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale device remove web-1 --confirm-name web-1
+```
+
+### `machines`
+
+Mantenha numa lista só as outras máquinas que você administra por SSH a partir desta: adicionar, importar, confirmar a identidade, ler o estado, cuidar das chaves e instalar o Tailscale.
+
+```bash
+setupvibe server machines <list|show|add|edit|remove|import|trust|status|keys|tailscale> [options]
+```
+
+Códigos de saída `0`, `2`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines list
+```
+
+### `machines list`
+
+Liste as máquinas da lista, com endereço, usuário, porta, etiquetas, origens e o último estado lido.
+
+```bash
+setupvibe server machines list [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | não | R O L S | Mostra só as máquinas com esta etiqueta. |
+
+Códigos de saída `0`, `3`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines list --tag staycloud
+```
+
+### `machines show`
+
+Mostre uma máquina com a chave usada, o apelido do `~/.ssh/config`, a impressão digital confirmada, as origens e os vínculos com os outros módulos.
+
+```bash
+setupvibe server machines show <name> [options]
+```
+
+Códigos de saída `0`, `3`, `6`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines show vps-1 --json
+```
+
+### `machines add`
+
+Adicione uma máquina à mão, com o nome que você escolhe, o endereço, o usuário do SSH e, se quiser, a porta, a chave e etiquetas.
+
+```bash
+setupvibe server machines add <name> --address <address> --user <user> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<endereço>` | – | texto | – | sim | R O L S | Nome do host, IPv4 ou IPv6. Não pode começar com `-`. |
+| `--user` `<usuário>` | – | texto | – | sim | R O L S | Usuário Linux do login SSH, como `root` ou `deploy`. |
+| `--port` `<porta>` | – | inteiro de 1 a 65535 | `22` | não | R O L S | Porta do SSH. |
+| `--key` `<arquivo>` | – | caminho | – | não | R O L S | Par de chaves dentro de `~/.ssh`, com o `.pub` ao lado. Sem ela, vale a configuração do seu `ssh`. |
+| `--tag` `<etiqueta>` | – | texto, repetível | – | não | R O L S | Etiqueta para agrupar, com até 64 letras, números, `.`, `_`, `:` ou `-`. Repita para várias. |
+
+Códigos de saída `0`, `3`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines add vps-1 --address 192.0.2.10 --user deploy --port 2222 --key ~/.ssh/id_ed25519
+```
+
+### `machines edit`
+
+Mude o endereço, o usuário, a porta, a chave ou as etiquetas de uma máquina da lista.
+
+```bash
+setupvibe server machines edit <name> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<endereço>` | – | texto | – | não | R O L S | Novo nome do host ou IP. |
+| `--user` `<usuário>` | – | texto | – | não | R O L S | Novo usuário do SSH. |
+| `--port` `<porta>` | – | inteiro de 1 a 65535 | – | não | R O L S | Nova porta do SSH. |
+| `--key` `<arquivo>` | – | caminho | – | não | R O L S | Novo par de chaves dentro de `~/.ssh`. |
+| `--tag` `<etiqueta>` | – | texto, repetível | – | não | R O L S | Etiqueta a acrescentar. |
+| `--untag` `<etiqueta>` | – | texto, repetível | – | não | R O L S | Etiqueta a tirar. |
+
+Códigos de saída `0`, `3`, `6`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines edit vps-1 --user admin --key ~/.ssh/deploy
+```
+
+### `machines remove`
+
+Tire uma máquina da lista do SetupVibe, sem mexer na máquina remota nem no `known_hosts`.
+
+```bash
+setupvibe server machines remove <name> --confirm-name <name> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<nome>` | – | texto | – | sim, sem `--dry-run` | R O L S | O nome da máquina, digitado de novo, para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o que sai da lista, sem apagar. |
+
+Códigos de saída `0`, `3`, `6`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines remove vps-1 --confirm-name vps-1
+```
+
+### `machines import`
+
+Traga para a lista as máquinas que já existem em outra origem: o `~/.ssh/config`, a rede Tailscale, os nós do Swarm, um projeto Ansible ou um servidor Proxmox. Primeiro você vê a prévia; só depois escolhe.
+
+```bash
+setupvibe server machines import <ssh-config|tailscale|swarm|ansible|proxmox> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--pick` `<nomes>` | – | lista separada por vírgula | – | para importar | R O L S | As máquinas da prévia que entram. |
+| `--all` | – | flag | `false` | para importar | R O L S | Importa todas as máquinas da prévia. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--project` `<nome>` | `-p` | texto | – | com `ansible` | R O L S | Projeto Ansible a ler. |
+| `--environment` `<nome>` | `-e`, `--env` | texto | – | com `ansible` | R O L S | Ambiente do projeto Ansible. |
+| `--connection` `<nome>` | `-c` | texto | – | com `proxmox` | R O L S | Conexão Proxmox cadastrada em `proxmox connection add`. |
+| `--address` `<par>` | – | `<nome>=<ip>`, repetível | – | não | R O L S | Endereço para uma máquina da prévia que veio sem endereço, como uma VM sem agente. |
+| `--rename` `<par>` | – | `<antigo>=<novo>`, repetível | – | não | R O L S | Outro nome para uma máquina na importação. |
+
+Códigos de saída `0`, `3`, `6`, `11`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines import tailscale --all --yes
+```
+
+### `machines trust`
+
+Leia as chaves de host que a máquina apresenta, mostre a impressão digital e grave no seu `known_hosts` só o que você confirmar.
+
+```bash
+setupvibe server machines trust <name> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--fingerprint` `<sha256>` | – | `SHA256:...` | – | sem terminal | R O L S | A impressão digital esperada, que você conferiu com quem administra a máquina. Grava só se for igual à lida. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra as chaves que a máquina apresenta e não grava no `known_hosts`. |
+
+Códigos de saída `0`, `3`, `5`, `6`, `11`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines trust vps-1 --dry-run
+```
+
+### `machines status`
+
+Leia agora o estado das máquinas: se respondem, sistema, tempo ligada, CPU, memória, disco, atualizações, Docker, Swarm e Tailscale.
+
+```bash
+setupvibe server machines status [names...] [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Lê as máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Lê todas as máquinas da lista. |
+
+Códigos de saída `0`, `2`, `6`, `10`, `11`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines status vps-1 db-1 --json
+```
+
+### `machines keys`
+
+Cuide das chaves SSH desta máquina: listar, criar, instalar numa máquina e tirar de lá com segurança.
+
+```bash
+setupvibe server machines keys <list|create|install|remove> [options]
+```
+
+Códigos de saída `0`, `2`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines keys list
+```
+
+### `machines keys list`
+
+Liste as chaves de `~/.ssh` com tipo, impressão digital, frase de proteção, presença no ssh-agent e as máquinas que usam cada uma.
+
+```bash
+setupvibe server machines keys list [options]
+```
+
+Códigos de saída `0`, `3`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines keys list --json
+```
+
+### `machines keys create`
+
+Crie um par de chaves `ed25519` em `~/.ssh`, num terminal, com a frase de proteção pedida pelo próprio `ssh-keygen`.
+
+```bash
+setupvibe server machines keys create <name> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--comment` `<texto>` | `-C` | texto | – | não | R O L S | Comentário gravado na chave pública, para reconhecer a chave nos servidores. |
+
+Códigos de saída `0`, `3`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines keys create deploy --comment deploy@principal
+```
+
+### `machines keys install`
+
+Instale uma chave pública sua numa máquina e teste o login com ela.
+
+```bash
+setupvibe server machines keys install <machine> --key <file> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<arquivo>` | – | caminho | – | sim | R O L S | A chave em `~/.ssh`, pelo `.pub` ou pelo par. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, sem conectar. |
+
+Códigos de saída `0`, `3`, `5`, `6`, `11`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines keys install vps-1 --key ~/.ssh/deploy.pub
+```
+
+### `machines keys remove`
+
+Tire uma chave de uma máquina, depois de conferir que outra chave sua ainda entra lá.
+
+```bash
+setupvibe server machines keys remove <machine> --key <file> --confirm-name <machine> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<arquivo>` | – | caminho | – | sim | R O L S | A chave pública a tirar. |
+| `--confirm-name` `<nome>` | – | texto | – | sim, sem `--dry-run` | R O L S | O nome da máquina, digitado de novo, para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, sem conectar. |
+
+Códigos de saída `0`, `3`, `5`, `6`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines keys remove vps-1 --key ~/.ssh/antiga.pub --confirm-name vps-1
+```
+
+### `machines tailscale`
+
+Instale o Tailscale nas máquinas da lista e passe cada uma para o endereço da rede Tailscale.
+
+```bash
+setupvibe server machines tailscale <install|use-address> [options]
+```
+
+Códigos de saída `0`, `2`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines tailscale install vps-1 --dry-run
+```
+
+### `machines tailscale install`
+
+Instale o Tailscale em máquinas Debian e Ubuntu e coloque cada uma na rede com uma chave de uso único, sem copiar a credencial para elas.
+
+```bash
+setupvibe server machines tailscale install [names...] [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Instala nas máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Instala em todas as máquinas da lista. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano por máquina e não roda nada. |
+
+Códigos de saída `0`, `2`, `4`, `6`, `10`, `11`, `13`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines tailscale install vps-1 db-1
+```
+
+### `machines tailscale use-address`
+
+Passe uma máquina para o endereço dela na rede Tailscale, depois de conferir a mesma identidade SSH e um login real por lá.
+
+```bash
+setupvibe server machines tailscale use-address <name> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dns` | – | flag | `false` | não | R O L S | Usa o nome MagicDNS do nó no lugar do IPv4 `100.x`. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o que será conferido, sem trocar. |
+
+Códigos de saída `0`, `2`, `5`, `6`, `11`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines tailscale use-address vps-1
+```
+
+<!-- setupvibe:d8-tailscale-machines:end -->

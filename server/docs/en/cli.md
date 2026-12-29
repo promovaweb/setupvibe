@@ -3794,6 +3794,2134 @@ The tailnet access drops as with `down`, and coming back needs `tailscale login`
 {{bin}} tailscale login
 ```
 
+<!-- setupvibe:d8-tailscale-machines:start -->
+
+### `{{bin}} tailscale credential`
+
+Store, read and remove the one Tailscale credential the main machine uses to talk to the API of your tailnet.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale credential <show|connect|remove> [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+Without a subcommand it prints the help with the subcommands and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+None. The help only reads the command tree.
+
+#### Permissions
+
+Any account can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help and exits with `USAGE` (2). `--help` exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The group only holds the three subcommands. The credential stays on this machine: no subcommand copies it elsewhere.
+
+#### Examples
+
+```bash
+{{bin}} tailscale credential --help   # lists the subcommands
+```
+
+```bash
+{{bin}} tailscale credential show   # kind, tailnet and permissions
+```
+
+```bash
+{{bin}} tailscale credential connect   # asks for the credential in hidden fields
+```
+
+```bash
+{{bin}} tailscale credential show --json   # the same, in JSON
+```
+
+```bash
+{{bin}} tailscale credential remove --confirm-name minha-rede --dry-run   # removal plan
+```
+
+### `{{bin}} tailscale credential show`
+
+Show which credential is stored: the kind, the tailnet, each permission and the expiry, without the value.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale credential show [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+As text: `Cliente OAuth` or `Token de API` and the tailnet, one line per permission (`✓` granted, `✗` missing, `?` not checked) with what it enables, the date it was stored, the last test and the expiry. A warning shows when the token expires in less than 14 days or already expired. With `--json`, `data` has `configured`, `kind` (`oauth` or `api-token`), `tailnet`, `scopes[]` with `name`, `status` and `enables`, `savedAt`, `checkedAt`, `expiresAt`, `expired` and `expiresSoon`. Without a credential, `configured: false` and `next` with the connect command.
+
+#### Persistent effects
+
+None. It reads only `~/.setupvibe/tailscale-credential.json`, the data file without values, and does not call the API.
+
+#### Permissions
+
+Your own account, without sudo. The file is yours, with mode 0600.
+
+#### Refusals and exit codes
+
+`CONFIG` (3) when `tailscale-credential.json` is not valid JSON: remove it and connect again. `CREDENTIALS` (4) when the vault does not open or the master key is missing. Without a credential it exits with 0 and says how to connect.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It shows the last test, not a new one. To know whether the credential still works now, run `tailscale devices`, which calls the API.
+
+#### Examples
+
+```bash
+{{bin}} tailscale credential show   # text summary
+```
+
+```bash
+{{bin}} tailscale credential show --json   # fields for a script
+```
+
+```bash
+{{bin}} tailscale credential show --help   # command help
+```
+
+```bash
+{{bin}} tailscale credential show --no-color   # no colors, to paste in an issue
+```
+
+```bash
+{{bin}} tailscale devices   # tests the credential with a real read
+```
+
+### `{{bin}} tailscale credential connect`
+
+Test and store the Tailscale credential: an OAuth client (recommended) or an API token, read from a hidden field or from stdin.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale credential connect [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--expires` `<YYYY-MM-DD>` | – | date | – | with an API token, without a terminal | R O L S | Expiry of the API token, the same as in the Tailscale console, 1 to 90 days from today. In a terminal the command asks for it. Refused with an OAuth client, which does not expire. |
+| `--replace` | – | flag | `false` | when one is stored | R O L S | Replaces the stored credential. The new one is tested first; the old one leaves only if the test passes. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Tests the credential without storing anything in the vault. |
+
+#### Output
+
+As text: the kind and the tailnet, how many machines the credential sees, each permission with what it enables, the token expiry and whether it was stored or only tested. With `--json`, `data` has `kind`, `tailnet`, `tailnetKnown`, `scopes[]`, `devices`, `expiresAt`, `warnings`, `saved` and `dryRun`. The value never shows.
+
+#### Persistent effects
+
+Stores the value encrypted in the SetupVibe vault (`tailscale.client_id` and `tailscale.client_secret`, or `tailscale.api_token`) and the data without values in `~/.setupvibe/tailscale-credential.json` (0600). With `--dry-run` nothing is written. The credential never leaves this machine: servers get a single use key, never the credential.
+
+#### Permissions
+
+Your own account, without sudo. It needs internet access to `api.tailscale.com`. The OAuth client with the `all` scope grants every permission; an API token has the permissions of the user who created it.
+
+#### Refusals and exit codes
+
+`USAGE` (2) when the credential comes as an argument, when one is stored and `--replace` is missing, when a token comes without `--expires` outside a terminal, when `--expires` comes with an OAuth client, when the date is past or beyond 90 days, and when stdin has more than two lines, an empty line or the ID and secret swapped. `CREDENTIALS` (4) when Tailscale refuses the credential (401 or 403) or the vault does not open. `NETWORK_OR_API` (5) without access to the API or with an unexpected answer. `CONFIG` (3) with a broken data file.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+No option, argument or environment variable takes the value, so it never shows in the process list or the shell history. Two lines on stdin are an OAuth client (ID, then secret); one line is an API token. SetupVibe does not create the credential: you create it in the Tailscale console and paste it here.
+
+#### Examples
+
+```bash
+{{bin}} tailscale credential connect   # in a terminal: two hidden fields
+```
+
+```bash
+{{bin}} tailscale credential connect --dry-run < cliente-oauth.txt   # tests without storing
+```
+
+```bash
+{{bin}} tailscale credential connect --expires 2027-02-01 < token-api.txt   # API token with its expiry
+```
+
+```bash
+{{bin}} tailscale credential connect --replace --json < cliente-oauth.txt   # replaces the stored one and answers in JSON
+```
+
+```bash
+{{bin}} tailscale credential connect --replace   # replaces it in a terminal
+```
+
+### `{{bin}} tailscale credential remove`
+
+Remove the credential from the vault of this SetupVibe and remember to revoke it in the Tailscale console.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale credential remove --confirm-name <tailnet> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<name>` | – | text | – | yes | R O L S | The tailnet name, typed, to confirm. When the tailnet is unknown the name is `tailscale`. The error shows the expected name. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Skips the question and confirms the plan at once. Without a terminal it is the only way to go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows what leaves and the link to revoke, without deleting anything. |
+
+#### Output
+
+As text: the tailnet of the removed credential and the link of the page to revoke it (`trust-credentials` for an OAuth client, `keys` for a token). With `--json`, `data` has `removed`, `tailnet`, `revokeAt` and `devicesStayConnected: true`. Without a credential, `removed: false`.
+
+#### Persistent effects
+
+Deletes the values from the vault and the file `~/.setupvibe/tailscale-credential.json`. Machines already in the tailnet stay connected. The credential stays valid in Tailscale until you revoke it in the console.
+
+#### Permissions
+
+Your own account, without sudo and without network: it does not call the Tailscale API.
+
+#### Refusals and exit codes
+
+`USAGE` (2) when `--confirm-name` is missing or does not match the tailnet name. `CREDENTIALS` (4) when the vault does not open. `CONFIG` (3) with a broken data file. Without a credential it exits with 0 and says nothing changed.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not revoke in Tailscale: only the console does. It takes no machine out of the tailnet.
+
+#### Examples
+
+```bash
+{{bin}} tailscale credential remove --confirm-name minha-rede --dry-run   # plan and revoke link
+```
+
+```bash
+{{bin}} tailscale credential remove --confirm-name minha-rede   # removes it from the vault
+```
+
+```bash
+{{bin}} tailscale credential remove --confirm-name minha-rede --yes --json   # no question, in JSON
+```
+
+```bash
+{{bin}} tailscale credential remove --confirm-name tailscale   # unknown tailnet
+```
+
+```bash
+{{bin}} tailscale credential show   # checks the tailnet name first
+```
+
+### `{{bin}} tailscale network`
+
+Prepare the policy of your Tailscale tailnet for SetupVibe.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale network prepare [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+Without a subcommand it prints the help with the subcommands and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+None. The help only reads the command tree.
+
+#### Permissions
+
+Any account can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help and exits with `USAGE` (2). `--help` exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Today the group has only `prepare`.
+
+#### Examples
+
+```bash
+{{bin}} tailscale network --help   # shows the subcommand
+```
+
+```bash
+{{bin}} tailscale network prepare --dry-run   # the policy difference
+```
+
+```bash
+{{bin}} tailscale network prepare   # writes after asking
+```
+
+```bash
+{{bin}} tailscale network prepare --yes   # writes without the question
+```
+
+```bash
+{{bin}} tailscale network prepare --dry-run --json   # the plan in JSON
+```
+
+### `{{bin}} tailscale network prepare`
+
+Create the `tag:setupvibe` tag in `tagOwners` of the tailnet policy, so machines that enter with the credential get that tag.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale network prepare [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Skips the question and confirms the plan at once. Without a terminal it is the only way to go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the exact policy difference and the check made by Tailscale, without writing. |
+
+#### Output
+
+As text: that the tag already exists, or the policy difference with the check, or the snippet to paste in the console when the edit is not safe. With `--json`, `data` has `tailnet`, `tag`, `status`, `changed`, `diff`, `snippet`, `reason`, `validation` and `written`.
+
+#### Persistent effects
+
+Writes the tailnet policy in Tailscale, changing only the tag line in `tagOwners`. Comments, commas and the rest of the file stay as they are. The write uses the version that was read: if someone changed the policy in between, nothing is written.
+
+#### Permissions
+
+The credential needs `policy_file` to write and `policy_file:read` for the plan. No sudo.
+
+#### Refusals and exit codes
+
+`CONFIG` (3) when the policy cannot be edited safely (the paste snippet comes out) or changed after the read. `CREDENTIALS` (4) without a credential or the permission. `NETWORK_OR_API` (5) without access to the API. `NOT_FOUND` (6) when Tailscale does not find the policy. `USAGE` (2) without `--yes` outside a terminal. `SUDO_PASSWORD` (13) does not happen in this command, which does not use sudo. A tag already in place exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not touch ACLs, grants, groups or any other tag. You decide what `tag:setupvibe` can reach, in the Tailscale console.
+
+#### Examples
+
+```bash
+{{bin}} tailscale network prepare --dry-run   # difference and check
+```
+
+```bash
+{{bin}} tailscale network prepare   # writes after the question
+```
+
+```bash
+{{bin}} tailscale network prepare --yes --json   # writes without the question, in JSON
+```
+
+```bash
+{{bin}} tailscale network prepare --dry-run --json   # plan for a script
+```
+
+```bash
+{{bin}} tailscale credential show   # checks the `policy_file` permission
+```
+
+### `{{bin}} tailscale enroll`
+
+Put this machine in the tailnet with the credential: it enters with the `tag:setupvibe` tag, without a personal owner, through a single use key.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale enroll [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` | – | flag | `false` | no | R O L S | Moves a machine already in this tailnet without the tag to `tag:setupvibe`. It needs `--confirm-disconnect`, because the machine enters again. |
+| `--confirm-disconnect` | – | flag | `false` | with `--tag` or another tailnet | R O L S | Confirms that the current tailnet connection of the machine drops while it enters again. In an SSH session over the tailnet, the session drops too. |
+| `--after` `<seconds>` | – | integer from 1 to 60 | – | no | R O L S | Creates the key now and enters in the background after this time, so the answer arrives before the drop. The web uses 5. The result goes to `~/.setupvibe/tailscale-enroll.json`, without the key. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Skips the question and confirms the plan at once. Without a terminal it is the only way to go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the key that would be created and the `tailscale up` that runs, without creating a key. |
+
+#### Output
+
+As text: that the machine entered with the tag and the used key is no longer valid, or that it is already in the tailnet, or the next step when the entry is pending. The plan explains both ways to enter. With `--json`, `data` has `tailnet`, `tag`, `keyId` and the state; with `--after`, `scheduled`, `after` and `record`; in the plan, `key`, `argv`, `forceReauth` and `explanation`.
+
+#### Persistent effects
+
+Creates in the tailnet a single use, pre-approved key with `tag:setupvibe` that expires in 15 minutes, and runs `tailscale up` with it on stdin, repeating the current client settings. The key is deleted when the entry fails. The credential never leaves the vault. The machine gets key expiry off, like a server.
+
+#### Permissions
+
+The credential needs `auth_keys`. The `tailscale` client must be installed. `tailscale up` tries without sudo and repeats with sudo when `tailscaled` refuses.
+
+#### Refusals and exit codes
+
+`NOT_FOUND` (6) without the `tailscale` client: install it with `init`. `USAGE` (2) with `--after` outside 1 to 60, without `--yes` outside a terminal and when the change of tailnet or tag needs `--confirm-disconnect`. `CONFIG` (3) when the entry is pending or the current settings cannot be read. `CREDENTIALS` (4) without a credential or without `auth_keys`. `NETWORK_OR_API` (5) without access to the API or when the background entry does not start. `SUDO_PASSWORD` (13) when `tailscale up` needs sudo and there is no terminal.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+For a personal laptop, prefer `tailscale login` (URL or QR), which keeps the machine in your name. `enroll` is for servers. It does not close ports, change the firewall or turn off public SSH.
+
+#### Examples
+
+```bash
+{{bin}} tailscale enroll --dry-run   # plan and explanation
+```
+
+```bash
+{{bin}} tailscale enroll   # enters after the question
+```
+
+```bash
+{{bin}} tailscale enroll --yes --after 5   # enters in the background
+```
+
+```bash
+{{bin}} tailscale enroll --tag --confirm-disconnect --yes   # moves the machine to the tag
+```
+
+```bash
+{{bin}} tailscale enroll --yes --json   # result in JSON
+```
+
+### `{{bin}} tailscale key`
+
+Make the entry key for a new server, which you use once and throw away.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale key create --reveal [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+Without a subcommand it prints the help with the subcommands and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+None. The help only reads the command tree.
+
+#### Permissions
+
+Any account can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help and exits with `USAGE` (2). `--help` exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Today the group has only `create`. To put this machine itself in the tailnet, use `tailscale enroll`.
+
+#### Examples
+
+```bash
+{{bin}} tailscale key --help   # shows the subcommand
+```
+
+```bash
+{{bin}} tailscale key create --dry-run   # plan without a key
+```
+
+```bash
+{{bin}} tailscale key create --reveal   # shows the key once
+```
+
+```bash
+{{bin}} tailscale key create --hours 6 --reveal   # key that expires in 6 h
+```
+
+```bash
+{{bin}} tailscale key create --dry-run --json   # the plan in JSON
+```
+
+### `{{bin}} tailscale key create`
+
+Create and show once, in a terminal, a single use, pre-approved key with `tag:setupvibe`, to paste on a new server.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale key create --reveal [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--hours` `<hours>` | – | integer from 1 to 24 | `1` | no | R O L S | Hours until the key expires. After that it no longer works, even unused. |
+| `--reveal` | – | flag | `false` | yes, without `--dry-run` | R O L S | Required: shows the key once, only in a terminal and without `--json`. Without it no key is created. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Skips the question and confirms the plan at once. Without a terminal it is the only way to go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the key request and the command with `--reveal`, without creating anything. |
+
+#### Output
+
+The key on one line, the expiry and the notice that it does not show again. With `--dry-run --json`, `data` has `dryRun`, `key`, `expirySeconds`, `command` and `steps`. The key never comes out as JSON.
+
+#### Persistent effects
+
+Creates a key in the Tailscale tailnet. It works for one entry only and goes away when it expires. Nothing is written on this machine.
+
+#### Permissions
+
+The credential needs `auth_keys`. An interactive terminal. No sudo.
+
+#### Refusals and exit codes
+
+`USAGE` (2) without `--reveal`, with `--reveal` and `--json`, outside a terminal, with `--hours` outside 1 to 24 and without `--yes` when there is no question; in those cases no key is created. `CREDENTIALS` (4) without a credential or without `auth_keys`. `NETWORK_OR_API` (5) when Tailscale does not return the key. `CONFIG` (3) with a broken credential file. `NOT_FOUND` (6) when the API does not find the tailnet. `SUDO_PASSWORD` (13) does not happen, because there is no sudo.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The web, the API and the MCP do not create keys: they show this command for you to run in a terminal. Do not save the key in a file. On the new server, use `tailscale up --auth-key=file:/dev/stdin` and paste the key.
+
+#### Examples
+
+```bash
+{{bin}} tailscale key create --reveal   # 1 hour key
+```
+
+```bash
+{{bin}} tailscale key create --hours 4 --reveal   # 4 hour key
+```
+
+```bash
+{{bin}} tailscale key create --hours 24 --reveal --yes   # no question, the longest expiry
+```
+
+```bash
+{{bin}} tailscale key create --dry-run   # plan, no key
+```
+
+```bash
+{{bin}} tailscale key create --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} tailscale devices`
+
+List the machines of the tailnet through the Tailscale API, with tag, owner, connection, key expiry and approval.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale devices [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+One line per machine: name, ID, tags or owner, `conectada agora` or the last time seen, and the notices (waiting for approval, new version, key without expiry or its expiry date, this machine). With `--json`, `data` has `available`, `tailnet`, `devices[]` and `summary` with `total`, `approved`, `waiting` and `expiringSoon` (expires within 14 days). Without a credential or permission, `available: false` and `reason`.
+
+#### Persistent effects
+
+None. It only reads the API.
+
+#### Permissions
+
+The credential needs `devices:core:read`. No sudo.
+
+#### Refusals and exit codes
+
+Without a credential or permission it exits with 0 and `available: false`. `CREDENTIALS` (4) when the vault does not open. `NETWORK_OR_API` (5) without access to the API or with an unexpected answer. `CONFIG` (3) with a broken credential file.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+This is the API view of the whole tailnet. `tailscale status` shows only what the local client sees and needs no credential.
+
+#### Examples
+
+```bash
+{{bin}} tailscale devices   # every machine
+```
+
+```bash
+{{bin}} tailscale devices --json   # list and summary in JSON
+```
+
+```bash
+{{bin}} tailscale devices --no-color   # no colors
+```
+
+```bash
+{{bin}} tailscale device show web-1   # one of them in detail
+```
+
+```bash
+{{bin}} tailscale status   # the local client view
+```
+
+### `{{bin}} tailscale device`
+
+Read and look after one machine of the tailnet through the API: detail, approval, key expiry and removal.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale device <show|approve|expiry|remove> <device> [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+Without a subcommand it prints the help with the subcommands and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+None. The help only reads the command tree.
+
+#### Permissions
+
+Any account can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help and exits with `USAGE` (2). `--help` exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Each subcommand takes the machine by name or ID. This machine is never removed here.
+
+#### Examples
+
+```bash
+{{bin}} tailscale device --help   # lists the subcommands
+```
+
+```bash
+{{bin}} tailscale device show web-1   # detail
+```
+
+```bash
+{{bin}} tailscale device approve web-1 --dry-run   # approval plan
+```
+
+```bash
+{{bin}} tailscale device expiry web-1 off --dry-run   # expiry plan
+```
+
+```bash
+{{bin}} tailscale device remove web-1 --confirm-name web-1 --dry-run   # removal plan
+```
+
+### `{{bin}} tailscale device show`
+
+Show one machine of the tailnet with its addresses, system and client version.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale device show <device> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `device` | – | text | – | yes | R O L S | Name or ID of the machine in the tailnet, as `tailscale devices` shows it. A repeated name needs the ID. |
+
+##### Options
+
+None.
+
+#### Output
+
+The machine line, as in `tailscale devices`, then the addresses, the system and the client version. With `--json`, `data` has `available`, `tailnet` and `device` with `id`, `name`, `fqdn`, `addresses`, `os`, `clientVersion`, `tags`, `user`, `authorized`, `keyExpiry` and `keyExpiryDisabled`.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+The credential needs `devices:core:read`. No sudo.
+
+#### Refusals and exit codes
+
+`NOT_FOUND` (6) when no machine has that name or ID. `USAGE` (2) without the machine or with a repeated name, when the message lists the IDs. `CREDENTIALS` (4) when the vault does not open. `NETWORK_OR_API` (5) without access to the API. `CONFIG` (3) with a broken credential file. Without a credential it exits with 0 and `available: false`.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It only reads. To act, use `approve`, `expiry` or `remove`.
+
+#### Examples
+
+```bash
+{{bin}} tailscale device show web-1   # by name
+```
+
+```bash
+{{bin}} tailscale device show n1a2b3c4CNTRL   # by ID
+```
+
+```bash
+{{bin}} tailscale device show web-1 --json   # fields in JSON
+```
+
+```bash
+{{bin}} tailscale device show db-1 --no-color   # no colors
+```
+
+```bash
+{{bin}} tailscale devices   # finds the name or ID
+```
+
+### `{{bin}} tailscale device approve`
+
+Approve a machine that waits for approval in the tailnet.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale device approve <device> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `device` | – | text | – | yes | R O L S | Name or ID of the machine in the tailnet, as `tailscale devices` shows it. A repeated name needs the ID. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Skips the question and confirms the plan at once. Without a terminal it is the only way to go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows which machine would be approved, without sending anything. |
+
+#### Output
+
+As text: that the machine was approved, or that it already was. With `--json`, `data` has `changed`, `device` and `authorized`.
+
+#### Persistent effects
+
+The machine becomes approved in the tailnet and can talk to the others, according to the policy.
+
+#### Permissions
+
+The credential needs `devices:core`. No sudo.
+
+#### Refusals and exit codes
+
+`NOT_FOUND` (6) without the machine. `USAGE` (2) with a repeated name or without `--yes` outside a terminal. `CREDENTIALS` (4) without a credential or without `devices:core`. `NETWORK_OR_API` (5) without access to the API. `CONFIG` (3) with a broken credential file. `SUDO_PASSWORD` (13) does not happen. A machine already approved exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not unapprove. It is the only tailnet action the MCP does, always with a plan first.
+
+#### Examples
+
+```bash
+{{bin}} tailscale device approve web-1 --dry-run   # plan
+```
+
+```bash
+{{bin}} tailscale device approve web-1   # approves after the question
+```
+
+```bash
+{{bin}} tailscale device approve web-1 --yes   # approves without the question
+```
+
+```bash
+{{bin}} tailscale device approve n1a2b3c4CNTRL --yes --json   # by ID, in JSON
+```
+
+```bash
+{{bin}} tailscale devices --json   # finds who waits for approval
+```
+
+### `{{bin}} tailscale device expiry`
+
+Turn the key expiry of a tailnet machine on or off.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale device expiry <device> <on|off> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `device` | – | text | – | yes | R O L S | Name or ID of the machine in the tailnet, as `tailscale devices` shows it. A repeated name needs the ID. |
+| `state` | – | `on`, `off` | – | yes | R O L S | `on`: the key expires and the machine asks for a new login on time. `off`: the key does not expire. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Skips the question and confirms the plan at once. Without a terminal it is the only way to go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the notice of what changes, without sending anything. |
+
+#### Output
+
+As text: the notice of what changes (the machine will not ask for a new login, or will ask when the key expires, with the date). With `--json`, `data` has `changed`, `device` and `keyExpiryDisabled`.
+
+#### Persistent effects
+
+Changes the key expiry of the machine in Tailscale.
+
+#### Permissions
+
+The credential needs `devices:core`. No sudo.
+
+#### Refusals and exit codes
+
+`USAGE` (2) without `on` or `off`, with a repeated name or without `--yes` outside a terminal. `NOT_FOUND` (6) without the machine. `CREDENTIALS` (4) without a credential or without `devices:core`. `NETWORK_OR_API` (5) without access to the API. `CONFIG` (3) with a broken credential file. `SUDO_PASSWORD` (13) does not happen. Expiry already in the asked state exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Turning expiry on for a server makes it leave the tailnet when the key expires, until someone enters again. The MCP does not change expiry.
+
+#### Examples
+
+```bash
+{{bin}} tailscale device expiry web-1 off --dry-run   # notice, no change
+```
+
+```bash
+{{bin}} tailscale device expiry web-1 off   # turns off after the question
+```
+
+```bash
+{{bin}} tailscale device expiry notebook on --yes   # turns on without the question
+```
+
+```bash
+{{bin}} tailscale device expiry web-1 off --yes --json   # in JSON
+```
+
+```bash
+{{bin}} tailscale device show web-1   # checks the current expiry
+```
+
+### `{{bin}} tailscale device remove`
+
+Remove a machine from the tailnet through the API; this machine is never removed here.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale device remove <device> --confirm-name <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `device` | – | text | – | yes | R O L S | Name or ID of the machine in the tailnet, as `tailscale devices` shows it. A repeated name needs the ID. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<name>` | – | text | – | yes | R O L S | The machine name, typed, to confirm. The error shows the expected name. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Skips the question and confirms the plan at once. Without a terminal it is the only way to go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the effect of the removal, without sending anything. |
+
+#### Output
+
+As text: that the machine leaves the tailnet and needs a new entry to come back. With `--json`, `data` has `removed` and `device`.
+
+#### Persistent effects
+
+The machine leaves the Tailscale tailnet. It is not shut down or deleted: it only loses access to the tailnet.
+
+#### Permissions
+
+The credential needs `devices:core`. No sudo.
+
+#### Refusals and exit codes
+
+`USAGE` (2) when the machine is this one (the session would drop; use `tailscale logout`), when `--confirm-name` is missing or does not match, and with a repeated name. `NOT_FOUND` (6) without the machine. `CREDENTIALS` (4) without a credential or without `devices:core`. `NETWORK_OR_API` (5) without access to the API. `CONFIG` (3) with a broken credential file. `SUDO_PASSWORD` (13) does not happen.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not take the machine out of the SetupVibe Machines list, which is a different thing (`machines remove`). The MCP does not remove machines.
+
+#### Examples
+
+```bash
+{{bin}} tailscale device remove web-1 --confirm-name web-1 --dry-run   # effect, no change
+```
+
+```bash
+{{bin}} tailscale device remove web-1 --confirm-name web-1   # removes
+```
+
+```bash
+{{bin}} tailscale device remove n1a2b3c4CNTRL --confirm-name web-1 --yes   # by ID
+```
+
+```bash
+{{bin}} tailscale device remove web-1 --confirm-name web-1 --json   # in JSON
+```
+
+```bash
+{{bin}} tailscale logout --dry-run   # the way for this machine
+```
+
+### `{{bin}} machines`
+
+Keep in one list the other machines you administer over SSH from this one: add, import, confirm the identity, read the state, look after keys and install Tailscale.
+
+#### Syntax
+
+```bash
+{{bin}} machines <list|show|add|edit|remove|import|trust|status|keys|tailscale> [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+Without a subcommand it prints the help with the subcommands and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+None. The help only reads the command tree.
+
+#### Permissions
+
+Any account can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help and exits with `USAGE` (2). `--help` exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Every `ssh` of the module uses `StrictHostKeyChecking=yes`. SetupVibe does not store passwords, close ports, change firewalls or turn off public SSH on the machines.
+
+#### Examples
+
+```bash
+{{bin}} machines --help   # lists the subcommands
+```
+
+```bash
+{{bin}} machines list   # the machines in the list
+```
+
+```bash
+{{bin}} machines add vps-1 --address 192.0.2.10 --user deploy --tag staycloud   # adds a VPS
+```
+
+```bash
+{{bin}} machines trust vps-1   # confirms the SSH identity
+```
+
+```bash
+{{bin}} machines status --all --json   # reads the state of all
+```
+
+### `{{bin}} machines list`
+
+List the machines in the list, with address, user, port, tags, origins and the last state read.
+
+#### Syntax
+
+```bash
+{{bin}} machines list [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<tag>` | – | text | – | no | R O L S | Shows only the machines with this tag. |
+
+#### Output
+
+A table with `NAME`, `ADDRESS`, `USER`, `PORT`, `TAGS`, `ORIGINS` and `STATE`; `never checked` when the state was never read. An empty list shows the add command. With `--json`, `data.machines[]` has each machine with `origins`, `links`, `lastState`, `lastCheckedAt` and `hostFingerprint`.
+
+#### Persistent effects
+
+None. It reads the list and opens no SSH.
+
+#### Permissions
+
+Your own account, without sudo.
+
+#### Refusals and exit codes
+
+`CONFIG` (3) when `service.db` does not open or is at a version this binary does not read.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The state is the last one read. To read it now, use `machines status`.
+
+#### Examples
+
+```bash
+{{bin}} machines list   # all of them
+```
+
+```bash
+{{bin}} machines list --tag staycloud   # only the StayCloud VPSs
+```
+
+```bash
+{{bin}} machines list --json   # in JSON
+```
+
+```bash
+{{bin}} machines list --tag prod --json   # filter and JSON
+```
+
+```bash
+{{bin}} machines list --no-color   # no colors
+```
+
+### `{{bin}} machines show`
+
+Show one machine with the key in use, the `~/.ssh/config` alias, the confirmed fingerprint, the origins and the links to the other modules.
+
+#### Syntax
+
+```bash
+{{bin}} machines show <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R O L S | Name of the machine in the list, as `machines list` shows it. |
+
+##### Options
+
+None.
+
+#### Output
+
+Lines `Key`, `SSH alias`, `Tags`, `Fingerprint` (`not trusted yet` before confirming), `Origins`, `Links` (Swarm node, Ansible host, Proxmox VM, Tailscale node) and `Last check`, plus the notices, such as two machines with the same SSH identity. With `--json`, `data.machine` has the same fields.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+Your own account, without sudo.
+
+#### Refusals and exit codes
+
+`NOT_FOUND` (6) when the name is not in the list. `CONFIG` (3) when `service.db` does not open.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It opens no SSH. The fingerprint shown is the one you confirmed, not a new read.
+
+#### Examples
+
+```bash
+{{bin}} machines show vps-1   # detail
+```
+
+```bash
+{{bin}} machines show vps-1 --json   # in JSON
+```
+
+```bash
+{{bin}} machines show db-1   # another machine
+```
+
+```bash
+{{bin}} machines show vps-1 --no-color   # no colors
+```
+
+```bash
+{{bin}} machines list   # finds the name
+```
+
+### `{{bin}} machines add`
+
+Add a machine by hand, with the name you choose, the address, the SSH user and, if you want, the port, the key and tags.
+
+#### Syntax
+
+```bash
+{{bin}} machines add <name> --address <address> --user <user> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R O L S | Unique name, up to 63 lower-case letters, digits and hyphens, starting with a letter or digit. `keys`, `import`, `new` and `tailscale` are reserved. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<address>` | – | text | – | yes | R O L S | Host name, IPv4 or IPv6. It cannot start with `-`. |
+| `--user` `<user>` | – | text | – | yes | R O L S | Linux user of the SSH login, such as `root` or `deploy`. |
+| `--port` `<port>` | – | integer from 1 to 65535 | `22` | no | R O L S | SSH port. |
+| `--key` `<file>` | – | path | – | no | R O L S | Key pair inside `~/.ssh`, with the `.pub` beside it. Without it, your `ssh` settings apply. |
+| `--tag` `<tag>` | – | text, repeatable | – | no | R O L S | Tag to group machines, up to 64 letters, digits, `.`, `_`, `:` or `-`. Repeat for several. |
+
+#### Output
+
+`✓ Added machine <name> (<user>@<address>:<port>).` With `--json`, `data.machine` has the stored machine, with origin `manual`.
+
+#### Persistent effects
+
+The list lives in `~/.setupvibe/service.db` (tables `machines` and `machine_origins`), without any password or key. It does not connect to the machine and does not touch `known_hosts`.
+
+#### Permissions
+
+Your own account, without sudo.
+
+#### Refusals and exit codes
+
+`CONFIG` (3) when `service.db` does not open. An invalid, reserved or repeated name, an invalid address, user, port, tag or key, and a key outside `~/.ssh` or without the `.pub` exit with `USAGE` (2), with the field in the message.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Adding does not confirm the identity. Run `machines trust` before the first use. SetupVibe stores no password: the login uses your key or the prompt of `ssh` itself.
+
+#### Examples
+
+```bash
+{{bin}} machines add vps-1 --address 192.0.2.10 --user deploy   # the minimum
+```
+
+```bash
+{{bin}} machines add vps-1 --address 192.0.2.10 --user deploy --port 2222 --key ~/.ssh/id_ed25519   # port and key
+```
+
+```bash
+{{bin}} machines add db-1 --address 192.0.2.11 --user root --tag staycloud --tag prod   # two tags
+```
+
+```bash
+{{bin}} machines add nas --address 100.64.0.12 --user admin --json   # tailnet address, in JSON
+```
+
+```bash
+{{bin}} machines trust vps-1   # the next step
+```
+
+### `{{bin}} machines edit`
+
+Change the address, user, port, key or tags of a machine in the list.
+
+#### Syntax
+
+```bash
+{{bin}} machines edit <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R O L S | Name of the machine in the list, as `machines list` shows it. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--address` `<address>` | – | text | – | no | R O L S | New host name or IP. |
+| `--user` `<user>` | – | text | – | no | R O L S | New SSH user. |
+| `--port` `<port>` | – | integer from 1 to 65535 | – | no | R O L S | New SSH port. |
+| `--key` `<file>` | – | path | – | no | R O L S | New key pair inside `~/.ssh`. |
+| `--tag` `<tag>` | – | text, repeatable | – | no | R O L S | Tag to add. |
+| `--untag` `<tag>` | – | text, repeatable | – | no | R O L S | Tag to take out. |
+
+#### Output
+
+`✓ Updated machine <name>.` With `--json`, `data.machine` has the machine after the change.
+
+#### Persistent effects
+
+Writes the change in `service.db`. The remote machine does not change.
+
+#### Permissions
+
+Your own account, without sudo.
+
+#### Refusals and exit codes
+
+`NOT_FOUND` (6) without the machine. `CONFIG` (3) when `service.db` does not open. With no field, or with an invalid value, it exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Changing the address does not confirm the identity at the new address: run `machines trust` afterwards. To move to the tailnet address with checks, use `machines tailscale use-address`.
+
+#### Examples
+
+```bash
+{{bin}} machines edit vps-1 --port 2200   # new port
+```
+
+```bash
+{{bin}} machines edit vps-1 --user admin --key ~/.ssh/deploy   # user and key
+```
+
+```bash
+{{bin}} machines edit vps-1 --tag prod --untag teste   # swaps tags
+```
+
+```bash
+{{bin}} machines edit vps-1 --address 192.0.2.20 --json   # new address, in JSON
+```
+
+```bash
+{{bin}} machines edit vps-1 --address 192.0.2.10   # goes back to the previous address
+```
+
+### `{{bin}} machines remove`
+
+Take a machine out of the SetupVibe list, without touching the remote machine or `known_hosts`.
+
+#### Syntax
+
+```bash
+{{bin}} machines remove <name> --confirm-name <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R O L S | Name of the machine in the list, as `machines list` shows it. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<name>` | – | text | – | yes, without `--dry-run` | R O L S | The machine name, typed again, to confirm. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows what leaves the list, without deleting. |
+
+#### Output
+
+`✓ Removed <name>. Neither the remote machine nor known_hosts was modified.` With `--json`, `data` has `removed` and `machine`.
+
+#### Persistent effects
+
+Deletes the machine, its origins and links from `service.db`. The remote machine, the keys installed on it and the `known_hosts` line stay as they are.
+
+#### Permissions
+
+Your own account, without sudo.
+
+#### Refusals and exit codes
+
+`NOT_FOUND` (6) without the machine. `CONFIG` (3) when `service.db` does not open. Without `--confirm-name` equal to the name, it exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Removing from the list changes nothing on the server. To take your key off it, run `machines keys remove` first.
+
+#### Examples
+
+```bash
+{{bin}} machines remove vps-1 --confirm-name vps-1 --dry-run   # plan
+```
+
+```bash
+{{bin}} machines remove vps-1 --confirm-name vps-1   # takes it out of the list
+```
+
+```bash
+{{bin}} machines remove vps-1 --confirm-name vps-1 --json   # in JSON
+```
+
+```bash
+{{bin}} machines remove db-1 --confirm-name db-1   # another machine
+```
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --confirm-name vps-1   # removes the key first
+```
+
+### `{{bin}} machines import`
+
+Bring into the list the machines that already exist in another source: `~/.ssh/config`, the Tailscale tailnet, the Swarm nodes, an Ansible project or a Proxmox server. You see the preview first and choose afterwards.
+
+#### Syntax
+
+```bash
+{{bin}} machines import <ssh-config|tailscale|swarm|ansible|proxmox> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `source` | – | `ssh-config`, `tailscale`, `swarm`, `ansible`, `proxmox` | – | yes | R O L S | Where to read the machines from. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--pick` `<names>` | – | comma separated list | – | to import | R O L S | The preview machines that come in. |
+| `--all` | – | flag | `false` | to import | R O L S | Imports every machine in the preview. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--project` `<name>` | `-p` | text | – | with `ansible` | R O L S | Ansible project to read. |
+| `--environment` `<name>` | `-e`, `--env` | text | – | with `ansible` | R O L S | Environment of the Ansible project. |
+| `--connection` `<name>` | `-c` | text | – | with `proxmox` | R O L S | Proxmox connection stored with `proxmox connection add`. |
+| `--address` `<pair>` | – | `<name>=<ip>`, repeatable | – | no | R O L S | Address for a preview machine that came without one, such as a VM without the agent. |
+| `--rename` `<pair>` | – | `<old>=<new>`, repeatable | – | no | R O L S | Another name for a machine on import. |
+
+#### Output
+
+Without `--pick` or `--all`, only the preview: a table with `NAME`, `ADDRESS` (`(no address)` when missing), `USER`, `PORT`, `STATUS` (`new` or `existing (<machine>)`) and `REF`, plus the notices. With a choice, `✓ Imported from <source>: N added, N already present, N link(s) saved`. With `--json`, `data` has `source`, `available`, `reason`, `warnings`, `candidates[]` and, after importing, `applied`, `added`, `existing`, `linked` and `skipped`.
+
+#### Persistent effects
+
+The preview writes nothing and opens no SSH. Importing writes the new machines and links in `service.db`. The same machine from two sources becomes one, by the rule: the same Tailscale node ID; the same address and port; or an address equal to a tailnet address or MagicDNS name. The same SSH identity with different addresses only warns, because two cloned VMs can share a host key. `~/.ssh/config` is only read.
+
+#### Permissions
+
+Your own account, without sudo. `tailscale` uses the credential when there is one and, without it, the peers of the local client, with a notice that the list may be incomplete. `swarm` needs Docker access on a manager. `proxmox` uses the token of the connection.
+
+#### Refusals and exit codes
+
+A source outside the list, `--address` or `--rename` without `=` and an import without `--yes` outside a terminal exit with `USAGE` (2). `NOT_FOUND` (6) when the project, environment or connection does not exist. `CONFIG` (3) when `service.db` does not open. `INTERRUPTED` (130) when you answer no to the question. An unavailable source exits with 0 and `available: false` with the reason.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Importing does not confirm the identity: run `machines trust` on each new machine. Two machines with the same identity are not merged; the list warns and you remove one.
+
+#### Examples
+
+```bash
+{{bin}} machines import ssh-config   # preview of ~/.ssh/config
+```
+
+```bash
+{{bin}} machines import tailscale --all --yes   # the whole tailnet
+```
+
+```bash
+{{bin}} machines import ansible --project infra --environment prod --pick web-1,web-2 --yes   # two Ansible hosts
+```
+
+```bash
+{{bin}} machines import proxmox --connection pve --pick vm-app --address vm-app=192.0.2.30 --yes   # VM without an address
+```
+
+```bash
+{{bin}} machines import swarm --pick worker-2 --rename worker-2=swarm-2 --yes --json   # one node with another name
+```
+
+### `{{bin}} machines trust`
+
+Read the host keys the machine presents, show the fingerprint and write to your `known_hosts` only what you confirm.
+
+#### Syntax
+
+```bash
+{{bin}} machines trust <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R O L S | Name of the machine in the list, as `machines list` shows it. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--fingerprint` `<sha256>` | – | `SHA256:...` | – | without a terminal | R O L S | The expected fingerprint, which you checked with whoever runs the machine. It writes only if equal to the one read. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the keys the machine presents and does not write to `known_hosts`. |
+
+#### Output
+
+The keys with type and fingerprint and the request to check them with whoever runs the machine. After confirming, `✓ Trusted <name> (SHA256:...)`. Already confirmed, `already trusted`. With `--dry-run`, it ends with `Nothing was written to known_hosts.` With `--json`, `data` has `keys[]`, `fingerprint`, `alreadyTrusted` and `dryRun`.
+
+#### Persistent effects
+
+Writes the confirmed lines to `~/.ssh/known_hosts` and the fingerprint to the machine in the list. `ssh-keyscan` is only used to show keys; nothing goes in before the confirmation.
+
+#### Permissions
+
+Your own account, without sudo. The SSH port of the machine must answer.
+
+#### Refusals and exit codes
+
+`NETWORK_OR_API` (5) when the machine does not answer, when `--fingerprint` does not match and when the identity changed against `known_hosts`: there is no option to ignore it. `NOT_FOUND` (6) without the machine. `INTERRUPTED` (130) when you answer no. `CONFIG` (3) when `service.db` does not open. `--yes` without `--fingerprint` outside a terminal exits with `USAGE` (2); without either, it only shows the keys.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+A changed identity stops the command. Check with whoever runs the machine through another channel. If the change is expected, such as after a reinstall, remove the old line with `ssh-keygen -R <address>` and run `machines trust` again. SetupVibe never turns host checking off.
+
+#### Examples
+
+```bash
+{{bin}} machines trust vps-1   # shows and asks
+```
+
+```bash
+{{bin}} machines trust vps-1 --dry-run   # only shows the keys
+```
+
+```bash
+{{bin}} machines trust vps-1 --fingerprint SHA256:Yb3mJq0PPrc6rU0b3TZz6M0wqEoqQ5nYV2s1n7cK8xA   # confirms in a script
+```
+
+```bash
+{{bin}} machines trust vps-1 --fingerprint SHA256:Yb3mJq0PPrc6rU0b3TZz6M0wqEoqQ5nYV2s1n7cK8xA --yes --json   # in JSON
+```
+
+```bash
+{{bin}} machines trust db-1 --dry-run --json   # keys of another machine
+```
+
+### `{{bin}} machines status`
+
+Read the state of the machines now: whether they answer, system, uptime, CPU, memory, disk, updates, Docker, Swarm and Tailscale.
+
+#### Syntax
+
+```bash
+{{bin}} machines status [names...] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `names` | – | text, one or more | – | or `--tag` or `--all` | R O L S | Names of the machines to read. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<tag>` | – | text | – | or names or `--all` | R O L S | Reads the machines with this tag. |
+| `--all` | – | flag | `false` | or names or `--tag` | R O L S | Reads every machine in the list. |
+
+#### Output
+
+One progress line per machine on stderr and the table `NAME`, `STATE` (`✓ up`, `✗ down`, `! refused`, `✗ failed`, `- cancelled` with the reason), `SYSTEM`, `UPTIME`, `LOAD`, `MEMORY FREE`, `DISK FREE`, `UPDATES`, `DOCKER` and `TAILSCALE`, plus a `!` line with the next step for each machine with a problem. With `--json`, `data.machines[]` has each read; a field the system does not report comes as `null`.
+
+#### Persistent effects
+
+Sends one fixed, read-only script on the stdin of `sh -s`, without sudo, and stores the summary as the last state in `service.db`. Eight machines at a time, 15 seconds each.
+
+#### Permissions
+
+Your own account, without sudo, with the identity of each machine confirmed and key login (`BatchMode=yes`).
+
+#### Refusals and exit codes
+
+`USAGE` (2) without names, `--tag` or `--all`. `NOT_FOUND` (6) with a name outside the list or a tag without machines. `PARTIAL` (10) when some machine was not read: unknown or changed identity, password-only login, no answer. `INTERRUPTED` (130) with Ctrl+C, which closes the open sessions.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It runs nothing but the read script. A machine that only takes a password is left out: install a key with `machines keys install`.
+
+#### Examples
+
+```bash
+{{bin}} machines status vps-1   # one machine
+```
+
+```bash
+{{bin}} machines status vps-1 db-1 --json   # two, in JSON
+```
+
+```bash
+{{bin}} machines status --tag staycloud   # by tag
+```
+
+```bash
+{{bin}} machines status --all   # all of them
+```
+
+```bash
+{{bin}} machines status --all --json   # all of them, in JSON
+```
+
+### `{{bin}} machines keys`
+
+Look after the SSH keys of this machine: list, create, install on a machine and take off it safely.
+
+#### Syntax
+
+```bash
+{{bin}} machines keys <list|create|install|remove> [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+Without a subcommand it prints the help with the subcommands and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+None. The help only reads the command tree.
+
+#### Permissions
+
+Any account can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help and exits with `USAGE` (2). `--help` exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+No subcommand reads the private key content or deletes a local key. To delete a key, use the system.
+
+#### Examples
+
+```bash
+{{bin}} machines keys --help   # lists the subcommands
+```
+
+```bash
+{{bin}} machines keys list   # the keys in ~/.ssh
+```
+
+```bash
+{{bin}} machines keys create deploy   # creates an ed25519 key
+```
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub --dry-run   # install plan
+```
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --dry-run   # removal plan
+```
+
+### `{{bin}} machines keys list`
+
+List the keys in `~/.ssh` with type, fingerprint, passphrase, ssh-agent presence and the machines that use each one.
+
+#### Syntax
+
+```bash
+{{bin}} machines keys list [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+A table `NAME`, `TYPE`, `FINGERPRINT`, `PASSPHRASE` (`yes`, `no` or `-`), `AGENT`, `STATUS` (`pair` or `public-only`) and `MACHINES`. With `--json`, `data.keys[]` has the same fields and the file paths.
+
+#### Persistent effects
+
+None. It reads the public keys and the ssh-agent; it never reads the private key bytes.
+
+#### Permissions
+
+Your own account, without sudo.
+
+#### Refusals and exit codes
+
+`CONFIG` (3) when `service.db` does not open. An empty `~/.ssh` exits with 0 and `No SSH keys found`.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Through the MCP and the API, the list comes without the private key path.
+
+#### Examples
+
+```bash
+{{bin}} machines keys list   # table
+```
+
+```bash
+{{bin}} machines keys list --json   # in JSON
+```
+
+```bash
+{{bin}} machines keys list --no-color   # no colors
+```
+
+```bash
+{{bin}} machines keys list --help   # help
+```
+
+```bash
+{{bin}} machines keys create deploy   # creates a key if missing
+```
+
+### `{{bin}} machines keys create`
+
+Create an `ed25519` key pair in `~/.ssh`, in a terminal, with the passphrase asked by `ssh-keygen` itself.
+
+#### Syntax
+
+```bash
+{{bin}} machines keys create <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R O L S | File name inside `~/.ssh`, with letters, digits, dots, `_` and `-`, without a path. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--comment` `<text>` | `-C` | text | – | no | R O L S | Comment stored in the public key, to recognize the key on servers. |
+
+#### Output
+
+`✓ Created SSH key ~/.ssh/<name>.pub.` With `--json`, `data.key` has the paths, the type and the fingerprint.
+
+#### Persistent effects
+
+Creates `~/.ssh/<name>` and `~/.ssh/<name>.pub` with `ssh-keygen -t ed25519`. It never overwrites a file.
+
+#### Permissions
+
+Your own account, in an interactive terminal. The passphrase never goes through SetupVibe.
+
+#### Refusals and exit codes
+
+`CONFIG` (3) when `ssh-keygen` fails. Outside a terminal, an invalid name or a file that already exists exit with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The web, the API and the MCP do not create keys: they show this command for you to run in a terminal.
+
+#### Examples
+
+```bash
+{{bin}} machines keys create deploy   # no comment
+```
+
+```bash
+{{bin}} machines keys create deploy --comment deploy@principal   # with a comment
+```
+
+```bash
+{{bin}} machines keys create staycloud -C vps@principal   # short comment alias
+```
+
+```bash
+{{bin}} machines keys create deploy --json   # result in JSON
+```
+
+```bash
+{{bin}} machines keys list   # checks the new key
+```
+
+### `{{bin}} machines keys install`
+
+Install one of your public keys on a machine and test the login with it.
+
+#### Syntax
+
+```bash
+{{bin}} machines keys install <machine> --key <file> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | text | – | yes | R O L S | Name of the machine in the list. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<file>` | – | path | – | yes | R O L S | The key in `~/.ssh`, by the `.pub` or the pair. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, without connecting. |
+
+#### Output
+
+`✓ Installed key on <machine> (<key>)`, or `Key was already installed`. With `--json`, `data` has `machine`, `keyPath` and `status` (`installed` or `already-installed`).
+
+#### Persistent effects
+
+Appends the public key to the `~/.ssh/authorized_keys` of the remote user, with a script that does not duplicate the line, tests the login with it and stores the key on the machine in the list.
+
+#### Permissions
+
+Your own account, without local sudo. If the machine only takes a password, the install runs in a terminal and `ssh` itself asks for the password; SetupVibe never sees it.
+
+#### Refusals and exit codes
+
+`NETWORK_OR_API` (5) when the identity is unknown or changed, when the machine only takes a password outside a terminal, and when the test with the new key fails. `NOT_FOUND` (6) without the machine. `INTERRUPTED` (130) when you answer no. `CONFIG` (3) when `service.db` does not open. An invalid or missing key and no `--yes` outside a terminal exit with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Confirm the identity with `machines trust` first. Password login only happens at the `ssh` prompt, in a terminal; no `sshpass`.
+
+#### Examples
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub --dry-run   # plan
+```
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub   # installs after the question
+```
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub --yes   # without the question
+```
+
+```bash
+{{bin}} machines keys install db-1 --key ~/.ssh/id_ed25519 --yes --json   # by the pair, in JSON
+```
+
+```bash
+{{bin}} machines trust vps-1   # before installing
+```
+
+### `{{bin}} machines keys remove`
+
+Take a key off a machine, after checking that another of your keys still logs in there.
+
+#### Syntax
+
+```bash
+{{bin}} machines keys remove <machine> --key <file> --confirm-name <machine> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `machine` | – | text | – | yes | R O L S | Name of the machine in the list. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<file>` | – | path | – | yes | R O L S | The public key to take off. |
+| `--confirm-name` `<name>` | – | text | – | yes, without `--dry-run` | R O L S | The machine name, typed again, to confirm. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, without connecting. |
+
+#### Output
+
+`✓ Removed <key> from <machine>; active key is now <other>`, or that the key was not there. With `--json`, `data` has `machine`, `status` and `activeKey`.
+
+#### Persistent effects
+
+Removes from the remote `authorized_keys` only the exact key line and moves the machine in the list to the other key.
+
+#### Permissions
+
+Your own account, with another key of yours that logs in to the machine.
+
+#### Refusals and exit codes
+
+`NETWORK_OR_API` (5) when the identity is unknown or changed, or the machine does not answer. `NOT_FOUND` (6) without the machine. `CONFIG` (3) when `service.db` does not open. Without `--confirm-name` equal to the name, with a missing key or when it is the only one that logs in now, it exits with `USAGE` (2): install another first.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not delete the local key. The other key is checked on the spot, with a real login.
+
+#### Examples
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --dry-run   # plan
+```
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --confirm-name vps-1   # removes the key
+```
+
+```bash
+{{bin}} machines keys remove vps-1 --key ~/.ssh/antiga.pub --confirm-name vps-1 --json   # in JSON
+```
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub --yes   # installs the new one first
+```
+
+```bash
+{{bin}} machines keys remove db-1 --key ~/.ssh/antiga.pub --confirm-name db-1   # another machine
+```
+
+### `{{bin}} machines tailscale`
+
+Install Tailscale on the machines in the list and move each one to its tailnet address.
+
+#### Syntax
+
+```bash
+{{bin}} machines tailscale <install|use-address> [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+Without a subcommand it prints the help with the subcommands and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+None. The help only reads the command tree.
+
+#### Permissions
+
+Any account can read the help.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help and exits with `USAGE` (2). `--help` exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The install works on Debian and Ubuntu and uses the credential of `tailscale credential connect`. It changes neither the firewall nor public SSH.
+
+#### Examples
+
+```bash
+{{bin}} machines tailscale --help   # lists the subcommands
+```
+
+```bash
+{{bin}} machines tailscale install vps-1 --dry-run   # install plan
+```
+
+```bash
+{{bin}} machines tailscale install --tag staycloud --yes   # installs on several
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --dry-run   # address change plan
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --yes   # changes the address
+```
+
+### `{{bin}} machines tailscale install`
+
+Install Tailscale on Debian and Ubuntu machines and put each one in the tailnet with a single use key, without copying the credential to them.
+
+#### Syntax
+
+```bash
+{{bin}} machines tailscale install [names...] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `names` | – | text, one or more | – | or `--tag` or `--all` | R O L S | Names of the machines to install on. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<tag>` | – | text | – | or names or `--all` | R O L S | Installs on the machines with this tag. |
+| `--all` | – | flag | `false` | or names or `--tag` | R O L S | Installs on every machine in the list. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan per machine and runs nothing. |
+
+#### Output
+
+The plan per machine: action (`install`, `enter`, `skip` or a refusal with the reason), system, method (APT repository of `pkgs.tailscale.com` with the pinned key), sudo, tag and key expiry. Then a progress line and the result of each machine (`connected`, `skipped`, `refused`, `failed`, `cancelled`). With `--json`, `data` has `applied`, `plan` and `results[]`.
+
+#### Persistent effects
+
+On each machine: adds the Tailscale repository, installs the package and runs `tailscale up --auth-key=file:/dev/stdin` with its own single use, pre-approved key with `tag:setupvibe`, which expires in 1 hour and arrives only on the stdin of the SSH session. The key of a machine that did not enter is deleted. A machine already connected is skipped; one in another tailnet is left as it is. Four machines at a time, 10 minutes each.
+
+#### Permissions
+
+The Tailscale credential on this machine, with `auth_keys`. On each machine, root, passwordless sudo or the sudo password, asked in a hidden field only in a CLI or TUI terminal and kept only in memory during the run.
+
+#### Refusals and exit codes
+
+`CREDENTIALS` (4) without a usable credential: nothing runs. `USAGE` (2) without names, `--tag` or `--all`. `NOT_FOUND` (6) with a name outside the list or a tag without machines. `PARTIAL` (10) when some machine did not enter. `SUDO_PASSWORD` (13) when sudo asks for a password and there is no terminal. `INTERRUPTED` (130) with Ctrl+C or a no answer. Without `--yes` outside a terminal it only shows the plan and exits with 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Remote Arch and Omarchy are left out. It never closes a port or changes the firewall or the SSH configuration. The web and the MCP refuse a machine that needs a sudo password and show this command.
+
+#### Examples
+
+```bash
+{{bin}} machines tailscale install vps-1 --dry-run   # plan for one
+```
+
+```bash
+{{bin}} machines tailscale install vps-1 db-1   # two, with the question
+```
+
+```bash
+{{bin}} machines tailscale install --tag staycloud --yes   # by tag, without the question
+```
+
+```bash
+{{bin}} machines tailscale install --all --dry-run --json   # plan for all, in JSON
+```
+
+```bash
+{{bin}} machines tailscale install --all --yes --json   # all of them, in JSON
+```
+
+### `{{bin}} machines tailscale use-address`
+
+Move a machine to its tailnet address, after checking the same SSH identity and a real login there.
+
+#### Syntax
+
+```bash
+{{bin}} machines tailscale use-address <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R O L S | Name of the machine in the list, as `machines list` shows it. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dns` | – | flag | `false` | no | R O L S | Uses the MagicDNS name of the node instead of the `100.x` IPv4. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows what will be checked, without switching. |
+
+#### Output
+
+`✓ <name> now uses <address> (same SSH identity SHA256:...)` and the command to go back to the previous address. With `--json`, `data` has `machine`, `address`, `previousAddress` and `fingerprint`.
+
+#### Persistent effects
+
+Writes the new address on the machine in the list and keeps the previous one. Before that, it reads the host key at the new address, which must be the confirmed one, and logs in with `BatchMode=yes`.
+
+#### Permissions
+
+Your own account, without sudo. The machine must be in the tailnet and have its identity confirmed.
+
+#### Refusals and exit codes
+
+`NETWORK_OR_API` (5) when the new address presents another host key, when `known_hosts` already holds another key for it or the login fails; the address does not change. `NOT_FOUND` (6) without the machine or without the node in the tailnet. `USAGE` (2) without `--yes` outside a terminal. `INTERRUPTED` (130) when you answer no.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+It does not close public SSH or change the firewall: that is up to you. To go back, use `machines edit <name> --address <previous>`.
+
+#### Examples
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --dry-run   # plan
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1   # switches after the question
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --yes   # tailnet IPv4
+```
+
+```bash
+{{bin}} machines tailscale use-address vps-1 --dns --yes --json   # MagicDNS name, in JSON
+```
+
+```bash
+{{bin}} machines edit vps-1 --address 192.0.2.10   # goes back to the public address
+```
+
+<!-- setupvibe:d8-tailscale-machines:end -->
+
 ### `{{bin}} user`
 
 Manage Linux accounts in the Linux, Server, Omarchy and Remote editions.

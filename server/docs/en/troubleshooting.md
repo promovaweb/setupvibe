@@ -163,6 +163,7 @@ cause, the command and the exit code involved.
 | `Ansible is not installed` | [Ansible that is not installed](#ansible-that-is-not-installed) |
 | `has no key in the vault` or `does not open` in `ansible` | [Ansible key missing or wrong](#ansible-key-missing-or-wrong) |
 | `refused`, `down` or `failed` in `ansible ping` | [Ansible machine that does not answer](#ansible-machine-that-does-not-answer) |
+| `is not the known one`, `is not known yet` or `! refused` in `machines` | [Machine with a changed SSH identity](#machine-with-a-changed-ssh-identity) |
 
 ## Sudo without a password
 
@@ -2896,3 +2897,20 @@ If the token may have leaked, change it with `{{bin}} docker swarm rotate worker
 ```
 
 **Exit code.** `0`; `6` when the source has no history.
+
+## Machine with a changed SSH identity
+
+**Symptom.** `machines trust`, `machines status`, `machines keys install` or `machines tailscale use-address` stop with `The SSH identity of <machine> is not the known one` (5), or the machine shows `! refused` with `is not known yet`. **Cause.** The host key the machine presents is not the one in your `~/.ssh/known_hosts`, or it was never confirmed. It can be a reinstall, an address that now points at another machine or someone in the middle. There is no option to ignore it: every `ssh` of the module uses `StrictHostKeyChecking=yes`. **Command.** Confirm the fingerprint with whoever runs the machine, through another channel. If the change is expected, remove the old line and confirm again.
+
+```bash
+ssh-keygen -R 192.0.2.10
+{{bin}} machines trust vps-1 --dry-run
+{{bin}} machines trust vps-1
+```
+
+A password-only login also leaves the machine `! refused` in `machines status`: SetupVibe stores no password. Install a key and read again.
+
+```bash
+{{bin}} machines keys install vps-1 --key ~/.ssh/deploy.pub
+{{bin}} machines status vps-1
+```
