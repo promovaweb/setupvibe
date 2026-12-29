@@ -2202,13 +2202,211 @@ export interface DockerStackSaveResult {
   version?: string;
 }
 
+/** Swarm state reported by manager-only reads (spec 0114). */
+export type DockerSwarmAvailability = "manager" | "worker" | "inactive";
+export type DockerNodeRole = "worker" | "manager";
+export type DockerNodeAvailability = "active" | "pause" | "drain";
+
+export interface DockerSwarmNode {
+  id: string;
+  short_id: string;
+  hostname: string;
+  role: DockerNodeRole;
+  availability: DockerNodeAvailability;
+  state: string;
+  engine_version: string | null;
+  addr: string | null;
+  leader: boolean;
+  reachability: string | null;
+  local: boolean;
+  version: number;
+  labels: Record<string, string>;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface DockerNodeQuorum {
+  total_nodes: number;
+  active_nodes: number;
+  managers: number;
+  reachable_managers: number;
+  quorum_needed: number;
+  has_quorum: boolean;
+}
+
+export interface DockerNodesList {
+  available: boolean;
+  swarm_state: DockerSwarmAvailability;
+  reason: string | null;
+  managers: string[];
+  nodes: DockerSwarmNode[];
+  summary: DockerNodeQuorum;
+}
+
+export interface DockerNodeTask {
+  id: string;
+  short_id: string;
+  service_id: string;
+  service: string;
+  slot: number | null;
+  replica: string;
+  state: string;
+  desired_state: string;
+  image: string | null;
+  updated_at: string | null;
+}
+
+export interface DockerNodeDetail {
+  available: boolean;
+  swarm_state: DockerSwarmAvailability;
+  reason?: string | null;
+  managers?: string[];
+  node?: DockerSwarmNode;
+  quorum?: DockerNodeQuorum;
+  tasks?: DockerNodeTask[];
+}
+
+export interface DockerSwarmJoinInfo {
+  available: boolean;
+  swarm_state: DockerSwarmAvailability;
+  reason: string | null;
+  managers: string[];
+  role: DockerNodeRole;
+  manager_addr: string | null;
+  port: number;
+  steps: string[];
+  reveal_command: string | null;
+  warnings: string[];
+}
+
+export interface DockerNetworkDetail {
+  id: string;
+  short_id: string;
+  name: string;
+  driver: string | null;
+  scope: string | null;
+  attachable: boolean;
+  internal: boolean;
+  system: boolean;
+  subnets: string[];
+  labels: Record<string, string>;
+  containers: Array<{ id: string; short_id: string; name: string; ipv4: string | null; ipv6: string | null }>;
+  services: Array<{ id: string; name: string; stack: string | null }>;
+}
+
+export interface DockerVolumeDetail {
+  name: string;
+  driver: string | null;
+  mountpoint: string | null;
+  scope: string | null;
+  labels: Record<string, string>;
+  created_at: string | null;
+  size_bytes: number | null;
+  size_measured_at: string | null;
+  containers: Array<{ id: string; short_id: string; name: string; state: string; destination: string | null }>;
+}
+
+export interface DockerSwarmObjectServiceRef {
+  id: string;
+  name: string;
+  stack: string | null;
+  target: string;
+}
+
+export interface DockerSecretSummary {
+  id: string;
+  short_id: string;
+  name: string;
+  labels: Record<string, string>;
+  created_at: string | null;
+  updated_at: string | null;
+  version: number;
+  services_count: number;
+}
+
+export interface DockerSecretsList {
+  available: boolean;
+  swarm_state: DockerSwarmAvailability;
+  reason: string | null;
+  managers: string[];
+  secrets: DockerSecretSummary[];
+  notice: string;
+}
+
+export interface DockerSecretDetail {
+  available: boolean;
+  swarm_state: DockerSwarmAvailability;
+  reason?: string | null;
+  managers?: string[];
+  secret?: Omit<DockerSecretSummary, "services_count">;
+  services?: DockerSwarmObjectServiceRef[];
+  notice?: string;
+}
+
+export interface DockerConfigSummary {
+  id: string;
+  short_id: string;
+  name: string;
+  labels: Record<string, string>;
+  created_at: string | null;
+  updated_at: string | null;
+  version: number;
+  size_bytes: number;
+  services_count: number;
+}
+
+export interface DockerConfigsList {
+  available: boolean;
+  swarm_state: DockerSwarmAvailability;
+  reason: string | null;
+  managers: string[];
+  configs: DockerConfigSummary[];
+}
+
+export interface DockerConfigDetail {
+  available: boolean;
+  swarm_state: DockerSwarmAvailability;
+  reason?: string | null;
+  managers?: string[];
+  config?: Omit<DockerConfigSummary, "services_count">;
+  services?: DockerSwarmObjectServiceRef[];
+  is_binary?: boolean;
+  content?: string | null;
+  content_omitted?: boolean;
+  binary_label?: string | null;
+  warning?: string;
+}
+
+export interface DockerSwarmCreatePlan {
+  dryRun: true;
+  kind: "secret" | "config";
+  action: "create";
+  name: string;
+  size_bytes: number;
+  labels: Record<string, string>;
+  warnings: string[];
+  steps: string[];
+}
+
+export interface DockerSwarmCreateResult {
+  kind: "secret" | "config";
+  action: "create";
+  id?: string;
+  name: string;
+  size_bytes: number;
+  labels?: Record<string, string>;
+}
+
 /* ───────────── Operations (spec 0031): plan, confirmation, progress and result ───────────── */
 
+/** A request with an option that repeats: its list goes one value each. */
+export type RepeatableRequest = OperationRequest<string | true | string[]>;
+
 /** What a module asks the service to run: the command path, its arguments and its options. */
-export interface OperationRequest {
+export interface OperationRequest<Value = string | true> {
   command: string[];
   args?: string[];
-  options?: Record<string, string | true>;
+  options?: Record<string, Value>;
   /**
    * Hands over, once, the secret for the standard input of the command (the
    * password of a new account). The confirmed run calls it; a second call
@@ -2266,7 +2464,7 @@ export interface OperationView {
   status: OperationStatus;
   command?: string[];
   args?: string[];
-  options?: Record<string, string | true>;
+  options?: Record<string, string | true | string[]>;
   plan?: null | { argv?: string[]; preview?: boolean; data?: CliEnvelope["data"]; sudo?: PlanSudo };
   /** Notes of the service about the run, such as `sudo_secret_ignored`. */
   notices?: string[];

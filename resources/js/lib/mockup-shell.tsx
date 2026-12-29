@@ -77,6 +77,8 @@ let activeDisks: ProxmoxDisksSample | null = null;
 let activeMetrics: ProxmoxMetricsSample | null = null;
 /** One node of the server (spec 0106), given by its page; null, it does not answer. */
 let activeNode: ProxmoxNodeSample | null = null;
+/** Docker Swarm sample data (spec 0114), given by the Docker Swarm mockup pages. */
+let activeSwarm: Record<string, unknown> | null = null;
 export function setMockupNode(node: ProxmoxNodeSample | null): void {
   activeNode = node;
 }
@@ -436,7 +438,24 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
   if (method === "GET" && pathname.startsWith("/api/v1/docker/")) {
     if (!w.settings.dockerEnabled) return fail(403, "docker_disabled");
     if (w.dockerCause) return fail(503, "docker_unavailable", {}, { cause: w.dockerCause });
-    const kind = pathname.slice("/api/v1/docker/".length) as keyof NonNullable<MockupWorldData["docker"]>;
+    const rest = pathname.slice("/api/v1/docker/".length);
+    if (activeSwarm) {
+      if (activeSwarm.error) return fail(502, "docker_error");
+      if (rest === "nodes") return ok(activeSwarm.nodes);
+      if (rest.startsWith("nodes/")) return ok(activeSwarm.nodeDetail);
+      if (rest.startsWith("swarm/join/")) {
+        const fn = activeSwarm.join as ((role: string) => unknown) | undefined;
+        return fn ? ok(fn(rest.slice("swarm/join/".length))) : fail(404, "not_found");
+      }
+      if (rest.startsWith("secrets/")) return ok(activeSwarm.secretDetail);
+      if (rest.startsWith("configs/")) {
+        const cfg = activeSwarm.configDetail as Record<string, unknown> | undefined;
+        if (!cfg) return fail(404, "not_found");
+        const omit = query.get("content") === "false";
+        return ok(omit && cfg.available ? { ...cfg, content: null, content_omitted: true } : cfg);
+      }
+    }
+    const kind = rest as keyof NonNullable<MockupWorldData["docker"]>;
     const collection = w.docker?.[kind];
     return collection ? ok(collection) : fail(404, "not_found");
   }
@@ -622,7 +641,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; cluster?: ProxmoxClusterSample | null; groups?: ProxmoxGroupsSample | null; files?: ProxmoxFilesSample | null; disks?: ProxmoxDisksSample | null; metrics?: ProxmoxMetricsSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
+  const page = usePage<{ world?: MockupWorldData; swarm?: Record<string, unknown> | null; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; cluster?: ProxmoxClusterSample | null; groups?: ProxmoxGroupsSample | null; files?: ProxmoxFilesSample | null; disks?: ProxmoxDisksSample | null; metrics?: ProxmoxMetricsSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -633,6 +652,7 @@ export function MockupScreen({
   const overrides = readQueryOverrides();
   activeOverrides = overrides;
   activeWorld = world;
+  activeSwarm = page.props.swarm ?? null;
   activeSnapshots = page.props.snapshots ?? null;
   activeBackups = page.props.backups ?? null;
   activeJobs = page.props.jobs ?? null;

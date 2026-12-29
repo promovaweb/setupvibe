@@ -52,7 +52,7 @@ test("About stays at the end, and System, Tailscale and Docker are groups with t
   expect(top.querySelector("[inert]")).toBeNull();
   expect(nav.getAllByRole("link").at(-1)!.textContent).toContain("Sobre");
   const views = (id: string) => [...document.querySelectorAll(`aside [data-side-group="${id}"] [data-sub="${id}"] a`)].map((link) => link.getAttribute("href"));
-  expect(views("docker")).toEqual(["/docker", "/docker/services", "/docker/stacks", "/docker/networks", "/docker/volumes", "/docker/images"]);
+  expect(views("docker")).toEqual(["/docker", "/docker/services", "/docker/stacks", "/docker/networks", "/docker/volumes", "/docker/images", "/docker/nodes", "/docker/secrets", "/docker/configs"]);
   expect(views("machine")).toContain("/machine/cpu");
   expect(views("tailscale")[0]).toBe("/tailscale");
   // The key of the module still opens it, and its group with it.

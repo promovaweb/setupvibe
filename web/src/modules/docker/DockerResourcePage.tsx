@@ -24,6 +24,7 @@ import {
   Square,
   Trash2,
   Unplug,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
@@ -39,13 +40,14 @@ import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button, buttonVariants } from "../../components/ui/button.tsx";
 import { ErrorNote, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { addWebMessages } from "../../i18n/web-messages.ts";
-import { ApiError } from "../../lib/api.ts";
+import { api, ApiError } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
-import type { DockerContainer, DockerService } from "../../lib/types.ts";
+import type { DockerContainer, DockerNetworkDetail, DockerService, DockerVolumeDetail } from "../../lib/types.ts";
 import { decodeSegment } from "../../lib/url.ts";
 import { COLLECTIONS, type Tab, type Verb } from "./collections.tsx";
 import { collectionRoute, logsHref } from "./routes.ts";
 import { ScaleDialog } from "./ScaleDialog.tsx";
+import "./swarm-messages.ts";
 
 addWebMessages({
   "pt-BR": {
@@ -70,7 +72,7 @@ addWebMessages({
   },
 });
 
-type ResourceTab = Exclude<Tab, "stacks">;
+type ResourceTab = "containers" | "services" | "networks" | "volumes" | "images";
 
 const RESOURCE_TABS: ReadonlySet<string> = new Set(["containers", "services", "networks", "volumes", "images"]);
 
@@ -122,10 +124,13 @@ export function DockerResourcePage() {
   const enabled = session?.dockerEnabled ?? false;
 
   const [reading, setReading] = useState<ReadState>({ state: "loading" });
+  const [networkDetail, setNetworkDetail] = useState<DockerNetworkDetail>();
+  const [volumeDetail, setVolumeDetail] = useState<DockerVolumeDetail>();
   const [turn, setTurn] = useState(0);
   const [ask, setAsk] = useState<OperationAsk>();
   const [scaling, setScaling] = useState<DockerService>();
   const [removing, setRemoving] = useState(false);
+  const usedById = useId();
 
   useEffect(() => {
     if (!enabled) {
@@ -134,8 +139,24 @@ export function DockerResourcePage() {
     }
     let stale = false;
     setReading({ state: "loading" });
-    const read = () =>
-      COLLECTIONS[tab].load().then(
+    const read = () => {
+      if (tab === "networks" && id) {
+        void api.dockerNetworkDetail(id).then(
+          (detail) => {
+            if (!stale) setNetworkDetail(detail);
+          },
+          () => undefined,
+        );
+      }
+      if (tab === "volumes" && id) {
+        void api.dockerVolumeDetail(id).then(
+          (detail) => {
+            if (!stale) setVolumeDetail(detail);
+          },
+          () => undefined,
+        );
+      }
+      return COLLECTIONS[tab].load().then(
         (rows) => {
           if (!stale) setReading({ state: "ready", rows });
         },
@@ -154,6 +175,7 @@ export function DockerResourcePage() {
           );
         },
       );
+    };
     void read();
     const timer = setInterval(() => {
       if (!document.hidden) void read();
@@ -301,12 +323,83 @@ export function DockerResourcePage() {
       ) : reading.state === "error" ? (
         <ErrorNote message={t("dk.error")} hint={reading.message} retryLabel={t("app.retry")} onRetry={() => setTurn((value) => value + 1)} className="py-4" />
       ) : row ? (
-        <Panel aria-labelledby={sectionId} style={enter(1)} className="enter-rise h-auto">
-          <PanelHeader id={sectionId} title={t("dk.detail.section")} icon={collection.icon} />
-          <div className="p-4">
-            <Facts columns rows={columns.map((column) => [headerOf(column), cellOf(column, row)] as const)} />
-          </div>
-        </Panel>
+        <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
+          <Panel aria-labelledby={sectionId} style={enter(1)} className="enter-rise h-auto">
+            <PanelHeader id={sectionId} title={t("dk.detail.section")} icon={collection.icon} />
+            <div className="p-4">
+              <Facts
+                columns
+                rows={[
+                  ...columns.map((column) => [headerOf(column), cellOf(column, row)] as const),
+                  ...(tab === "networks" && networkDetail?.subnets.length
+                    ? ([[t("dk.sw.subnets"), <span className="font-mono text-sm">{networkDetail.subnets.join(", ")}</span>]] as const)
+                    : []),
+                  ...(tab === "networks" && networkDetail?.system
+                    ? ([[t("dk.sw.systemNetwork"), <StatusBadge tone="off">{t("dk.sw.systemNetwork")}</StatusBadge>]] as const)
+                    : []),
+                ]}
+              />
+            </div>
+          </Panel>
+          {tab === "networks" && networkDetail ? (
+            <Panel aria-labelledby={usedById} style={enter(2)} className="enter-rise h-auto">
+              <PanelHeader id={usedById} title={t("dk.sw.usedBy")} icon={Users} />
+              <div className="flex flex-col gap-4 p-4">
+                {networkDetail.containers.length === 0 && networkDetail.services.length === 0 ? (
+                  <p className="text-sm text-ink-2">{t("dk.sw.usedByNone")}</p>
+                ) : (
+                  <>
+                    {networkDetail.containers.length ? (
+                      <div className="flex flex-col gap-1.5">
+                        <h3 className="text-sm font-medium text-ink-2">{t("dk.sw.usedByContainers")}</h3>
+                        <ul className="flex flex-col divide-y divide-rule text-sm">
+                          {networkDetail.containers.map((item) => (
+                            <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                              <span className="font-medium">{item.name}</span>
+                              <span className="font-mono text-xs text-ink-2">{item.ipv4 ?? item.ipv6 ?? item.short_id}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                    {networkDetail.services.length ? (
+                      <div className="flex flex-col gap-1.5">
+                        <h3 className="text-sm font-medium text-ink-2">{t("dk.sw.usedByServices")}</h3>
+                        <ul className="flex flex-col divide-y divide-rule text-sm">
+                          {networkDetail.services.map((item) => (
+                            <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                              <span className="font-medium">{item.name}</span>
+                              <span className="text-xs text-ink-2">{item.stack ?? "—"}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            </Panel>
+          ) : null}
+          {tab === "volumes" && volumeDetail ? (
+            <Panel aria-labelledby={usedById} style={enter(2)} className="enter-rise h-auto">
+              <PanelHeader id={usedById} title={t("dk.sw.usedBy")} icon={Users} />
+              <div className="flex flex-col gap-2 p-4">
+                {volumeDetail.containers.length === 0 ? (
+                  <p className="text-sm text-ink-2">{t("dk.sw.usedByNone")}</p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-rule text-sm">
+                    {volumeDetail.containers.map((item) => (
+                      <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <span className="font-medium">{item.name}</span>
+                        <span className="font-mono text-xs text-ink-2">{item.destination ?? item.state}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </Panel>
+          ) : null}
+        </div>
       ) : (
         <EmptyNote
           className="max-w-none"

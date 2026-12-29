@@ -19,11 +19,6 @@ import { ModulePage } from "../features/modules/ModulePage.tsx";
 import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { SetupPage } from "../features/setup/SetupPage.tsx";
 import { AboutPage } from "../modules/about/AboutPage.tsx";
-import { DockerPage } from "../modules/docker/DockerPage.tsx";
-import { DockerLogsPage } from "../modules/docker/LogsPage.tsx";
-import { StackEditorPage } from "../modules/docker/StackEditorPage.tsx";
-import { StackSourcesPage } from "../modules/docker/StackSourcesPage.tsx";
-import { StacksPage } from "../modules/docker/StacksPage.tsx";
 import { DoctorPage } from "../modules/doctor/DoctorPage.tsx";
 import { InventoryPage } from "../modules/inventory/InventoryPage.tsx";
 import { ItemPage } from "../modules/inventory/ItemPage.tsx";
@@ -40,7 +35,13 @@ import { TailscaleServicePage } from "../modules/tailscale/TailscaleServicePage.
 import { NewUserPage } from "../modules/users/NewUserPage.tsx";
 import { UserDetailPage } from "../modules/users/UserDetailPage.tsx";
 import { UsersPage } from "../modules/users/UsersPage.tsx";
+import { addWebMessages } from "../i18n/web-messages.ts";
 import { I18nProvider, useI18n } from "../lib/i18n.tsx";
+
+addWebMessages({
+  "pt-BR": { "dk.nodes": "Nós", "dk.secrets": "Segredos", "dk.configs": "Configs" },
+  en: { "dk.nodes": "Nodes", "dk.secrets": "Secrets", "dk.configs": "Configs" },
+});
 import { navigate, readHistoryState, useBrowserPath, useStripQuery } from "../lib/location.ts";
 import { safeNext } from "../lib/validate.ts";
 import { AppProvider, useApp } from "./state.tsx";
@@ -99,9 +100,19 @@ const AnsibleSecretPage = onDemand(() => import("../modules/ansible/SecretPage.t
 const QemuPage = onDemand(() => import("../modules/qemu/QemuPage.tsx").then((module) => ({ default: module.QemuPage })));
 const QemuVmPage = onDemand(() => import("../modules/qemu/QemuVmPage.tsx").then((module) => ({ default: module.QemuVmPage })));
 
-// The map of a stack and Docker resource detail pages load on demand (spec 0111).
+// Docker screens and Swarm resources load on demand so the initial bundle stays under 400 KB gzip (spec 0111, spec 0114).
+const DockerPage = onDemand(() => import("../modules/docker/DockerPage.tsx").then((module) => ({ default: module.DockerPage })));
+const DockerLogsPage = onDemand(() => import("../modules/docker/LogsPage.tsx").then((module) => ({ default: module.DockerLogsPage })));
+const StackEditorPage = onDemand(() => import("../modules/docker/StackEditorPage.tsx").then((module) => ({ default: module.StackEditorPage })));
+const StackSourcesPage = onDemand(() => import("../modules/docker/StackSourcesPage.tsx").then((module) => ({ default: module.StackSourcesPage })));
+const StacksPage = onDemand(() => import("../modules/docker/StacksPage.tsx").then((module) => ({ default: module.StacksPage })));
 const StackMapPage = onDemand(() => import("../modules/docker/StackMapPage.tsx").then((module) => ({ default: module.StackMapPage })));
 const DockerResourcePage = onDemand(() => import("../modules/docker/DockerResourcePage.tsx").then((module) => ({ default: module.DockerResourcePage })));
+const DockerNodePage = onDemand(() => import("../modules/docker/NodePage.tsx").then((module) => ({ default: module.NodePage })));
+const DockerJoinPage = onDemand(() => import("../modules/docker/JoinPage.tsx").then((module) => ({ default: module.JoinPage })));
+const DockerCreatePage = onDemand(() => import("../modules/docker/CreatePage.tsx").then((module) => ({ default: module.CreatePage })));
+const DockerSecretPage = onDemand(() => import("../modules/docker/SecretPage.tsx").then((module) => ({ default: module.SecretPage })));
+const DockerConfigPage = onDemand(() => import("../modules/docker/ConfigPage.tsx").then((module) => ({ default: module.ConfigPage })));
 
 /** Page of each module (spec 0034, spec 0111); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [
@@ -181,11 +192,27 @@ const MODULE_ROUTES = [
   ["/docker/stacks/:name/map", ofEdition("docker", StackMapPage)],
   ["/docker/stacks/:name/edit", ofEdition("docker", StackEditorPage)],
   ["/docker/stacks/:name", ofEdition("docker", StacksPage)],
-  // Full-page Docker resource detail routes (spec 0111).
-  ["/docker/containers/:id", ofEdition("docker", DockerResourcePage)],
-  ["/docker/services/:id", ofEdition("docker", DockerResourcePage)],
+  // Full-page Docker Swarm and resource routes (spec 0111, spec 0114).
+  ["/docker/swarm/join", ofEdition("docker", DockerJoinPage)],
+  ["/docker/nodes/item/:id", ofEdition("docker", DockerNodePage)],
+  ["/docker/nodes/:id", ofEdition("docker", DockerNodePage)],
+  ["/docker/networks/new", ofEdition("docker", DockerCreatePage)],
+  ["/docker/networks/item/:id", ofEdition("docker", DockerResourcePage)],
   ["/docker/networks/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/volumes/new", ofEdition("docker", DockerCreatePage)],
+  ["/docker/volumes/item/:id", ofEdition("docker", DockerResourcePage)],
   ["/docker/volumes/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/secrets/new", ofEdition("docker", DockerCreatePage)],
+  ["/docker/secrets/item/:id", ofEdition("docker", DockerSecretPage)],
+  ["/docker/secrets/:id", ofEdition("docker", DockerSecretPage)],
+  ["/docker/configs/new", ofEdition("docker", DockerCreatePage)],
+  ["/docker/configs/item/:id", ofEdition("docker", DockerConfigPage)],
+  ["/docker/configs/:id", ofEdition("docker", DockerConfigPage)],
+  ["/docker/containers/item/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/containers/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/services/item/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/services/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/images/item/:id", ofEdition("docker", DockerResourcePage)],
   ["/docker/images/:id", ofEdition("docker", DockerResourcePage)],
   ["/docker/:view?", ofEdition("docker", DockerPage)],
 ] as const;

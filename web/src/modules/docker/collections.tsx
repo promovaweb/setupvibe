@@ -7,7 +7,7 @@
  * container live only in the detail of the row (`detail`, spec 0046).
  */
 import type { ReactNode } from "react";
-import { Box, Boxes, Database, Layers, Network, Package, type LucideIcon } from "lucide-react";
+import { Box, Boxes, Database, FileCode2, KeySquare, Layers, Network, Package, Server, type LucideIcon } from "lucide-react";
 import type { GridColumn } from "../../components/data/DataGrid.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Meter, toneOf } from "../../components/ui/misc.tsx";
@@ -15,9 +15,22 @@ import type { Part } from "../../components/viz/Distribution.tsx";
 import { api } from "../../lib/api.ts";
 import { bytes, dateTime, shortDate } from "../../lib/format.ts";
 import type { Language } from "../../lib/i18n.tsx";
-import type { DockerContainer, DockerImage, DockerNetwork, DockerService, DockerStack, DockerVolume } from "../../lib/types.ts";
+import type {
+  DockerConfigSummary,
+  DockerContainer,
+  DockerImage,
+  DockerNetwork,
+  DockerNodeQuorum,
+  DockerSecretSummary,
+  DockerService,
+  DockerStack,
+  DockerSwarmAvailability,
+  DockerSwarmNode,
+  DockerVolume,
+} from "../../lib/types.ts";
+import "./swarm-messages.ts";
 
-export const TABS = ["containers", "services", "stacks", "networks", "volumes", "images"] as const;
+export const TABS = ["containers", "services", "stacks", "networks", "volumes", "images", "nodes", "secrets", "configs"] as const;
 export type Tab = (typeof TABS)[number];
 export const isTab = (value: string | null): value is Tab => TABS.includes(value as Tab);
 
@@ -29,13 +42,27 @@ export interface Summary {
   parts: Part[];
   figures: Array<[label: string, value: string]>;
 }
+/** Envelope returned by Swarm manager collections (nodes, secrets, configs). */
+export interface SwarmCollectionResult<T> {
+  available: boolean;
+  swarm_state: DockerSwarmAvailability;
+  reason: string | null;
+  managers: string[];
+  rows: T[];
+  quorum?: DockerNodeQuorum;
+}
+
 export interface Collection<T> {
   icon: LucideIcon;
-  summary?(rows: T[], t: Translate, language: Language): Summary;
+  summary?(rows: T[], t: Translate, language: Language, quorum?: DockerNodeQuorum): Summary;
   load(): Promise<T[]>;
+  /** Manager-only collections return an availability envelope instead of failing on worker/inactive. */
+  loadSwarm?(): Promise<SwarmCollectionResult<T>>;
   /** Kind in the command: `docker <kind> <verb> <id>`. */
-  kind?: "container" | "service" | "stack" | "image" | "volume" | "network";
+  kind?: "container" | "service" | "stack" | "image" | "volume" | "network" | "secret" | "config";
   id(row: T): string;
+  /** Route identifier when different from `id` (e.g. name for reserved-segment routing). */
+  routeId?(row: T): string;
   name(row: T): string;
   verbs(row: T): Verb[];
   columns(t: Translate, language: Language): GridColumn<T>[];
@@ -262,5 +289,120 @@ const stacks: Collection<DockerStack> = {
   ],
 };
 
+const nodes: Collection<DockerSwarmNode> = {
+  icon: Server,
+  summary: (rows, t, _language, quorum) => ({
+    parts: [
+      { key: "active", label: t("dk.sw.avail.active"), value: rows.filter((row) => row.availability === "active").length, tone: "ok" },
+      { key: "pause", label: t("dk.sw.avail.pause"), value: rows.filter((row) => row.availability === "pause").length, tone: "warn" },
+      { key: "drain", label: t("dk.sw.avail.drain"), value: rows.filter((row) => row.availability === "drain").length, tone: "off" },
+    ],
+    figures: quorum
+      ? [
+          [t("dk.sw.managers"), `${quorum.reachable_managers}/${quorum.managers}`],
+          [t("dk.sw.activeNodes"), `${quorum.active_nodes}/${quorum.total_nodes}`],
+          [t("dk.sw.quorum"), quorum.has_quorum ? t("dk.sw.quorumOk") : t("dk.sw.quorumLost")],
+        ]
+      : [],
+  }),
+  load: async () => (await api.dockerNodes()).nodes,
+  loadSwarm: async () => {
+    const res = await api.dockerNodes();
+    return { available: res.available, swarm_state: res.swarm_state, reason: res.reason, managers: res.managers, rows: res.nodes, quorum: res.summary };
+  },
+  id: (row) => row.id,
+  name: (row) => row.hostname,
+  verbs: () => [],
+  columns: (t) => [
+    { id: "id", header: "ID", accessorKey: "short_id", cell: (cell) => mono(cell.row.original.short_id) },
+    {
+      id: "name",
+      header: t("dk.c.name"),
+      accessorKey: "hostname",
+      grow: true,
+      cell: (cell) => (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="whitespace-nowrap">{name(cell.row.original.hostname)}</span>
+          {cell.row.original.leader ? <span className="hidden shrink-0 rounded-sm bg-well px-1.5 py-0.5 text-xs text-ink-2 sm:inline-flex">{t("dk.sw.leader")}</span> : null}
+          {cell.row.original.local ? <span className="hidden shrink-0 rounded-sm bg-well px-1.5 py-0.5 text-xs text-ink-2 sm:inline-flex">{t("dk.sw.local")}</span> : null}
+        </span>
+      ),
+    },
+    { id: "role", header: t("dk.c.role"), accessorKey: "role", cell: (cell) => t(`dk.sw.role.${cell.row.original.role}`) },
+    {
+      id: "availability",
+      header: t("dk.c.availability"),
+      accessorKey: "availability",
+      cell: (cell) => (
+        <StatusBadge tone={cell.row.original.availability === "active" ? "ok" : cell.row.original.availability === "pause" ? "warn" : "off"}>
+          {t(`dk.sw.avail.${cell.row.original.availability}`)}
+        </StatusBadge>
+      ),
+    },
+    {
+      id: "state",
+      header: t("dk.c.state"),
+      accessorKey: "state",
+      cell: (cell) => <StatusBadge tone={cell.row.original.state === "ready" ? "ok" : "error"}>{cell.row.original.state}</StatusBadge>,
+    },
+    { id: "version", header: t("dk.c.version"), accessorKey: "engine_version", wide: true, cell: (cell) => mono(dash(cell.row.original.engine_version)) },
+    { id: "addr", header: t("dk.c.addr"), accessorKey: "addr", detail: true, cell: (cell) => mono(dash(cell.row.original.addr)) },
+    { id: "reachability", header: t("dk.c.reachability"), accessorKey: "reachability", detail: true, cell: (cell) => dash(cell.row.original.reachability) },
+  ],
+};
+
+const secrets: Collection<DockerSecretSummary> = {
+  icon: KeySquare,
+  summary: (rows, t) => ({
+    parts: [
+      { key: "used", label: t("dk.s.used"), value: rows.filter((row) => row.services_count > 0).length, tone: "ok" },
+      { key: "unused", label: t("dk.s.unused"), value: rows.filter((row) => row.services_count === 0).length, tone: "off" },
+    ],
+    figures: [],
+  }),
+  load: async () => (await api.dockerSecrets()).secrets,
+  loadSwarm: async () => {
+    const res = await api.dockerSecrets();
+    return { available: res.available, swarm_state: res.swarm_state, reason: res.reason, managers: res.managers, rows: res.secrets };
+  },
+  id: (row) => row.id,
+  routeId: (row) => (row.name === "new" || row.name === "item" ? row.name : row.id),
+  name: (row) => row.name,
+  verbs: () => [],
+  columns: (t, language) => [
+    { id: "id", header: "ID", accessorKey: "short_id", cell: (cell) => mono(cell.row.original.short_id) },
+    { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => name(cell.row.original.name) },
+    { id: "usedBy", header: t("dk.c.usedBy"), accessorKey: "services_count", numeric: true },
+    { id: "updated", header: t("dk.c.updated"), accessorKey: "updated_at", wide: true, nowrap: true, cell: (cell) => day(cell.row.original.updated_at, language) },
+  ],
+};
+
+const configs: Collection<DockerConfigSummary> = {
+  icon: FileCode2,
+  summary: (rows, t, language) => ({
+    parts: [
+      { key: "used", label: t("dk.s.used"), value: rows.filter((row) => row.services_count > 0).length, tone: "ok" },
+      { key: "unused", label: t("dk.s.unused"), value: rows.filter((row) => row.services_count === 0).length, tone: "off" },
+    ],
+    figures: [[t("dk.s.size"), bytes(sum(rows.map((row) => row.size_bytes)), language)]],
+  }),
+  load: async () => (await api.dockerConfigs()).configs,
+  loadSwarm: async () => {
+    const res = await api.dockerConfigs();
+    return { available: res.available, swarm_state: res.swarm_state, reason: res.reason, managers: res.managers, rows: res.configs };
+  },
+  id: (row) => row.id,
+  routeId: (row) => (row.name === "new" || row.name === "item" ? row.name : row.id),
+  name: (row) => row.name,
+  verbs: () => [],
+  columns: (t, language) => [
+    { id: "id", header: "ID", accessorKey: "short_id", cell: (cell) => mono(cell.row.original.short_id) },
+    { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => name(cell.row.original.name) },
+    { id: "size", header: t("dk.c.size"), accessorKey: "size_bytes", numeric: true, cell: (cell) => bytes(cell.row.original.size_bytes, language) },
+    { id: "usedBy", header: t("dk.c.usedBy"), accessorKey: "services_count", numeric: true },
+    { id: "updated", header: t("dk.c.updated"), accessorKey: "updated_at", wide: true, nowrap: true, cell: (cell) => day(cell.row.original.updated_at, language) },
+  ],
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const COLLECTIONS: Record<Tab, Collection<any>> = { containers, services, stacks, networks, volumes, images };
+export const COLLECTIONS: Record<Tab, Collection<any>> = { containers, services, stacks, networks, volumes, images, nodes, secrets, configs };

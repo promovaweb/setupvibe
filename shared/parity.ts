@@ -785,8 +785,8 @@ export function swarmSurfaces(edition: EditionId): Array<{ command: string; surf
     command,
     surfaces: {
       cli: { at: `docker ${command}` },
-      tui: { at: `docker [${key}]`, owner: SWARM_LATER },
-      web: { at: web === "operation" ? `operation docker ${command}` : web, owner: SWARM_LATER },
+      tui: { at: `docker [${key}]` },
+      web: { at: web === "operation" ? `operation docker ${command}` : web },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

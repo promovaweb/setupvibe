@@ -17,7 +17,7 @@
  * Keys: `u` reads again; `[` and `]` (the shell) move between the collections.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { Box, Boxes, Download, Ellipsis, ExternalLink, FolderSearch, Lock, Pencil, Play, Plus, RefreshCw, Rocket, RotateCw, Scaling, ScrollText, Settings, Square, Trash2, Unplug, type LucideIcon } from "lucide-react";
+import { Box, Boxes, Download, Ellipsis, ExternalLink, FolderSearch, Lock, Pencil, Play, Plus, RefreshCw, Rocket, RotateCw, Scaling, ScrollText, Server, Settings, Square, Trash2, Unplug, UserPlus, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { viewIdOf } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
@@ -34,9 +34,9 @@ import { conceptIcon } from "../../lib/icons.ts";
 import { ApiError } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
-import type { DockerService } from "../../lib/types.ts";
+import type { DockerNodeQuorum, DockerService, DockerSwarmAvailability } from "../../lib/types.ts";
 import { COLLECTIONS, isTab, type Tab, type Verb } from "./collections.tsx";
-import { collectionRoute, logsHref, resourceHref, stackHref } from "./routes.ts";
+import { collectionRoute, createHref, joinHref, logsHref, resourceHref, stackHref, type CreatableTab } from "./routes.ts";
 import { ScaleDialog } from "./ScaleDialog.tsx";
 import { StackDeployDialog, StackRemoveDialog } from "./stack-dialogs.tsx";
 
@@ -57,7 +57,59 @@ const VERB_ICONS: Record<Verb, LucideIcon> = {
 };
 
 /** A reading belongs to the collection it was asked for; the one of another tab counts as loading. */
-type Reading = { tab?: Tab } & ({ state: "loading" } | { state: "ready"; rows: unknown[] } | { state: "missing" } | { state: "off" } | { state: "swarm_inactive" } | { state: "error"; message?: string });
+type Reading = { tab?: Tab } & (
+  | { state: "loading" }
+  | { state: "ready"; rows: unknown[]; quorum?: DockerNodeQuorum }
+  | { state: "swarm_unavailable"; swarmState: DockerSwarmAvailability; reason: string | null; managers: string[] }
+  | { state: "missing" }
+  | { state: "off" }
+  | { state: "swarm_inactive" }
+  | { state: "error"; message?: string }
+);
+
+const CREATABLE_LABELS: Partial<Record<Tab, string>> = {
+  networks: "dk.sw.newNetwork",
+  volumes: "dk.sw.newVolume",
+  secrets: "dk.sw.newSecret",
+  configs: "dk.sw.newConfig",
+};
+
+/** Reusable panel shown when a manager-only Swarm resource is opened on a worker or outside Swarm (AC-027). */
+export function SwarmUnavailablePanel({
+  swarmState,
+  reason,
+  managers,
+}: {
+  swarmState: DockerSwarmAvailability;
+  reason: string | null;
+  managers: readonly string[];
+}) {
+  const { t } = useI18n();
+  const headingId = useId();
+  const title = swarmState === "worker" ? t("dk.sw.workerTitle") : t("dk.sw.inactiveTitle");
+  return (
+    <Panel aria-labelledby={headingId} className="h-auto">
+      <PanelHeader id={headingId} title={title} icon={Server} />
+      <div className="flex flex-col gap-3 p-4">
+        {reason ? <p className="text-sm text-ink-2">{reason}</p> : null}
+        {managers.length ? (
+          <div className="flex flex-col gap-1.5">
+            <h3 className="text-sm font-medium text-ink">{t("dk.sw.managersList")}</h3>
+            <ul className="flex flex-wrap gap-2">
+              {managers.map((addr) => (
+                <li key={addr} className="rounded-md border border-rule bg-well px-2.5 py-1 font-mono text-sm">
+                  {addr}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : swarmState === "worker" ? (
+          <p className="text-sm text-ink-2">{t("dk.sw.noManagers")}</p>
+        ) : null}
+      </div>
+    </Panel>
+  );
+}
 
 export function DockerPage() {
   const { t, language } = useI18n();
@@ -69,7 +121,8 @@ export function DockerPage() {
   const collection = COLLECTIONS[tab];
   const enabled = session?.dockerEnabled ?? false;
   const [held, setReading] = useState<Reading>({ state: "loading" });
-  const reading: Reading = held.state === "ready" && held.tab !== tab ? { state: "loading" } : held;
+  const reading: Reading =
+    (held.state === "ready" || held.state === "swarm_unavailable") && held.tab !== tab ? { state: "loading" } : held;
   const [turn, setTurn] = useState(0);
   const [ask, setAsk] = useState<OperationAsk>();
   const [scaling, setScaling] = useState<DockerService>();
@@ -80,26 +133,35 @@ export function DockerPage() {
     if (!enabled) return;
     let stale = false;
     setReading((current) => (current.state === "ready" && current.tab === tab ? current : { state: "loading" }));
-    const load = () =>
-      COLLECTIONS[tab].load().then(
-        (rows) => {
-          if (!stale) setReading({ state: "ready", rows, tab });
-        },
-        (error: unknown) => {
-          if (stale) return;
-          const code = error instanceof ApiError ? error.code : "";
-          const status = error instanceof ApiError ? error.status : 0;
-          setReading(
-            code === "docker_unavailable"
-              ? { state: "missing" }
-              : code === "docker_disabled"
-                ? { state: "off" }
-                : code === "swarm_inactive" || status === 409
-                  ? { state: "swarm_inactive" }
-                  : { state: "error", message: error instanceof ApiError ? error.message : undefined },
-          );
-        },
-      );
+    const load = () => {
+      const target = COLLECTIONS[tab];
+      const promise = target.loadSwarm
+        ? target.loadSwarm().then((res) => {
+            if (stale) return;
+            if (!res.available) {
+              setReading({ state: "swarm_unavailable", swarmState: res.swarm_state, reason: res.reason, managers: res.managers, tab });
+              return;
+            }
+            setReading({ state: "ready", rows: res.rows, quorum: res.quorum, tab });
+          })
+        : target.load().then((rows) => {
+            if (!stale) setReading({ state: "ready", rows, tab });
+          });
+      return promise.then(undefined, (error: unknown) => {
+        if (stale) return;
+        const code = error instanceof ApiError ? error.code : "";
+        const status = error instanceof ApiError ? error.status : 0;
+        setReading(
+          code === "docker_unavailable"
+            ? { state: "missing" }
+            : code === "docker_disabled"
+              ? { state: "off" }
+              : code === "swarm_inactive" || status === 409
+                ? { state: "swarm_inactive" }
+                : { state: "error", message: error instanceof ApiError ? error.message : undefined },
+        );
+      });
+    };
     void load();
     const timer = setInterval(load, REFRESH_MS);
     return () => {
@@ -119,7 +181,9 @@ export function DockerPage() {
 
   const columns = useMemo(() => collection.columns(t, language), [collection, t, language]);
   const rows = reading.state === "ready" ? reading.rows : [];
-  const summary = rows.length ? collection.summary?.(rows, t, language) : undefined;
+  const quorum = reading.state === "ready" ? reading.quorum : undefined;
+  const summary = rows.length ? collection.summary?.(rows, t, language, quorum) : undefined;
+  const createLabel = CREATABLE_LABELS[tab];
 
   const act = (verb: Verb, row: unknown) => {
     const name = collection.name(row);
@@ -180,6 +244,18 @@ export function DockerPage() {
                 </Link>
               </>
             ) : null}
+            {tab === "nodes" ? (
+              <Link href={joinHref()} data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
+                <UserPlus size={16} aria-hidden="true" />
+                {t("dk.sw.joinCluster")}
+              </Link>
+            ) : null}
+            {createLabel ? (
+              <Link href={createHref(tab as CreatableTab)} data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
+                <Plus size={16} aria-hidden="true" />
+                {t(createLabel)}
+              </Link>
+            ) : null}
             <Button onClick={() => setTurn((value) => value + 1)}>
               <RefreshCw size={16} aria-hidden="true" />
               {t("mod.reload")}
@@ -239,6 +315,8 @@ export function DockerPage() {
           ) : null}
           {reading.state === "loading" ? (
             <GridSkeleton columns={5} />
+          ) : reading.state === "swarm_unavailable" ? (
+            <SwarmUnavailablePanel swarmState={reading.swarmState} reason={reading.reason} managers={reading.managers} />
           ) : reading.state === "swarm_inactive" ? (
             <EmptyNote icon={Boxes} title={t("dk.stack.swarmInactive")} body={t("dk.stack.swarmInactiveBody")} />
           ) : reading.state === "error" ? (
@@ -252,7 +330,7 @@ export function DockerPage() {
                 columns={columns}
                 rows={reading.rows}
                 rowId={(row) => collection.id(row)}
-                href={(row) => (tab === "stacks" ? stackHref(collection.id(row)) : resourceHref(tab, collection.id(row)))}
+                href={(row) => (tab === "stacks" ? stackHref(collection.id(row)) : resourceHref(tab, collection.routeId ? collection.routeId(row) : collection.id(row)))}
                 link={columns.find((column) => column.grow)?.id}
                 actionsLabel={collection.kind ? t("mod.actions") : undefined}
                 actions={collection.kind ? (row) => <DropdownMenu label={t("mod.actionsOf", { name: collection.name(row) })} trigger={<Ellipsis size={16} aria-hidden="true" />} items={collection.verbs(row).map((verb: Verb) => ({ label: t(`dk.v.${verb}`), icon: VERB_ICONS[verb], onSelect: () => act(verb, row) }))} /> : undefined}
@@ -268,6 +346,11 @@ export function DockerPage() {
                   <Link href="/docker/stacks/new" data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
                     <Plus size={16} aria-hidden="true" />
                     {t("dk.stack.new")}
+                  </Link>
+                ) : createLabel ? (
+                  <Link href={createHref(tab as CreatableTab)} data-hit className={buttonVariants({ variant: "primary", className: "no-underline" })}>
+                    <Plus size={16} aria-hidden="true" />
+                    {t(createLabel)}
                   </Link>
                 ) : (
                   <Button onClick={() => setTurn((value) => value + 1)}>

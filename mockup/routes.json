@@ -145,6 +145,54 @@
       "actions": []
     },
     {
+      "path": "/docker/nodes",
+      "page": "docker-nodes",
+      "data": "docker.swarmNodes",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/nodes/:id",
+      "page": "docker-node",
+      "data": "docker.swarmNode",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/swarm/join",
+      "page": "docker-swarm-join",
+      "data": "docker.swarmJoin",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/secrets/new",
+      "page": "docker-create",
+      "data": "docker.swarmCreate",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/secrets/:id",
+      "page": "docker-secret",
+      "data": "docker.swarmSecret",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/configs/:id",
+      "page": "docker-config",
+      "data": "docker.swarmConfig",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/doctor",
       "page": "doctor",
       "data": "doctor.index",

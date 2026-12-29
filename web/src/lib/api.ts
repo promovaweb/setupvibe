@@ -17,8 +17,16 @@ import type {
   AccountDetails,
   CreatedApiKey,
   DockerContainer,
+  DockerConfigDetail,
+  DockerConfigsList,
   DockerImage,
   DockerNetwork,
+  DockerNetworkDetail,
+  DockerNodeDetail,
+  DockerNodeRole,
+  DockerNodesList,
+  DockerSecretDetail,
+  DockerSecretsList,
   DockerService,
   DockerStack,
   DockerStackCandidatesResult,
@@ -26,7 +34,11 @@ import type {
   DockerStackGraph,
   DockerStackSaveResult,
   DockerStackSourceFile,
+  DockerSwarmCreatePlan,
+  DockerSwarmCreateResult,
+  DockerSwarmJoinInfo,
   DockerVolume,
+  DockerVolumeDetail,
   DoctorData,
   InventoryData,
   ItemSheetData,
@@ -38,6 +50,7 @@ import type {
   NetcheckResult,
   TailscalePanel, TailscalePrefs,
   OperationRequest,
+  RepeatableRequest,
   OperationView,
   ProxmoxBackupJobData,
   ProxmoxBackupJobsData,
@@ -359,11 +372,25 @@ export const api = {
   dockerStackSource: (name: string) => request<DockerStackSourceFile>("GET", `/docker/stacks/${encodeURIComponent(name)}/source`),
   dockerStackSaveFile: (name: string, body: { yaml: string; baseSha256?: string; dryRun?: boolean }) =>
     request<DockerStackSaveResult>("PUT", `/docker/stacks/${encodeURIComponent(name)}/file`, { body }),
+  dockerNodes: () => request<DockerNodesList>("GET", "/docker/nodes"),
+  dockerNode: (id: string) => request<DockerNodeDetail>("GET", `/docker/nodes/${encodeURIComponent(id)}`),
+  dockerSwarmJoin: (role: DockerNodeRole) => request<DockerSwarmJoinInfo>("GET", `/docker/swarm/join/${role}`),
+  dockerNetworkDetail: (id: string) => request<DockerNetworkDetail>("GET", `/docker/networks/${encodeURIComponent(id)}`),
+  dockerVolumeDetail: (name: string) => request<DockerVolumeDetail>("GET", `/docker/volumes/${encodeURIComponent(name)}`),
+  dockerSecrets: () => request<DockerSecretsList>("GET", "/docker/secrets"),
+  dockerSecret: (id: string) => request<DockerSecretDetail>("GET", `/docker/secrets/${encodeURIComponent(id)}`),
+  dockerConfigs: () => request<DockerConfigsList>("GET", "/docker/configs"),
+  dockerConfig: (id: string, content = false) =>
+    request<DockerConfigDetail>("GET", `/docker/configs/${encodeURIComponent(id)}?${query({ content: content ? "true" : "false" })}`),
+  dockerCreateSecret: (body: { name: string; value: string; labels?: Record<string, string>; dry_run?: boolean }) =>
+    request<DockerSwarmCreatePlan | DockerSwarmCreateResult>("POST", "/docker/secrets", { body }),
+  dockerCreateConfig: (body: { name: string; content: string; labels?: Record<string, string>; dry_run?: boolean }) =>
+    request<DockerSwarmCreatePlan | DockerSwarmCreateResult>("POST", "/docker/configs", { body }),
 
   /* Operations: the plan of a command and the run of a confirmed plan. */
-  plan: (ask: OperationRequest) => request<OperationView>("POST", "/operations", { body: { command: ask.command, args: ask.args ?? [], options: ask.options ?? {}, dry_run: true } }),
+  plan: (ask: OperationRequest | RepeatableRequest) => request<OperationView>("POST", "/operations", { body: { command: ask.command, args: ask.args ?? [], options: ask.options ?? {}, dry_run: true } }),
   /** `secret` goes to the stdin of the command and `sudoSecret` to sudo (spec 0036); both leave the page only in this call. */
-  run: (ask: OperationRequest, planId: string, secret?: string, sudoSecret?: string) =>
+  run: (ask: OperationRequest | RepeatableRequest, planId: string, secret?: string, sudoSecret?: string) =>
     request<OperationView>("POST", "/operations", {
       body: {
         command: ask.command,

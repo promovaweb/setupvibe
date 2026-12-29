@@ -87,7 +87,7 @@ test("AC-001: modules with several views have children in the sidebar", async ()
   const items = navItems(modulesOf("server"), true) as Array<{ id: string; views?: Array<{ route: string }> }>;
   const views = (id: string) => items.find((entry) => entry.id === id)?.views?.map((view) => view.route) ?? [];
   expect(views("tailscale")).toEqual(["/tailscale", "/tailscale/peers", "/tailscale/check"]);
-  expect(views("docker")).toEqual(["/docker", "/docker/services", "/docker/stacks", "/docker/networks", "/docker/volumes", "/docker/images"]);
+  expect(views("docker")).toEqual(["/docker", "/docker/services", "/docker/stacks", "/docker/networks", "/docker/volumes", "/docker/images", "/docker/nodes", "/docker/secrets", "/docker/configs"]);
   expect(views("settings")).toEqual(["/settings", "/settings/secrets", "/settings/edition", "/settings/appearance"]);
   for (const id of ["inventory", "user", "doctor", "logs", "about"]) expect(views(id)).toEqual([]);
 });
@@ -146,7 +146,7 @@ test("AC-005: with the sidebar collapsed the children become tabs of the page", 
   expect(strip()?.className).toContain("lg:hidden");
   fireEvent.click(ui.getByRole("button", { name: "Recolher a barra lateral" }));
   const tabs = within(strip());
-  expect(tabs.getAllByRole("tab").map((tab) => tab.textContent?.trim())).toEqual(["Containers", "Serviços", "Stacks", "Redes", "Volumes", "Imagens"]);
+  expect(tabs.getAllByRole("tab").map((tab) => tab.textContent?.trim())).toEqual(["Containers", "Serviços", "Stacks", "Redes", "Volumes", "Imagens", "Nós", "Segredos", "Configs"]);
   expect(tabs.getByRole("tab", { name: "Containers" }).getAttribute("aria-selected")).toBe("true");
   expect(strip().className).not.toContain("lg:hidden");
 });
@@ -158,7 +158,8 @@ test("AC-006: the menu of small screens lists the children and closes on a choic
   fireEvent.click(ui.getByRole("button", { name: "Menu" }));
   const menu = within(await ui.findByRole("dialog", { name: "Módulos" }));
   expect(within(menu.getByRole("navigation", { name: "Módulos" })).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(expect.arrayContaining(["Acesso", "Segredos", "Edição"]));
-  fireEvent.click(menu.getByRole("link", { name: "Segredos" }));
+  const settingsSecrets = menu.getAllByRole("link", { name: "Segredos" }).find((link) => link.getAttribute("href") === "/settings/secrets")!;
+  fireEvent.click(settingsSecrets);
   await waitFor(() => expect(location.pathname).toBe("/settings/secrets"));
   await waitFor(() => expect(ui.queryByRole("dialog", { name: "Módulos" })).toBeNull());
 });

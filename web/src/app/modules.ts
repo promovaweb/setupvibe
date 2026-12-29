@@ -82,6 +82,9 @@ const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string
     ["networks", "dk.networks", "networks"],
     ["volumes", "dk.volumes", "volumes"],
     ["images", "dk.images", "images"],
+    ["nodes", "dk.nodes", "host"],
+    ["secrets", "dk.secrets", "secrets"],
+    ["configs", "dk.configs", "files"],
   ],
   settings: [
     ["", "view.settings.access", "security"],
@@ -111,6 +114,9 @@ export function viewForPath(item: NavItem | undefined, path: string): NavView | 
   if (!item?.views) return undefined;
   if (item.id === "docker" && path.startsWith("/docker/logs/service/")) {
     return item.views.find((view) => view.id === "services") ?? item.views[0];
+  }
+  if (item.id === "docker" && path.startsWith("/docker/swarm/")) {
+    return item.views.find((view) => view.id === "nodes") ?? item.views[0];
   }
   return item.views.find((view) => view.route === path || (view.id !== "main" && path.startsWith(`${view.route}/`))) ?? item.views[0];
 }
