@@ -211,6 +211,9 @@ Feature: Uma moldura para as duas telas
 
   Scenario: nada da máquina
     Then antes de entrar não aparece nome, endereço, versão nem sistema
+
+  Scenario: foto de fundo
+    Then uma foto de servidores ou de terminais é sorteada, com degradê preto por cima, e o texto continua legível nos dois temas
 ```
 
 #### AC-008 — Copiar o comando
@@ -234,14 +237,14 @@ Feature: Copiar o comando
 Feature: Código antigo removido
 
   Scenario: limpeza
-    Then painel de fotos, mapa e animações da tela antiga saem do código e do pacote
+    Then painel dividido, mapa e animações da tela antiga saem do código e do pacote, e as fotos continuam como fundo
 ```
 
 ### 7. Requisitos
 
 #### Funcionais
 
-- **FR-001**: O login e o registro devem usar a moldura do modelo Terminal aprovado em 28/12/2026.
+- **FR-001**: O login e o registro devem usar a moldura do modelo Terminal aprovado em 28/12/2026, sobre uma foto sorteada de servidores ou terminais com degradê preto.
 - **FR-002**: O login deve manter o envio no sexto dígito, a recusa, a espera, o bloqueio, a sessão expirada e o aviso de conexão sem cifra.
 - **FR-003**: O registro deve manter o código da máquina, o PIN com confirmação, as duas permissões desligadas e um botão só.
 - **FR-004**: O comando de ajuda deve poder ser copiado, e o código da tela antiga deve sair.
@@ -533,7 +536,7 @@ Pending.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T012 [CODE] [US-002] Remover o painel, as fotos, o mapa e as animações antigas de `web/src/components/auth/` e `web/src/features/auth/`, com as stories — Refs: AC-007, AC-008, AC-009, US-002, FR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T011
+- [ ] T012 [CODE] [US-002] Remover o painel dividido, o mapa e as animações antigas, e pôr as fotos como fundo com degradê preto, em `web/src/components/auth/` e `web/src/features/auth/`, com as stories — Refs: AC-007, AC-008, AC-009, US-002, FR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T011
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
   - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
   - [ ] **VERIFY**: Rodar `bun test web/tests/auth-terminal.test.tsx`.
@@ -588,7 +591,12 @@ Nenhuma externa.
 
 - **DEC-001**: modelo Terminal nas duas telas, escolha do Luiz.
 - **DEC-002**: o comportamento e os textos continuam os atuais.
-- **DEC-003**: as fotos e as animações antigas saem do repositório.
+- **DEC-003**: o painel dividido, o mapa e as animações antigas saem do
+  repositório.
+- **DEC-004**: as duas telas têm uma foto de fundo sorteada a cada
+  carregamento, de servidores ou de terminais, com um degradê preto por cima.
+  Pedido do Luiz em 28/12/2026: "quero exibir uma imagem de fundo, terminais
+  e servers aleatorios, mas com um gradiente preto por cima".
 
 ### 18. Definition of Done
 
