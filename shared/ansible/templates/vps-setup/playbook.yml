@@ -1,0 +1,412 @@
+# Prepares a new VPS with Debian or Ubuntu and closes the first way in.
+#
+# The first play updates the system, creates the administrator and turns on the
+# firewall, fail2ban and the automatic updates. The second one connects again as
+# the administrator, only with the key, becomes root, and only then turns off
+# the password and the login of root. When that proof fails, the playbook stops
+# and the first way in goes on working.
+#
+# Run it from the machine you will use later: its key is the one that is proved.
+# When it ends, change the user of the machine in the inventory to `admin_user`.
+#
+# Secrets, all optional, created with `ansible secret set`:
+#   vault_admin_password_hash  SHA-512 hash of the sudo password of the administrator
+#   vault_admin_password       the same password, open, so Ansible can become root
+#   vault_root_password        first password of the VPS; the inventory cites it in ansible_password
+# Without the first two, sudo asks for no password.
+
+- name: Prepare the server
+  hosts: servers
+  become: true
+  gather_facts: true
+  vars: &settings
+    # Account that manages the server from now on.
+    admin_user: deploy
+    # Public key of that account, the whole line of the .pub file.
+    admin_public_key: ""
+    # Ports open to everyone, besides the one of SSH.
+    extra_tcp_ports: [80, 443]
+    # Time zone, as in /usr/share/zoneinfo.
+    timezone: America/Sao_Paulo
+    # Size of the swap file in MB. Zero creates none, and swap that exists is kept.
+    swap_size_mb: 2048
+    # Restart at night when an automatic update asks for it.
+    auto_reboot: false
+    # Only say whether the secrets exist, never their value.
+    admin_password_hash_exists: "{{ vault_admin_password_hash is defined }}"
+    admin_password_exists: "{{ vault_admin_password is defined }}"
+
+  tasks:
+    - name: Require Debian or Ubuntu
+      ansible.builtin.assert:
+        that: ansible_facts.distribution in ['Debian', 'Ubuntu']
+        fail_msg: "This playbook is for Debian and Ubuntu, and this machine has {{ ansible_facts.distribution }}. Nothing was changed."
+        quiet: true
+
+    - name: Require a valid administrator and public key
+      ansible.builtin.assert:
+        that:
+          - admin_user is match('^[a-z_][a-z0-9_-]{0,31}$')
+          - admin_user != 'root'
+          - admin_public_key is match('^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp[0-9]+|sk-[a-z0-9-]+@openssh.com) [A-Za-z0-9+/]+={0,3}( .*)?$')
+        fail_msg: Give admin_user a plain name other than root, and admin_public_key the whole line of a .pub file. Nothing was changed.
+        quiet: true
+
+    - name: Require both forms of the sudo password, or none
+      ansible.builtin.assert:
+        that: admin_password_hash_exists == admin_password_exists
+        fail_msg: Create both vault_admin_password_hash and vault_admin_password, or none of them. With only one, nobody could become root. Nothing was changed.
+        quiet: true
+
+    # SSH tells the server who connected and through which port. Both come from
+    # there, so a wrong number cannot close the door behind this connection.
+    - name: Read the SSH connection in use
+      ansible.builtin.command:
+        argv: [printenv, SSH_CONNECTION]
+      become: false
+      register: ssh_connection
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Require an SSH connection
+      ansible.builtin.assert:
+        that: ssh_connection.stdout.split() | length == 4
+        fail_msg: The port in use is not known, because the connection is not by SSH. The firewall could close it, so nothing was changed.
+        quiet: true
+
+    - name: Keep the port and the address of the connection
+      ansible.builtin.set_fact:
+        ssh_port: "{{ ssh_connection.stdout.split()[3] | int }}"
+        client_address: "{{ ssh_connection.stdout.split()[0].split('%')[0] }}"
+
+    # A simulation installs nothing, so what depends on a package that is not
+    # there yet is skipped in it.
+    - name: Read the installed packages
+      ansible.builtin.command:
+        argv: [dpkg-query, --show, '--showformat=${db:Status-Status} ${Package}\n']
+      register: packages
+      changed_when: false
+      check_mode: false
+
+    - name: Update the system
+      ansible.builtin.apt:
+        upgrade: dist
+        update_cache: true
+        cache_valid_time: 3600
+        # A new VPS is often updating itself on its first boot.
+        lock_timeout: 600
+      when: not ansible_check_mode or 'installed python3-apt' in packages.stdout_lines
+
+    - name: Install the packages
+      ansible.builtin.apt:
+        name:
+          - fail2ban
+          - openssh-server
+          - python3-systemd
+          - sudo
+          - tzdata
+          - ufw
+          - unattended-upgrades
+          # It brings hwclock, which the time zone module asks for.
+          - util-linux-extra
+        state: present
+        lock_timeout: 600
+      when: not ansible_check_mode or 'installed python3-apt' in packages.stdout_lines
+
+    - name: Create the administrator
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        groups: [sudo]
+        append: true
+        shell: /bin/bash
+        create_home: true
+      when: not ansible_check_mode or 'installed sudo' in packages.stdout_lines
+
+    - name: Set the sudo password of the administrator
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        password: "{{ vault_admin_password_hash }}"
+      when: admin_password_hash_exists
+      no_log: true
+
+    - name: Look for the account of the administrator
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ admin_user }}"
+        fail_key: false
+
+    - name: Allow the key of the administrator
+      ansible.posix.authorized_key:
+        user: "{{ admin_user }}"
+        key: "{{ admin_public_key }}"
+        state: present
+      when: not ansible_check_mode or ansible_facts.getent_passwd[admin_user] is not none
+
+    - name: Allow the administrator to become root
+      ansible.builtin.copy:
+        content: |
+          # Managed by the vps-setup playbook.
+          {{ admin_user }} ALL=(ALL:ALL) {{ '' if admin_password_hash_exists else 'NOPASSWD: ' }}ALL
+        dest: "/etc/sudoers.d/90-setupvibe-{{ admin_user }}"
+        owner: root
+        group: root
+        mode: "0440"
+        # A broken file here would take sudo away from everyone.
+        validate: /usr/sbin/visudo -cf %s
+      when: not ansible_check_mode or 'installed sudo' in packages.stdout_lines
+
+    - name: Set the time zone
+      community.general.timezone:
+        name: "{{ timezone }}"
+      when: not ansible_check_mode or 'installed util-linux-extra' in packages.stdout_lines
+
+    - name: Turn on the automatic updates
+      ansible.builtin.copy:
+        content: |
+          // Managed by the vps-setup playbook.
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+          Unattended-Upgrade::Automatic-Reboot "{{ auto_reboot | string | lower }}";
+          Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+        dest: /etc/apt/apt.conf.d/90-setupvibe-upgrades
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Create the swap file
+      when: swap_size_mb | int > 0
+      block:
+        - name: Read the swap in use
+          ansible.builtin.command:
+            argv: [swapon, --show=NAME, --noheadings]
+          register: swap_in_use
+          changed_when: false
+          check_mode: false
+
+        - name: Reserve the space of the swap file
+          ansible.builtin.command:
+            argv: [fallocate, --length, "{{ swap_size_mb | int }}M", /swapfile]
+            creates: /swapfile
+          when: swap_in_use.stdout | trim | length == 0
+
+        - name: Close the swap file to other users
+          ansible.builtin.file:
+            path: /swapfile
+            owner: root
+            group: root
+            mode: "0600"
+          when: not ansible_check_mode and swap_in_use.stdout | trim | length == 0
+
+        - name: Format the swap file
+          ansible.builtin.command:
+            argv: [mkswap, /swapfile]
+          changed_when: true
+          when: swap_in_use.stdout | trim | length == 0
+
+        - name: Turn on the swap file
+          ansible.builtin.command:
+            argv: [swapon, /swapfile]
+          changed_when: true
+          when: swap_in_use.stdout | trim | length == 0
+
+        - name: Keep the swap file after a restart
+          ansible.posix.mount:
+            path: none
+            src: /swapfile
+            fstype: swap
+            opts: sw
+            state: present
+          when: swap_in_use.stdout | trim | length == 0 or '/swapfile' in swap_in_use.stdout_lines
+
+    # The order matters: the port of this connection is open before the firewall
+    # starts to refuse everything else.
+    - name: Open the SSH port in use
+      community.general.ufw:
+        rule: allow
+        port: "{{ ssh_port }}"
+        proto: tcp
+        comment: SSH
+      when: not ansible_check_mode or 'installed ufw' in packages.stdout_lines
+
+    - name: Open the other ports
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: "{{ extra_tcp_ports }}"
+      when: not ansible_check_mode or 'installed ufw' in packages.stdout_lines
+
+    - name: Turn on the firewall
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+      when: not ansible_check_mode or 'installed ufw' in packages.stdout_lines
+
+    - name: Set up fail2ban without blocking who is connected
+      ansible.builtin.copy:
+        content: |
+          # Managed by the vps-setup playbook.
+          [DEFAULT]
+          ignoreip = 127.0.0.1/8 ::1 {{ client_address }}
+
+          [sshd]
+          enabled = true
+          backend = systemd
+          port = {{ ssh_port }}
+        dest: /etc/fail2ban/jail.d/setupvibe.local
+        owner: root
+        group: root
+        mode: "0644"
+      when: not ansible_check_mode or 'installed fail2ban' in packages.stdout_lines
+      notify: Restart fail2ban
+
+    - name: Keep fail2ban running
+      ansible.builtin.service:
+        name: fail2ban
+        state: started
+        enabled: true
+      when: not ansible_check_mode or 'installed fail2ban' in packages.stdout_lines
+
+  handlers:
+    - name: Restart fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted
+
+- name: Prove the new way in and close the old one
+  hosts: servers
+  become: false
+  # It connects only in the tasks below, so a simulation does not try to.
+  gather_facts: false
+  vars:
+    <<: *settings
+    # These win over the inventory: the new account, by SSH, and no password.
+    ansible_connection: ssh
+    ansible_user: "{{ admin_user }}"
+    ansible_ssh_user: "{{ admin_user }}"
+    ansible_password: ""
+    ansible_ssh_pass: ""
+    ansible_ssh_password: ""
+    # ControlPath=none opens a new connection each time. Without it, one that was
+    # opened with a password in the first play could be used again as the proof.
+    ansible_ssh_extra_args: >-
+      -o PreferredAuthentications=publickey
+      -o PubkeyAuthentication=yes
+      -o PasswordAuthentication=no
+      -o KbdInteractiveAuthentication=no
+      -o ControlPath=none
+    ansible_become_method: ansible.builtin.sudo
+    ansible_become_user: root
+    ansible_become_password: "{{ vault_admin_password | default('') }}"
+    ansible_become_pass: "{{ vault_admin_password | default('') }}"
+    ansible_sudo_pass: "{{ vault_admin_password | default('') }}"
+
+  tasks:
+    - name: Tell what a simulation does not prove
+      ansible.builtin.debug:
+        msg: >-
+          This was a simulation. It did not connect as {{ admin_user }}, so it
+          does not prove the new way in, and the old one was not touched.
+      when: ansible_check_mode
+
+    - name: Prove the way in and close the password and root
+      when: not ansible_check_mode
+      block:
+        # Few tries: sshd holds back an address that fails many times, and that
+        # would delay the old way in too.
+        - name: Connect as the administrator with the key
+          ansible.builtin.wait_for_connection:
+            timeout: 20
+            sleep: 10
+
+        - name: Become root as the administrator
+          ansible.builtin.command:
+            argv: [id, -u]
+          become: true
+          register: proven_user
+          changed_when: false
+
+        - name: Require root before closing anything
+          ansible.builtin.assert:
+            that: proven_user.stdout == '0'
+            fail_msg: "{{ admin_user }} could not become root. The old way in was not touched."
+            quiet: true
+
+        - name: Close the password and the login of root
+          become: true
+          block:
+            # sshd keeps the first value it reads, and this folder is read in
+            # order, so this file comes before the ones of the image.
+            - name: Write the SSH settings
+              ansible.builtin.copy:
+                content: |
+                  # Managed by the vps-setup playbook.
+                  PubkeyAuthentication yes
+                  PasswordAuthentication no
+                  KbdInteractiveAuthentication no
+                  PermitRootLogin no
+                dest: /etc/ssh/sshd_config.d/00-setupvibe.conf
+                owner: root
+                group: root
+                mode: "0600"
+              register: ssh_settings
+
+            - name: Check the whole SSH configuration
+              ansible.builtin.command:
+                argv: [/usr/sbin/sshd, -t]
+              changed_when: false
+
+            - name: Read the values sshd will use
+              ansible.builtin.command:
+                argv: [/usr/sbin/sshd, -T, -C, "user={{ item }},host={{ client_address }},addr={{ client_address }}"]
+              loop: [root, "{{ admin_user }}"]
+              register: ssh_values
+              changed_when: false
+
+            - name: Require the final values
+              ansible.builtin.assert:
+                that:
+                  - "'pubkeyauthentication yes' in item.stdout_lines"
+                  - "'passwordauthentication no' in item.stdout_lines"
+                  - "'kbdinteractiveauthentication no' in item.stdout_lines"
+                  - "'permitrootlogin no' in item.stdout_lines"
+                fail_msg: Another file of the SSH configuration wins over 00-setupvibe.conf for {{ item.item }}.
+                quiet: true
+              loop: "{{ ssh_values.results }}"
+              loop_control:
+                label: "{{ item.item }}"
+
+            # A reload keeps the open connections; a restart might not.
+            - name: Reload SSH
+              ansible.builtin.service:
+                name: ssh
+                state: reloaded
+              when: ssh_settings is changed
+
+          rescue:
+            - name: Take the SSH settings back
+              ansible.builtin.file:
+                path: /etc/ssh/sshd_config.d/00-setupvibe.conf
+                state: absent
+
+            - name: Stop with the old way in still open
+              ansible.builtin.fail:
+                msg: >-
+                  The SSH settings were taken back and the old way in goes on working.
+                  Cause: {{ ansible_failed_result.stderr | default('', true)
+                  or ansible_failed_result.results | default([]) | selectattr('failed', 'defined')
+                  | selectattr('failed') | map(attribute='msg') | first | default('', true)
+                  or ansible_failed_result.msg | default('see the task above', true) }}
+
+        - name: Connect again with the new settings
+          ansible.builtin.wait_for_connection:
+            timeout: 30
+
+        - name: Tell the next step
+          ansible.builtin.debug:
+            msg: >-
+              The password and the login of root are closed. Change the user of
+              {{ inventory_hostname }} in the inventory to {{ admin_user }} before the next run{{
+              ', and set ansible_become_password to the vault_admin_password reference' if admin_password_exists else '' }}.

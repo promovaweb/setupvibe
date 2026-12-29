@@ -1,0 +1,15 @@
+# Managed by the backup-offsite playbook.
+[Unit]
+Description=Backup to outside of this machine
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+CacheDirectory=setupvibe-backup
+CacheDirectoryMode=0700
+ExecStart=/usr/local/sbin/setupvibe-restic backup --tag setupvibe --files-from-verbatim /etc/setupvibe-backup/paths
+ExecStart=/usr/local/sbin/setupvibe-restic forget --tag setupvibe --keep-daily {{ backup_keep_daily | int }} --keep-weekly {{ backup_keep_weekly | int }} --prune
+ExecStart=/usr/local/sbin/setupvibe-restic check

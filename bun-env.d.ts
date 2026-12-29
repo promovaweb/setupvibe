@@ -22,3 +22,8 @@ declare module "*.zsh" {
   const content: string;
   export default content;
 }
+
+declare module "*.j2" {
+  const content: string;
+  export default content;
+}

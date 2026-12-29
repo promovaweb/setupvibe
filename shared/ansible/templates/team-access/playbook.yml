@@ -1,0 +1,115 @@
+# Creates the accounts and the SSH keys of the team, and takes the access away
+# from who left. The account that Ansible connects with is never removed, and
+# only gains keys.
+#
+# The keys of each person become exactly the ones of the list. An account that
+# leaves is locked, expired and without keys, and its folder stays.
+
+- name: Manage the access of the team
+  hosts: servers
+  become: true
+  gather_facts: true
+  vars:
+    # People with access. The groups must exist, and each person needs a key:
+    #   - name: ana
+    #     groups: [sudo]
+    #     keys: ["ssh-ed25519 AAAA... ana@laptop"]
+    team_users: []
+    # Accounts that lose the access.
+    removed_users: []
+
+  tasks:
+    - name: Require Debian or Ubuntu
+      ansible.builtin.assert:
+        that: ansible_facts.distribution in ['Debian', 'Ubuntu']
+        fail_msg: "This playbook is for Debian and Ubuntu, and this machine has {{ ansible_facts.distribution }}. Nothing was changed."
+        quiet: true
+
+    - name: Read the account of the connection
+      ansible.builtin.command:
+        argv: [id, -un]
+      become: false
+      register: connection_user
+      changed_when: false
+      check_mode: false
+
+    - name: Refuse to remove the account of the connection or root
+      ansible.builtin.assert:
+        that:
+          - connection_user.stdout not in removed_users
+          - "'root' not in removed_users"
+        fail_msg: "removed_users has root or {{ connection_user.stdout }}, the account of this connection. Nothing was changed."
+        quiet: true
+
+    - name: Refuse an account in both lists
+      ansible.builtin.assert:
+        that: team_users | map(attribute='name') | intersect(removed_users) | length == 0
+        fail_msg: >-
+          These accounts are in team_users and in removed_users:
+          {{ team_users | map(attribute='name') | intersect(removed_users) | join(', ') }}. Nothing was changed.
+        quiet: true
+
+    - name: Refuse a person without a valid key
+      ansible.builtin.assert:
+        that:
+          - item.name is match('^[a-z_][a-z0-9_-]{0,31}$')
+          - item['keys'] | default([]) | length > 0
+          - >-
+            item['keys'] | default([])
+            | reject('match', '^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp[0-9]+|sk-[a-z0-9-]+@openssh.com) [A-Za-z0-9+/]+={0,3}( .*)?$')
+            | list | length == 0
+        fail_msg: "{{ item.name }} needs a plain name and at least one key, each one the whole line of a .pub file. Nothing was changed."
+        quiet: true
+      loop: "{{ team_users }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Read the accounts
+      ansible.builtin.getent:
+        database: "{{ item }}"
+      loop: [passwd, shadow]
+
+    # 86400 is the expiry this playbook gives to who leaves, day 1 of the clock
+    # of Linux. Only that one is undone when a person comes back.
+    - name: Create the accounts
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        groups: "{{ item.groups | default([]) }}"
+        append: true
+        shell: "{{ omit if item.name in ansible_facts.getent_passwd else '/bin/bash' }}"
+        create_home: true
+        expires: "{{ -1 if shadow | length > 6 and shadow[6] == '1' else omit }}"
+      vars:
+        shadow: "{{ ansible_facts.getent_shadow[item.name] | default([], true) }}"
+      loop: "{{ team_users }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    # `exclusive` keeps only the last item of a loop over keys, so the keys of a
+    # person go together in one text.
+    - name: Set the keys of each person
+      ansible.posix.authorized_key:
+        user: "{{ item.name }}"
+        key: "{{ item['keys'] | join('\n') }}"
+        exclusive: "{{ item.name != connection_user.stdout }}"
+        state: present
+      loop: "{{ team_users }}"
+      loop_control:
+        label: "{{ item.name }}"
+      # In a simulation, an account that would be created is not there yet.
+      when: not ansible_check_mode or item.name in ansible_facts.getent_passwd
+
+    - name: Lock the accounts of who left
+      ansible.builtin.user:
+        name: "{{ item }}"
+        password_lock: true
+        expires: 86400
+      loop: "{{ removed_users }}"
+      when: item in ansible_facts.getent_passwd
+
+    - name: Take the keys of who left
+      ansible.builtin.file:
+        path: "{{ ansible_facts.getent_passwd[item.0][4] }}/.ssh/{{ item.1 }}"
+        state: absent
+      loop: "{{ removed_users | product(['authorized_keys', 'authorized_keys2']) | list }}"
+      when: item.0 in ansible_facts.getent_passwd

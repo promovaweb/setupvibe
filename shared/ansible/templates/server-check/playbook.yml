@@ -1,0 +1,73 @@
+# Reports the state of the servers and changes nothing: disk, memory, pending
+# restart, services that failed and certificates. A good first playbook.
+
+- name: Check the servers
+  hosts: servers
+  become: true
+  gather_facts: true
+  vars:
+    # Use of a disk, in percent, from which it is a warning.
+    disk_warn_percent: 80
+    # Certificates to check, such as /etc/letsencrypt/live/site/fullchain.pem.
+    certificate_paths: []
+
+  tasks:
+    - name: Require Debian or Ubuntu
+      ansible.builtin.assert:
+        that: ansible_facts.distribution in ['Debian', 'Ubuntu']
+        fail_msg: "This playbook is for Debian and Ubuntu, and this machine has {{ ansible_facts.distribution }}."
+        quiet: true
+
+    - name: Read the disks above the limit
+      ansible.builtin.set_fact:
+        full_disks: "{{ (full_disks | default([])) + [item.mount ~ ' (' ~ used ~ '%)'] }}"
+      vars:
+        used: "{{ (100 * (item.size_total - item.size_available) / item.size_total) | round | int }}"
+      loop: >-
+        {{ ansible_facts.mounts | rejectattr('fstype', 'in', ['squashfs', 'iso9660'])
+           | selectattr('size_total', 'defined') | selectattr('size_total', 'gt', 0) }}
+      loop_control:
+        label: "{{ item.mount }}"
+      when: used | int >= disk_warn_percent | int
+
+    - name: Look for a pending restart
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: pending_restart
+
+    - name: Read the services that failed
+      ansible.builtin.command:
+        argv: [systemctl, list-units, --state=failed, --plain, --no-legend, --no-pager]
+      register: failed_services
+      changed_when: false
+      check_mode: false
+
+    - name: Read the certificates
+      ansible.builtin.command:
+        argv: [openssl, x509, -noout, -enddate, -checkend, "2592000", -in, "{{ item }}"]
+      loop: "{{ certificate_paths }}"
+      register: certificates
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Show the report
+      ansible.builtin.debug:
+        msg:
+          system: "{{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}, up for {{ (ansible_facts.uptime_seconds / 86400) | int }} days"
+          memory: >-
+            {{ (100 * ansible_facts.memory_mb.nocache.used / ansible_facts.memory_mb.real.total) | round | int }}%
+            of {{ ansible_facts.memory_mb.real.total }} MB in use
+          disks_above_limit: "{{ full_disks | default([]) }}"
+          restart_pending: "{{ pending_restart.stat.exists }}"
+          failed_services: "{{ failed_services.stdout_lines | map('split') | map('first') | list }}"
+
+    - name: Show the certificates
+      ansible.builtin.debug:
+        msg: >-
+          {{ item.item }}:
+          {{ 'could not be read' if 'notAfter=' not in item.stdout else item.stdout_lines[0] | replace('notAfter=', 'valid until ') }}{{
+          ', less than 30 days from now' if 'notAfter=' in item.stdout and item.rc != 0 else '' }}
+      loop: "{{ certificates.results }}"
+      loop_control:
+        label: "{{ item.item }}"

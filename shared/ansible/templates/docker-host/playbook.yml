@@ -1,0 +1,144 @@
+# Installs Docker Engine and Compose from the official repository of Docker, on
+# Debian or Ubuntu, with a limit for the size of the logs.
+#
+# A member of the docker group can become root of the machine. A port published
+# by a container is open to the internet even when UFW does not allow it: use
+# 127.0.0.1:8080:80 for what only the machine should reach.
+
+- name: Install Docker
+  hosts: servers
+  become: true
+  gather_facts: true
+  vars:
+    # Accounts that use docker without sudo. They must exist.
+    docker_users: []
+    # Size at which the log of a container starts a new file.
+    docker_log_max_size: 20m
+    # How many files of log each container keeps.
+    docker_log_max_file: 3
+
+  tasks:
+    - name: Require Debian or Ubuntu
+      ansible.builtin.assert:
+        that: ansible_facts.distribution in ['Debian', 'Ubuntu']
+        fail_msg: "This playbook is for Debian and Ubuntu, and this machine has {{ ansible_facts.distribution }}. Nothing was changed."
+        quiet: true
+
+    # A simulation installs nothing, so what depends on a package that is not
+    # there yet is skipped in it.
+    - name: Read the installed packages
+      ansible.builtin.command:
+        argv: [dpkg-query, --show, '--showformat=${db:Status-Status} ${Package}\n']
+      register: packages
+      changed_when: false
+      check_mode: false
+
+    - name: Refuse to replace the Docker of the system
+      ansible.builtin.assert:
+        that: "'installed docker.io' not in packages.stdout_lines"
+        fail_msg: >-
+          This machine has the docker.io package, which the official one would remove.
+          Remove it yourself first, if that is what you want. Nothing was changed.
+        quiet: true
+
+    - name: Look for the accounts
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ item }}"
+        fail_key: true
+      loop: "{{ docker_users }}"
+
+    - name: Install what the repository needs
+      ansible.builtin.apt:
+        name: [ca-certificates, python3-debian]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        lock_timeout: 600
+      when: not ansible_check_mode or 'installed python3-apt' in packages.stdout_lines
+
+    - name: Add the repository of Docker
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: deb
+        uris: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}"
+        suites: "{{ ansible_facts.distribution_release }}"
+        components: stable
+        signed_by: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}/gpg"
+      register: docker_repository
+      when: not ansible_check_mode or 'installed python3-debian' in packages.stdout_lines
+
+    - name: Read the packages of the new repository
+      ansible.builtin.apt:
+        update_cache: true
+        lock_timeout: 600
+      when: not ansible_check_mode and docker_repository is changed
+
+    - name: Install Docker and Compose
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        lock_timeout: 600
+      when: not ansible_check_mode or 'installed docker-ce' in packages.stdout_lines
+
+    - name: Create the folder of the settings
+      ansible.builtin.file:
+        path: /etc/docker
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Look for settings that exist
+      ansible.builtin.stat:
+        path: /etc/docker/daemon.json
+      register: daemon_file
+
+    - name: Read the settings that exist
+      ansible.builtin.slurp:
+        src: /etc/docker/daemon.json
+      register: daemon_settings
+      when: daemon_file.stat.exists
+
+    # The other settings of the file stay as they are.
+    - name: Limit the size of the logs
+      ansible.builtin.copy:
+        content: |
+          {{ (daemon_settings.content | b64decode | from_json if daemon_file.stat.exists else {})
+             | combine({'log-driver': 'json-file', 'log-opts': {'max-size': docker_log_max_size, 'max-file': docker_log_max_file | string}}, recursive=true)
+             | to_nice_json }}
+        dest: /etc/docker/daemon.json
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: /usr/bin/dockerd --validate --config-file=%s
+      when: not ansible_check_mode or 'installed docker-ce' in packages.stdout_lines
+      notify: Restart Docker
+
+    - name: Keep Docker running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+      when: not ansible_check_mode or 'installed docker-ce' in packages.stdout_lines
+
+    - name: Allow the accounts to use Docker
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: [docker]
+        append: true
+      loop: "{{ docker_users }}"
+      when: not ansible_check_mode or 'installed docker-ce' in packages.stdout_lines
+
+  handlers:
+    - name: Restart Docker
+      ansible.builtin.service:
+        name: docker
+        state: restarted
+      when: not ansible_check_mode

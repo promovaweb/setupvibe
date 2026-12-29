@@ -1,0 +1,84 @@
+# Publishes an application with Docker Compose: sends the compose file and the
+# .env, downloads the images and starts the containers. Run docker-host first on
+# a machine without Docker. Volumes are never deleted.
+#
+# Secret, optional, created with `ansible secret set`:
+#   vault_app_env  the whole text of the .env file
+
+- name: Publish the application
+  hosts: servers
+  become: true
+  gather_facts: true
+  vars:
+    # Name of the project in Compose.
+    app_name: app
+    # Folder of the application on the server.
+    app_dir: "/opt/{{ app_name }}"
+    # Compose file to send, in the files folder beside this playbook.
+    compose_source: compose-app/compose.yml
+    # Only says whether the secret exists, never its value.
+    app_env_exists: "{{ vault_app_env is defined }}"
+
+  tasks:
+    - name: Require Debian or Ubuntu
+      ansible.builtin.assert:
+        that: ansible_facts.distribution in ['Debian', 'Ubuntu']
+        fail_msg: "This playbook is for Debian and Ubuntu, and this machine has {{ ansible_facts.distribution }}. Nothing was changed."
+        quiet: true
+
+    - name: Look for Docker Compose
+      ansible.builtin.command:
+        argv: [docker, compose, version]
+      register: compose_version
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Require Docker Compose
+      ansible.builtin.assert:
+        that: compose_version.rc == 0
+        fail_msg: This machine has no Docker Compose. Install it with the docker-host playbook. Nothing was changed.
+        quiet: true
+
+    - name: Create the folder of the application
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Send the compose file
+      ansible.builtin.copy:
+        src: "{{ compose_source }}"
+        dest: "{{ app_dir }}/compose.yml"
+        owner: root
+        group: root
+        mode: "0640"
+
+    - name: Send the .env file
+      ansible.builtin.copy:
+        content: "{{ vault_app_env | trim }}\n"
+        dest: "{{ app_dir }}/.env"
+        owner: root
+        group: root
+        mode: "0600"
+      when: app_env_exists
+      no_log: true
+
+    # On the first simulation the folder does not exist yet.
+    - name: Look for the folder of the application
+      ansible.builtin.stat:
+        path: "{{ app_dir }}/compose.yml"
+      register: app_file
+
+    - name: Start the application
+      community.docker.docker_compose_v2:
+        project_name: "{{ app_name }}"
+        project_src: "{{ app_dir }}"
+        files: [compose.yml]
+        state: present
+        pull: missing
+        wait: true
+        wait_timeout: 180
+      when: app_file.stat.exists

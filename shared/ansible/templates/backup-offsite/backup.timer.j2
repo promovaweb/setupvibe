@@ -1,0 +1,11 @@
+# Managed by the backup-offsite playbook.
+[Unit]
+Description=Daily backup to outside of this machine
+
+[Timer]
+OnCalendar=*-*-* {{ backup_time }}:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,191 @@
+# Copies folders of the server to outside of it every day with restic, keeps the
+# last days and weeks, and checks the copy.
+#
+# Losing the password of restic is losing the backup: keep a copy of it outside
+# of this project. A database needs a dump: its folder copied while it runs may
+# not open again.
+#
+# Secrets, created with `ansible secret set` or `ansible secret generate`:
+#   vault_restic_password    password that encrypts the backup
+#   vault_backup_access_key  access key of an S3 storage, optional
+#   vault_backup_secret_key  secret key of an S3 storage, optional
+
+- name: Back up to outside of the server
+  hosts: servers
+  become: true
+  gather_facts: true
+  vars:
+    # Folders to copy.
+    backup_paths: [/etc, /home]
+    # Where the copy goes, as restic writes it: s3:https://server/bucket or sftp:user@server:/folder.
+    backup_repository: ""
+    # Time of the day, in the time zone of the server.
+    backup_time: "03:30"
+    # How many daily copies to keep.
+    backup_keep_daily: 7
+    # How many weekly copies to keep.
+    backup_keep_weekly: 4
+    # Only says whether the secret exists, never its value.
+    restic_password_exists: "{{ vault_restic_password is defined }}"
+
+  tasks:
+    - name: Require Debian or Ubuntu
+      ansible.builtin.assert:
+        that: ansible_facts.distribution in ['Debian', 'Ubuntu']
+        fail_msg: "This playbook is for Debian and Ubuntu, and this machine has {{ ansible_facts.distribution }}. Nothing was changed."
+        quiet: true
+
+    - name: Require the repository, the time and the folders
+      ansible.builtin.assert:
+        that:
+          - backup_repository | length > 0
+          - backup_time is match('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+          - backup_paths | length > 0
+          - backup_keep_daily | int > 0
+        fail_msg: Give backup_repository, backup_time as HH:MM, at least one folder in backup_paths and at least one daily copy. Nothing was changed.
+        quiet: true
+
+    - name: Require the password of the backup
+      ansible.builtin.assert:
+        that: restic_password_exists
+        fail_msg: "Create the secret vault_restic_password with: ansible secret generate vault_restic_password. Nothing was changed."
+        quiet: true
+
+    - name: Look for the folders to copy
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: "{{ backup_paths }}"
+      register: backup_folders
+
+    - name: Require the folders to copy
+      ansible.builtin.assert:
+        that: item.stat.exists
+        fail_msg: "{{ item.item }} does not exist on this machine. Nothing was changed."
+        quiet: true
+      loop: "{{ backup_folders.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    # A simulation installs nothing, so what depends on a package that is not
+    # there yet is skipped in it.
+    - name: Read the installed packages
+      ansible.builtin.command:
+        argv: [dpkg-query, --show, '--showformat=${db:Status-Status} ${Package}\n']
+      register: packages
+      changed_when: false
+      check_mode: false
+
+    - name: Install restic
+      ansible.builtin.apt:
+        name: [ca-certificates, restic]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        lock_timeout: 600
+      when: not ansible_check_mode or 'installed python3-apt' in packages.stdout_lines
+
+    - name: Create the folder of the settings
+      ansible.builtin.file:
+        path: /etc/setupvibe-backup
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Write the password of the backup
+      ansible.builtin.copy:
+        content: "{{ vault_restic_password }}\n"
+        dest: /etc/setupvibe-backup/password
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Write the credentials of the storage
+      ansible.builtin.template:
+        src: backup-offsite/env.j2
+        dest: /etc/setupvibe-backup/env
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Write the address of the repository
+      ansible.builtin.copy:
+        content: "{{ backup_repository }}\n"
+        dest: /etc/setupvibe-backup/repository
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Write the list of folders
+      ansible.builtin.copy:
+        content: "{{ backup_paths | join('\n') }}\n"
+        dest: /etc/setupvibe-backup/paths
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Write the command that runs restic
+      ansible.builtin.template:
+        src: backup-offsite/restic.sh.j2
+        dest: /usr/local/sbin/setupvibe-restic
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Write the service of the backup
+      ansible.builtin.template:
+        src: backup-offsite/backup.service.j2
+        dest: /etc/systemd/system/setupvibe-backup.service
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Write the timer of the backup
+      ansible.builtin.template:
+        src: backup-offsite/backup.timer.j2
+        dest: /etc/systemd/system/setupvibe-backup.timer
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart the timer of the backup
+
+    - name: Look for the repository
+      ansible.builtin.command:
+        argv: [/usr/local/sbin/setupvibe-restic, cat, config]
+      register: repository
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
+    # restic refuses to create one over another, so a wrong password or a
+    # storage that does not answer stops here with the cause.
+    - name: Create the repository
+      ansible.builtin.command:
+        argv: [/usr/local/sbin/setupvibe-restic, init]
+      changed_when: true
+      when: not ansible_check_mode and repository.rc != 0
+
+    - name: Turn on the timer of the backup
+      ansible.builtin.systemd_service:
+        name: setupvibe-backup.timer
+        daemon_reload: true
+        enabled: true
+        state: started
+      when: not ansible_check_mode
+
+    - name: Tell how to make the first copy
+      ansible.builtin.debug:
+        msg: >-
+          The backup runs every day at {{ backup_time }}. Start one now with:
+          systemctl start setupvibe-backup.service. See the copies with:
+          setupvibe-restic snapshots.
+
+  handlers:
+    - name: Restart the timer of the backup
+      ansible.builtin.systemd_service:
+        name: setupvibe-backup.timer
+        daemon_reload: true
+        state: restarted
+      when: not ansible_check_mode

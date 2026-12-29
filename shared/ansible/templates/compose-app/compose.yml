@@ -1,0 +1,8 @@
+# Example application: change it for yours. The port is only open inside the
+# machine; without 127.0.0.1 it would be open to the internet, even with UFW.
+services:
+  web:
+    image: traefik/whoami:v1.11.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"

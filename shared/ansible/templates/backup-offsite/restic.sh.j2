@@ -1,0 +1,8 @@
+#!/bin/sh
+# Managed by the backup-offsite playbook. Runs restic with the repository and
+# the credentials of this machine, such as: setupvibe-restic snapshots
+set -eu
+set -a
+. /etc/setupvibe-backup/env
+set +a
+exec /usr/bin/restic "$@"

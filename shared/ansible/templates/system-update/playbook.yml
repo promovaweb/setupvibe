@@ -1,0 +1,48 @@
+# Updates the packages of Debian and Ubuntu servers, one machine at a time by
+# default. It restarts a machine only when that is allowed and needed, and waits
+# for it to come back. A failure stops before the next machine.
+
+- name: Update the servers
+  hosts: servers
+  become: true
+  gather_facts: true
+  vars:
+    # How many machines to update at the same time.
+    update_serial: 1
+    # Restart a machine when an update asks for it.
+    allow_reboot: false
+    # How long to wait for a machine to come back, in seconds.
+    reboot_timeout: 600
+  serial: "{{ update_serial }}"
+  max_fail_percentage: 0
+
+  tasks:
+    - name: Require Debian or Ubuntu
+      ansible.builtin.assert:
+        that: ansible_facts.distribution in ['Debian', 'Ubuntu']
+        fail_msg: "This playbook is for Debian and Ubuntu, and this machine has {{ ansible_facts.distribution }}. Nothing was changed."
+        quiet: true
+
+    # Settings files changed by hand are kept.
+    - name: Update the packages
+      ansible.builtin.apt:
+        upgrade: dist
+        update_cache: true
+        cache_valid_time: 3600
+        lock_timeout: 600
+
+    - name: Look for a pending restart
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: pending_restart
+
+    - name: Restart and wait for the machine
+      ansible.builtin.reboot:
+        reboot_timeout: "{{ reboot_timeout }}"
+        msg: Restarting after an update.
+      when: pending_restart.stat.exists and allow_reboot
+
+    - name: Tell that a restart is pending
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} needs a restart to finish the update. Set allow_reboot to true to let this playbook do it."
+      when: pending_restart.stat.exists and not allow_reboot
