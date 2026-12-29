@@ -151,8 +151,8 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `ansible_action` | creates or registers a project, changes machines, groups and variables, generates or encrypts a secret, tests the connection, simulates/runs/retries/cancels playbooks, runs ad-hoc commands, installs what `requirements.yml` asks for, checks and corrects the files and applies templates | yes, with `confirm` |
 | `tailscale_network` | credential (without its value), tailnet machines, one machine, tag plan, entry key plan and last entry of this machine | no |
 | `tailscale_network_action` | approves a tailnet machine that waits for approval | yes, with `confirm` |
-| `machines` | list of SSH machines, one machine, keys of this machine and last saved state | no |
-| `machines_action` | reads the state now over SSH or installs Tailscale on Debian and Ubuntu machines | yes, with `confirm` for the install |
+| `machines` | list of SSH machines, one machine, keys of this machine, last saved state and action history (`view: runs`) | no |
+| `machines_action` | reads the state now over SSH, installs Tailscale or updates packages (`update`) on Debian and Ubuntu machines | yes, with `confirm` for install and update |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
 | `proxmox_guest_cloudinit_action` | changes the cloud-init of a VM, takes care of its drive or makes the image again | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_nic` | adds, changes or removes a network card of a machine | only with `dry_run: false` and `confirm: true` |
@@ -3807,57 +3807,61 @@ Common field: `edition`, optional text with the edition of the request (`remote`
 
 ### Tool `machines`
 
-**Purpose.** Reads the list of machines you administer over SSH: the list, one machine, the keys of this machine and the last saved state of a machine. It opens no SSH.
+**Purpose.** Reads the list of machines you administer over SSH (the list, one machine with its terminal CLI command, the keys of this machine and the last saved state) or the action history (`view: runs`, newest first). It opens no SSH.
 
 **Input.**
 
-- `resource`: `list`, `show`, `keys` or `status`; required: yes; default: none. What to read.
+- `resource`: `list`, `show`, `keys` or `status`; required: no (send either `resource` or `view`, and only one of them); default: none. What to read.
+- `view`: `runs`; required: no (send either `resource` or `view`, and only one of them); default: none. Reads the per-machine action history (`machines runs`), with a clean summary and never the full output.
 - `name`: string; required: no; default: none. Only in `show` and `status`, and required there: name of the machine in the list.
 - `tag`: string; required: no; default: none. Only in `list`: filters by tag.
+- `machine`: string; required: no; default: none. Only in `view: runs`: filters by runs of this machine.
+- `since`: ISO 8601 string; required: no; default: none. Only in `view: runs`: runs started at or after this date and time (such as `2026-12-29T10:00:00Z`).
+- `limit`: integer from 1 to 5000; required: no; default: `200`. Only in `view: runs`: maximum number of runs returned.
 
 Common field: `edition`, optional text with the edition of the request (`remote`, `server`, `linux` or `omarchy`); without it, the edition of the connection applies.
 
-**Output.** Envelope with the same `data` as the command: `list` (`machines list`), `show` (`machines show`), `keys` (`machines keys list`, without the private key path) and `status` (the last saved state from `machines show`, with the time of the read).
+**Output.** Envelope with the same `data` as the command: `list` (`machines list`), `show` (`machines show`, including the terminal CLI command), `keys` (`machines keys list`, without the private key path), `status` (the last saved state from `machines show`, with the time of the read) and `view: runs` (`machines runs`, with a clean summary of up to 4 KiB per row).
 
 **Effects and permissions.** Read only, from `service.db` and the public keys in `~/.ssh`, through the account running the server. No connection leaves from here.
 
-**Refusals and limits.** Passwords, private keys, passphrases and free commands enter no tool. `show` or `status` without `name` returns `2`. A machine that does not exist returns `6`. Outside Remote, Server, Linux and Omarchy, it refuses with the reason. To read the state now, use `machines_action` with `status`.
+**Refusals and limits.** Passwords, private keys, passphrases and free commands enter no tool. Sending both `resource` and `view`, or neither, returns `2`. `show` or `status` without `name` returns `2`. A machine that does not exist returns `6`. Outside Remote, Server, Linux and Omarchy, it refuses with the reason. To read the state now, use `machines_action` with `status`.
 
 **Examples.**
 
 - **List:** `machines { "resource": "list" }` returns every machine with address, tags and origins.
 - **Filter:** `machines { "resource": "list", "tag": "staycloud" }` returns only the VPSs with that tag.
-- **See one machine:** `machines { "resource": "show", "name": "vps-1" }` returns the confirmed fingerprint and the links.
+- **See one machine:** `machines { "resource": "show", "name": "vps-1" }` returns the confirmed fingerprint, the links and the terminal CLI command.
 - **See the keys:** `machines { "resource": "keys" }` lists type, fingerprint and who uses each key.
-- **Last state:** `machines { "resource": "status", "name": "vps-1" }` returns the last read without connecting.
+- **Action history:** `machines { "view": "runs", "machine": "vps-1", "since": "2026-12-29T00:00:00Z", "limit": 20 }` returns the newest runs of the machine.
 
 ### Tool `machines_action`
 
-**Purpose.** Reads the state of the machines now, over SSH, or installs Tailscale on Debian and Ubuntu machines in the list.
+**Purpose.** Reads the state of the machines now, over SSH, installs Tailscale or updates packages (`update`) on Debian and Ubuntu machines in the list.
 
 **Input.**
 
-- `action`: `status` or `tailscale-install`; required: yes; default: none. The action.
+- `action`: `status`, `tailscale-install` or `update`; required: yes; default: none. The action.
 - `names`: list of strings; required: no; default: none. Machine names.
 - `tag`: string; required: no; default: none. The machines with this tag.
 - `all`: boolean; required: no; default: `false`. Every machine in the list.
-- `confirm`: boolean; required: no; default: `false`. Only in `tailscale-install`: without it, the plan comes back (`--dry-run`); with `true`, `machines tailscale install --yes` runs.
+- `confirm`: boolean; required: no; default: `false`. In `tailscale-install` and `update`: without it, the plan comes back (`--dry-run`); with `true`, it runs with `--yes`.
 
 Common field: `edition`, optional text with the edition of the request (`remote`, `server`, `linux` or `omarchy`); without it, the edition of the connection applies.
 
-**Output.** `status` returns the envelope of `machines status`, with each machine, its state and the next step for the ones that failed. `tailscale-install` returns the plan per machine or the result of each one.
+**Output.** `status` returns the envelope of `machines status`, with each machine, its state and the next step for the ones that failed. `tailscale-install` and `update` return the plan per machine or the result of each one (including how many packages were upgraded and whether a reboot is required).
 
-**Effects and permissions.** `status` runs the read script of `machines status`, without sudo, and stores the last state. `tailscale-install` with `confirm: true` installs the package and puts each machine in the tailnet with a single use key. The server account needs key login and the confirmed identity of each machine; the install uses the Tailscale credential.
+**Effects and permissions.** `status` runs the read script of `machines status`, without sudo, and stores the last state. `tailscale-install` with `confirm: true` installs the package and puts each machine in the tailnet with a single use key. `update` with `confirm: true` runs noninteractive `apt-get update` and `apt-get -y upgrade` without removing packages and records the summary in `machine_runs`. The server account needs key login and the confirmed identity of each machine; the Tailscale install uses the Tailscale credential.
 
-**Refusals and limits.** Without `names`, `tag` or `all`, it returns `2`. A machine that asks for the sudo password or has no confirmed identity yet is refused with the CLI command for the person to run in a terminal. Adding, editing, removing, importing, confirming identities, handling keys and switching addresses stay out because they touch `known_hosts` and the access to the machines. Some machine without an answer returns `10`; without a credential, `4`.
+**Refusals and limits.** Without `names`, `tag` or `all`, it returns `2`. A machine that asks for the sudo password or has no confirmed identity yet is refused with the CLI command for the person to run in a terminal. Terminal, free command, reboot, `remote init`, Ansible inventory, adding, editing, removing, importing, confirming identities, handling keys and switching addresses stay out of the MCP because they grant free access, take services down, create accounts or write project files. Some machine with a failure or refusal returns `10`; without a Tailscale credential, `4`.
 
 **Examples.**
 
 - **Read one state:** `machines_action { "action": "status", "names": ["vps-1"] }` connects now and returns the read.
-- **Read by tag:** `machines_action { "action": "status", "tag": "staycloud" }` reads the VPSs with the tag.
-- **Read all:** `machines_action { "action": "status", "all": true }` reads the whole list, eight at a time.
 - **Tailscale plan:** `machines_action { "action": "tailscale-install", "names": ["vps-1", "db-1"] }` shows what each machine would get.
-- **Install:** `machines_action { "action": "tailscale-install", "tag": "staycloud", "confirm": true }` installs after the person saw the plan.
+- **Install Tailscale:** `machines_action { "action": "tailscale-install", "tag": "staycloud", "confirm": true }` installs after the person saw the plan.
+- **Update plan:** `machines_action { "action": "update", "tag": "staycloud" }` shows the system, pending updates and sudo mode of each machine.
+- **Update packages:** `machines_action { "action": "update", "names": ["vps-1"], "confirm": true }` updates after the person saw the plan.
 
 ## Prompts
 

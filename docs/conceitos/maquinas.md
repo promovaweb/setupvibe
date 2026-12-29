@@ -125,6 +125,30 @@ nesta máquina (veja [Credencial do Tailscale](tailscale-credencial.md)).
 Depois, `use-address` passa a máquina para o endereço da rede Tailscale
 (`100.64.0.x`), conferindo antes que a identidade SSH é a mesma.
 
+## Ações do dia a dia
+
+Depois de confirmar a identidade das máquinas, você pode operar o dia a dia direto pelo módulo:
+
+```bash
+setupvibe server machines ssh vps-1
+setupvibe server machines run --tag staycloud --dry-run -- uptime
+setupvibe server machines update --tag staycloud --yes
+setupvibe server machines reboot vps-1 --confirm-name vps-1 --wait
+setupvibe server machines remote-init vps-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --dry-run
+setupvibe server machines ansible-inventory --project infra --environment prod --group web vps-1 --dry-run
+setupvibe server machines runs --machine vps-1
+```
+
+As regras dessas ações, sem rodeio:
+
+- **Terminal e comando livre só na CLI e na TUI.** `machines ssh` e `machines run` não existem na web, na API nem no MCP. Um comando livre na API ou no MCP entregaria controle total da máquina a uma sessão ou a um agente. Na web, a tela `/machines/<nome>/terminal` mostra o command da CLI com botão de copiar.
+- **Reiniciar pede o nome de cada máquina.** `machines reboot` exige `--confirm-name` com todos os nomes escolhidos. Ele nunca reinicia esta máquina, recusa derrubar todos os managers do Docker Swarm ou quebrar o quórum num mesmo pedido e, quando esta máquina não lê os nós do Swarm, aceita no máximo um manager por vez.
+- **"Reinício pedido" não quer dizer que a máquina voltou.** Sem `--wait`, o command encerra assim que o `systemctl reboot` é aceito. Para confirmar que a máquina voltou ligada e com a mesma identidade SSH, passe `--wait` (até 10 minutos).
+- **Atualizar não remove pacote.** `machines update` roda `apt-get update` e `apt-get -y upgrade` não interativos em Debian e Ubuntu, mantendo arquivos de configuração locais e sem `dist-upgrade` nem remoção de pacotes. Arch e Omarchy remotos ficam de fora.
+- **A senha do sudo só entra no terminal.** Quando uma máquina pede senha do sudo, ela é digitada num campo oculto da CLI ou da TUI e fica só na memória durante a execução. A API recusa `sudo_secret` em todas as operações de `machines`, porque `sudo_secret` é a senha desta máquina, nunca de uma máquina remota.
+- **A chave do `remote init` é o arquivo `.pub`.** `machines remote-init` aceita só a chave pública (`.pub`) em `--ssh-key`, nunca a chave privada, e roda sem chave do Tailscale. Para colocar a máquina na rede depois, use `machines tailscale install`.
+- **O histórico guarda só um resumo limpo.** `machines runs` lê a tabela `machine_runs` do `service.db` com ação, origem (`cli`, `tui`, `web` ou `mcp`), horário, código, estado e resumo limpo de até 4 KiB. Ele nunca guarda a saída completa nem segredos, mantém 90 dias e até 5.000 linhas, e apaga junto quando a máquina sai da lista.
+
 ## O que o módulo não faz
 
 - Não fecha porta, não muda firewall e não desliga o SSH público. Depois de
@@ -132,17 +156,18 @@ Depois, `use-address` passa a máquina para o endereço da rede Tailscale
 - Tirar uma máquina da lista (`machines remove`) não muda nada no servidor, nem
   no `known_hosts`. Para tirar a sua chave de lá, rode `machines keys remove`
   antes.
-- Command livre não passa pela web, pela API nem pelo MCP: ele fica para a
-  CLI e a TUI, num terminal. Hoje o módulo não roda command livre; use `ssh`
-  no terminal. Onde a web não faz uma ação, ela mostra o command da CLI com o
-  botão de copiar.
-- O MCP só lê a lista, lê o estado agora e instala o Tailscale com
-  confirmação. Adicionar, importar, confirmar identidade, cuidar de chaves e
-  trocar o endereço ficam com uma pessoa.
+- Terminal e comando livre não passam pela web, pela API nem pelo MCP: eles
+  ficam na CLI e na TUI, num terminal. Onde a web não faz uma ação, ela mostra
+  o command da CLI com o botão de copiar.
+- O MCP só lê a lista e o histórico (`view: runs`), lê o estado agora, instala
+  o Tailscale e atualiza pacotes com confirmação. Terminal, comando livre,
+  reiniciar, `remote init`, inventário do Ansible, adicionar, importar,
+  confirmar identidade, cuidar de chaves e trocar o endereço ficam com uma
+  pessoa.
 
 ## Onde está cada parte
 
-Os 17 commands `machines` estão no manual de cada edição:
+Os 24 commands `machines` estão no manual de cada edição:
 [Remote](../../remote/docs/cli.md), [Server](../../server/docs/cli.md),
 [Linux](../../linux/docs/cli.md) e [Omarchy](../../omarchy/docs/cli.md). As
 tools `machines` e `machines_action` estão no `mcp.md`, a tela Máquinas

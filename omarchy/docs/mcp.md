@@ -149,8 +149,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `ansible_action` | cria ou registra um projeto, muda máquinas, grupos e variáveis, gera ou cifra um segredo, testa a conexão, simula/executa/repete/cancela playbooks, roda comando avulso, instala o que `requirements.yml` pede, confere e corrige os arquivos e aplica modelos | sim, com `confirm` |
 | `tailscale_network` | credencial (sem o valor), máquinas da rede, uma máquina, plano da etiqueta, plano de chave de entrada e última entrada desta máquina | não |
 | `tailscale_network_action` | aprova uma máquina da rede que espera aprovação | sim, com `confirm` |
-| `machines` | lista de máquinas por SSH, uma máquina, chaves desta máquina e último estado guardado | não |
-| `machines_action` | lê o estado agora por SSH ou instala o Tailscale em máquinas Debian e Ubuntu | sim, com `confirm` na instalação |
+| `machines` | lista de máquinas por SSH, uma máquina, chaves desta máquina, último estado guardado e histórico (`view: runs`) | não |
+| `machines_action` | lê o estado agora por SSH, instala o Tailscale ou atualiza pacotes (`update`) em máquinas Debian e Ubuntu | sim, com `confirm` na instalação e na atualização |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
 | `proxmox_guest_cloudinit_action` | muda o cloud-init de uma VM, cuida da unidade ou refaz a imagem | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_nic` | adiciona, altera ou remove uma placa de rede de uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -3922,57 +3922,61 @@ Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `serv
 
 ### Tool `machines`
 
-**Finalidade.** Lê a lista de máquinas que você administra por SSH: a lista, uma máquina, as chaves desta máquina e o último estado guardado de uma máquina. Não abre SSH.
+**Finalidade.** Lê a lista de máquinas que você administra por SSH (lista, uma máquina com o command do terminal, chaves desta máquina e último estado guardado) ou o histórico de ações (`view: runs`, da mais nova para a mais antiga). Não abre SSH.
 
 **Entrada.**
 
-- `resource`: `list`, `show`, `keys` ou `status`; obrigatório: sim; padrão: nenhum. O que ler.
+- `resource`: `list`, `show`, `keys` ou `status`; obrigatório: não (envie `resource` ou `view`, apenas um); padrão: nenhum. O que ler.
+- `view`: `runs`; obrigatório: não (envie `resource` ou `view`, apenas um); padrão: nenhum. Lê o histórico de ações por máquina (`machines runs`), com resumo limpo e sem saída completa.
 - `name`: string; obrigatório: não; padrão: nenhum. Só em `show` e `status`, e obrigatório neles: nome da máquina na lista.
 - `tag`: string; obrigatório: não; padrão: nenhum. Só em `list`: filtra pela etiqueta.
+- `machine`: string; obrigatório: não; padrão: nenhum. Só em `view: runs`: filtra pelas ações desta máquina.
+- `since`: string ISO 8601; obrigatório: não; padrão: nenhum. Só em `view: runs`: ações iniciadas a partir desta data e hora (como `2026-12-29T10:00:00Z`).
+- `limit`: inteiro de 1 a 5000; obrigatório: não; padrão: `200`. Só em `view: runs`: número máximo de registros.
 
 Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `server`, `linux` ou `omarchy`); sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com o mesmo `data` do command: `list` (`machines list`), `show` (`machines show`), `keys` (`machines keys list`, sem o caminho da chave privada) e `status` (o último estado guardado de `machines show`, com a hora da leitura).
+**Saída.** Envelope com o mesmo `data` do command: `list` (`machines list`), `show` (`machines show`, incluindo o command do terminal), `keys` (`machines keys list`, sem o caminho da chave privada), `status` (o último estado guardado de `machines show`, com a hora da leitura) e `view: runs` (`machines runs`, com resumo limpo de até 4 KiB por linha).
 
 **Efeitos e permissões.** Só leitura do `service.db` e das chaves públicas de `~/.ssh`, pela conta que roda o servidor. Nenhuma conexão sai daqui.
 
-**Recusas e limites.** Senha, chave privada, frase de proteção e command livre não entram em nenhuma tool. `show` ou `status` sem `name` devolve `2`. Máquina que não existe devolve `6`. Fora da Remote, da Server, da Linux e da Omarchy, recusa com o motivo. Para ler o estado agora, use `machines_action` com `status`.
+**Recusas e limites.** Senha, chave privada, frase de proteção e command livre não entram em nenhuma tool. Enviar `resource` e `view` juntos, ou nenhum dos dois, devolve `2`. `show` ou `status` sem `name` devolve `2`. Máquina que não existe devolve `6`. Fora da Remote, da Server, da Linux e da Omarchy, recusa com o motivo. Para ler o estado agora, use `machines_action` com `status`.
 
 **Exemplos.**
 
 - **Listar:** `machines { "resource": "list" }` traz todas as máquinas com endereço, etiquetas e origens.
 - **Filtrar:** `machines { "resource": "list", "tag": "staycloud" }` traz só as VPS dessa etiqueta.
-- **Ver uma máquina:** `machines { "resource": "show", "name": "vps-1" }` traz a impressão digital confirmada e os vínculos.
+- **Ver uma máquina:** `machines { "resource": "show", "name": "vps-1" }` traz a impressão digital confirmada, os vínculos e o command do terminal.
 - **Ver as chaves:** `machines { "resource": "keys" }` lista tipo, impressão digital e quem usa cada chave.
-- **Último estado:** `machines { "resource": "status", "name": "vps-1" }` devolve a última leitura sem conectar.
+- **Histórico de ações:** `machines { "view": "runs", "machine": "vps-1", "since": "2026-12-29T00:00:00Z", "limit": 20 }` devolve os registros mais novos da máquina.
 
 ### Tool `machines_action`
 
-**Finalidade.** Lê o estado das máquinas agora, por SSH, ou instala o Tailscale em máquinas Debian e Ubuntu da lista.
+**Finalidade.** Lê o estado das máquinas agora, por SSH, instala o Tailscale ou atualiza pacotes (`update`) em máquinas Debian e Ubuntu da lista.
 
 **Entrada.**
 
-- `action`: `status` ou `tailscale-install`; obrigatório: sim; padrão: nenhum. A ação.
+- `action`: `status`, `tailscale-install` ou `update`; obrigatório: sim; padrão: nenhum. A ação.
 - `names`: lista de strings; obrigatório: não; padrão: nenhum. Nomes das máquinas.
 - `tag`: string; obrigatório: não; padrão: nenhum. As máquinas com esta etiqueta.
 - `all`: boolean; obrigatório: não; padrão: `false`. Todas as máquinas da lista.
-- `confirm`: boolean; obrigatório: não; padrão: `false`. Só em `tailscale-install`: sem ele, volta o plano (`--dry-run`); com `true`, roda `machines tailscale install --yes`.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. Em `tailscale-install` e `update`: sem ele, volta o plano (`--dry-run`); com `true`, executa com `--yes`.
 
 Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `server`, `linux` ou `omarchy`); sem ele, vale a edição da conexão.
 
-**Saída.** `status` devolve o envelope de `machines status`, com cada máquina, o estado e o próximo passo das que falharam. `tailscale-install` devolve o plano por máquina ou o resultado de cada uma.
+**Saída.** `status` devolve o envelope de `machines status`, com cada máquina, o estado e o próximo passo das que falharam. `tailscale-install` e `update` devolvem o plano por máquina ou o resultado de cada uma (incluindo quantos pacotes foram atualizados e se o sistema pede reinício).
 
-**Efeitos e permissões.** `status` roda o script de leitura de `machines status`, sem sudo, e guarda o último estado. `tailscale-install` com `confirm: true` instala o pacote e coloca cada máquina na rede com uma chave de uso único. A conta do servidor precisa de login por chave e da identidade confirmada de cada máquina; a instalação usa a credencial do Tailscale.
+**Efeitos e permissões.** `status` roda o script de leitura de `machines status`, sem sudo, e guarda o último estado. `tailscale-install` com `confirm: true` instala o pacote e coloca cada máquina na rede com uma chave de uso único. `update` com `confirm: true` roda `apt-get update` e `apt-get -y upgrade` não interativos sem remover pacotes e grava o resumo em `machine_runs`. A conta do servidor precisa de login por chave e da identidade confirmada de cada máquina; a instalação do Tailscale usa a credencial do Tailscale.
 
-**Recusas e limites.** Sem `names`, `tag` ou `all`, devolve `2`. Máquina que pede a senha do sudo ou que ainda não tem a identidade confirmada é recusada com o command da CLI para a pessoa rodar no terminal. Adicionar, editar, remover, importar, confirmar identidade, cuidar de chaves e trocar o endereço ficam fora porque mexem no `known_hosts` e no acesso das máquinas. Alguma máquina sem resposta devolve `10`; sem credencial, `4`.
+**Recusas e limites.** Sem `names`, `tag` ou `all`, devolve `2`. Máquina que pede a senha do sudo ou que ainda não tem a identidade confirmada é recusada com o command da CLI para a pessoa rodar no terminal. Terminal, comando livre, reiniciar, `remote init`, inventário do Ansible, adicionar, editar, remover, importar, confirmar identidade, cuidar de chaves e trocar o endereço ficam fora do MCP porque abrem acesso livre, derrubam serviços, criam contas ou gravam arquivos de projeto. Alguma máquina com falha ou recusa devolve `10`; sem credencial do Tailscale, `4`.
 
 **Exemplos.**
 
 - **Ler o estado de uma:** `machines_action { "action": "status", "names": ["vps-1"] }` conecta agora e traz a leitura.
-- **Ler por etiqueta:** `machines_action { "action": "status", "tag": "staycloud" }` lê as VPS da etiqueta.
-- **Ler todas:** `machines_action { "action": "status", "all": true }` lê a lista inteira, oito de cada vez.
 - **Plano do Tailscale:** `machines_action { "action": "tailscale-install", "names": ["vps-1", "db-1"] }` mostra o que cada máquina receberia.
-- **Instalar:** `machines_action { "action": "tailscale-install", "tag": "staycloud", "confirm": true }` instala depois que a pessoa viu o plano.
+- **Instalar Tailscale:** `machines_action { "action": "tailscale-install", "tag": "staycloud", "confirm": true }` instala depois que a pessoa viu o plano.
+- **Plano de atualização:** `machines_action { "action": "update", "tag": "staycloud" }` mostra o sistema, as atualizações pendentes e o sudo de cada máquina.
+- **Atualizar pacotes:** `machines_action { "action": "update", "names": ["vps-1"], "confirm": true }` atualiza depois que a pessoa viu o plano.
 
 ## Prompts
 

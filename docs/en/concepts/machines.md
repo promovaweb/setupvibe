@@ -127,6 +127,30 @@ SSH session. The credential stays on this machine (see
 machine to its tailnet address (`100.64.0.x`), checking first that the SSH
 identity is the same.
 
+## Daily actions
+
+Once you confirm the identity of your machines, you can run daily work straight from the module:
+
+```bash
+setupvibe server machines ssh vps-1
+setupvibe server machines run --tag staycloud --dry-run -- uptime
+setupvibe server machines update --tag staycloud --yes
+setupvibe server machines reboot vps-1 --confirm-name vps-1 --wait
+setupvibe server machines remote-init vps-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --dry-run
+setupvibe server machines ansible-inventory --project infra --environment prod --group web vps-1 --dry-run
+setupvibe server machines runs --machine vps-1
+```
+
+The rules of these actions, in plain words:
+
+- **Terminal and free command stay in the CLI and the TUI.** `machines ssh` and `machines run` do not exist on the web, the API or the MCP. A free command over the API or MCP would hand full control of the machine to a session or an agent. On the web, `/machines/<name>/terminal` shows the CLI command with a copy button.
+- **Rebooting asks for the name of each machine.** `machines reboot` requires `--confirm-name` with every chosen name. It never reboots this machine, refuses to take down all Docker Swarm managers or break quorum in one request and, when this machine cannot read Swarm nodes, allows at most one manager at a time.
+- **"Reboot requested" does not mean the machine is back.** Without `--wait`, the command finishes as soon as `systemctl reboot` is accepted. To confirm the machine came back online with the same SSH identity, pass `--wait` (up to 10 minutes).
+- **Updating never removes packages.** `machines update` runs noninteractive `apt-get update` and `apt-get -y upgrade` on Debian and Ubuntu, keeping local config files and without `dist-upgrade` or package removals. Remote Arch and Omarchy stay out.
+- **The sudo password enters only in a terminal.** When a machine asks for a sudo password, it is typed into a hidden field in the CLI or the TUI and stays only in memory during the run. The API refuses `sudo_secret` on every `machines` operation, because `sudo_secret` is the password of this machine, never of a remote one.
+- **The `remote init` key is the `.pub` file.** `machines remote-init` accepts only the public key (`.pub`) in `--ssh-key`, never the private key, and runs without a Tailscale key. To join the tailnet afterwards, use `machines tailscale install`.
+- **The history keeps only a clean summary.** `machines runs` reads `machine_runs` in `service.db` with action, origin (`cli`, `tui`, `web` or `mcp`), time, exit code, state and a clean summary of up to 4 KiB. It never stores the full output or secrets, keeps 90 days and at most 5,000 rows, and deletes them when the machine is removed from the list.
+
 ## What the module does not do
 
 - It does not close ports, change the firewall or turn off public SSH. Once
@@ -134,17 +158,18 @@ identity is the same.
 - Taking a machine out of the list (`machines remove`) changes nothing on the
   server or in `known_hosts`. To take your key off it, run
   `machines keys remove` first.
-- A free command never goes through the web, the API or the MCP: it belongs to
-  the CLI and the TUI, in a terminal. Today the module runs no free command;
-  use `ssh` in the terminal. Where the web does not do an action, it shows the
-  CLI command with a copy button.
-- The MCP only reads the list, reads the state now and installs Tailscale with
-  confirmation. Adding, importing, confirming identities, handling keys and
-  switching addresses stay with a person.
+- A terminal and a free command never go through the web, the API or the MCP:
+  they belong to the CLI and the TUI, in a terminal. Where the web does not do
+  an action, it shows the CLI command with a copy button.
+- The MCP only reads the list and the action history (`view: runs`), reads the
+  state now, installs Tailscale and updates packages with confirmation.
+  Terminal, free command, reboot, `remote init`, Ansible inventory, adding,
+  importing, confirming identities, handling keys and switching addresses stay
+  with a person.
 
 ## Where each part is
 
-The 17 `machines` commands are in the manual of each edition:
+The 24 `machines` commands are in the manual of each edition:
 [Remote](../../../remote/docs/en/cli.md),
 [Server](../../../server/docs/en/cli.md),
 [Linux](../../../linux/docs/en/cli.md) and

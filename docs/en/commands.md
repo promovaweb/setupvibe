@@ -99,6 +99,13 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`machines tailscale`](#machines-tailscale) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`machines tailscale install`](#machines-tailscale-install) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`machines tailscale use-address`](#machines-tailscale-use-address) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines ssh`](#machines-ssh) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines run`](#machines-run) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines update`](#machines-update) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines reboot`](#machines-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines remote-init`](#machines-remote-init) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines ansible-inventory`](#machines-ansible-inventory) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines runs`](#machines-runs) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`list`](#list) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [`show`](#show) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`install`](#install) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
@@ -13573,10 +13580,10 @@ setupvibe server tailscale device remove web-1 --confirm-name web-1
 
 ### `machines`
 
-Keep in one list the other machines you administer over SSH from this one: add, import, confirm the identity, read the state, look after keys and install Tailscale.
+Keep in one list the other machines you administer over SSH from this one: add, import, confirm the identity, read the state, look after keys, install Tailscale and run daily actions.
 
 ```bash
-setupvibe server machines <list|show|add|edit|remove|import|trust|status|keys|tailscale> [options]
+setupvibe server machines <list|show|add|edit|remove|import|trust|status|keys|tailscale|ssh|run|update|reboot|remote-init|ansible-inventory|runs> [options]
 ```
 
 Exit codes `0`, `2`, `11`. Editions: Remote, Omarchy, Linux and Server.
@@ -13942,6 +13949,190 @@ Exit codes `0`, `2`, `5`, `6`, `11`, `130`. Editions: Remote, Omarchy, Linux and
 
 ```bash
 setupvibe server machines tailscale use-address vps-1
+```
+
+### `machines ssh`
+
+Open an interactive SSH terminal on a machine in the list, with verified host identity.
+
+```bash
+setupvibe server machines ssh <name> [-- <command...>] [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the target and opens no SSH. |
+
+Exit codes `0`, `2`, `5`, `6`, `11`. Editions: Remote, Omarchy, Linux and Server.
+
+#### Example
+
+```bash
+setupvibe server machines ssh vps-1
+```
+
+### `machines run`
+
+Run the same command on one or more machines through `sh -s` stdin, with a plan, per-machine timeout and clean output.
+
+```bash
+setupvibe server machines run [names...] [options] -- <command>
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<tag>` | – | text | – | or names or `--all` | R O L S | Selects the machines with this tag. |
+| `--all` | – | flag | `false` | or names or `--tag` | R O L S | Selects every machine in the list. |
+| `--sudo` | – | flag | `false` | no | R O L S | Runs the command with each machine's sudo mode. |
+| `--timeout` `<seconds>` | – | integer from 5 to 3600 | `60` | no | R O L S | Per-machine timeout in seconds. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan with targets, command, user and sudo, without running. |
+
+Exit codes `0`, `2`, `6`, `10`, `11`, `13`, `130`. Editions: Remote, Omarchy, Linux and Server.
+
+#### Example
+
+```bash
+setupvibe server machines run --tag staycloud --dry-run -- uptime
+```
+
+### `machines update`
+
+Upgrade packages on Debian and Ubuntu machines with noninteractive `apt-get upgrade`, without removing packages.
+
+```bash
+setupvibe server machines update [names...] [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<tag>` | – | text | – | or names or `--all` | R O L S | Selects the machines with this tag. |
+| `--all` | – | flag | `false` | or names or `--tag` | R O L S | Selects every machine in the list. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan with system, pending updates and sudo, without updating. |
+
+Exit codes `0`, `2`, `6`, `10`, `11`, `13`, `130`. Editions: Remote, Omarchy, Linux and Server.
+
+#### Example
+
+```bash
+setupvibe server machines update --tag staycloud
+```
+
+### `machines reboot`
+
+Reboot one or more machines with typed name confirmation and Docker Swarm manager protection.
+
+```bash
+setupvibe server machines reboot <names...> [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<names>` | – | comma-separated list | – | yes, without `--dry-run` | R O L S | Exact name of each machine to reboot, in any order. |
+| `--wait` | – | flag | `false` | no | R O L S | Waits up to 10 minutes for each machine to return with the same SSH identity. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan with the Swarm and sudo checks, without rebooting. |
+
+Exit codes `0`, `2`, `6`, `10`, `11`, `13`, `130`. Editions: Remote, Omarchy, Linux and Server.
+
+#### Example
+
+```bash
+setupvibe server machines reboot vps-1 --confirm-name vps-1
+```
+
+### `machines remote-init`
+
+Install SetupVibe remote on a Debian or Ubuntu machine through the SetupVibe 2 `install.sh` and `remote init`, without a Tailscale key.
+
+```bash
+setupvibe server machines remote-init <name> --user <login> [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | text | – | yes | R O L S | Working Linux account to create or adopt on the remote machine. |
+| `--ssh-key` `<file>` | – | path to a `.pub` file | – | yes with `--nopasswd` | R O L S | Local OpenSSH public key (`.pub`) to install on the account. |
+| `--nopasswd` | – | flag | `false` | no | R O L S | Creates a key-only account with passwordless sudo (requires `--ssh-key`). |
+| `--password-stdin` | – | flag | `false` | no | R O L S | Reads the new account password from a hidden terminal prompt and sends it only on stdin. |
+| `--reinstall` | – | flag | `false` | no | R O L S | Allows running even when `setupvibe` is already installed on the machine. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows system, sudo, user, public key and steps, without installing. |
+
+Exit codes `0`, `2`, `6`, `10`, `11`, `13`, `130`. Editions: Remote, Omarchy, Linux and Server.
+
+#### Example
+
+```bash
+setupvibe server machines remote-init vps-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --yes
+```
+
+### `machines ansible-inventory`
+
+Export machines from the list into an Ansible project inventory, showing the diff before writing.
+
+```bash
+setupvibe server machines ansible-inventory [names...] [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<name>` | `-p` | text | – | no | R O L S | Ansible project name. |
+| `--environment` `<name>` | `-e`, `--env` | text | – | no | R O L S | Project environment name. |
+| `--group` `<name>` | `-g` | text | `ungrouped` | no | R O L S | Target group in the inventory. |
+| `--create-group` | – | flag | `false` | no | R O L S | Creates the group if it does not exist yet. |
+| `--update-existing` | – | flag | `false` | no | R O L S | Updates hosts that already exist with another address or port. |
+| `--with-key-path` | – | flag | `false` | no | R O L S | Includes `ansible_ssh_private_key_file` with the local key path. |
+| `--tag` `<tag>` | – | text | – | or names or `--all` | R O L S | Selects the machines with this tag. |
+| `--all` | – | flag | `false` | or names or `--tag` | R O L S | Selects every machine in the list. |
+| `--yes` | `-y` | flag | `false` | no | R O L S | Confirms without asking. Outside a terminal it is what lets the command go on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the diff and warnings without writing the inventory. |
+
+Exit codes `0`, `2`, `3`, `6`, `10`, `11`, `130`. Editions: Remote, Omarchy, Linux and Server.
+
+#### Example
+
+```bash
+setupvibe server machines ansible-inventory --project infra --environment prod --group web vps-1 vps-2 --yes
+```
+
+### `machines runs`
+
+List the history of actions run on managed machines, from newest to oldest.
+
+```bash
+setupvibe server machines runs [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--machine` `<name>` | – | text | – | no | R O L S | Filters by actions on this machine. |
+| `--action` `<action>` | – | `ssh`, `run`, `update`, `reboot`, `remote-init` or `ansible-inventory` | – | no | R O L S | Filters by action type. |
+| `--since` `<iso>` | – | ISO 8601 date and time | – | no | R O L S | Shows only runs started at or after this date and time. |
+| `--limit` `<count>` | – | integer from 1 to 5000 | `200` | no | R O L S | Maximum number of runs returned. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Reads the history normally and marks `dryRun: true` in JSON. |
+
+Exit codes `0`, `2`, `3`, `6`, `11`. Editions: Remote, Omarchy, Linux and Server.
+
+#### Example
+
+```bash
+setupvibe server machines runs --machine vps-1 --json
 ```
 
 <!-- setupvibe:d8-tailscale-machines:end -->

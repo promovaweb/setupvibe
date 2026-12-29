@@ -99,6 +99,13 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`machines tailscale`](#machines-tailscale) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`machines tailscale install`](#machines-tailscale-install) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`machines tailscale use-address`](#machines-tailscale-use-address) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines ssh`](#machines-ssh) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines run`](#machines-run) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines update`](#machines-update) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines reboot`](#machines-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines remote-init`](#machines-remote-init) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines ansible-inventory`](#machines-ansible-inventory) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`machines runs`](#machines-runs) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`list`](#list) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [`show`](#show) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`install`](#install) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
@@ -13573,10 +13580,10 @@ setupvibe server tailscale device remove web-1 --confirm-name web-1
 
 ### `machines`
 
-Mantenha numa lista só as outras máquinas que você administra por SSH a partir desta: adicionar, importar, confirmar a identidade, ler o estado, cuidar das chaves e instalar o Tailscale.
+Mantenha numa lista só as outras máquinas que você administra por SSH a partir desta: adicionar, importar, confirmar a identidade, ler o estado, cuidar das chaves, instalar o Tailscale e rodar ações do dia a dia.
 
 ```bash
-setupvibe server machines <list|show|add|edit|remove|import|trust|status|keys|tailscale> [options]
+setupvibe server machines <list|show|add|edit|remove|import|trust|status|keys|tailscale|ssh|run|update|reboot|remote-init|ansible-inventory|runs> [options]
 ```
 
 Códigos de saída `0`, `2`, `11`. Edições: Remote, Omarchy, Linux e Server.
@@ -13942,6 +13949,190 @@ Códigos de saída `0`, `2`, `5`, `6`, `11`, `130`. Edições: Remote, Omarchy, 
 
 ```bash
 setupvibe server machines tailscale use-address vps-1
+```
+
+### `machines ssh`
+
+Abra um terminal SSH interativo numa máquina da lista, com a identidade de host conferida.
+
+```bash
+setupvibe server machines ssh <name> [-- <command...>] [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o destino e não abre o SSH. |
+
+Códigos de saída `0`, `2`, `5`, `6`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines ssh vps-1
+```
+
+### `machines run`
+
+Rode o mesmo comando em uma ou várias máquinas pelo stdin de `sh -s`, com plano, prazo por máquina e saída limpa.
+
+```bash
+setupvibe server machines run [names...] [options] -- <command>
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Seleciona as máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Seleciona todas as máquinas da lista. |
+| `--sudo` | – | flag | `false` | não | R O L S | Roda o comando com o modo de sudo de cada máquina. |
+| `--timeout` `<segundos>` | – | inteiro de 5 a 3600 | `60` | não | R O L S | Prazo por máquina em segundos. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano com alvos, comando, usuário e sudo, sem rodar. |
+
+Códigos de saída `0`, `2`, `6`, `10`, `11`, `13`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines run --tag staycloud --dry-run -- uptime
+```
+
+### `machines update`
+
+Atualize os pacotes em máquinas Debian e Ubuntu com `apt-get upgrade` não interativo, sem remover pacotes.
+
+```bash
+setupvibe server machines update [names...] [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Seleciona as máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Seleciona todas as máquinas da lista. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano com sistema, atualizações pendentes e sudo, sem atualizar. |
+
+Códigos de saída `0`, `2`, `6`, `10`, `11`, `13`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines update --tag staycloud
+```
+
+### `machines reboot`
+
+Reinicie uma ou várias máquinas com confirmação por nome digitado e proteção dos managers do Docker Swarm.
+
+```bash
+setupvibe server machines reboot <names...> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<nomes>` | – | lista separada por vírgula | – | sim, sem `--dry-run` | R O L S | Nome exato de cada máquina a reiniciar, em qualquer ordem. |
+| `--wait` | – | flag | `false` | não | R O L S | Espera até 10 minutos cada máquina voltar com a mesma identidade SSH. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano com o aviso do Swarm e do sudo, sem reiniciar. |
+
+Códigos de saída `0`, `2`, `6`, `10`, `11`, `13`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines reboot vps-1 --confirm-name vps-1
+```
+
+### `machines remote-init`
+
+Instale o SetupVibe remote numa máquina Debian ou Ubuntu pelo `install.sh` do SetupVibe 2 e pelo `remote init`, sem chave do Tailscale.
+
+```bash
+setupvibe server machines remote-init <name> --user <login> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | texto | – | sim | R O L S | Conta Linux de trabalho a criar ou adotar na máquina remota. |
+| `--ssh-key` `<arquivo>` | – | caminho de arquivo `.pub` | – | sim com `--nopasswd` | R O L S | Chave pública OpenSSH (`.pub`) desta máquina para instalar na conta. |
+| `--nopasswd` | – | flag | `false` | não | R O L S | Cria conta só com chave e sudo sem senha (exige `--ssh-key`). |
+| `--password-stdin` | – | flag | `false` | não | R O L S | Lê a senha da conta nova num campo oculto do terminal e envia só pelo stdin. |
+| `--reinstall` | – | flag | `false` | não | R O L S | Permite rodar mesmo quando `setupvibe` já está instalado na máquina. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra sistema, sudo, usuário, chave pública e passos, sem instalar. |
+
+Códigos de saída `0`, `2`, `6`, `10`, `11`, `13`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines remote-init vps-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --yes
+```
+
+### `machines ansible-inventory`
+
+Leve máquinas da lista para o inventário de um projeto Ansible, mostrando a diferença antes de gravar.
+
+```bash
+setupvibe server machines ansible-inventory [names...] [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<nome>` | `-p` | texto | – | não | R O L S | Nome do projeto Ansible. |
+| `--environment` `<nome>` | `-e`, `--env` | texto | – | não | R O L S | Nome do ambiente do projeto. |
+| `--group` `<nome>` | `-g` | texto | `ungrouped` | não | R O L S | Grupo de destino no inventário. |
+| `--create-group` | – | flag | `false` | não | R O L S | Cria o grupo se ele ainda não existe. |
+| `--update-existing` | – | flag | `false` | não | R O L S | Atualiza hosts que já existem com outro endereço ou porta. |
+| `--with-key-path` | – | flag | `false` | não | R O L S | Inclui `ansible_ssh_private_key_file` com o caminho local da chave. |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Seleciona as máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Seleciona todas as máquinas da lista. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra a diferença e os avisos sem gravar o inventário. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `10`, `11`, `130`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines ansible-inventory --project infra --environment prod --group web vps-1 vps-2 --yes
+```
+
+### `machines runs`
+
+Consulte o histórico das ações executadas nas máquinas, da mais nova para a mais antiga.
+
+```bash
+setupvibe server machines runs [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--machine` `<nome>` | – | texto | – | não | R O L S | Filtra pelas ações desta máquina. |
+| `--action` `<ação>` | – | `ssh`, `run`, `update`, `reboot`, `remote-init` ou `ansible-inventory` | – | não | R O L S | Filtra pelo tipo de ação. |
+| `--since` `<iso>` | – | data e hora ISO 8601 | – | não | R O L S | Mostra apenas ações iniciadas a partir desta data e hora. |
+| `--limit` `<quantidade>` | – | inteiro de 1 a 5000 | `200` | não | R O L S | Número máximo de registros devolvidos. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Lê o histórico normalmente e marca `dryRun: true` no JSON. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server machines runs --machine vps-1 --json
 ```
 
 <!-- setupvibe:d8-tailscale-machines:end -->

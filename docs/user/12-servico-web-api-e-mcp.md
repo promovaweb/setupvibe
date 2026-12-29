@@ -1049,8 +1049,9 @@ máquina.
 
 Na Remote, na Server, na Linux e na Omarchy, **Máquinas** (`/machines`)
 mostra as [máquinas que você administra por SSH](../conceitos/maquinas.md), em
-duas visões: **Lista** e **Chaves** (`/machines/keys`). Cada página roda os
-mesmos commands `machines` da CLI e da TUI, com plano e confirmação.
+três visões: **Lista**, **Chaves** (`/machines/keys`) e **Histórico**
+(`/machines/runs`). Cada página roda os mesmos commands `machines` da CLI e da
+TUI, com plano e confirmação.
 
 | Página | O que faz |
 | --- | --- |
@@ -1063,10 +1064,17 @@ mesmos commands `machines` da CLI e da TUI, com plano e confirmação.
 | `/machines/<nome>/keys/install` e `/machines/<nome>/keys/remove` | instala ou tira uma chave pública |
 | `/machines/tailscale` e `/machines/<nome>/tailscale` | instala o Tailscale em várias máquinas ou passa uma para o endereço da rede |
 | `/machines/keys/new` | mostra o command `machines keys create` com o botão de copiar, porque a chave nasce num terminal |
+| `/machines/<nome>/terminal` | mostra o command `machines ssh` com o botão de copiar e o motivo de não haver terminal nem comando livre no navegador |
+| `/machines/update` e `/machines/<nome>/update` | atualiza pacotes em máquinas Debian e Ubuntu marcadas ou numa só, com plano, andamento por máquina e aviso de reinício pedido |
+| `/machines/reboot` e `/machines/<nome>/reboot` | reinicia as máquinas marcadas ou uma só, exigindo digitar o nome de cada uma, com proteção dos managers do Swarm e opção de esperar a volta |
+| `/machines/<nome>/remote-init` | instala o SetupVibe remote em Debian ou Ubuntu com conta nova só por chave (`.pub`) ou adotando conta existente |
+| `/machines/ansible-inventory` | leva as máquinas marcadas para o inventário de um projeto e ambiente do Ansible, mostrando a diferença antes de gravar |
+| `/machines/runs` e `/machines/<nome>/runs` | mostra o histórico de ações com coluna ID e resumo limpo, sem saída completa nem segredos |
 
-A web não pede senha. Uma máquina que só aceita senha no SSH, ou que precisa
-da senha do sudo para o Tailscale, aparece com o command da CLI para você rodar
-num terminal. Identidade trocada interrompe, sem opção para ignorar.
+A web não pede senha e não executa comandos livres. Uma máquina que só aceita
+senha no SSH, ou que precisa da senha do sudo, aparece com o command da CLI
+para você rodar num terminal. Identidade trocada interrompe, sem opção para
+ignorar.
 
 ### Migração do SetupVibe 1
 
@@ -1234,9 +1242,11 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/tailscale/enroll` | sessão ou chave | o resultado da última entrada desta máquina em segundo plano, sem a chave |
 | `GET /api/v1/machines` | sessão ou chave | as máquinas da lista, com endereço, usuário, porta, etiquetas, origens, vínculos e último estado; aceita `tag` |
 | `GET /api/v1/machines/keys` | sessão ou chave | as chaves de `~/.ssh` com tipo, impressão digital, frase, ssh-agent e máquinas que usam cada uma; nunca lê a chave privada |
+| `GET /api/v1/machines/runs` | sessão ou chave | o histórico de ações das máquinas, da mais nova para a mais antiga, com resumo limpo de até 4 KiB; aceita `machine`, `action`, `since` e `limit` |
 | `GET /api/v1/machines/import/:source` | sessão ou chave | a prévia de uma importação (`ssh-config`, `tailscale`, `swarm`, `ansible` ou `proxmox`), sem SSH e sem gravar; aceita `project`, `environment` e `connection` |
 | `GET /api/v1/machines/:name/status` | sessão ou chave | o último estado guardado de uma máquina, sem abrir SSH |
-| `GET /api/v1/machines/:name` | sessão ou chave | uma máquina, com impressão digital, origens, vínculos, último estado e avisos; desconhecida devolve 404 |
+| `GET /api/v1/machines/:name/runs` | sessão ou chave | o histórico de ações de uma máquina, da mais nova para a mais antiga, sem saída completa nem segredos; aceita `action`, `since` e `limit` |
+| `GET /api/v1/machines/:name` | sessão ou chave | uma máquina, com impressão digital, origens, vínculos, último estado, avisos e o command do terminal; desconhecida devolve 404 |
 | `GET /api/v1/machine` | sessão ou chave | fatos da máquina e a última leitura ao vivo |
 | `GET /api/v1/users` | sessão ou chave | contas e checklist do módulo Usuários |
 | `GET /api/v1/users/:name` | sessão ou chave | ficha de uma conta: grupos, pasta, shell, regras de sudo e datas da senha |
@@ -1947,7 +1957,7 @@ curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -
 A senha de `user create` vai em `stdin_secret`, só com sessão, direto para a
 entrada padrão do command. O serviço nunca grava essa senha.
 
-As mudanças da credencial única e de Máquinas também passam por `POST /api/v1/operations`, com o command no corpo: `tailscale credential remove`, `tailscale network prepare`, `tailscale enroll`, `tailscale device approve|expiry|remove` e os `machines` de adicionar, editar, remover, importar, confirmar a identidade, ler o estado, instalar e tirar chaves e instalar o Tailscale. `tailscale credential connect` e `tailscale key create` são recusados como operação, porque o valor passaria pela requisição, e `machines keys create` também, porque roda num terminal. `machines trust` pela API exige `--fingerprint`. Nenhuma operação aceita senha.
+As mudanças da credencial única e de Máquinas também passam por `POST /api/v1/operations`, com o command no corpo: `tailscale credential remove`, `tailscale network prepare`, `tailscale enroll`, `tailscale device approve|expiry|remove` e os `machines` de adicionar, editar, remover, importar, confirmar a identidade, ler o estado, instalar e tirar chaves, instalar o Tailscale, atualizar pacotes (`machines update`), reiniciar (`machines reboot`), instalar o SetupVibe remote (`machines remote-init`) e levar ao inventário do Ansible (`machines ansible-inventory`). `tailscale credential connect` e `tailscale key create` são recusados como operação, porque o valor passaria pela requisição, e `machines keys create`, `machines ssh` e `machines run` também, porque rodam num terminal. `machines trust` pela API exige `--fingerprint`, `machines reboot` exige `--confirm-name` com todos os nomes e segue a proteção do Swarm, e `machines remote-init` aceita em `--ssh-key` apenas o caminho de um arquivo `.pub` desta máquina. Nenhuma operação de `machines` aceita `--password-stdin`, `--sudo-stdin` ou `sudo_secret`: `sudo_secret` é a senha desta máquina e é recusado nessas operações.
 
 ### Tempo real
 

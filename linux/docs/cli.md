@@ -4774,12 +4774,12 @@ Não tira a máquina da lista de Máquinas do SetupVibe, que é outra coisa (`ma
 
 ### `{{bin}} machines`
 
-Mantenha numa lista só as outras máquinas que você administra por SSH a partir desta: adicionar, importar, confirmar a identidade, ler o estado, cuidar das chaves e instalar o Tailscale.
+Mantenha numa lista só as outras máquinas que você administra por SSH a partir desta: adicionar, importar, confirmar a identidade, ler o estado, cuidar das chaves, instalar o Tailscale e rodar ações do dia a dia.
 
 #### Sintaxe
 
 ```bash
-{{bin}} machines <list|show|add|edit|remove|import|trust|status|keys|tailscale> [options]
+{{bin}} machines <list|show|add|edit|remove|import|trust|status|keys|tailscale|ssh|run|update|reboot|remote-init|ansible-inventory|runs> [options]
 ```
 
 #### Argumentos e options
@@ -4978,7 +4978,7 @@ Adicione uma máquina à mão, com o nome que você escolhe, o endereço, o usu�
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | R O L S | Nome único, com até 63 letras minúsculas, números e hífens, começando por letra ou número. `keys`, `import`, `new` e `tailscale` são reservados. |
+| `name` | – | texto | – | sim | R O L S | Nome único, com até 63 letras minúsculas, números e hífens, começando por letra ou número. `keys`, `import`, `new`, `tailscale` e `runs` são reservados. |
 
 ##### Opções
 
@@ -5917,6 +5917,511 @@ Não fecha o SSH público nem muda o firewall: isso fica com você. Para voltar,
 
 ```bash
 {{bin}} machines edit vps-1 --address 192.0.2.10   # volta ao endereço público
+```
+
+### `{{bin}} machines ssh`
+
+Abra um terminal SSH interativo numa máquina da lista, com a identidade de host conferida.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines ssh <name> [-- <command...>] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome da máquina na lista, como `machines list` mostra. |
+| `command` | – | texto, opcional | – | não | R O L S | Comando opcional para rodar no terminal remoto, depois de `--`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o destino e não abre o SSH. |
+
+#### Saída
+
+Entrega o terminal inteiro ao `ssh` do sistema e devolve o código dele ao sair. Com `--dry-run`, mostra `user@address:port` e `StrictHostKeyChecking=yes`. Com saída `255` do `ssh`, mostra o motivo de conexão e o próximo passo. Com `--json`, `data` traz `machine`, `code`, `message` e `hint`.
+
+#### Efeitos persistentes
+
+Registra a sessão na tabela `machine_runs` de `~/.setupvibe/service.db` com ação `ssh` e resumo limpo, sem gravar o que foi digitado nem a saída.
+
+#### Permissões
+
+A sua conta, num terminal interativo. Se a máquina só aceita senha, o próprio `ssh` pede a senha e o SetupVibe não a lê.
+
+#### Recusas e exit codes
+
+`USAGE` (2) fora de um terminal interativo, sem a identidade confirmada (aponta `machines trust <nome>`) ou com identidade trocada (`identity-changed`). `NOT_FOUND` (6) quando a máquina não está na lista. `NETWORK_OR_API` (5) quando a conexão falha antes de abrir a sessão. Códigos diferentes de zero do `ssh` passam direto para o código de saída.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só funciona na CLI e na TUI. A web, a API e o MCP recusam `machines ssh` e mostram o command para copiar.
+
+#### Exemplos
+
+```bash
+{{bin}} machines ssh vps-1 --dry-run   # confere o destino sem abrir
+```
+
+```bash
+{{bin}} machines ssh vps-1   # abre o terminal interativo
+```
+
+```bash
+{{bin}} machines ssh vps-1 -- htop   # abre um programa no terminal remoto
+```
+
+```bash
+{{bin}} machines ssh db-1 --dry-run --json   # prévia em JSON
+```
+
+```bash
+{{bin}} machines ssh db-1   # outra máquina da lista
+```
+
+### `{{bin}} machines run`
+
+Rode o mesmo comando em uma ou várias máquinas pelo stdin de `sh -s`, com plano, prazo por máquina e saída limpa.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines run [names...] [options] -- <command>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `targets-and-command` | – | nomes e comando após `--` | – | sim | R O L S | Nomes das máquinas (ou use `--tag` ou `--all`), seguidos de `--` e do comando remoto (até 8 KiB). |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Seleciona as máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Seleciona todas as máquinas da lista. |
+| `--sudo` | – | flag | `false` | não | R O L S | Roda o comando com o modo de sudo de cada máquina. |
+| `--timeout` `<segundos>` | – | inteiro de 5 a 3600 | `60` | não | R O L S | Prazo por máquina em segundos. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano com alvos, comando, usuário e sudo, sem rodar. |
+
+#### Saída
+
+Sem `--yes`, mostra o plano (máquinas, comando exato, usuário e sudo) e pede confirmação no terminal. Ao rodar, mostra o progresso e, no fim, o estado, o código, a duração e a saída limpa (até 64 KiB por máquina, informando quantos bytes foram cortados). Com `--json`, `data` traz `applied`, `plan` e `results[]`.
+
+#### Efeitos persistentes
+
+Executa o comando em até oito máquinas ao mesmo tempo com `BatchMode=yes` e grava uma linha por máquina em `machine_runs` no `service.db` com resumo limpo de até 4 KiB, sem a saída completa nem segredos.
+
+#### Permissões
+
+A sua conta, com login por chave e identidade confirmada. Com `--sudo`, usa root, `sudo -n` ou a senha do sudo pedida num campo oculto só num terminal.
+
+#### Recusas e exit codes
+
+`USAGE` (2) sem `--` antes do comando, com comando vazio ou acima de 8 KiB, `--timeout` fora de 5 a 3600 ou sem alvo. `NOT_FOUND` (6) com nome fora da lista ou etiqueta sem máquina. `PARTIAL` (10) quando alguma máquina falhou, estourou o prazo ou foi recusada; as outras seguem. `SUDO_PASSWORD` (13) quando `--sudo` precisa de senha fora de um terminal. `INTERRUPTED` (130) com Ctrl+C ou resposta não.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só existe na CLI e na TUI: a web, a API e o MCP recusam `machines run`. Sequências de controle somem, bytes binários viram caractere de substituição e segredos são mascarados.
+
+#### Exemplos
+
+```bash
+{{bin}} machines run vps-1 vps-2 -- df -h   # mostra o plano e pede confirmação
+```
+
+```bash
+{{bin}} machines run --tag staycloud --dry-run -- uptime   # plano por etiqueta sem rodar
+```
+
+```bash
+{{bin}} machines run --tag staycloud --yes -- uptime   # roda nas VPS da etiqueta
+```
+
+```bash
+{{bin}} machines run vps-1 --sudo --timeout 120 --yes -- systemctl is-active docker   # com sudo e prazo de 2 minutos
+```
+
+```bash
+{{bin}} machines run --all --yes --json -- uname -r   # todas as máquinas em JSON
+```
+
+### `{{bin}} machines update`
+
+Atualize os pacotes em máquinas Debian e Ubuntu com `apt-get upgrade` não interativo, sem remover pacotes.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines update [names...] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `names` | – | texto, um ou mais | – | ou `--tag` ou `--all` | R O L S | Nomes das máquinas que serão atualizadas. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Seleciona as máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Seleciona todas as máquinas da lista. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano com sistema, atualizações pendentes e sudo, sem atualizar. |
+
+#### Saída
+
+O plano mostra sistema, atualizações pendentes do último estado e modo de sudo de cada máquina, além das recusadas. Ao rodar, mostra o progresso e o resultado de cada uma com quantos pacotes foram atualizados e se `/var/run/reboot-required` pede reinício (apontando `machines reboot`). Com `--json`, `data` traz `applied`, `plan` e `results[]`.
+
+#### Efeitos persistentes
+
+Roda `apt-get update` e `apt-get -y upgrade` com `DEBIAN_FRONTEND=noninteractive`, `--force-confold` e `DPkg::Lock::Timeout=600` (até 15 minutos por máquina, oito juntas), nunca `dist-upgrade` nem remoção de pacotes. Grava uma linha por máquina em `machine_runs`.
+
+#### Permissões
+
+Em cada máquina, root, `sudo -n` ou a senha do sudo pedida num campo oculto só num terminal da CLI ou da TUI.
+
+#### Recusas e exit codes
+
+`USAGE` (2) sem alvo. `NOT_FOUND` (6) com nome fora da lista ou etiqueta sem máquina. `PARTIAL` (10) quando alguma máquina falha, está com o lock do apt ocupado por 600 s (`apt-busy`), é outro sistema como Arch/Omarchy (`unsupported-system`), é esta máquina (`self-machine`, aponta `{{bin}} update`) ou foi recusada; as outras seguem. `SUDO_PASSWORD` (13) quando o sudo pede senha fora de um terminal. `INTERRUPTED` (130) com Ctrl+C ou resposta não.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Vale só para Debian e Ubuntu. A API recusa `sudo_secret` nesta operação, e a web e o MCP recusam máquinas que pedem senha do sudo com o command da CLI.
+
+#### Exemplos
+
+```bash
+{{bin}} machines update vps-1 --dry-run   # plano de uma máquina
+```
+
+```bash
+{{bin}} machines update --tag staycloud   # plano por etiqueta com pergunta
+```
+
+```bash
+{{bin}} machines update --tag staycloud --yes   # atualiza as VPS da etiqueta
+```
+
+```bash
+{{bin}} machines update --all --dry-run --json   # plano de todas em JSON
+```
+
+```bash
+{{bin}} machines update vps-1 db-1 --yes --json   # duas máquinas em JSON
+```
+
+### `{{bin}} machines reboot`
+
+Reinicie uma ou várias máquinas com confirmação por nome digitado e proteção dos managers do Docker Swarm.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines reboot <names...> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `names` | – | texto, um ou mais | – | sim | R O L S | Nomes das máquinas a reiniciar. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<nomes>` | – | lista separada por vírgula | – | sim, sem `--dry-run` | R O L S | Nome exato de cada máquina a reiniciar, em qualquer ordem. |
+| `--wait` | – | flag | `false` | não | R O L S | Espera até 10 minutos cada máquina voltar com a mesma identidade SSH. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano com o aviso do Swarm e do sudo, sem reiniciar. |
+
+#### Saída
+
+Sem `--wait`, devolve `reboot-requested` (reinício pedido) assim que o `systemctl reboot` é aceito; isso não quer dizer que a máquina já voltou. Com `--wait`, devolve `back` quando ela responde com um novo `boot_id` e a mesma identidade SSH, ou `not-back` depois de 10 minutos. Com `--json`, `data` traz `applied`, `plan` e `results[]`.
+
+#### Efeitos persistentes
+
+Envia `systemctl reboot` pelo sudo de cada máquina (conferindo antes o `boot_id` para nunca reiniciar esta máquina) e grava uma linha por máquina em `machine_runs`.
+
+#### Permissões
+
+Em cada máquina, root, `sudo -n` ou a senha do sudo pedida num campo oculto só num terminal da CLI ou da TUI.
+
+#### Recusas e exit codes
+
+`USAGE` (2) sem `--confirm-name` com todos os nomes, quando algum alvo é esta máquina (`self-machine`), ou quando o pedido derrubaria todos os managers do Swarm ou o quórum (`swarm-quorum`; sem leitura dos nós, aceita no máximo um manager por pedido). `NOT_FOUND` (6) com nome fora da lista. `PARTIAL` (10) quando alguma máquina falha, não volta em 10 minutos (`not-back`) ou volta com outra identidade (`identity-changed`). `SUDO_PASSWORD` (13) quando o sudo pede senha fora de um terminal. `INTERRUPTED` (130) com Ctrl+C.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não existe no MCP. A API exige `--confirm-name`, recusa `sudo_secret` e aplica a mesma proteção do Swarm.
+
+#### Exemplos
+
+```bash
+{{bin}} machines reboot vps-1 --dry-run   # plano de reinício
+```
+
+```bash
+{{bin}} machines reboot vps-1 --confirm-name vps-1   # pede o reinício sem esperar
+```
+
+```bash
+{{bin}} machines reboot vps-1 --confirm-name vps-1 --wait   # reinicia e espera voltar
+```
+
+```bash
+{{bin}} machines reboot vps-1 vps-2 --confirm-name vps-1,vps-2 --wait   # duas máquinas com os nomes digitados
+```
+
+```bash
+{{bin}} machines reboot vps-1 --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} machines remote-init`
+
+Instale o SetupVibe remote numa máquina Debian ou Ubuntu pelo `install.sh` do SetupVibe 2 e pelo `remote init`, sem chave do Tailscale.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines remote-init <name> --user <login> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R O L S | Nome da máquina na lista, como `machines list` mostra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | texto | – | sim | R O L S | Conta Linux de trabalho a criar ou adotar na máquina remota. |
+| `--ssh-key` `<arquivo>` | – | caminho de arquivo `.pub` | – | sim com `--nopasswd` | R O L S | Chave pública OpenSSH (`.pub`) desta máquina para instalar na conta. |
+| `--nopasswd` | – | flag | `false` | não | R O L S | Cria conta só com chave e sudo sem senha (exige `--ssh-key`). |
+| `--password-stdin` | – | flag | `false` | não | R O L S | Lê a senha da conta nova num campo oculto do terminal e envia só pelo stdin. |
+| `--reinstall` | – | flag | `false` | não | R O L S | Permite rodar mesmo quando `setupvibe` já está instalado na máquina. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra sistema, sudo, usuário, chave pública e passos, sem instalar. |
+
+#### Saída
+
+Mostra o plano (sistema, sudo, usuário, chave pública e passos) e, ao rodar, o resultado limpo do `remote init` remoto e o próximo passo para colocar a máquina na rede com `machines tailscale install`. Com `--json`, `data` traz `applied`, `plan` e `result`.
+
+#### Efeitos persistentes
+
+Envia o script pelo stdin, grava a chave pública num arquivo temporário `0600` apagado ao sair, baixa o `install.sh` do SetupVibe 2 e roda `remote init --yes --non-interactive --json`. Grava o resumo em `machine_runs`.
+
+#### Permissões
+
+Root, `sudo -n` ou a senha do sudo pedida num campo oculto só num terminal. A senha da conta nova (`--password-stdin`) também só entra num terminal.
+
+#### Recusas e exit codes
+
+`USAGE` (2) sem `--user`, com `--nopasswd` e `--password-stdin` juntos, com chave privada em `--ssh-key`, em sistema fora de Debian e Ubuntu (`unsupported-system`), sem `curl` (`missing-curl`), quando já está instalado sem `--reinstall` (`already-installed`) ou com `--password-stdin` fora de um terminal. `NOT_FOUND` (6) sem a máquina. `PARTIAL` (10) quando a instalação remota falha ou estoura o prazo. `SUDO_PASSWORD` (13) quando o sudo pede senha fora de um terminal. `INTERRUPTED` (130) com Ctrl+C ou resposta não.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não recebe chave do Tailscale: entre na rede depois com `machines tailscale install`. Não existe no MCP; na web e na API, `--password-stdin` e `sudo_secret` são recusados.
+
+#### Exemplos
+
+```bash
+{{bin}} machines remote-init vps-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --dry-run   # plano só com chave
+```
+
+```bash
+{{bin}} machines remote-init vps-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --yes   # instala com conta só por chave
+```
+
+```bash
+{{bin}} machines remote-init vps-1 --user deploy --yes   # adota uma conta existente
+```
+
+```bash
+{{bin}} machines remote-init vps-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --reinstall --dry-run   # plano de reinstalação
+```
+
+```bash
+{{bin}} machines remote-init vps-1 --user dev --ssh-key ~/.ssh/id_ed25519.pub --nopasswd --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} machines ansible-inventory`
+
+Leve máquinas da lista para o inventário de um projeto Ansible, mostrando a diferença antes de gravar.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines ansible-inventory [names...] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `names` | – | texto, um ou mais | – | ou `--tag` ou `--all` | R O L S | Nomes das máquinas que vão para o inventário. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--project` `<nome>` | `-p` | texto | – | não | R O L S | Nome do projeto Ansible. |
+| `--environment` `<nome>` | `-e`, `--env` | texto | – | não | R O L S | Nome do ambiente do projeto. |
+| `--group` `<nome>` | `-g` | texto | `ungrouped` | não | R O L S | Grupo de destino no inventário. |
+| `--create-group` | – | flag | `false` | não | R O L S | Cria o grupo se ele ainda não existe. |
+| `--update-existing` | – | flag | `false` | não | R O L S | Atualiza hosts que já existem com outro endereço ou porta. |
+| `--with-key-path` | – | flag | `false` | não | R O L S | Inclui `ansible_ssh_private_key_file` com o caminho local da chave. |
+| `--tag` `<etiqueta>` | – | texto | – | ou nomes ou `--all` | R O L S | Seleciona as máquinas com esta etiqueta. |
+| `--all` | – | flag | `false` | ou nomes ou `--tag` | R O L S | Seleciona todas as máquinas da lista. |
+| `--yes` | `-y` | flag | `false` | não | R O L S | Confirma sem perguntar. Fora de um terminal, é o que permite seguir. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra a diferença e os avisos sem gravar o inventário. |
+
+#### Saída
+
+Mostra o plano com o estado de cada máquina (`add`, `update`, `unchanged`, `conflict`, `existing-address`), os avisos e a diferença do arquivo de inventário. Ao gravar, mostra quantos vínculos foram salvos. Com `--json`, `data` traz `applied`, `plan` e `result`.
+
+#### Efeitos persistentes
+
+Grava `ansible_host`, `ansible_user` e `ansible_port` (e `ansible_ssh_private_key_file` só com `--with-key-path`) no arquivo de inventário do projeto, salva o vínculo Ansible em cada máquina no `service.db` e registra a ação em `machine_runs`.
+
+#### Permissões
+
+A sua conta, com permissão de escrita na pasta do projeto Ansible. Não abre SSH.
+
+#### Recusas e exit codes
+
+`USAGE` (2) sem alvo ou com grupo novo sem `--create-group`. `NOT_FOUND` (6) sem a máquina, sem o projeto ou sem o ambiente. `CONFIG` (3) quando o inventário é dinâmico, cifrado ou só leitura, ou quando o `service.db` não abre. `PARTIAL` (10) quando algum host ficou em conflito sem `--update-existing`. `INTERRUPTED` (130) quando você responde não.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca grava senha, variável de sudo, conteúdo de chave privada nem opção que desliga a verificação de host. Não existe no MCP porque grava arquivos de um projeto que pode estar no Git.
+
+#### Exemplos
+
+```bash
+{{bin}} machines ansible-inventory --project infra --environment prod --group web vps-1 vps-2 --dry-run   # vê a diferença sem gravar
+```
+
+```bash
+{{bin}} machines ansible-inventory --project infra --environment prod --group web vps-1 vps-2 --yes   # grava os dois hosts
+```
+
+```bash
+{{bin}} machines ansible-inventory --project infra --environment prod --group app --create-group --tag staycloud --dry-run   # plano criando grupo novo
+```
+
+```bash
+{{bin}} machines ansible-inventory --project infra --environment prod --group web vps-1 --update-existing --with-key-path --yes   # atualiza host e inclui caminho da chave
+```
+
+```bash
+{{bin}} machines ansible-inventory --project infra --environment prod --all --dry-run --json   # prévia de todas em JSON
+```
+
+### `{{bin}} machines runs`
+
+Consulte o histórico das ações executadas nas máquinas, da mais nova para a mais antiga.
+
+#### Sintaxe
+
+```bash
+{{bin}} machines runs [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--machine` `<nome>` | – | texto | – | não | R O L S | Filtra pelas ações desta máquina. |
+| `--action` `<ação>` | – | `ssh`, `run`, `update`, `reboot`, `remote-init` ou `ansible-inventory` | – | não | R O L S | Filtra pelo tipo de ação. |
+| `--since` `<iso>` | – | data e hora ISO 8601 | – | não | R O L S | Mostra apenas ações iniciadas a partir desta data e hora. |
+| `--limit` `<quantidade>` | – | inteiro de 1 a 5000 | `200` | não | R O L S | Número máximo de registros devolvidos. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Lê o histórico normalmente e marca `dryRun: true` no JSON. |
+
+#### Saída
+
+Tabela com `ID`, `STARTED`, `MACHINE`, `ACTION`, `ORIGIN`, `STATE`, `CODE` e `SUMMARY`. Com `--json`, `data.runs[]` traz cada registro com `id`, `machine`, `action`, `origin` (`cli`, `tui`, `web` ou `mcp`), `startedAt`, `finishedAt`, `code`, `state` e `summary`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê a tabela `machine_runs` de `~/.setupvibe/service.db` sem abrir SSH.
+
+#### Permissões
+
+A sua conta, sem sudo.
+
+#### Recusas e exit codes
+
+`USAGE` (2) com `--action`, `--since` ou `--limit` inválidos. `NOT_FOUND` (6) quando `--machine` não está na lista. `CONFIG` (3) quando o `service.db` não abre.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Guarda um resumo limpo de até 4 KiB por linha, nunca a saída completa nem segredos. Mantém até 90 dias e no máximo 5.000 linhas; remover a máquina apaga o histórico dela junto.
+
+#### Exemplos
+
+```bash
+{{bin}} machines runs --dry-run   # lê o histórico em modo dry-run
+```
+
+```bash
+{{bin}} machines runs --machine vps-1 --json   # histórico de uma máquina em JSON
+```
+
+```bash
+{{bin}} machines runs --action update --limit 20   # últimas 20 atualizações
+```
+
+```bash
+{{bin}} machines runs --since 2026-12-29T00:00:00Z   # ações a partir de uma data
+```
+
+```bash
+{{bin}} machines runs --machine db-1 --action reboot   # reinícios de uma máquina
 ```
 
 <!-- setupvibe:d8-tailscale-machines:end -->
