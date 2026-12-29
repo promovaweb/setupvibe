@@ -273,7 +273,7 @@ describe("reads", () => {
       for (const name of OPERATIONS) expect(described, name).toContain(`proxmox node ${name}`);
       for (const text of ["`allow-essential`", "`server`", "`search`", "`timezone`", "`confirm-name`", "`allow-quorum-loss`", "Sys.Audit", "Sys.Modify", "Sys.Syslog", "Sys.PowerMgmt", "5000"]) expect(described).toContain(text);
     }
-    for (const edition of WITHOUT) expect(Object.keys(openApiDocument(edition).paths as object).filter((p) => p.includes("/nodes/")), edition).toEqual([]);
+    for (const edition of WITHOUT) expect(Object.keys(openApiDocument(edition).paths as object).filter((p) => p.includes("/proxmox/") && p.includes("/nodes/")), edition).toEqual([]);
   });
 });
 
