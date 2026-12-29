@@ -302,14 +302,13 @@ test("AC-018: display and body families with three weights", () => {
 });
 
 // SPECSFY: SPEC-0047 AC-019 US-001 FR-008 NFR-003
-test("AC-019: the entry screens keep the layout of specs 0040 and 0041", () => {
+test("AC-019: the entry screens use the Terminal frame and system button sizing", () => {
   const layout = read("features/auth/AuthLayout.tsx");
-  expect(layout).toContain("lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]");
-  expect(layout).toContain("max-w-[25rem]");
-  expect(read("features/setup/SetupForm.tsx")).toContain("h-10");
+  expect(layout).toContain("term-screen");
+  expect(layout).toContain("term-frame");
+  expect(read("features/setup/SetupForm.tsx")).toContain("reg-code-input");
   expect(read("components/ui/button.tsx")).toMatch(/lg:\s*"h-10/);
-  // The name on the brand panel takes the heading weight of the system, no heavier.
-  expect(read("components/auth/BrandPanel.tsx")).not.toContain("font-extrabold");
+  expect(layout).not.toContain("font-extrabold");
 });
 
 // The bento of spec 0046 with fourteen units: Inventory and Users wide, Doctor 2 × 2, six small cells.

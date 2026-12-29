@@ -415,8 +415,8 @@ test("AC-016: a loop only on the live mark and on progress", () => {
   const loops = [...new Set([...rules().matchAll(/animation:\s*([^;]*);/g)].flatMap((match) => match[1]!.split(",").filter((part) => /\binfinite\b/.test(part)).map((part) => part.match(/\b(sv-[a-z-]+)/)?.[1] ?? part.trim())))].sort();
   // On the authenticated screens: the live mark, the skeleton and the spinner (progress).
   const app = ["sv-live", "sv-pulse", "sv-spin"];
-  // The ambient motion of the entry screens (owner's request, spec 0041) and the caret of the PIN field, which blinks as any text caret.
-  const entry = ["sv-scan", "sv-map-pulse", "sv-map-arrive", "sv-map-ring", "sv-signal", "sv-caret"];
+  // Only the caret of the PIN field blinks on the entry screens (spec 0112 removed the old brand panel loops).
+  const entry = ["sv-caret"];
   for (const name of loops) expect([name, app.includes(name) || entry.includes(name)]).toEqual([name, true]);
   for (const name of app) expect([name, loops.includes(name)]).toEqual([name, true]);
   for (const name of ["live-dot", "skeleton", "spinner"]) expect([name, reduced().includes(name)]).toEqual([name, true]);
@@ -818,7 +818,7 @@ test("AC-031: the entry screens follow the tokens and lead to the dashboard with
   expect(callers.length).toBeGreaterThanOrEqual(1);
   const ui = mount("/login", world({ session: false }));
   await ui.findByRole("heading", { level: 1 });
-  expect((document.querySelector("[data-auth-column]") as HTMLElement).className).toMatch(/max-w-\[25rem\]/);
+  expect((document.querySelector("[data-auth-frame]") as HTMLElement).className).toMatch(/term-frame/);
   expect(document.querySelector("[data-auth-screen]")).not.toBeNull();
 });
 

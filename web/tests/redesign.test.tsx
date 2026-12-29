@@ -587,17 +587,17 @@ test("AC-025: no datum and no action the TUI does not have", () => {
 });
 
 // SPECSFY: SPEC-0044 AC-026 US-001 FR-007 NFR-004
-test("AC-026: the entry screens keep the targets of specs 0040 and 0041", async () => {
+test("AC-026: the entry screens keep the Terminal frame and token grid", async () => {
   const source = css();
   const head = source.split("\n").slice(0, 40).join("\n");
   expect(head).toMatch(/spec 0044/);
-  expect(head).toMatch(/spec 0041/);
-  for (const name of ["color-grid", "color-glow", "color-veil-grid", "color-veil-signal"]) expect([name, source.includes(`--${name}:`)]).toEqual([name, true]);
-  for (const name of ["auth-grid", "auth-scan", "enter-rise"]) expect([name, source.includes(name)]).toEqual([name, true]);
+  expect(head).toMatch(/spec 0112/);
+  for (const name of ["color-grid", "color-glow"]) expect([name, source.includes(`--${name}:`)]).toEqual([name, true]);
+  for (const name of ["term-screen", "term-frame", "enter-rise"]) expect([name, source.includes(name)]).toEqual([name, true]);
   const ui = mount("/login", world({ session: false }));
   await ui.findByRole("heading", { level: 1 });
-  const column = document.querySelector("[data-auth-column]") as HTMLElement;
-  expect(column.className).toMatch(/max-w-\[25rem\]/);
+  const frame = document.querySelector("[data-auth-frame]") as HTMLElement;
+  expect(frame.className).toMatch(/term-frame/);
   expect(document.querySelector("[data-auth-screen]")).not.toBeNull();
 });
 

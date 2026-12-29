@@ -1,5 +1,5 @@
 /**
- * Photographs of the brand panel (spec 0037, FR-007 and NFR-003): each file
+ * Photographs behind the entry screens (specs 0037 and 0112): each file
  * is a WebP of at most 1600px of width and about 200 KB, is in the pool of
  * the screen and has its credit line, with profile, page and licence, in
  * CREDITS.md. No photograph of the folder is left without a credit.
@@ -23,7 +23,7 @@ function webpWidth(bytes: Uint8Array): number {
 
 // SPECSFY: SPEC-0037 AC-014 FR-007 NFR-003
 test("AC-014: every photograph is a WebP of at most 1600px and 200 KB", async () => {
-  expect(files.length).toBeGreaterThanOrEqual(4);
+  expect(files.length).toBe(6);
   for (const name of files) {
     const bytes = new Uint8Array(await Bun.file(new URL(name, folder)).arrayBuffer());
     expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("RIFF");

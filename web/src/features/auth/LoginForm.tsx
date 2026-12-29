@@ -1,17 +1,17 @@
 /**
- * Sign-in by PIN (spec 0033, FR-003; spec 0037, FR-004; contract of spec
- * 0039). The sixth digit sends the form by itself, and the button stays for
- * whoever prefers it. A wrong PIN gets one message, the field is emptied and
- * focused. A 429 of this address (`too_many_attempts`) and the 423 lock of
- * the whole entry (`login_locked`) hold the field and the button until the
- * time the service asked for, with the time left counting down; the lock
- * also says how to open it on the machine. Nothing typed here is stored or
- * logged. Compact since spec 0040: a 40px button that shows a spinner while
- * the PIN is sent, and the messages right under the field.
+ * Sign-in by PIN in the Terminal prompt model (spec 0112; contract of specs
+ * 0033, 0039 and 0040).
+ *
+ * The sixth digit submits automatically and the button stays for whoever
+ * prefers it. A wrong PIN shows in the terminal status line, clears the input
+ * and restores focus. A 429 (`too_many_attempts`) and a 423 (`login_locked`)
+ * disable the input and button with a live countdown bar; the lock hides the
+ * footer through `onLockChange` so the `setupvibe service reset-pin` hint
+ * appears only once. Nothing typed here is stored or logged.
  */
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button } from "../../components/ui/button.tsx";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { PinInput } from "../../components/auth/PinInput.tsx";
+import { Button } from "../../components/ui/button.tsx";
 import { ApiError, api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { pinError } from "../../lib/validate.ts";
@@ -30,8 +30,17 @@ function span(seconds: number): string {
   return seconds < 60 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`;
 }
 
-export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
+export function LoginForm({
+  onSignedIn,
+  onLockChange,
+  footerId,
+}: {
+  onSignedIn(): void;
+  onLockChange?(locked: boolean): void;
+  footerId?: string;
+}) {
   const { t } = useI18n();
+  const statusId = useId();
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"invalid" | "failed" | "format">();
@@ -43,13 +52,20 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
   const pinRef = useRef<HTMLInputElement>(null);
   const sending = useRef(false);
 
+  const held = wait > 0;
+  const locked = held && hold === "locked";
+
+  useEffect(() => {
+    onLockChange?.(locked);
+  }, [locked, onLockChange]);
+
   useEffect(() => {
     if (wait <= 0) return;
     const timer = setTimeout(() => setWait((seconds) => seconds - 1), 1000);
     return () => clearTimeout(timer);
   }, [wait]);
 
-  // The wait is over: the field comes back and takes the focus.
+  // The wait is over: the field comes back and takes focus.
   useEffect(() => {
     if (hold && wait <= 0) {
       setHold(undefined);
@@ -70,7 +86,6 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
     try {
       await api.login({ pin: value });
       setPin("");
-      // The button shows its check for a moment before the screen moves on (spec 0041, FR-004).
       setBusy(false);
       setDone(true);
       await settle();
@@ -86,7 +101,6 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
       } else {
         const wrong = caught instanceof ApiError && (caught.status === 401 || caught.status === 400);
         setError(wrong ? "invalid" : "failed");
-        // A refused PIN shakes the boxes once (spec 0041, FR-004).
         if (wrong) setRefused((count) => count + 1);
         requestAnimationFrame(() => pinRef.current?.focus());
       }
@@ -101,8 +115,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
     void send(pin);
   };
 
-  const held = wait > 0;
-  const message = held
+  const alertMessage = held
     ? hold === "locked"
       ? t("login.locked", { time: span(asked) })
       : t("login.throttled", { seconds: asked })
@@ -112,36 +125,74 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
         ? t(`login.${error}`)
         : "";
 
+  const tone = held ? "hold" : error ? "error" : done ? "ok" : "muted";
+  const sigil = held ? "!" : error ? "✗" : busy ? "…" : done ? "✓" : "›";
+  const describedBy = [statusId, footerId].filter(Boolean).join(" ") || undefined;
+
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <PinInput label={t("form.pin")} name="pin" value={pin} onChange={setPin} onComplete={(value) => void send(value)} autoComplete="current-password" disabled={held} reserve={false} inputRef={pinRef} shake={refused} />
-      {message ? (
-        <div className="-mt-1 flex flex-col gap-2 text-sm">
-          <p role="alert" className={held ? "text-ink" : "text-error"}>
-            {message}
-          </p>
-          {held ? (
-            <>
-              <div aria-hidden="true" className="flex items-center gap-3">
-                <span className="h-1 flex-1 overflow-hidden rounded-sm bg-paper-3">
-                  <span className="hold-bar block h-full origin-left bg-ink-2" style={{ transform: `scaleX(${asked ? wait / asked : 0})` }} />
-                </span>
-                <span className="num w-12 text-right text-ink-2">{clock(wait)}</span>
-              </div>
-              {hold === "locked" ? <p className="text-ink-2">{t("login.lockedHint")}</p> : null}
-            </>
-          ) : null}
+    <form onSubmit={submit} noValidate className="term-form">
+      <PinInput
+        label={t("form.pin")}
+        name="pin"
+        value={pin}
+        onChange={(next) => {
+          setPin(next);
+          if (error) setError(undefined);
+        }}
+        onComplete={(value) => void send(value)}
+        autoComplete="current-password"
+        variant="login"
+        describedBy={describedBy}
+        disabled={held}
+        reserve={false}
+        clearOnEscape
+        inputRef={pinRef}
+        shake={refused}
+      />
+
+      <div id={statusId} data-term-status="" className="term-output" aria-live="polite">
+        <div className="term-log-line" data-tone={tone}>
+          <span className="term-log-sigil" aria-hidden="true">
+            {sigil}
+          </span>
+          {alertMessage ? (
+            <p role="alert" className="m-0">
+              {alertMessage}
+            </p>
+          ) : (
+            <span>{busy ? t("form.sending") : t("auth.autoSubmitHint")}</span>
+          )}
         </div>
-      ) : null}
-      <Button type="submit" variant="primary" size="lg" busy={busy} success={done} disabled={held} className="mt-1">
-        {busy ? t("form.sending") : t("login.submit")}
-      </Button>
-      {/* On phones the brand panel is a band without the terminal: the way back from a forgotten PIN stays in view here. */}
-      {hold === "locked" ? null : (
-        <p className="text-sm text-ink-2 lg:hidden">
-          {t("auth.terminalLogin")} <code className="font-mono text-ink">setupvibe service reset-pin</code>
-        </p>
-      )}
+
+        {held ? (
+          <div className="term-hold">
+            <div aria-hidden="true" className="term-hold-meter">
+              <span className="term-hold-track">
+                <span className="hold-bar term-hold-fill" style={{ transform: `scaleX(${asked ? wait / asked : 0})` }} />
+              </span>
+              <span className="num term-hold-clock">{clock(wait)}</span>
+            </div>
+            {hold === "locked" ? <p className="term-locked-hint">{t("login.lockedHint")}</p> : null}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="term-action-row">
+        <Button type="submit" variant="primary" size="lg" busy={busy} success={done} disabled={held} className="term-submit">
+          {busy ? t("form.sending") : t("login.submit")}
+        </Button>
+
+        <div className="term-keys-hint" aria-hidden="true">
+          <span>
+            <kbd className="term-kbd">Enter</kbd>
+            {t("auth.keySubmit")}
+          </span>
+          <span>
+            <kbd className="term-kbd">Esc</kbd>
+            {t("auth.keyClear")}
+          </span>
+        </div>
+      </div>
     </form>
   );
 }

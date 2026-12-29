@@ -49,13 +49,44 @@ export function InputOTPGroup({ className, ...props }: ComponentProps<"div">) {
 
 /**
  * One slot: the digit, or a dot when `mask` is set, and the caret on the
- * active empty slot. Rest: the control border (rule-strong, spec 0047); filled: ink-2 border; active: the
- * focus border (the ring of keyboard focus goes round the whole row, on the
- * container, spec 0041); error: `invalid` turns the border to the error colour.
+ * active empty slot. Supports the classic box style and the underlined
+ * Terminal prompt cell (`variant="terminal"`, spec 0112).
  */
-export function InputOTPSlot({ index, mask, invalid, className, ...props }: ComponentProps<"div"> & { index: number; mask?: boolean; invalid?: boolean }) {
+export function InputOTPSlot({
+  index,
+  mask,
+  invalid,
+  variant = "box",
+  className,
+  ...props
+}: ComponentProps<"div"> & { index: number; mask?: boolean; invalid?: boolean; variant?: "box" | "terminal" }) {
   const context = useContext(OTPInputContext);
   const { char, hasFakeCaret, isActive } = context?.slots[index] ?? {};
+
+  if (variant === "terminal") {
+    return (
+      <div
+        data-slot="input-otp-slot"
+        data-active={isActive || undefined}
+        data-filled={char ? "true" : undefined}
+        data-invalid={invalid ? "true" : undefined}
+        className={cn("term-cell", className)}
+        {...props}
+      >
+        {char ? (
+          <span data-pin-fill="" className="pin-pop flex items-center justify-center">
+            {mask ? <span className="term-pin-dot rounded-full" /> : char}
+          </span>
+        ) : null}
+        {hasFakeCaret ? (
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <span className="term-block-cursor pin-caret" />
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div
       data-slot="input-otp-slot"

@@ -1,4 +1,4 @@
-/** Storybook stories for PinInput (spec 0082, T007). */
+/** Storybook stories for the Terminal PinInput (specs 0082 and 0112). */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { PinInput, type PinInputProps } from "./PinInput.tsx";
@@ -6,7 +6,7 @@ import { PinInput, type PinInputProps } from "./PinInput.tsx";
 function ControlledPin(props: Omit<PinInputProps, "onChange">) {
   const [value, setValue] = useState(props.value);
   return (
-    <div className="max-w-sm">
+    <div className="max-w-xl">
       <PinInput {...props} value={value} onChange={setValue} />
     </div>
   );
@@ -27,18 +27,21 @@ export const Default: Story = {
       name="pin"
       value="4829"
       autoComplete="current-password"
-      help="Digite o PIN definido na configuração inicial."
+      variant="login"
+      reserve={false}
     />
   ),
 };
 
-export const Complete: Story = {
+export const SetupRow: Story = {
   render: () => (
     <ControlledPin
       label="PIN de 6 dígitos"
-      name="pin-complete"
+      name="new-pin"
       value="482915"
-      autoComplete="current-password"
+      autoComplete="new-password"
+      variant="setup"
+      help="Sem repetições, sequências ou PINs comuns"
     />
   ),
 };
@@ -50,7 +53,8 @@ export const Error: Story = {
       name="pin-error"
       value="111111"
       autoComplete="current-password"
-      error="PIN inválido. Tente novamente."
+      variant="setup"
+      error="PIN fácil de adivinhar: evite dígitos repetidos, sequências e PINs comuns"
       shake={1}
     />
   ),

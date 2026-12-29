@@ -128,8 +128,8 @@ test("AC-013: a weak PIN refused by the service empties both PINs and points at 
   const w = world({ account: undefined, session: false });
   const ui = mount("/setup", w);
   await ui.findByRole("heading", { name: "Primeira execução" });
-  // The setup screen shows the format of the code, never a real code, and asked only for the session.
-  expect(document.querySelector("[data-auth-panel]")!.textContent).toContain("XXXXX-XXXXX");
+  // The setup screen shows the help command, never a real code, and asked only for the session.
+  expect(document.querySelector("[data-auth-foot]")!.textContent).toContain("setupvibe service status");
   expect(document.body.textContent).not.toContain("K7Q2M-9XH4P ");
   expect(w.calls.map((call) => `${call.method} ${call.path}`)).toEqual(["GET /api/v1/auth/session"]);
 
@@ -163,7 +163,7 @@ test("AC-016: the browser rules of the PIN repeat the rules of the service", () 
 });
 
 // SPECSFY: SPEC-0037 AC-015 US-002 FR-006 NFR-002
-test("AC-015: in English the three steps, the PIN and the panel speak English", async () => {
+test("AC-015: in English the three steps, the PIN and the Terminal frame speak English", async () => {
   localStorage.setItem("sv.lang", "en");
   const w = world({ account: undefined, session: false });
   const ui = mount("/setup", w);
@@ -172,34 +172,32 @@ test("AC-015: in English the three steps, the PIN and the panel speak English", 
   const legends = [...document.querySelectorAll("ol > li > fieldset > legend")].map((legend) => legend.textContent);
   expect(legends).toHaveLength(3);
   for (const legend of legends) expect(legend).toMatch(/^Step [123] of 3:/);
-  expect(document.querySelector("[data-auth-panel]")!.textContent).toContain("XXXXX-XXXXX");
+  expect(document.querySelector("[data-auth-tag]")!.textContent).toBe("first run");
+  expect(document.querySelector("[data-auth-foot]")!.textContent).toContain("setupvibe service status");
 });
 
 // SPECSFY: SPEC-0037 AC-015 US-001 US-002 FR-006
-test("AC-015: in the light and the dark theme the panel keeps its veil and the form follows the theme", async () => {
+test("AC-015: in the light and the dark theme the Terminal frame follows the theme", async () => {
   for (const theme of ["light", "dark"] as const) {
     localStorage.setItem("sv.theme", theme);
     const w = world({ account: undefined, session: false });
     const ui = mount("/setup", w);
     await ui.findByRole("heading", { name: "Primeira execução" });
     expect(document.documentElement.getAttribute("data-theme")).toBe(theme);
-    const panel = document.querySelector("[data-auth-panel]")!;
-    // The panel sits on a photograph under the veil: its ink is the veil ink in both themes.
-    expect(panel.className).toContain("text-veil-ink");
-    expect(panel.querySelector(".auth-veil")).toBeTruthy();
-    expect(document.querySelector("main")!.parentElement!.className).toContain("bg-paper");
+    expect(document.querySelector("[data-auth-screen]")!.className).toContain("term-screen");
+    expect(document.querySelector("[data-auth-frame]")!.className).toContain("term-frame");
     reset();
   }
 });
 
-// SPECSFY: SPEC-0037 AC-002 US-001 FR-001 FR-002 FR-007 NFR-001 NFR-003
-test("AC-002: the first-run panel shows the brand and the code format, never the real code, and its photo comes from the web itself", async () => {
+// SPECSFY: SPEC-0037 AC-002 US-001 FR-001 FR-002 NFR-001 NFR-003
+test("AC-002: the first-run Terminal frame shows the brand and help command, never the real code, and makes no external requests", async () => {
   const w = world({ account: undefined, session: false });
   const ui = mount("/setup", w);
   await ui.findByRole("heading", { name: "Primeira execução" });
-  const panel = document.querySelector("[data-auth-panel]")!;
-  expect(panel.textContent).toContain("SetupVibe");
-  expect(panel.textContent).toContain("XXXXX-XXXXX");
+  const frame = document.querySelector("[data-auth-frame]")!;
+  expect(frame.textContent).toContain("SetupVibe");
+  expect(frame.textContent).toContain("setupvibe service status");
   expect(document.body.textContent).not.toContain(SETUP_CODE);
   for (const image of document.querySelectorAll("img")) expect(image.getAttribute("src") ?? "").not.toMatch(/^(https?:)?\/\//);
   expect(document.querySelectorAll("a[href^='http']")).toHaveLength(0);
@@ -236,13 +234,13 @@ test("AC-003: create the PIN, sign out, a wrong PIN is refused and the right one
 /* Spec 0040: compact first run on the shadcn/ui primitives. */
 
 // SPECSFY: SPEC-0040 AC-002 US-002 FR-001 FR-003 NFR-001
-test("AC-002 (0040): the three steps sit 16px apart with 20px numbers, a 40px code field and one-line help", async () => {
+test("AC-002 (0040): the three steps sit in the Terminal step list with short one-line help and a 40px button", async () => {
   const w = world({ account: undefined, session: false });
   const ui = mount("/setup", w);
   await ui.findByRole("heading", { name: "Primeira execução" });
-  expect(document.querySelector("ol")!.className).toContain("gap-4");
-  for (const step of document.querySelectorAll("[data-step]")) expect(step.className).toContain("size-5");
-  expect(ui.getByLabelText("Código de configuração").className).toContain("h-10");
+  expect(document.querySelector("ol")!.className).toContain("reg-steps");
+  for (const step of document.querySelectorAll("[data-step]")) expect(step.className).toContain("reg-badge");
+  expect(ui.getByLabelText("Código de configuração").className).toContain("reg-code-input");
   for (const help of document.querySelectorAll("[data-slot='field-help']")) expect((help.textContent ?? "").length).toBeLessThanOrEqual(52);
   expect(ui.getByRole("button", { name: "Criar conta" }).className).toContain("h-10");
 });
@@ -296,7 +294,7 @@ test("AC-006 (0040): an error sits right under its field, and a sending button s
 });
 
 // SPECSFY: SPEC-0040 AC-008 US-002 FR-003 FR-005
-test("AC-008 (0040): a valid step shows a check in ink, and the only accent fill is the main button", async () => {
+test("AC-008 (0040): a valid step shows its check without accent fill, and the only accent fill is the main button", async () => {
   const w = world({ account: undefined, session: false });
   const ui = mount("/setup", w);
   await ui.findByRole("heading", { name: "Primeira execução" });
@@ -304,7 +302,6 @@ test("AC-008 (0040): a valid step shows a check in ink, and the only accent fill
   const step = document.querySelector("[data-step='1']") as HTMLElement;
   await waitFor(() => expect(step.hasAttribute("data-done")).toBe(true));
   expect(step.className).not.toContain("bg-accent");
-  expect(step.className).toContain("text-ink");
   const filled = Array.from(document.querySelectorAll("main *")).filter((element) => /(^|\s)bg-accent(?:-fill)?(\s|$)/.test(element.getAttribute("class") ?? ""));
   const submit = ui.getByRole("button", { name: "Criar conta" });
   expect(submit.className).toContain("bg-accent-fill");
@@ -312,7 +309,7 @@ test("AC-008 (0040): a valid step shows a check in ink, and the only accent fill
 });
 
 // SPECSFY: SPEC-0040 AC-009 US-002 FR-001 FR-004 FR-005 NFR-002
-test("AC-009 (0040): in English and in the light theme the lead and the help lines stay short and the panel keeps its veil", async () => {
+test("AC-009 (0040): in English and in the light theme the lead and the help lines stay short", async () => {
   localStorage.setItem("sv.lang", "en");
   localStorage.setItem("sv.theme", "light");
   const w = world({ account: undefined, session: false });
@@ -322,7 +319,96 @@ test("AC-009 (0040): in English and in the light theme the lead and the help lin
   const lead = document.querySelector("[data-auth-lead]")!;
   expect(lead.textContent!.length).toBeLessThanOrEqual(52);
   for (const help of document.querySelectorAll("[data-slot='field-help'], [data-slot='switch-row'] [data-slot='field-description']")) expect((help.textContent ?? "").length).toBeLessThanOrEqual(52);
-  const panel = document.querySelector("[data-auth-panel]")!;
-  expect(panel.className).toContain("text-veil-ink");
-  expect(panel.querySelector("[data-brand-lead]")!.textContent!.length).toBeLessThanOrEqual(60);
+  expect(document.querySelector("[data-auth-frame]")).not.toBeNull();
+});
+
+/* Spec 0112: Terminal three-step registration, field errors, and default-off switches. */
+
+// SPECSFY: AC-004
+test("AC-004 (0112): three-step registration sits in the Terminal frame and marks valid steps as ready", async () => {
+  const w = world({ account: undefined, session: false });
+  const ui = mount("/setup", w);
+  await ui.findByRole("heading", { level: 1, name: "Primeira execução" });
+
+  expect(document.querySelector("[data-auth-frame]")).not.toBeNull();
+  expect(document.querySelector("[data-auth-head]")).not.toBeNull();
+  expect(document.querySelector("[data-auth-foot]")?.textContent).toContain("setupvibe service status");
+
+  const step1 = document.querySelector('[data-step="1"]')!;
+  const step2 = document.querySelector('[data-step="2"]')!;
+  expect(step1.hasAttribute("data-done")).toBe(false);
+  expect(document.querySelector('[data-step-done="1"]')).toBeNull();
+
+  type(ui.getByLabelText("Código de configuração"), SETUP_CODE);
+  await waitFor(() => expect(step1.hasAttribute("data-done")).toBe(true));
+  expect(document.querySelector('[data-step-done="1"]')?.textContent).toBe("Pronto");
+
+  type(ui.getByLabelText("PIN de 6 dígitos"), PIN);
+  type(ui.getByLabelText("Confirmação do PIN"), PIN);
+  await waitFor(() => expect(step2.hasAttribute("data-done")).toBe(true));
+  expect(document.querySelector('[data-step-done="2"]')?.textContent).toBe("Pronto");
+});
+
+// SPECSFY: AC-005
+test("AC-005 (0112): refused code, weak PIN, mismatched confirmation focus their fields and 409 redirects to login with notice", async () => {
+  const w = world({ account: undefined, session: false });
+  let ui = mount("/setup", w);
+  await ui.findByRole("heading", { level: 1, name: "Primeira execução" });
+
+  // Server refuses wrong setup code -> field receives error and focus.
+  type(ui.getByLabelText("Código de configuração"), "AAAAA-AAAAA");
+  type(ui.getByLabelText("PIN de 6 dígitos"), PIN);
+  type(ui.getByLabelText("Confirmação do PIN"), PIN);
+  fireEvent.click(ui.getByRole("button", { name: "Criar conta" }));
+  const codeField = ui.getByLabelText("Código de configuração");
+  await waitFor(() => expect(codeField.getAttribute("aria-invalid")).toBe("true"));
+  expect(document.getElementById(codeField.getAttribute("aria-describedby")!.split(" ").at(-1)!)!.textContent).toBe("O código de configuração não confere.");
+  expect(document.activeElement).toBe(codeField);
+  reset();
+
+  // Account already created in another tab -> 409 sends to /login with notice inside Terminal frame.
+  const late = world({ account: undefined, session: false });
+  ui = mount("/setup", late);
+  await ui.findByRole("heading", { level: 1, name: "Primeira execução" });
+  late.account = { pin: PIN };
+  type(ui.getByLabelText("Código de configuração"), SETUP_CODE);
+  type(ui.getByLabelText("PIN de 6 dígitos"), "730518");
+  type(ui.getByLabelText("Confirmação do PIN"), "730518");
+  fireEvent.click(ui.getByRole("button", { name: "Criar conta" }));
+
+  await ui.findByRole("heading", { level: 1, name: "Entrar" });
+  expect(location.pathname).toBe("/login");
+  expect(document.querySelector("[data-auth-frame]")).not.toBeNull();
+  await ui.findByText("A conta já foi criada em outra aba. Entre com ela.");
+});
+
+// SPECSFY: AC-006
+test("AC-006 (0112): API and Docker permissions start off with text state and send the chosen flags", async () => {
+  const w = world({ account: undefined, session: false });
+  const ui = mount("/setup", w);
+  await ui.findByRole("heading", { level: 1, name: "Primeira execução" });
+
+  const api = ui.getByRole("switch", { name: "Habilitar a API" });
+  const docker = ui.getByRole("switch", { name: "Habilitar o Docker" });
+  expect(api.getAttribute("aria-checked")).toBe("false");
+  expect(docker.getAttribute("aria-checked")).toBe("false");
+  expect(ui.getAllByText("Desligada")).toHaveLength(2);
+
+  fireEvent.click(docker);
+  expect(docker.getAttribute("aria-checked")).toBe("true");
+  expect(ui.getAllByText("Ligada")).toHaveLength(1);
+  expect(ui.getAllByText("Desligada")).toHaveLength(1);
+
+  type(ui.getByLabelText("Código de configuração"), SETUP_CODE);
+  type(ui.getByLabelText("PIN de 6 dígitos"), PIN);
+  type(ui.getByLabelText("Confirmação do PIN"), PIN);
+  fireEvent.click(ui.getByRole("button", { name: "Criar conta" }));
+
+  await ui.findByRole("heading", { name: "Painel" });
+  expect(callsTo(w, "POST", "/api/v1/setup")[0]!.body).toEqual({
+    setupCode: SETUP_CODE,
+    pin: PIN,
+    apiEnabled: false,
+    dockerEnabled: true,
+  });
 });

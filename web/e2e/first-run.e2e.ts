@@ -29,10 +29,9 @@ const WINDOWS = [
 
 /**
  * Opens a route without a session in each window and measures the page: its
- * height against the window and the room under the main button (spec 0040,
- * AC-003). At 1920 the form column stays at most 400px wide. Each reading is
- * printed as one JSON line, the record of spec 0041 (AC-015); the living
- * panel mounts no <style> element (AC-016).
+ * height against the window and the room under the main button (specs 0040,
+ * 0041 and 0112). At 1920 the Terminal frame stays at most 39rem (624px) wide
+ * and mounts no <style> element.
  */
 async function measure(journey: Journey, route: "/setup" | "/login", button: string): Promise<string[]> {
   const found: string[] = [];
@@ -43,8 +42,14 @@ async function measure(journey: Journey, route: "/setup" | "/login", button: str
     await page.getByRole("button", { name: button }).waitFor();
     const size = await page.evaluate((name) => {
       const action = Array.from(document.querySelectorAll("button")).find((item) => item.textContent?.trim() === name)!;
-      const column = document.querySelector("[data-auth-column]")!;
-      return { scroll: document.documentElement.scrollHeight, inner: innerHeight, bottom: action.getBoundingClientRect().bottom, column: column.getBoundingClientRect().width, styles: document.querySelectorAll("style").length };
+      const frame = document.querySelector("[data-auth-frame]")!;
+      return {
+        scroll: document.documentElement.scrollHeight,
+        inner: innerHeight,
+        bottom: action.getBoundingClientRect().bottom,
+        frameWidth: frame.getBoundingClientRect().width,
+        styles: document.querySelectorAll("style").length,
+      };
     }, button);
     await context.close();
     console.log(JSON.stringify({ measure: route, window: `${window.width}x${window.height}`, ...size }));
@@ -53,7 +58,7 @@ async function measure(journey: Journey, route: "/setup" | "/login", button: str
     const room = size.inner - size.bottom;
     if (size.scroll > Math.floor(size.inner * limit)) found.push(`${route} at ${window.width}x${window.height} measures ${size.scroll}px`);
     if (limit === 1 && room < 24) found.push(`${route} at ${window.width}x${window.height} leaves ${Math.round(room)}px under the button`);
-    if (size.column > 400) found.push(`${route} at ${window.width}x${window.height} has a form column of ${size.column}px`);
+    if (size.frameWidth > 626) found.push(`${route} at ${window.width}x${window.height} has a frame of ${size.frameWidth}px`);
   }
   return found;
 }
@@ -75,15 +80,18 @@ export default async function firstRun(journey: Journey): Promise<void> {
     expect(new URL(page.url()).pathname === "/setup", `the address is ${page.url()}`);
   });
 
-  await journey.check("AC-002 (0037): the split screen shows the brand, the code format and a photo of the web itself, nothing of the service", async () => {
+  await journey.check("AC-007 (0112): the Terminal frame shows the brand and help command, nothing of the service, and makes no external requests", async () => {
     const status = await journey.cli("service", "status");
-    const panel = page.locator("[data-auth-panel]");
-    await panel.waitFor();
-    const text = (await panel.textContent()) ?? "";
-    expect(text.includes("SetupVibe") && text.includes("XXXXX-XXXXX"), "the panel misses the brand or the code format");
+    const frame = page.locator("[data-auth-frame]");
+    await frame.waitFor();
+    const text = (await frame.textContent()) ?? "";
+    expect(text.includes("SetupVibe") && text.includes("setupvibe service status"), "the frame misses the brand or the help command");
     const body = (await page.locator("body").textContent()) ?? "";
     expect(!body.includes(status.setupCode), "the real setup code is on the page");
-    const photo = await page.locator("img.auth-photo").evaluate((image: HTMLImageElement) => ({ width: image.naturalWidth, src: image.getAttribute("src") ?? "" }));
+    const photo = await page.locator("[data-auth-backdrop] img").evaluate(async (image: HTMLImageElement) => {
+      await image.decode();
+      return { width: image.naturalWidth, src: image.getAttribute("src") ?? "" };
+    });
     expect(photo.width > 0 && photo.src.startsWith("/assets/"), `the photo did not load from the web: ${JSON.stringify(photo)}`);
     expect(outside.length === 0, `requests left the service: ${outside.join(", ")}`);
     expect(calls.every((call) => call === "GET /api/v1/auth/session"), `calls before the sign-in: ${calls.join(", ")}`);

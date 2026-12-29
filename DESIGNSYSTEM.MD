@@ -533,35 +533,29 @@ são contas das linhas que a tela já lê.
 
 ## Telas de entrada
 
-As telas `/login` e `/setup` ficam fora da casca e seguem a spec 0041, com
-o ViewSpec em `viewspec/0017-web-auth-screens/VIEWSPEC.md`:
+As telas `/login` e `/setup` ficam fora da casca e seguem o modelo Terminal
+da spec 0112, aprovado pelo Luiz em 28/12/2026:
 
-- Grade 2fr/3fr a partir de 60rem: o painel escuro da marca à esquerda, na
-  altura da janela, e a coluna de até 25rem com o cartão à direita, sobre uma
-  grade fina (`auth-grid`, token `--color-grid`). Abaixo de 60rem o painel
-  vira faixa no alto e o formulário perde o cartão.
-- O painel é a sala de controle do produto: marca com a linha de sinal, o
-  mapa dos módulos (assinatura da tela), o terminal que digita o comando da
-  tela, o crédito da foto e o botão "Pausar animação". Varredura e ruído sobre
-  a foto e o véu (`auth-scan`, tokens `--color-veil-grid` e
-  `--color-veil-signal`, escuros nos dois temas).
+- Uma moldura só para as duas telas, opaca, centrada e de até 39rem, com três
+  faixas: cabeçalho com a marca e um rótulo curto, corpo com avisos e
+  formulário, e rodapé com o comando de ajuda e o botão Copiar.
+- Fundo: uma foto de servidores ou de terminais, sorteada no carregamento, sob
+  um único degradê preto nos dois temas, mais fechado no centro e embaixo. O
+  fundo é preto enquanto a foto não chega. O crédito fica em texto, no canto de
+  baixo ou depois da moldura em janela estreita, em `veil-ink-2`.
 - Antes da entrada só a marca e textos fixos: nenhum hostname, código real,
-  edição, versão ou medida; o mapa e a linha de sinal não têm número nem eixo.
-- O formulário responde: brilho de foco (`--color-glow`), pulo do dígito em
-  cada caixa do PIN, tremor no PIN errado, ícone em cada permissão e visto no
-  polegar ligado, botão com ocupado e sucesso, trilho dos passos que se
-  preenche em tinta. O acento continua só no botão principal e no foco.
-- Movimento: uma entrada orquestrada no carregamento (marca, frase, mapa,
-  terminal e formulário, 90 ms entre eles), por pedido do Luiz. Laços (pulsos,
-  linha de sinal, varredura, cursor) só por `transform` e `opacity`; pausam
-  pelo botão e com a aba oculta (`data-loops`); com
-  `prefers-reduced-motion` tudo fica no estado final (`data-motion`).
-- Altura: sem rolagem em 1280 × 720, 1366 × 768, 1366 × 657 e 1440 × 900;
-  `/login` sem rolagem e `/setup` com até 1097 px em 390 × 844. O mapa é a
-  única parte do painel que devolve altura.
-- CSP intacta: nenhum `<style>` injetado (o `input-otp` tem as regras em
-  `app.css` e o `motion` entra por `motion/react-mini`), nenhuma URL externa
-  e bundle abaixo de 400 KB com gzip.
+  edição, versão ou endereço. O rótulo do cabeçalho nunca imita um comando.
+- O PIN é uma linha de prompt com seis células sublinhadas sobre um campo real.
+  Recusa, espera e trava aparecem na linha de resposta, com símbolo e palavra.
+- No registro, o passo válido ganha visto, a palavra "Pronto" e o trilho
+  preenchido. As permissões começam desligadas, com o estado em texto.
+- Movimento: a moldura sobe uma vez no carregamento e o formulário responde ao
+  toque. A foto não se move. Com `prefers-reduced-motion`, tudo fica parado.
+- Altura: sem rolagem em 1280 × 720, 1366 × 657 e 1440 × 900, também com o
+  aviso de conexão sem cifra; em 390 × 844, `/login` sem rolagem e `/setup`
+  com até 1097 px. Alvo de toque de pelo menos 44 px no celular.
+- CSP intacta: nenhum `<style>` injetado, nenhuma URL externa e pacote inicial
+  abaixo de 400 KB com gzip.
 
 ## Tokens e componentes
 
@@ -693,5 +687,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 3.0.0 | 2026-12-08 | Paleta Petróleo com escuro padrão, Inter e JetBrains Mono do Google Fonts embutidas, raio 6/8/12, papéis `rule-strong`, `*-line` e `chart-*` e bento sem buraco (spec 0047) | Produto |
 | 3.1.0 | 2026-12-09 | Vinte e um temas de cor selecionáveis (`data-palette` / `tui.palette`) com Marinho padrão (`#0B1424` / `#C5F23A`), Petróleo (`#5AE5CE`) preservado, `marca` exibido como SetupVibe, `--color-accent-fill` no botão principal, `live-dot` em `accent` e `PalettePicker` em `/settings/appearance` (spec 0055) | Produto |
 | 3.2.0 | 2026-12-09 | Redesenho Hallmark da sidebar (novo marcador padrão `icon-badge` no lugar da barra esquerda fina, com alternativas `cutout-tab` e `typo-prompt`), Space Grotesk OFL em `--font-display` e escala tipográfica elevada para corpo 17 px (spec 0056) | Produto |
+| 3.3.0 | 2026-12-28 | Telas de entrada no modelo Terminal, com foto sorteada sob degradê preto; saem o painel dividido, o mapa e os laços (spec 0112) | Tela |
 
 <!-- markdownlint-enable MD013 -->
