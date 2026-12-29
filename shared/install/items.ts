@@ -405,10 +405,12 @@ async function resolveMiseInstallDir(
 
 /**
  * Post-install step for `ansible` (#69):
- * 1. Injects `docker[ssh]` and `requests` into the pipx venv via `uv pip install`.
- * 2. Links `ansible*` executables from the venv into `~/.local/bin`.
+ * 1. Rebuilds an Ansible that does not start: mise keeps an installed version
+ *    as it is, even one made with a Python that this Ansible does not support.
+ * 2. Injects `docker[ssh]` and `requests` into the pipx venv via `uv pip install`.
+ * 3. Links `ansible*` executables from the venv into `~/.local/bin`.
  */
-export function ansibleEnvStep(home: string, system: System, version: string): Step {
+export function ansibleEnvStep(home: string, system: System, version: string, env: Record<string, string> = {}): Step {
   const v = version.replace(/^v/, "");
   return {
     id: "ansible:env",
@@ -423,9 +425,17 @@ export function ansibleEnvStep(home: string, system: System, version: string): S
         throw new Error(`Ansible venv bin directory not found at ${venvBin}.`);
       }
 
+      const mise = system === "omarchy" ? "mise" : miseCmd(home, system);
+      const ansible = join(venvBin, "ansible");
+      const start = () => runner.exec({ argv: [ansible, "--version"], env: toolPathEnv(home) });
+      if (existsSync(ansible) && (await start()).code !== 0) {
+        const rebuilt = await runner.exec({ argv: [mise, "install", "--force", "--yes", `pipx:ansible@${v}`], env });
+        const again = rebuilt.code === 0 ? await start() : rebuilt;
+        if (again.code !== 0) throw new Error(`The installed Ansible does not start, and installing it again did not help: ${(again.stderr || again.stdout).trim().split("\n").at(-1)}`);
+      }
+
       const python = join(venvBin, "python");
       if (existsSync(python)) {
-        const mise = system === "omarchy" ? "mise" : miseCmd(home, system);
         const uvRes = await runner.exec({
           argv: [mise, "exec", "--", "uv", "pip", "install", "--python", python, "docker[ssh]", "requests"],
           env: toolPathEnv(home),

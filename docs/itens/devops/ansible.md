@@ -39,7 +39,7 @@ O Ansible automatiza provisionamento de servidores, configuração de sistemas e
 
 - **Edições `linux`, `remote`, `macos` e `server`:** instala `pipx:ansible@14.6.0` pelo [mise](../../conceitos/mise.md) com `mise use --global --yes`, sem sudo, usando a dependência [uv](../languages/uv.md) instalada antes.
 - **Edição `omarchy`:** instala a mesma versão pelo mise do SetupVibe, com os dados em `~/.setupvibe/omarchy/mise`, sem mexer no mise da Omarchy. O passo extra abaixo é o mesmo.
-- **Versão do Python:** a instalação usa o Python 3.14 (`UV_PYTHON=3.14`), que o uv baixa quando falta. O `ansible-core` 2.21, desta versão, não abre com o Python 3.15.
+- **Versão do Python:** a instalação usa o Python 3.14 (`UV_PYTHON=3.14`), que o uv baixa quando falta. O `ansible-core` 2.21, desta versão, não abre com o Python 3.15. Um Ansible já instalado que não abre é refeito com o Python 3.14 quando você instala o item de novo.
 - **Passo extra (`ansible:env`):** logo após o `mise`, o SetupVibe injeta `docker[ssh]` e `requests` no ambiente virtual do Ansible via `mise exec -- uv pip install --python <venv>/bin/python docker[ssh] requests` e cria links simbólicos de todos os executáveis `ansible*` (como `ansible`, `ansible-playbook`, `ansible-galaxy`) em `~/.local/bin/`.
 - **Windows:** o Ansible não roda como nó de controle nativo no Windows; use a edição `remote` dentro do WSL.
 - **Versão, verificação e idempotência:** a versão `14.6.0` fica fixada com política `exact`. O `verify` executa `ansible --version`. Numa segunda execução, se `verify` passar, o item é pulado (use `--force` para reinstalar).

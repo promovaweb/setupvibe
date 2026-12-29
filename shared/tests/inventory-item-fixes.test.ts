@@ -121,6 +121,32 @@ describe("SPEC-0062 inventory item fixes (#69, #70, #71, #72)", () => {
     await expect(step.action!(failingUvRunner)).rejects.toThrow(/Failed to install ansible extras/i);
   });
 
+  test("ansible post-step rebuilds an installed ansible that does not start, with the Python of the item", async () => {
+    const home = makeTemp();
+    const installDir = join(home, ".local", "share", "mise", "installs", "pipx-ansible", "14.6.0");
+    mkdirSync(join(installDir, "bin"), { recursive: true });
+    for (const exe of ["python", "ansible"]) writeFileSync(join(installDir, "bin", exe), "#!/bin/sh\n");
+    const run = async (heals: boolean) => {
+      let starts = false;
+      const { runner, calls } = fakeRunner((cmd) => {
+        if (cmd.argv[1] === "where") return { code: 0, stdout: `${installDir}\n` };
+        if (cmd.argv.includes("--force")) starts = heals;
+        if (cmd.argv[1] === "--version") return { code: starts ? 0 : 1, stderr: starts ? "" : "Traceback\nAttributeError: _is_type" };
+        return { code: 0 };
+      });
+      const steps = itemSteps((development as Inventory).items.find((i) => i.id === "ansible")!, "debian", { arch: "x64", inventory: development as Inventory, home });
+      return { done: steps.find((s) => s.id === "ansible:env")!.action!(runner), calls };
+    };
+
+    const healed = await run(true);
+    await healed.done;
+    const rebuild = healed.calls.find((c) => c.argv.includes("--force"))!;
+    expect(rebuild.argv.slice(1)).toEqual(["install", "--force", "--yes", "pipx:ansible@14.6.0"]);
+    expect(rebuild.env?.UV_PYTHON).toBe("3.14");
+
+    await expect((await run(false)).done).rejects.toThrow(/does not start.*_is_type/is);
+  });
+
   // SPECSFY: SPEC-0062 AC-004 US-001 FR-002 NFR-001
   test("rustscan post-step extracts nested .tar.gz and links binary to ~/.local/bin/rustscan", async () => {
     const home = makeTemp();

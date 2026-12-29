@@ -659,7 +659,7 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
         after.push(phpIniStep(home, system, v));
         if (system !== "windows") after.push(phpExtensionsStep(home, system, v));
       }
-      if (id === "ansible" && system !== "windows") after.push(ansibleEnvStep(home, system, v));
+      if (id === "ansible" && system !== "windows") after.push(ansibleEnvStep(home, system, v, miseEnv(entry, system, home)));
       if (id === "rustscan" && system !== "windows") after.push(rustscanExtractStep(home, system, v));
       if (id === "agentlytics") after.push(agentlyticsNativeStep(home, system, v));
       if (system === "omarchy") {
