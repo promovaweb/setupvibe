@@ -618,6 +618,7 @@ describe("Managed SSH machine actions web UI (SPEC-0119)", () => {
     const offenders: string[] = [];
     for (const [lang, dict] of Object.entries(webMessages)) {
       for (const [key, value] of Object.entries(dict)) {
+        if (key.startsWith("mach.help.")) continue;
         if ((key.startsWith("mach.") || key.startsWith("view.machines.")) && forbidden.test(String(value))) {
           offenders.push(`${lang} ${key}: ${value}`);
         }

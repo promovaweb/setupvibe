@@ -7,6 +7,7 @@
  */
 
 import type { PaletteId } from "./theme.ts";
+import type { NextStep as CoreNextStep } from "../../../shared/machines/next-step.ts";
 
 /** `GET /api/v1/auth/session`. */
 export interface SessionState {
@@ -3447,7 +3448,12 @@ export interface ManagedMachine {
   origins: ManagedMachineOrigin[];
   links: ManagedMachineLink[];
   warnings?: string[];
+  /** Next step computed by the core (spec 0122, FR-002); absent in the answer of an older service. */
+  nextStep?: MachineNextStep;
 }
+
+/** What to do next with a machine, as `machines list` answers it; the web only translates the id. */
+export type MachineNextStep = CoreNextStep;
 
 export interface ManagedMachinesListData {
   machines: ManagedMachine[];

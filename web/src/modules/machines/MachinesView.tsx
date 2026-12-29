@@ -4,6 +4,13 @@
  * Displays the summary strip (responding, not responding, untrusted, with
  * Tailscale), multi-select `MachinesTable`, and primary actions: Add, Import,
  * Read status, and Install Tailscale on selected machines.
+ *
+ * Spec 0122 (FR-003, FR-004, FR-009, FR-010): the four figures sit on one
+ * line with the distribution under them, each row carries the next step of
+ * the core as a button, the three boards of `MachinesOverview` come under
+ * the list and an empty list becomes the guided start of `MachinesStart`.
+ * The web never computes a step: it translates the id of the core into the
+ * page that resolves it (`stepTarget`, `groupTarget`).
  */
 import { useState } from "react";
 import { ArrowUpCircle, ChevronDown, Download, Network, Plus, Power, RefreshCw, Server, Waypoints } from "lucide-react";
@@ -12,7 +19,7 @@ import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { MachinesTable } from "../../components/machines/MachinesTable.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
-import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
+import { RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { DropdownMenu, Skeleton } from "../../components/ui/misc.tsx";
 import { Distribution } from "../../components/viz/Distribution.tsx";
@@ -21,7 +28,10 @@ import { api } from "../../lib/api.ts";
 import { conceptIcon } from "../../lib/icons.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { navigate } from "../../lib/location.ts";
-import { machineSummary } from "./model.ts";
+import { MachinesOverview } from "./MachinesOverview.tsx";
+import { MachinesStart } from "./MachinesStart.tsx";
+import { machineSummary, stepTarget, type StepTarget } from "./model.ts";
+import type { ManagedMachine } from "../../lib/types.ts";
 import "./messages.ts";
 
 function MachinesSkeleton() {
@@ -42,6 +52,7 @@ export function MachinesView() {
   const data = useResource(() => api.machines(), []);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [ask, setAsk] = useState<OperationAsk>();
+  const runsRes = useResource(() => api.machineRuns({ limit: 5 }), []);
 
   const machines = data.data?.machines ?? [];
   const summary = machineSummary(machines);
@@ -56,6 +67,18 @@ export function MachinesView() {
       done: t("mach.status.done"),
       expected: { 10: t("mach.status.done") },
     });
+  };
+
+  /** Opens the page of a step, or the plan of a status read: the plan shows before anything runs. */
+  const goTo = (target: StepTarget) => {
+    if (target.kind === "page") {
+      navigate(target.path, target.selected ? { state: { selected: target.selected } } : undefined);
+      return;
+    }
+    setAsk({ title: t("mach.refresh"), request: { command: ["machines", "status"], args: target.names }, done: t("mach.status.done"), expected: { 10: t("mach.status.done") } });
+  };
+  const onStep = (m: ManagedMachine) => {
+    if (m.nextStep) goTo(stepTarget(m.nextStep, m.name));
   };
 
   const openBatch = (path: string) => {
@@ -161,7 +184,7 @@ export function MachinesView() {
                 },
                 { label: t("mach.sum.tailscale"), icon: conceptIcon("network"), value: summary.withTailscale },
               ]}
-            >
+              after={
               <Distribution
                 label={t("mach.title")}
                 parts={[
@@ -170,35 +193,17 @@ export function MachinesView() {
                   { key: "never", label: t("mach.state.never"), value: summary.total - summary.up - summary.down, tone: "off" },
                 ]}
               />
-            </SummaryStrip>
+              }
+            />
 
             <div style={enter(2)} className="enter-rise min-w-0">
-              <MachinesTable machines={machines} selected={selected} onSelectChange={setSelected} />
+              <MachinesTable machines={machines} selected={selected} onSelectChange={setSelected} onStep={onStep} />
             </div>
+
+            <MachinesOverview machines={machines} runs={runsRes.data?.runs} runsFailed={runsRes.failed && !runsRes.data} onRetryRuns={runsRes.reload} onTarget={goTo} />
           </div>
         ) : (
-          <EmptyNote
-            className="max-w-none"
-            icon={Server}
-            title={t("mach.emptyTitle")}
-            body={t("mach.emptyBody")}
-            action={
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="primary" asChild>
-                  <Link href="/machines/new">
-                    <Plus size={16} aria-hidden="true" />
-                    {t("mach.add")}
-                  </Link>
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link href="/machines/import">
-                    <Download size={16} aria-hidden="true" />
-                    {t("mach.import")}
-                  </Link>
-                </Button>
-              </div>
-            }
-          />
+          <MachinesStart />
         )}
       </RegionState>
 
@@ -207,7 +212,10 @@ export function MachinesView() {
           ask={ask}
           onClose={(changed) => {
             setAsk(undefined);
-            if (changed) data.reload();
+            if (changed) {
+              data.reload();
+              runsRes.reload();
+            }
           }}
         />
       ) : null}

@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type ApiError } from "../../lib/api.ts";
 import { FOLLOW_MS, isRunning } from "../../lib/operations.ts";
-import type { MachineImportPreviewData, MachineImportSource, ManagedMachine, OperationView } from "../../lib/types.ts";
+import type { MachineImportPreviewData, MachineImportSource, MachineNextStep, ManagedMachine, OperationView } from "../../lib/types.ts";
+import { NEXT_STEP_IDS } from "../../../../shared/machines/next-step.ts";
 
 export const RESERVED_MACHINE_NAMES = new Set(["keys", "import", "new", "tailscale", "runs", "update", "reboot", "ansible-inventory"]);
 export const MACHINE_NAME_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -249,4 +250,122 @@ export function useMachineDetail(name: string) {
 
   const reload = useCallback(() => setTurn((v) => v + 1), []);
   return { ...state, reload };
+}
+
+/* ------------------------------------------------- Spec 0122: next step and use */
+
+/** The order of the steps, from the core (FR-001); the web never computes a step, it only groups and translates them. */
+export { NEXT_STEP_IDS };
+
+/** Where the next step of machines leads: a page (with the machines marked in the history state) or a status read. */
+export type StepTarget = { kind: "page"; path: string; selected?: string[] } | { kind: "status"; names: string[] };
+
+const machinePath = (name: string, rest = "") => `/machines/${encodeURIComponent(name)}${rest}`;
+
+/** The page that resolves the step of one machine (AC-004). */
+export function stepTarget(step: MachineNextStep, name: string): StepTarget {
+  switch (step.id) {
+    case "identity-changed":
+    case "identity-unknown":
+      return { kind: "page", path: machinePath(name, "/trust") };
+    case "needs-key":
+      return { kind: "page", path: machinePath(name, "/keys/install") };
+    case "unreachable":
+      return { kind: "page", path: machinePath(name, "/edit") };
+    case "access-failed":
+      return { kind: "page", path: machinePath(name) };
+    case "disk-full":
+      return { kind: "page", path: machinePath(name, "/terminal") };
+    case "updates":
+      return { kind: "page", path: machinePath(name, "/update") };
+    case "tailscale":
+      return { kind: "page", path: machinePath(name, "/tailscale") };
+    case "never-read":
+    case "ok":
+      return { kind: "status", names: [name] };
+  }
+}
+
+/** The action of a group of "O que fazer agora": the batch pages take every machine; the others open the first one. */
+export function groupTarget(id: MachineNextStep["id"], names: readonly string[]): StepTarget {
+  if (names.length > 1 && id === "updates") return { kind: "page", path: "/machines/update", selected: [...names] };
+  if (names.length > 1 && id === "tailscale") return { kind: "page", path: "/machines/tailscale", selected: [...names] };
+  if (id === "never-read" || id === "unreachable" || id === "ok") return { kind: "status", names: [...names] };
+  return stepTarget({ id, level: "info", command: "" }, names[0]!);
+}
+
+export interface StepGroup {
+  id: MachineNextStep["id"];
+  level: MachineNextStep["level"];
+  names: string[];
+}
+
+/** The machines grouped by next step, in the order of the core; machines in order are left out. */
+export function stepGroups(machines: readonly ManagedMachine[]): StepGroup[] {
+  const groups = new Map<MachineNextStep["id"], StepGroup>();
+  for (const m of machines) {
+    const step = m.nextStep;
+    if (!step || step.id === "ok") continue;
+    const group = groups.get(step.id) ?? { id: step.id, level: step.level, names: [] };
+    group.names.push(m.name);
+    groups.set(step.id, group);
+  }
+  return NEXT_STEP_IDS.flatMap((id) => (groups.has(id) ? [groups.get(id)!] : []));
+}
+
+/** One share of use, or why it has none: the reason the reading gave, never a zero. */
+export type Share = { percent: number } | { percent: null; reason?: string };
+
+/** CPU (load of one minute over the cores), memory and disk in use, from the last reading. */
+export function machineUsage(m: ManagedMachine): { cpu: Share; mem: Share; disk: Share } | null {
+  const s = m.lastState;
+  if (!s || s.status !== "up") return null;
+  const missing = s.missing ?? {};
+  const cores = s.cpu?.cores ?? null;
+  const load = s.cpu?.load?.[0] ?? null;
+  const cpu: Share = cores && load !== null ? { percent: Math.min(100, Math.round((load / cores) * 100)) } : { percent: null, reason: missing.cpu };
+  const mem: Share = s.memory && s.memory.totalKb > 0 ? { percent: percentUsed(s.memory.totalKb - s.memory.availableKb, s.memory.totalKb) } : { percent: null, reason: missing.memory };
+  const disk: Share = s.disk && s.disk.totalKb > 0 ? { percent: percentUsed(s.disk.usedKb, s.disk.totalKb) } : { percent: null, reason: missing.disk };
+  return { cpu, mem, disk };
+}
+
+const SYSTEM_NAMES: Record<string, string> = { debian: "Debian", ubuntu: "Ubuntu", arch: "Arch Linux", fedora: "Fedora", rhel: "RHEL", rocky: "Rocky Linux", almalinux: "AlmaLinux", alpine: "Alpine", centos: "CentOS", opensuse: "openSUSE" };
+
+/** A short name of the system, such as "Debian 12", or null before the first reading. */
+export function systemShort(m: ManagedMachine): string | null {
+  const sys = m.lastState?.system;
+  if (!sys) return null;
+  const id = sys.id?.toLowerCase() ?? "";
+  const base = SYSTEM_NAMES[id] ?? (id ? id.charAt(0).toUpperCase() + id.slice(1) : sys.name);
+  if (!base) return null;
+  return sys.version && id !== "arch" ? `${base} ${sys.version}` : base;
+}
+
+/** A reading older than one day shows as old, without changing the state (edge cases of the spec). */
+export const STALE_MS = 24 * 3600 * 1000;
+
+export function isStale(iso: string | null | undefined, now = Date.now()): boolean {
+  if (!iso) return false;
+  const at = Date.parse(iso);
+  return Number.isFinite(at) && now - at > STALE_MS;
+}
+
+/** "há 5 minutos" / "5 minutes ago". */
+export function relativeTime(iso: string, language: string, now = Date.now()): string {
+  const at = Date.parse(iso);
+  if (!Number.isFinite(at)) return "—";
+  const seconds = Math.round((at - now) / 1000);
+  const rtf = new Intl.RelativeTimeFormat(language, { numeric: "always" });
+  const abs = Math.abs(seconds);
+  if (abs < 60) return rtf.format(Math.min(-1, Math.round(seconds / 60) || -1), "minute");
+  if (abs < 3600) return rtf.format(Math.round(seconds / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(seconds / 3600), "hour");
+  return rtf.format(Math.round(seconds / 86400), "day");
+}
+
+/** Machines already on the list with the same address, for the warning of the form (FR-008). */
+export function sameAddress(machines: readonly ManagedMachine[], address: string, except?: string): ManagedMachine[] {
+  const wanted = address.trim().toLowerCase().replace(/\.$/, "").replace(/^\[|\]$/g, "");
+  if (!wanted) return [];
+  return machines.filter((m) => m.name !== except && m.address.toLowerCase().replace(/\.$/, "") === wanted);
 }

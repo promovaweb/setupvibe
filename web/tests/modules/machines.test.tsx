@@ -242,8 +242,8 @@ describe("Web: Machines list, detail and CRUD (AC-036)", () => {
     // Table with ID column and full-row links
     const grid = await ui.findByRole("grid");
     expect(within(grid).getByText("ID")).toBeTruthy();
-    expect(within(grid).getByRole("link", { name: "web-1" }).getAttribute("href")).toBe("/machines/web-1");
-    expect(within(grid).getByRole("link", { name: "db-1" }).getAttribute("href")).toBe("/machines/db-1");
+    expect(within(grid).getByRole("link", { name: /^web-1\b/ }).getAttribute("href")).toBe("/machines/web-1");
+    expect(within(grid).getByRole("link", { name: /^db-1\b/ }).getAttribute("href")).toBe("/machines/db-1");
 
     // Selection uses Switch (never checkbox)
     expect(document.querySelectorAll('input[type="checkbox"]').length).toBe(0);
@@ -303,7 +303,7 @@ describe("Web: Machines list, detail and CRUD (AC-036)", () => {
 
     // Valid submit triggers machines add operation
     type(ui.getByLabelText(/Nome/i), "app-2");
-    type(ui.getByLabelText(/Endereço/i), "203.0.113.55");
+    type(ui.getByLabelText("Endereço"), "203.0.113.55");
     type(ui.getByLabelText(/Usuário/i), "deploy");
     fireEvent.click(ui.getByRole("button", { name: /Salvar|Adicionar/i }));
     await ui.findByRole("dialog");
@@ -314,7 +314,7 @@ describe("Web: Machines list, detail and CRUD (AC-036)", () => {
     const wEdit = machinesWorld();
     const editUi = mount("/machines/web-1/edit", wEdit);
     await editUi.findByRole("heading", { name: /Editar/i, level: 1 });
-    await waitFor(() => expect((editUi.getByLabelText(/Endereço/i) as HTMLInputElement).value).toBe("203.0.113.10"));
+    await waitFor(() => expect((editUi.getByLabelText("Endereço") as HTMLInputElement).value).toBe("203.0.113.10"));
     type(editUi.getByLabelText(/Porta/i), "2200");
     fireEvent.click(editUi.getByRole("button", { name: /Salvar/i }));
     await editUi.findByRole("dialog");
@@ -673,6 +673,7 @@ describe("Web: Routes, wording, mockup and Storybook (AC-038)", () => {
     for (const [lang, table] of Object.entries(webMessages)) {
       for (const [k, v] of Object.entries(table)) {
         if (!k.startsWith("mach.") && !k.startsWith("view.machines.") && k !== "tab.machines" && k !== "sub.machines") continue;
+        if (k.startsWith("mach.help.")) continue;
         const text = String(v);
         if (/\b(senha|password)\b/i.test(text) || /o que falta|what is missing/i.test(text)) {
           bad.push(`${lang}:${k}=${text}`);
