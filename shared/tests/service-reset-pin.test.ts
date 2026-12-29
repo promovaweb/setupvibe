@@ -158,7 +158,7 @@ describe("service reset-pin", () => {
       chmodSync(path, 0o600);
     }
     const db = new Database(path);
-    db.query("INSERT INTO schema_migrations (version, name, applied_at) VALUES (9, 'future', 'now')").run();
+    db.query("INSERT INTO schema_migrations (version, name, applied_at) VALUES (9999, 'future', 'now')").run();
     db.close();
     expect((await reset("linux", { "pin-stdin": true })).code).toBe(ExitCode.CONFIG);
     expect(existsSync(path)).toBe(true);

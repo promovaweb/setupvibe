@@ -1097,6 +1097,10 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `PUT /api/v1/ansible/projects/:project/keys/:environment` | só sessão, também no plano | guarda a chave que o ambiente já usa, com `key` e `dry_run`; 409 quando ela não abre os arquivos |
 | `POST /api/v1/ansible/projects/:project/keys/:environment/export` | só sessão, também no plano | grava uma cópia cifrada na máquina do serviço, com `path`, `passphrase`, `allow_in_repo` e `dry_run` (201; 200 no plano) |
 | `POST /api/v1/ansible/projects/:project/keys/:environment/import` | só sessão, também no plano | guarda a chave de uma cópia que está na máquina do serviço, com `path`, `passphrase` e `dry_run` |
+| `GET /api/v1/ansible/projects/:project/playbooks` | sessão ou chave | playbooks do projeto com os alvos, lendo só os arquivos |
+| `GET /api/v1/ansible/projects/:project/playbook` | sessão ou chave | o playbook `file` no ambiente `env`: tarefas em ordem, tags e máquinas alcançadas, sem conectar; 503 `ansible_missing` sem o Ansible |
+| `GET /api/v1/ansible/projects/:project/runs` | sessão ou chave | histórico de execuções, das mais novas para as mais antigas; aceita `status` e `limit` |
+| `GET /api/v1/ansible/runs/:id` | sessão ou chave | uma execução com o resultado por máquina e os eventos mascarados |
 | `GET /api/v1/ansible/projects/:project/doctor` | sessão ou chave | conferências do projeto com a solução de cada uma; responde 200 também quando há problema |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
 | `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
