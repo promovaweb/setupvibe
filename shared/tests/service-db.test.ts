@@ -75,7 +75,7 @@ describe("service.db", () => {
     expect(caught).toBeInstanceOf(AppError);
     const error = caught as AppError;
     expect(error.code).toBe(ExitCode.CONFIG);
-    expect(error.message).toContain("10");
+    expect(error.message).toContain("9999");
     expect(error.message).toContain(String(SERVICE_MIGRATIONS.at(-1)!.version));
     expect(error.message).toContain("upgrade");
     expect(Buffer.compare(readFileSync(path), before)).toBe(0);
