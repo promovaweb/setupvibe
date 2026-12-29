@@ -158,7 +158,8 @@ describe("Tailscale module of the TUI", () => {
     await h.key(" ");
     await until(h, "✓");
     expect(h.calls[1]).toEqual(["tailscale", "set", "--accept-routes", "on", "--json"]);
-    for (let i = 0; i < 3; i++) await h.key("TAB");
+    // Spec 0117 added Credential and Network after Diagnosis: five Tabs from Settings back to This machine.
+    for (let i = 0; i < 5; i++) await h.key("TAB");
     await until(h, "[This machine]");
     await h.key("d");
     const warn = await until(h, "tailnet access");

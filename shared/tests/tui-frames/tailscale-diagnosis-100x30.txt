@@ -1,5 +1,5 @@
 
-   This machine    Services    Funnel    Panel    Settings    Machines  [  Diagnosis ]
+  This machine  Services  Funnel  Panel  Settings  Machines [Diagnosis] Credential  Network
  ● connected  ·  6 services · 1 on the internet · Funnel enabled
 
  ╭─   Health and network ────────────────────────────────────────────────────────────────────────╮

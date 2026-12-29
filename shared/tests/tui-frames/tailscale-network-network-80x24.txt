@@ -1,0 +1,20 @@
+
+ ‹  Funnel  Panel  Settings  Machines  Diagnosis  Credential [Network]
+ ● connected  ·  6 services · 1 on the internet · Funnel enabled
+
+ ╭─   Network · example.com · 4 ────────────╮  ╭─   Details ────────────────╮
+ │ Approved ████████░░ 3/4                   │  │ Select a machine with j/k.  │
+ │ ! 1 waiting for approval · 1 key(s)       │  │                             │
+ │ expire soon                               │  │                             │
+ │   MACHINE                 STATE           │  │                             │
+ │   vps-01 *                ● connected     │  │                             │
+ │   db-02                   ! waiting       │  │                             │
+ │   evilred-xxxxxxxxxxxxxx… ● connected     │  │                             │
+ │   notebook                ● connected     │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ ╰───────────────────────────────────────────╯  ╰─────────────────────────────╯

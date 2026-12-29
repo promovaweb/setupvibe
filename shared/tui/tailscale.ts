@@ -21,6 +21,9 @@
  *   edits a text setting.
  * - Machines: the machines of the tailnet with details. Diagnosis: health
  *   and the network check (`n`).
+ * - Credential and Network (spec 0117): the one credential of the tailnet
+ *   and its machines through the API, in tailscale-network.ts; `e` on This
+ *   machine enters with the credential.
  *
  * Every write is the registered command in a subprocess: the first press
  * reads the plan of `--dry-run` and asks to confirm (naming the effect of
@@ -42,6 +45,7 @@ import { formDialog } from "./form-dialog.ts";
 import { tr, type TextKey, tailscaleState } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import { fit } from "./model.ts";
+import { createTailscaleNetworkPart } from "./tailscale-network.ts";
 
 /** Runs the CLI of this edition in a subprocess: exit code and stdout. */
 async function runCli(args: string[]): Promise<{ code: number; out: string }> {
@@ -82,9 +86,10 @@ export function tailscaleSummary(s: TailscaleSnapshot): { state: string; ok: boo
   return { state: s.installed ? tailscaleState(s.state) : "", ok: s.state === "Running", online: s.peers.filter((p) => p.online).length, total: s.peers.length };
 }
 
-type ViewId = "self" | "services" | "funnel" | "panel" | "settings" | "machines" | "diagnosis";
+type ViewId = "self" | "services" | "funnel" | "panel" | "settings" | "machines" | "diagnosis" | "credential" | "network";
 // Spec 0054: the Panel view publishes the SetupVibe by the name of this machine in the tailnet.
-const MANAGER_VIEWS: ViewId[] = ["self", "services", "funnel", "panel", "settings", "machines", "diagnosis"];
+// Spec 0117: Credential and Network come last, so the keys and the order of the seven views do not change.
+const MANAGER_VIEWS: ViewId[] = ["self", "services", "funnel", "panel", "settings", "machines", "diagnosis", "credential", "network"];
 const READ_VIEWS: ViewId[] = ["self", "machines", "diagnosis"];
 
 /** Whether this edition manages Tailscale (the four editions with the service). */
@@ -148,7 +153,7 @@ export const tailscaleScreen: Screen = (() => {
   let visible = false;
   let statusRequest = 0;
   let view = 0;
-  const rows: Record<ViewId, number> = { self: 0, services: 0, funnel: 0, panel: 0, settings: 0, machines: 0, diagnosis: 0 };
+  const rows: Record<ViewId, number> = { self: 0, services: 0, funnel: 0, panel: 0, settings: 0, machines: 0, diagnosis: 0, credential: 0, network: 0 };
   let action: Action | undefined;
   let form: { close(): void } | undefined;
   let pairing = false;
@@ -161,6 +166,15 @@ export const tailscaleScreen: Screen = (() => {
   const current = (): ViewId => views()[view % views().length]!;
   const canLogin = () => manager() && Boolean(snapshot?.installed) && ["NeedsLogin", "Stopped"].includes(snapshot?.state ?? "");
   const running = () => snapshot?.state === "Running";
+  const net = createTailscaleNetworkPart({
+    context: () => (context ? { renderer: context.renderer, theme: context.theme } : undefined),
+    refresh: () => {
+      if (visible) refresh();
+    },
+    refreshKeys: () => context?.refreshKeys?.(),
+    canEnroll: () => manager() && Boolean(snapshot?.installed),
+  });
+  const netView = (v: ViewId): v is "credential" | "network" => v === "credential" || v === "network";
 
   /** First press: the plan of --dry-run; the same key again runs; another key cancels. */
   const ask = (key: string, args: string[], confirm: string[], done: TextKey, warning?: string) => {
@@ -276,12 +290,14 @@ export const tailscaleScreen: Screen = (() => {
     get title() {
       return "Tailscale";
     },
-    description: "This machine, services, Funnel, node settings, the tailnet and the network check",
+    description: "This machine, services, Funnel, node settings, the tailnet, the network check, the credential and the machines of the tailnet",
     get keys() {
       const v = current();
       const tabKey = views().length > 1 ? [{ key: "Tab", action: tr("ts.key.view"), press: "tab" }] : [];
       const list = { key: "j/k", action: tr("key.item"), press: "j" };
       const refreshKey = { key: "u", action: tr("key.refresh"), press: "u" };
+      if (netView(v)) return [...tabKey, ...net.keys(v)];
+      if (v === "self" && net.active()) return net.keys("self").length ? [...tabKey, ...net.keys("self")] : [...tabKey, refreshKey];
       if (v === "self") {
         return [
           ...tabKey, list,
@@ -290,6 +306,7 @@ export const tailscaleScreen: Screen = (() => {
           ...(manager() && snapshot?.installed && snapshot.state === "Stopped" ? [{ key: "c", action: tr("ts.key.connect"), press: "c" }] : []),
           ...(manager() && running() ? [{ key: "d", action: tr("ts.key.disconnect"), press: "d" }] : []),
           ...(manager() && snapshot?.installed && ["Running", "Stopped"].includes(snapshot.state) ? [{ key: "o", action: tr("ts.key.logout"), press: "o" }] : []),
+          ...net.keys("self"),
           refreshKey,
         ];
       }
@@ -305,6 +322,7 @@ export const tailscaleScreen: Screen = (() => {
       context = ctx;
       view = 0;
       action = undefined;
+      net.reset();
       for (const id of Object.keys(rows) as ViewId[]) rows[id] = 0;
       const { renderer, theme } = ctx;
       const root = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, gap: 1, paddingTop: 1 });
@@ -355,6 +373,13 @@ export const tailscaleScreen: Screen = (() => {
 
       const selfView = () => {
         const s = snapshot!;
+        // Spec 0117: the plan of the entry with the credential takes the whole view, so the two ways and the warning fit.
+        if (!action && net.active()) {
+          const whole = new BoxRenderable(renderer, { flexDirection: "row", flexGrow: 1, minHeight: 0 });
+          net.paintPhase(whole);
+          body.add(whole);
+          return;
+        }
         const height = renderer.height;
         const top = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: Math.max(8, Math.min(15, height - 18)), flexShrink: 0 });
         const selfPanel = panel(renderer, theme, { title: `${icon("machine")}  ${tr("ts.self")}`, flexGrow: 3, flexBasis: 0, active: !action });
@@ -621,7 +646,7 @@ ${kk("ts.pn.port")}${strong(String(p.port))}`, false);
         const v = current();
         // Seven views since spec 0054: chip with semantic icon; shrinks gracefully on narrow terminals (spec 0071).
         const viewIcon = (id: ViewId) =>
-          icon(id === "self" ? "machine" : id === "services" ? "services" : id === "funnel" ? "funnel" : id === "panel" ? "service" : id === "settings" ? "settings" : id === "machines" ? "peers" : "health");
+          icon(id === "self" ? "machine" : id === "services" ? "services" : id === "funnel" ? "funnel" : id === "panel" ? "service" : id === "settings" ? "settings" : id === "machines" ? "peers" : id === "credential" ? "key" : id === "network" ? "network" : "health");
         const activeIdx = view % list.length;
         const plainWithIcons = list.map((id, i) => {
           const g = viewIcon(id);
@@ -629,14 +654,28 @@ ${kk("ts.pn.port")}${strong(String(p.port))}`, false);
           return i === activeIdx ? `[ ${text} ]` : ` ${text} `;
         });
         const plainNoIcons = list.map((id, i) => (i === activeIdx ? `[${tr(`ts.view.${id}` as TextKey)}]` : ` ${tr(`ts.view.${id}` as TextKey)} `));
-        const useIcons = plainWithIcons.join(" ").length <= renderer.width - 4;
-        const sep = useIcons ? " " : plainNoIcons.join("  ").length <= renderer.width - 4 ? "  " : "";
-        const chosen = useIcons ? plainWithIcons : plainNoIcons;
+        const room = renderer.width - 4;
+        const useIcons = plainWithIcons.join(" ").length <= room;
+        const sep = useIcons ? " " : plainNoIcons.join("  ").length <= room ? "  " : "";
+        // Spec 0117 (DEC-011): with nine views a narrow strip keeps the active one and its neighbours, with ‹ and › for the others.
+        const windowed = (labels: string[]): string[] => {
+          if (labels.join("").length <= room) return labels;
+          let first = activeIdx;
+          let last = activeIdx;
+          const width = () => labels.slice(first, last + 1).join("").length + 4;
+          for (let grew = true; grew; ) {
+            grew = false;
+            if (last + 1 < labels.length && width() + labels[last + 1]!.length <= room) (last += 1), (grew = true);
+            if (first > 0 && width() + labels[first - 1]!.length <= room) (first -= 1), (grew = true);
+          }
+          return [...(first > 0 ? ["‹ "] : []), ...labels.slice(first, last + 1), ...(last < labels.length - 1 ? [" ›"] : [])];
+        };
+        const chosen = useIcons ? plainWithIcons : sep ? plainNoIcons : windowed(plainNoIcons);
         tabs.content =
           list.length > 1
             ? new StyledText(
                 chosen.flatMap((label, i) => {
-                  const styled = i === activeIdx ? bold(bg(theme.keyBackground)(fg(theme.keyText)(label))) : fg(theme.textDim)(label);
+                  const styled = label.startsWith("[") ? bold(bg(theme.keyBackground)(fg(theme.keyText)(label))) : fg(theme.textDim)(label);
                   return i && sep ? [fg(theme.textDim)(sep), styled] : [styled];
                 }) as never,
               )
@@ -658,7 +697,8 @@ ${kk("ts.pn.port")}${strong(String(p.port))}`, false);
         summary.content = manager()
           ? t`${fg(stateColor)(`● ${tailscaleState(s.state)}`)}  ${dim("·")}  ${tr("ts.summary", { services: managed?.services.length ?? 0, open, funnel: tr(managed?.funnel.available ? "ts.funnelOn" : "ts.funnelOff") })}`
           : t`${fg(stateColor)(`● ${tailscaleState(s.state)}`)}`;
-        if (v === "self") selfView();
+        if (netView(v)) net.paint(v, body);
+        else if (v === "self") selfView();
         else if (v === "services") servicesView();
         else if (v === "funnel") funnelView();
         else if (v === "panel") panelView();
@@ -722,12 +762,25 @@ ${kk("ts.pn.port")}${strong(String(p.port))}`, false);
       ++statusRequest;
       form?.close();
       form = undefined;
+      net.reset();
       if (action?.phase !== "running" && action?.phase !== "planning") action = undefined;
     },
     onKey: (raw, ctx) => {
-      if (form) return true;
+      if (form || net.formOpen()) return true;
       const name = raw === " " ? "space" : raw;
       const v = current();
+      // Spec 0117: the Credential and Network views, and the entry of This machine, belong to tailscale-network.ts.
+      if (name === "tab" && net.busy()) return true;
+      if (name === "tab" && net.active()) net.reset();
+      else if (name !== "tab" && (netView(v) || (v === "self" && (net.active() || (name === "e" && !(action && (action.phase === "planning" || action.phase === "running"))))))) {
+        if (v === "self" && name === "e") action = undefined;
+        if (net.onKey(name, v)) {
+          refresh();
+          ctx.refreshKeys?.();
+          return true;
+        }
+        if (netView(v)) return false;
+      }
       const busy = action && (action.phase === "planning" || action.phase === "running");
       if (action?.phase === "confirm" && name !== action.key) {
         cancel();

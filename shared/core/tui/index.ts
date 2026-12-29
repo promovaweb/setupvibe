@@ -699,7 +699,8 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     // M opens the Migration screen (spec 0048); P opens the color theme picker (spec 0055).
     // D demotes a node and J opens the join panel on the Swarm collections of Docker (spec 0114).
     // H opens the log history of Docker (spec 0115).
-    handle(key.shift && ["l", "t", "e", "u", "s", "r", "m", "p", "d", "j", "h"].includes(key.name) ? key.name.toUpperCase() : key.name);
+    // C, X, A, V and N are the credential and the machines of the tailnet in Tailscale (spec 0117, DEC-010).
+    handle(key.shift && ["l", "t", "e", "u", "s", "r", "m", "p", "d", "j", "h", "c", "x", "a", "v", "n"].includes(key.name) ? key.name.toUpperCase() : key.name);
     if (renderer.currentFocusedEditor) key.preventDefault();
   };
   renderer.keyInput.on("keypress", onKey);

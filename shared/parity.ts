@@ -938,8 +938,8 @@ const VIEW_NAME: Record<TailscaleNetworkSurface["view"], string> = { credential:
 /**
  * Where each command of the one Tailscale credential is in the four surfaces
  * of an edition (spec 0117, AC-025, AC-032 and NFR-005), with the reason of
- * each absence in the MCP. The TUI places follow DEC-010 and are delivered by
- * the TUI batch of the spec. Empty in the editions without the service.
+ * each absence in the MCP. The TUI places follow DEC-010 and live in
+ * shared/tui/tailscale-network.ts. Empty in the editions without the service.
  */
 export function tailscaleNetworkSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
   if (!PARITY_EDITIONS.includes(edition)) return [];
@@ -947,7 +947,7 @@ export function tailscaleNetworkSurfaces(edition: EditionId): Array<{ command: s
     command,
     surfaces: {
       cli: { at: `tailscale ${command}` },
-      tui: { at: `tailscale ${VIEW_NAME[view]}${key ? ` [${key}]` : ""}`, owner: "SPEC-0117", ...(terminalOnly ? { reason: "DEC-008: the TUI shows the command to copy, never the key." } : {}) },
+      tui: { at: `tailscale ${VIEW_NAME[view]}${key ? ` [${key}]` : ""}`, ...(terminalOnly ? { reason: "DEC-008: the TUI shows the command to copy, never the key." } : {}) },
       web: terminalOnly ? { at: web, reason: "DEC-008: the web shows the command to copy, never the key." } : { at: web === "operation" ? `operation tailscale ${command}` : web, owner: "SPEC-0117" },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
