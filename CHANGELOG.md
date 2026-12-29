@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.126] - 2026-12-29
+
+O Proxmox ganha pools de recursos, etiquetas e ações em grupo na CLI, API, MCP, web e TUI.
+
+### Adicionado
+
+- **Pools, etiquetas e ações em grupo no Proxmox (spec 0108):** crie e edite pools de recursos, ponha e tire etiquetas de várias máquinas e ligue, desligue, pare, reinicie ou suspenda um grupo de uma vez, com o plano de quem recebe e de quem fica de fora, limite de máquinas ao mesmo tempo e resultado por máquina. Também liga, desliga e migra todas as máquinas de um nó. Tudo que não é ligar pede a quantidade ou o nome digitado. Vale na CLI, API, web e TUI; pelo MCP, um agente organiza e liga, sem desligar.
+
 ## [2.0.0-dev.125] - 2026-12-29
 
 O Ansible executa playbooks pela CLI, API, MCP, web e TUI, com modelos prontos, Galaxy, documentação dos módulos e conferência; a web ganha endereços sem parâmetros e telas de entrada novas.

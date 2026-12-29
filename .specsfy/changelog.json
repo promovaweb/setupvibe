@@ -12,6 +12,27 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.126",
+      "status": "released",
+      "date": "2026-12-29",
+      "target": null,
+      "summary": "O Proxmox ganha pools de recursos, etiquetas e ações em grupo na CLI, API, MCP, web e TUI.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0108-01",
+          "type": "added",
+          "text": "**Pools, etiquetas e ações em grupo no Proxmox (spec 0108):** crie e edite pools de recursos, ponha e tire etiquetas de várias máquinas e ligue, desligue, pare, reinicie ou suspenda um grupo de uma vez, com o plano de quem recebe e de quem fica de fora, limite de máquinas ao mesmo tempo e resultado por máquina. Também liga, desliga e migra todas as máquinas de um nó. Tudo que não é ligar pede a quantidade ou o nome digitado. Vale na CLI, API, web e TUI; pelo MCP, um agente organiza e liga, sem desligar.",
+          "spec": "0108",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T07:54:41Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-29T07:54:41Z"
+    },
+    {
       "version": "2.0.0-dev.125",
       "status": "released",
       "date": "2026-12-29",

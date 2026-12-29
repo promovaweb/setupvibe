@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "version": "2.0.0-dev.125",
-  "edition": "v2.0.0-dev.125",
+  "version": "2.0.0-dev.126",
+  "edition": "v2.0.0-dev.126",
   "design_system": "1.0.0",
-  "generated_at": "2026-12-29T06:12:43Z",
-  "source_sha256": "3ebe3ef9b17810eb5778c41bb28e58babfb0d3ff78ea74ff44e1f7a826db4a77",
+  "generated_at": "2026-12-29T07:59:15Z",
+  "source_sha256": "4ffb41409d5d78b20cfc9611a1b3f7f936475001fb46ebdc19b2a2ba179a0947",
   "sources": [
     ".ebook/assets/logo.png",
     ".ebook/build-ebook.mjs",
@@ -34,6 +34,9 @@
     "docs/images/tui/linux-migracao.png",
     "docs/images/tui/linux-plano.png",
     "docs/images/tui/linux-progresso.png",
+    "docs/images/tui/linux-proxmox-etiquetas.png",
+    "docs/images/tui/linux-proxmox-grupo-plano.png",
+    "docs/images/tui/linux-proxmox-grupos.png",
     "docs/images/tui/linux-resultado.png",
     "docs/images/tui/linux-shell.png",
     "docs/images/tui/linux-sobre.png",
@@ -95,12 +98,12 @@
   ],
   "artifacts": {
     "pdf": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.125.pdf",
-      "sha256": "0cd55f899532d82c50732f23edc7346a034a1def48fa31170a6a00c750dfff04"
+      "file": "SetupVibe-Guia-v2.0.0-dev.126.pdf",
+      "sha256": "1e48ce7bfbd844316404ac65a63fbaa87901ce329290a33401bfd74533a376ef"
     },
     "epub": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.125.epub",
-      "sha256": "2de6b9bcf76b403edecff31ab1d149bcf1cf91f13d0e184f929282db081cff52"
+      "file": "SetupVibe-Guia-v2.0.0-dev.126.epub",
+      "sha256": "c36d8414b494335b9742bf20af50c26d271361b91646a4733a484c09f39957de"
     }
   }
 }
