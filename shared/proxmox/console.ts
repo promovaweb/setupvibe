@@ -18,6 +18,7 @@ import { manifest } from "../core/app/manifest.ts";
 import { isRoot as runningAsRoot } from "../exec/runner.ts";
 import { apiAccess, openTransport, type ProxmoxConnection, type ProxmoxDeps } from "./connections.ts";
 import { getGuest, guestPath, listNodeAddresses, listNodes, type ProxmoxGuest, type ProxmoxNode } from "./resources.ts";
+import { throughTailnet } from "./tailnet.ts";
 import { apiHeaders, apiTls, networkFailure, ProxmoxError, REQUEST_TIMEOUT_MS, type ConnectionOrigin, type ProxmoxParams, type ProxmoxTransport } from "./transport.ts";
 
 /* ----------------------------------------------------------------- Address */
@@ -132,14 +133,27 @@ export interface ConsoleDeps {
 }
 
 const openWebSocket: OpenConsoleSocket = (url, init, on) => {
-  // Bun takes the headers and the TLS options here, which the type of the DOM does not have.
-  const socket = new WebSocket(url, init as unknown as string[]);
-  socket.binaryType = "arraybuffer";
-  socket.onopen = () => on.open();
-  socket.onmessage = ({ data }) => on.message(typeof data === "string" ? Buffer.from(data) : new Uint8Array(data as ArrayBuffer));
-  socket.onerror = (event) => on.error((event as ErrorEvent).error ?? event);
-  socket.onclose = () => on.close();
-  return { send: (data) => { socket.send(data as string); }, close: () => socket.close() };
+  let socket: WebSocket | undefined;
+  let closed = false;
+  const connect = async () => {
+    const target = await throughTailnet(url, init);
+    if (closed) return;
+    // Bun takes the headers and the TLS options here, which the type of the DOM does not have.
+    socket = new WebSocket(target.url, target.init as unknown as string[]);
+    socket.binaryType = "arraybuffer";
+    socket.onopen = () => on.open();
+    socket.onmessage = ({ data }) => on.message(typeof data === "string" ? Buffer.from(data) : new Uint8Array(data as ArrayBuffer));
+    socket.onerror = (event) => on.error((event as ErrorEvent).error ?? event);
+    socket.onclose = () => on.close();
+  };
+  connect().catch((e: unknown) => on.error(e));
+  return {
+    send: (data) => { socket?.send(data as string); },
+    close: () => {
+      closed = true;
+      socket?.close();
+    },
+  };
 };
 
 const processTerminal: ConsoleTerminal = {

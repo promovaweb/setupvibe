@@ -12,6 +12,7 @@
  * `Authorization` header.
  */
 import { isRoot as runningAsRoot, realRunner, type CmdResult } from "../exec/runner.ts";
+import { throughTailnet } from "./tailnet.ts";
 
 /** Port of the API and of the web interface. */
 export const PROXMOX_PORT = "8006";
@@ -210,11 +211,16 @@ function multipart(fields: Record<string, string>, filename: string, source: Upl
   return { body, state, headers: { "Content-Type": `multipart/form-data; boundary=${boundary}`, "Content-Length": String(head.length + source.size + tail.length) } };
 }
 
+async function fetchThroughTailnet(target: string, init: ProxmoxRequestInit | ProxmoxUploadInit): Promise<Response> {
+  const { url, init: sent } = await throughTailnet(target, init);
+  return fetch(url, sent);
+}
+
 /** Transport over the REST API with an API token. */
 export function apiTransport(options: ApiTransportOptions): ProxmoxTransport {
   const { url, tokenId, secret, tlsVerify, timeoutMs = REQUEST_TIMEOUT_MS } = options;
-  const send: ProxmoxFetch = options.fetch ?? ((target, init) => fetch(target, init));
-  const sendFile: ProxmoxUpload = options.upload ?? ((target, init) => fetch(target, init));
+  const send: ProxmoxFetch = options.fetch ?? fetchThroughTailnet;
+  const sendFile: ProxmoxUpload = options.upload ?? fetchThroughTailnet;
   // A proxy or the runtime may quote what it received: the secret never goes on.
   const clean = (text: string) => text.replaceAll(secret, "***");
 
