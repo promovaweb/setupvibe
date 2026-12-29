@@ -93,15 +93,17 @@ test("AC-001: modules with several views have children in the sidebar", async ()
 });
 
 // SPECSFY: SPEC-0046 AC-002 US-001 FR-001 NFR-002
-test("AC-002: the group opens only on the active module", async () => {
+test("AC-002: the views of a module open only while it is active, and Docker and Tailscale keep theirs in groups", async () => {
   mount("/machine/cpu", rich());
   await waitFor(() => expect(item("Sistema")?.getAttribute("aria-expanded")).toBe("true"));
   const nav = sidebar();
   // Spec 0059 renamed "CPU e memória" to "CPU e load" and added "Contêineres" under Machine; check a Docker-only child ("Imagens") stays closed.
   expect(nav.getByRole("link", { name: "CPU e load" }).getAttribute("aria-current")).toBe("page");
-  expect(nav.queryByRole("link", { name: "Imagens" })).toBeNull();
-  expect(nav.queryByRole("link", { name: "Diagnóstico" })).toBeNull();
-  expect(item("Docker")?.getAttribute("aria-expanded")).toBe("false");
+  expect(document.querySelector("aside [data-sub='settings']")).toBeNull();
+  expect(item("Configurações")?.getAttribute("aria-expanded")).toBe("false");
+  // A closed group takes its views out of reach.
+  expect(nav.getByRole("button", { name: /^Tailscale/ }).getAttribute("aria-expanded")).toBe("false");
+  expect(document.querySelector("aside [data-sub='tailscale']")!.closest("[inert]")).not.toBeNull();
 });
 
 // SPECSFY: SPEC-0046 AC-003 US-001 FR-001 FR-003
@@ -109,12 +111,14 @@ test("AC-003: the parent keeps the counter and the key", async () => {
   const overview = overviewWithFailures();
   overview.cards.push({ module: "tailscale", number: 5, title_key: "tab.tailscale", state: "warn", summary: [{ label: "ts.offline", value: "2", tone: "warn" }] });
   mount("/tailscale", rich({ overview }));
-  await waitFor(() => expect(item("Tailscale")?.querySelector("[data-count]") ?? null).not.toBeNull());
-  const parent = item("Tailscale")!;
+  const head = () => document.querySelector<HTMLElement>("aside [data-side-group='tailscale'] > button");
+  // As a boolean: a failure must not print the whole document.
+  await waitFor(() => expect(!!head()?.querySelector("[data-count]")).toBe(true));
+  const parent = head()!;
   expect(parent.getAttribute("aria-expanded")).toBe("true");
   expect(parent.querySelector("kbd")?.textContent).toBe("5");
-  const keys = [...document.querySelectorAll("aside nav a[data-label] > kbd")].map((kbd) => kbd.textContent);
-  expect(keys).toEqual(["Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
+  const keys = [...document.querySelectorAll("aside nav kbd")].map((kbd) => kbd.textContent);
+  expect(keys.sort()).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "Esc"]);
   const children = document.querySelector("aside [data-sub='tailscale']") as HTMLElement;
   // SPEC-0049: an edition that manages Tailscale has six views (Services, Funnel and Settings added); SPEC-0054 adds the Panel.
   expect(children.querySelectorAll("a").length).toBe(7);

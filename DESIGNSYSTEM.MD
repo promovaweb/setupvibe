@@ -362,7 +362,13 @@ do SetupVibe.
   fecha pelo título, e o navegador guarda o estado de cada um. Na primeira
   visita só o primeiro fica aberto; abrir uma página abre o grupo dela. O
   grupo fechado mostra a soma das pendências e um losango quando tem a página
-  atual.
+  atual. Cada grupo tem ícone, borda discreta e nome na própria cor
+  (`--color-group-*`), misturada com a tinta da barra em cada paleta. Verde,
+  âmbar e vermelho ficam para os estados, e o Monocromo segue em cinza. Os
+  itens ficam recuados, ligados ao ícone do grupo por um fio. Painel, Migração e
+  Sistema no topo e Sobre no fim ficam em caixas iguais, em cinza, sem abrir nem
+  fechar. Docker (azul) e Tailscale (cinza) são grupos próprios: o nome do grupo é o módulo e os
+  itens são as telas dele.
 - Barra superior com a trilha, o indicador de conexão (ponto com a
   palavra "Ao vivo"), idioma, tema em três rádios e a conta.
 - `PageHeader` com título em Inter 700, descrição e ações à direita. Todo
@@ -439,6 +445,8 @@ desconhecido.
   pai guarda o contador e a tecla da TUI, e `[` e `]` andam entre as visões.
   Com a barra recolhida e no celular, as visões aparecem como abas no topo
   da tela (`ViewTabs`).
+- Pílulas de abas e seletores (`Tabs`, `Segmented`) quebram linha e ficam
+  centralizadas quando não cabem na largura, sem rolagem lateral.
 - Assunto que divide uma tela vira abas na página (`Tabs`), com o estado no
   endereço (`?tab=`), setas, Home e End e um traço que desliza até a aba
   escolhida.

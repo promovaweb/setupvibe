@@ -21,10 +21,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowUpCircle, Check, ChevronDown, ChevronRight, CircleHelp, RotateCw, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import mark from "../../../../brand/logo/icon-dark.svg";
-import { groupNav, matchesRoute, viewForPath, type NavGroup, type NavItem } from "../../app/modules.ts";
+import { foldable, groupNav, matchesRoute, ownGroup, viewForPath, type NavGroup, type NavItem } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import { readStored, writeStored } from "../../lib/theme.ts";
 import type { CardState, ModuleCard } from "../../lib/types.ts";
 
@@ -69,7 +70,7 @@ function readGroups(): OpenGroups {
 }
 
 /** On the first visit only the first group that folds is open. */
-const openAtFirst = (group: NavGroup, items: readonly NavItem[]) => group === items.find((item) => item.group !== "home")?.group;
+const openAtFirst = (group: NavGroup, items: readonly NavItem[]) => group === groupNav(items).find((entry) => foldable(entry.group))?.group;
 
 interface AppSidebarProps {
   items: readonly NavItem[];
@@ -103,7 +104,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
   const activeGroup = items.find((item) => matchesRoute(item.route, path))?.group;
   // Arriving at a page by its key, a link or the palette opens the group it is in, and that is kept too.
   useEffect(() => {
-    if (activeGroup && activeGroup !== "home") keepGroup(activeGroup, true);
+    if (activeGroup && foldable(activeGroup)) keepGroup(activeGroup, true);
   }, [path, activeGroup, keepGroup]);
   const update = system?.update;
   const fresh = update?.source === "network" || update?.source === "cache";
@@ -170,18 +171,22 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
           data-sidebar-marker={marker}
           data-more-above={more.above || undefined}
           data-more-below={more.below || undefined}
-          className={cn("flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain py-3.5", collapsed ? "px-2" : "px-2.5")}
+          className={cn("flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain py-3.5", collapsed ? "px-2" : "px-2.5")}
         >
           {groupNav(items).map(({ group, items: entries }) => {
-            const folds = group !== "home" && !collapsed;
+            const folds = foldable(group) && !collapsed;
             const shut = folds && !(groups[group] ?? openAtFirst(group, items));
             const waiting = entries.reduce((sum, item) => sum + (counts[item.id]?.n ?? 0), 0);
             const worst: CardState = entries.some((item) => counts[item.id]?.tone === "error") ? "error" : "warn";
             const holds = group === activeGroup;
+            // Docker and Tailscale: the head of the group is the module and its views are the items.
+            const own = folds && ownGroup(group) ? entries[0] : undefined;
+            const label = t(ownGroup(group) ? entries[0]!.labelKey : `nav.g.${group}`);
+            const GroupIcon = own ? own.icon : conceptIcon(`group-${group}`);
             return (
-            <div key={group} role="group" aria-label={t(`nav.g.${group}`)} className="flex flex-col">
-              {group === "home" ? null : collapsed ? (
-                <span aria-hidden="true" className="mx-2 mb-1.5 block border-t border-side-rule" />
+            <div key={group} role="group" aria-label={label} data-side-group={group} className={cn("flex flex-col", !collapsed && "rounded-lg border p-1.5")}>
+              {group === "home" || (!collapsed && !folds) ? null : collapsed ? (
+                <span aria-hidden="true" className="mx-2 mb-1.5 block border-t [border-color:inherit]" />
               ) : (
                 <button
                   type="button"
@@ -189,22 +194,29 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                   aria-controls={`side-${group}`}
                   data-hit
                   onClick={() => { keepGroup(group, shut); setTimeout(measure, 240); }}
-                  className="group/head flex h-9 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-side-muted outline-offset-1 transition-colors duration-(--dur-micro) hover:bg-side-2/60 hover:text-side-ink pointer-coarse:h-11"
+                  className="group/head flex h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-semibold text-(--side-group) outline-offset-1 transition-colors duration-(--dur-micro) hover:bg-side-2/60 pointer-coarse:h-11"
                 >
-                  <span className="min-w-0 flex-1 truncate">{t(`nav.g.${group}`)}</span>
+                  <span aria-hidden="true" data-active-mark={own && holds ? "" : undefined} data-marker={own && holds ? marker : undefined} className="side-group-icon flex size-7 shrink-0 items-center justify-center rounded-sm">
+                    <GroupIcon size={16} />
+                  </span>
+                  <span data-label={own ? "" : undefined} className="min-w-0 flex-1 truncate">{label}</span>
+                  {own?.disabled ? <span className="text-xs font-normal text-side-muted">{t("nav.disabled")}</span> : null}
                   {shut && holds ? <span aria-hidden="true" className="size-1.5 rotate-45 bg-side-signal" /> : null}
-                  {shut && waiting ? <span className={cn("num min-w-5 rounded-sm px-1 text-center text-xs leading-5 font-semibold", countTones[worst])}>{waiting}</span> : null}
+                  {(shut || own) && waiting ? <span data-count={waiting} className={cn("num min-w-5 rounded-sm px-1 text-center text-xs leading-5 font-semibold", countTones[worst])}><span aria-hidden="true">{waiting}</span><span className="sr-only">{t("nav.pending", { n: waiting })}</span></span> : null}
+                  {own?.key ? <kbd className="num min-w-6 text-center text-xs leading-none font-normal text-side-muted">{own.key}</kbd> : null}
                   <ChevronDown size={14} aria-hidden="true" className={cn("shrink-0 transition-transform duration-(--dur-short) ease-out motion-reduce:transition-none", shut && "-rotate-90")} />
                 </button>
               )}
               <div id={`side-${group}`} inert={shut} className={cn("grid transition-[grid-template-rows,opacity] duration-(--dur-short) ease-out motion-reduce:transition-none", shut ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100")}>
-              <div className={cn("flex min-h-0 min-w-0 flex-col gap-1", folds && "-mx-1 overflow-hidden px-1 py-0.5")}>
+              <div className={cn("flex min-h-0 min-w-0 flex-col gap-1", folds && "overflow-hidden")}>
+              {/* The items hang from the icon of the group by a thin line in its hue. */}
+              <div className={cn("flex flex-col gap-1", folds && "side-group-items mt-1 ml-5.5 border-l pl-2")}>
               {entries.map((item) => {
                 const active = matchesRoute(item.route, path);
                 const Icon = item.icon;
                 const count = counts[item.id];
-                const open = active && !!item.views && !collapsed;
-                const view = open ? viewForPath(item, path) : undefined;
+                const open = (active || !!own) && !!item.views && !collapsed;
+                const view = active && open ? viewForPath(item, path) : undefined;
                 const linkClass = cn(
                   "group relative flex h-10 items-center gap-2.5 text-sm no-underline outline-offset-1 transition-colors duration-(--dur-micro) active:bg-side-rule",
                   !active && "rounded-md px-2 font-medium text-side-ink/85 hover:bg-side-2/80 hover:text-side-ink",
@@ -216,7 +228,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                   collapsed && (active && marker === "cutout-tab" ? "justify-center pl-0" : "justify-center px-0"),
                 );
                 return [
-                  <Link
+                  own ? null : <Link
                     key={item.id}
                     href={item.route}
                     onClick={onNavigate}
@@ -315,7 +327,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                     )}
                   </Link>,
                   open ? (
-                    <ul key={`${item.id}-views`} data-sub={item.id} aria-label={t(item.labelKey)} className="sub-in relative ml-5 flex flex-col gap-0.5 border-l border-side-rule py-1 pl-2.5">
+                    <ul key={`${item.id}-views`} data-sub={item.id} aria-label={t(item.labelKey)} className={cn("relative flex flex-col", own ? "gap-1" : "gap-0.5", !own && "sub-in ml-5 border-l border-side-rule py-1 pl-2.5")}>
                       {item.views!.map((entry) => {
                         const current = entry.route === view?.route;
                         const ViewIcon = entry.icon;
@@ -329,6 +341,9 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                               className={cn(
                                 "relative flex h-9 items-center gap-2 text-sm no-underline outline-offset-1 transition-colors duration-(--dur-micro) pointer-coarse:h-11 active:bg-side-rule",
                                 !current && "rounded-md px-2.5 text-side-muted hover:bg-side-2/80 hover:text-side-ink",
+                                // In a group of its own a view is an item like those of the other groups.
+                                own && "h-10 gap-2.5 px-2",
+                                own && !current && "font-medium text-side-ink/85",
                                 current && marker === "icon-badge" && "rounded-md bg-side-2/80 px-2.5 font-display font-semibold text-side-ink ring-1 ring-inset ring-side-rule/70",
                                 current && marker === "cutout-tab" && "-mr-2.5 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 py-0 pr-4 pl-2.5 font-display font-semibold text-side-ink",
                                 current && marker === "typo-prompt" && "rounded-md px-2.5 font-display font-semibold text-side-ink hover:bg-side-2/50",
@@ -340,7 +355,9 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                               {current && marker === "typo-prompt" ? (
                                 <span data-sub-mark="" aria-hidden="true" className="inline-block h-2.5 w-1 shrink-0 bg-side-signal" />
                               ) : null}
-                              <ViewIcon size={14} aria-hidden="true" className={cn("shrink-0", current ? "text-side-signal" : "text-side-muted")} />
+                              <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center", own && "size-7")}>
+                                <ViewIcon size={own ? 16 : 14} aria-hidden="true" className={cn("shrink-0", current ? "text-side-signal" : "text-side-muted")} />
+                              </span>
                               <span className="min-w-0 flex-1 truncate">{t(entry.labelKey)}</span>
                               {current && marker === "cutout-tab" ? (
                                 <span data-sub-mark="" aria-hidden="true" className="flex shrink-0 items-center text-side-signal">
@@ -355,6 +372,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                   ) : null,
                 ];
               })}
+              </div>
               </div>
               </div>
             </div>

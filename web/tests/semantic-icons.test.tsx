@@ -1,6 +1,6 @@
 /** Semantic screen icons across the web UI (spec 0071). */
 import { afterEach, expect, test } from "bun:test";
-import { mount, reset, within, world } from "./harness.tsx";
+import { mount, reset, waitFor, within, world } from "./harness.tsx";
 import { bundles, doctor, inventory, machine, machineLive, users } from "./modules/fixtures.ts";
 import { CONCEPT_ICONS, conceptIcon } from "../src/lib/icons.ts";
 import { viewsOf } from "../src/app/modules.ts";
@@ -133,10 +133,14 @@ test("AC-007: Tabs and Segmented render as larger pills with icons, sliding indi
   // Segmented controls also use pill shape.
   reset();
   const mcUi = mount("/machine/cpu", withFixtures());
-  await mcUi.findByRole("radiogroup");
-  const segTrack = document.querySelector<HTMLElement>('[role="radiogroup"] > div');
+  // The top bar has its own radio group (the theme), so wait for the one of the page.
+  await mcUi.findByRole("main");
+  await waitFor(() => expect(document.querySelector('main [role="radiogroup"] > div')).not.toBeNull());
+  const segTrack = document.querySelector<HTMLElement>('main [role="radiogroup"] > div');
   expect(segTrack).not.toBeNull();
-  expect(segTrack!.className).toMatch(/\brounded-full\b/);
+  expect(segTrack!.className).toMatch(/\brounded-track\b/);
+  expect(segTrack!.className).toMatch(/\bflex-wrap\b/);
+  expect(segTrack!.className).toMatch(/\bjustify-center\b/);
 });
 
 // SPECSFY: SPEC-0071 US-002 FR-005 FR-006 NFR-002 NFR-003 AC-008
@@ -296,8 +300,10 @@ test("AC-014: page Tabs span full content width with equal-width centered pills 
   // Segmented stays content-sized (no w-full on track).
   reset();
   const mcUi = mount("/machine/cpu", withFixtures());
-  await mcUi.findByRole("radiogroup");
-  const segTrack = document.querySelector<HTMLElement>('[role="radiogroup"] > div');
+  // The top bar has its own radio group (the theme), so wait for the one of the page.
+  await mcUi.findByRole("main");
+  await waitFor(() => expect(document.querySelector('main [role="radiogroup"] > div')).not.toBeNull());
+  const segTrack = document.querySelector<HTMLElement>('main [role="radiogroup"] > div');
   expect(segTrack).not.toBeNull();
   expect(segTrack!.className).not.toMatch(/(^|\s)w-full(\s|$)/);
 });
@@ -318,8 +324,10 @@ test("AC-015: Tabs and Segmented tracks and inactive tabs have no background fil
   // Segmented track has no bg-well.
   reset();
   const mcUi = mount("/machine/cpu", withFixtures());
-  await mcUi.findByRole("radiogroup");
-  const segTrack = document.querySelector<HTMLElement>('[role="radiogroup"] > div');
+  // The top bar has its own radio group (the theme), so wait for the one of the page.
+  await mcUi.findByRole("main");
+  await waitFor(() => expect(document.querySelector('main [role="radiogroup"] > div')).not.toBeNull());
+  const segTrack = document.querySelector<HTMLElement>('main [role="radiogroup"] > div');
   expect(segTrack).not.toBeNull();
   expect(segTrack!.className).not.toMatch(/\bbg-well\b/);
 });
@@ -334,26 +342,31 @@ test("AC-016: Tabs and Segmented tracks have a thin 1px border-rule, pill radius
   expect(tablist!.className).toMatch(/\bborder\b/);
   expect(tablist!.className).toMatch(/\bborder-rule\b/);
   expect(tablist!.className).toMatch(/\brounded-full\b/);
-  expect(tablist!.className).toMatch(/\bp-1\b/);
-  expect(tablist!.className).toMatch(/\bgap-1\.5\b/);
+  expect(tablist!.className).toMatch(/\bp-2\b/);
+  expect(tablist!.className).toMatch(/\bgap-2\b/);
   expect(tablist!.className).not.toMatch(/\bbg-well\b/);
 
   const pill = document.querySelector<HTMLElement>("[data-page-tabs] [data-tab-ink][data-tab-pill]");
   expect(pill).not.toBeNull();
-  expect(pill!.className).toMatch(/\btop-1\b/);
-  expect(pill!.className).toMatch(/\bbottom-1\b/);
+  // The indicator takes the place and the size of the open tab, in whatever line it is.
+  expect(pill!.style.transform).toMatch(/^translate\(.+, .+\)$/);
+  expect(pill!.style.height).not.toBe("");
 
   // Segmented track also has thin border-rule, pill radius, padding and gap.
   reset();
   const mcUi = mount("/machine/cpu", withFixtures());
-  await mcUi.findByRole("radiogroup");
-  const segTrack = document.querySelector<HTMLElement>('[role="radiogroup"] > div');
+  // The top bar has its own radio group (the theme), so wait for the one of the page.
+  await mcUi.findByRole("main");
+  await waitFor(() => expect(document.querySelector('main [role="radiogroup"] > div')).not.toBeNull());
+  const segTrack = document.querySelector<HTMLElement>('main [role="radiogroup"] > div');
   expect(segTrack).not.toBeNull();
   expect(segTrack!.className).toMatch(/\bborder\b/);
   expect(segTrack!.className).toMatch(/\bborder-rule\b/);
-  expect(segTrack!.className).toMatch(/\brounded-full\b/);
-  expect(segTrack!.className).toMatch(/\bp-1\b/);
-  expect(segTrack!.className).toMatch(/\bgap-1\.5\b/);
+  expect(segTrack!.className).toMatch(/\brounded-track\b/);
+  expect(segTrack!.className).toMatch(/\bflex-wrap\b/);
+  expect(segTrack!.className).toMatch(/\bjustify-center\b/);
+  expect(segTrack!.className).toMatch(/\bp-2\b/);
+  expect(segTrack!.className).toMatch(/\bgap-2\b/);
 });
 
 // SPECSFY: SPEC-0071 US-002 FR-005 FR-010 NFR-002 NFR-003 AC-017

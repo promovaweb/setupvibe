@@ -8,13 +8,15 @@ afterEach(reset);
 
 // SPECSFY: SPEC-0033 AC-007 US-003 FR-005 FR-006 NFR-003 NFR-004
 test.each([
-  ["server", true, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Sistema, Sobre, Proxmox, Ansible, Docker, Configurações, API"],
-  ["omarchy", false, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Sistema, Sobre, QEMU, Proxmox, Ansible, Docker, Configurações, API"],
-])("AC-007: the sidebar of %s follows the modules of the edition in the TUI order", async (edition, docker, expected) => {
+  ["server", true, "Painel, Sistema, Docker, Tailscale, Inventário, Usuários, Doctor, Logs, Proxmox, Ansible, Configurações, API, Sobre"],
+  ["omarchy", false, "Painel, Sistema, Docker, Tailscale, Inventário, Usuários, Doctor, Logs, QEMU, Proxmox, Ansible, Configurações, API, Sobre"],
+])("AC-007: the sidebar of %s has the modules of the edition with the keys of the TUI", async (edition, docker, expected) => {
   const ui = mount("/", world({ edition, dockerEnabled: docker }));
   const nav = within(await ui.findByRole("navigation", { name: "Módulos" }));
   await nav.findByRole("link", { name: /Inventário/ });
-  const links = nav.getAllByRole("link");
+  // Docker and Tailscale are the heads of their own groups; every other module is a link.
+  const own = (name: string) => nav.getByRole("button", { name: new RegExp(`^${name}`) });
+  const links = [...document.querySelectorAll<HTMLElement>("aside [data-side-group] a, aside [data-side-group=docker] > button, aside [data-side-group=tailscale] > button")].filter((link) => !link.closest("[data-sub]"));
   expect(links.map((link) => link.querySelector("[data-label]")!.textContent).join(", ")).toBe(expected);
   // Icon, label and key on every item; the active one is announced.
   for (const link of links) {
@@ -25,10 +27,9 @@ test.each([
     if (link.getAttribute("href") === "/api-docs" || link.getAttribute("href") === "/ansible" || (edition === "omarchy" && link.getAttribute("href") === "/proxmox")) expect(link.querySelector("kbd")).toBeNull();
     else expect(link.querySelector("kbd")!.textContent).toMatch(/^([0-9]|Esc)$/);
   }
-  expect(links.map((link) => link.querySelector("kbd")?.textContent).slice(1, 4)).toEqual(["1", "2", "3"]);
-  expect(nav.getByRole("link", { name: /Painel/ }).getAttribute("aria-current")).toBe("page");
-  const dockerLink = nav.getByRole("link", { name: /Docker/ });
-  expect(dockerLink.textContent!.includes("desabilitado")).toBe(!docker);
+  expect(links.slice(1, 7).map((link) => link.querySelector("kbd")?.textContent)).toEqual(["6", "9", "5", "1", "2", "3"]);
+  expect(nav.getAllByRole("link", { name: /^Painel/ })[0]!.getAttribute("aria-current")).toBe("page");
+  expect(own("Docker").textContent!.includes("desabilitado")).toBe(!docker);
 
   const banner = within(ui.getByRole("banner"));
   await banner.findByText("vps-01");
@@ -98,7 +99,7 @@ test("AC-009: theme and language start from the machine, change without a reload
   await ui.findByRole("heading", { name: "Dashboard" });
   const nav = within(ui.getByRole("navigation", { name: "Modules" }));
   nav.getByRole("link", { name: /Inventory/ });
-  nav.getByRole("link", { name: /Settings/ });
+  expect(nav.getAllByRole("link", { name: /Settings/ }).some((link) => link.getAttribute("href") === "/settings")).toBe(true);
   // The theme is a group of three radios with an icon each (spec 0044, DEC-007).
   fireEvent.click(within(ui.getByRole("radiogroup", { name: "Theme" })).getByRole("radio", { name: "Light" }));
   expect(document.documentElement.getAttribute("data-theme")).toBe("light");

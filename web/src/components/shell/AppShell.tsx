@@ -129,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <TopBar current={current ? t(current.labelKey) : ""} menuOpen={menu} onMenu={() => setMenu(true)} onShortcuts={() => setHelp(true)} onSettings={() => navigate("/settings")} />
         <main id="sv-content" tabIndex={-1} className="vt-page min-w-0 flex-1 outline-none">
           <UpdateBanner />
-          <div key={page} data-page={page} className="page-enter flex w-full flex-col gap-section p-4 lg:p-6 2xl:px-8">
+          <div key={page} data-page={page} className="page-enter flex w-full flex-col gap-section p-4 sm:p-6 2xl:px-8">
             <ShellViewContext.Provider value={view}>{children}</ShellViewContext.Provider>
           </div>
         </main>

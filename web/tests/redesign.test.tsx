@@ -452,7 +452,7 @@ test("AC-019: the sidebar and the top bar are redrawn and the keys stay", async 
   await within(nav).findByRole("link", { name: /Doctor/ });
   const aside = nav.closest("aside") ?? nav.parentElement!;
   expect(aside.querySelector("[data-brand-mark]")).not.toBeNull();
-  const current = within(nav).getByRole("link", { name: /Painel/ });
+  const current = within(nav).getAllByRole("link", { name: /^Painel/ })[0]!;
   expect(current.getAttribute("aria-current")).toBe("page");
   expect(current.querySelector("[data-active-mark]")).not.toBeNull();
   expect(within(nav).getByRole("link", { name: /Doctor/ }).querySelector("[data-active-mark]")).toBeNull();

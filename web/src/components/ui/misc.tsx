@@ -115,12 +115,12 @@ interface SegmentedProps<T extends string> {
   iconOnly?: boolean;
 }
 
-/** One choice among a few, as a radio group drawn as a segmented control. */
+/** One choice among a few, as a radio group drawn as a segmented control. Without room for one line the options wrap, centred. */
 export function Segmented<T extends string>({ label, value, options, onChange, iconOnly }: SegmentedProps<T>) {
   const name = useId();
   return (
-    <fieldset role="radiogroup" aria-label={label} className="flex min-w-0 max-w-full items-center gap-2">
-      <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-rule p-1">
+    <fieldset role="radiogroup" aria-label={label} className={cn("flex min-w-0 max-w-full items-center gap-2", !iconOnly && "max-sm:w-full max-sm:justify-center")}>
+      <div className={cn("flex max-w-full items-center justify-center rounded-track border border-rule", iconOnly ? "gap-1 p-1" : "flex-wrap gap-2 p-2")}>
         {options.map((option) => {
           const Icon = option.icon;
           const active = option.value === value;

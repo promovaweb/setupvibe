@@ -879,9 +879,11 @@ test("AC-035: on a phone the filters and the actions stay on one line", async ()
   reset();
   ui = mount("/inventory", world({ inventory: inventory() }));
   await ui.findByRole("grid", { name: "Itens" });
-  // Since spec 0046 the status is a row of tabs that scrolls on a phone and the category is the one select, in the header of the list.
+  // The status tabs wrap and stay centred on a phone, without a sideways scroll, and the category is the one select, in the header of the list.
   const tabs = ui.getByRole("tablist", { name: "Filtro de status" });
-  expect((tabs.parentElement as HTMLElement).className).toMatch(/overflow-x-auto/);
+  expect((tabs.parentElement as HTMLElement).className).not.toMatch(/overflow-x/);
+  expect(tabs.className).toMatch(/\bflex-wrap\b/);
+  expect(tabs.className).toMatch(/\bjustify-center\b/);
   expect(within(ui.getByRole("region", { name: "Itens" })).getAllByRole("combobox").length).toBe(1);
   expect(css()).toMatch(/pointer:\s*coarse/);
 });

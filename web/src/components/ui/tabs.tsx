@@ -9,7 +9,9 @@
  * One ink marks the open tab. It is a single element that moves by
  * `transform` under the tabs (`.tab-ink`, duration from a `--dur-*` token),
  * measured after the layout, so the content never jumps; under reduced
- * motion it simply sits in place. A count beside a label (`data-tab-count`)
+ * motion it simply sits in place. When the tabs do not fit in one line they
+ * wrap and stay centred, each with the width of its content, instead of
+ * hiding behind a sideways scroll. A count beside a label (`data-tab-count`)
  * says how many rows the tab holds. On a coarse pointer each tab is 44 px.
  */
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -53,14 +55,18 @@ export function useTabsId(): string {
 export function Tabs({ label, items, value, className, marker, replace, controls, base }: TabsProps & { base: string }) {
   const [, navigate] = useLocation();
   const list = useRef<HTMLDivElement>(null);
-  const [ink, setInk] = useState<{ x: number; w: number }>();
+  const [ink, setInk] = useState<{ x: number; y: number; w: number; h: number }>();
+  const [wrapped, setWrapped] = useState(false);
   const index = Math.max(0, items.findIndex((item) => item.id === value));
 
   const measure = () => {
     const tab = list.current?.querySelector<HTMLElement>(`[role=tab][aria-selected=true]`);
     if (!tab) return;
-    const next = { x: tab.offsetLeft, w: tab.offsetWidth };
-    setInk((current) => (current && current.x === next.x && current.w === next.w ? current : next));
+    const next = { x: tab.offsetLeft, y: tab.offsetTop, w: tab.offsetWidth, h: tab.offsetHeight };
+    setInk((current) => (current && current.x === next.x && current.y === next.y && current.w === next.w && current.h === next.h ? current : next));
+    // Growing to fill the line never changes where it breaks, so this settles in one pass.
+    const tabs = list.current!.querySelectorAll<HTMLElement>("[role=tab]");
+    setWrapped(tabs[tabs.length - 1]!.offsetTop > tabs[0]!.offsetTop);
   };
 
   // The ink follows the open tab: measured after the layout and before the paint, and on container resize.
@@ -89,15 +95,15 @@ export function Tabs({ label, items, value, className, marker, replace, controls
   };
 
   return (
-    <div className={cn("relative w-full max-w-full overflow-x-auto pb-0.5", className)} {...(marker ? { [marker]: "" } : {})}>
-      <div ref={list} role="tablist" aria-label={label} className="relative flex w-full min-w-max items-center gap-1.5 rounded-full border border-rule p-1">
+    <div className={cn("relative w-full max-w-full pb-0.5", className)} {...(marker ? { [marker]: "" } : {})}>
+      <div ref={list} role="tablist" aria-label={label} className={cn("relative flex w-full flex-wrap items-center justify-center gap-2 border border-rule p-2", wrapped ? "rounded-track" : "rounded-full")}>
         {/* The one pill indicator of the set: accent-filled, sliding from old tab to new tab by transform only (spec 0071). */}
         <span
           data-tab-ink=""
           data-tab-pill=""
           aria-hidden="true"
-          className="tab-ink pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-accent-fill"
-          style={{ width: ink?.w ?? 0, transform: `translateX(${ink?.x ?? 0}px)`, opacity: ink ? 1 : 0 }}
+          className="tab-ink pointer-events-none absolute top-0 left-0 rounded-full bg-accent-fill"
+          style={{ width: ink?.w ?? 0, height: ink?.h ?? 0, transform: `translate(${ink?.x ?? 0}px, ${ink?.y ?? 0}px)`, opacity: ink ? 1 : 0 }}
         />
         {items.map((item) => {
           const selected = item.id === items[index]?.id;
@@ -114,7 +120,8 @@ export function Tabs({ label, items, value, className, marker, replace, controls
               onClick={() => navigate(item.href, { replace })}
               onKeyDown={onKey}
               className={cn(
-                "relative z-10 flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-rule-soft px-4 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:border-rule hover:text-ink focus-visible:outline-focus",
+                "relative z-10 flex h-10 items-center justify-center gap-2 rounded-full border border-rule-soft px-4 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:border-rule hover:text-ink focus-visible:outline-focus",
+                wrapped ? "flex-none" : "flex-1",
                 selected && "border-accent-fill font-semibold text-accent-ink hover:border-accent-fill hover:text-accent-ink",
               )}
             >

@@ -59,7 +59,7 @@ export function TopBar({ current, menuOpen, onMenu, onShortcuts, onSettings }: T
   const { system, signOut } = useApp();
   const osInfo = system ? resolveOsIcon(system.edition, system.os) : undefined;
   return (
-    <header className="vt-top sticky top-0 z-300 flex h-(--topbar) items-center gap-2 border-b border-rule bg-raised px-3 sm:gap-3 lg:px-6 2xl:px-8">
+    <header className="vt-top sticky top-0 z-300 flex h-(--topbar) items-center gap-2 border-b border-rule bg-raised px-3 sm:gap-3 sm:px-5 lg:px-6 2xl:px-8">
       <Button variant="ghost" className="lg:hidden" aria-expanded={menuOpen} aria-controls="sv-menu" onClick={onMenu}>
         <Menu size={18} aria-hidden="true" />
         {t("nav.menu")}

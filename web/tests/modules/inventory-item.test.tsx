@@ -107,7 +107,7 @@ test("shell keeps Inventory active in the sidebar and names it in the TopBar wit
 
   const sidebar = within(ui.getByRole("navigation", { name: "Módulos", hidden: true }));
   expect(sidebar.getByRole("link", { name: /Inventário/, hidden: true }).getAttribute("aria-current")).toBe("page");
-  expect(sidebar.getByRole("link", { name: /Painel/, hidden: true }).getAttribute("aria-current")).toBeNull();
+  expect(sidebar.getAllByRole("link", { name: /^Painel/, hidden: true })[0]!.getAttribute("aria-current")).toBeNull();
 
   const topbar = within(ui.getByRole("navigation", { name: "Você está em", hidden: true }));
   expect(topbar.getByText("Inventário").getAttribute("aria-current")).toBe("page");

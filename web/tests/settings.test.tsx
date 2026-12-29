@@ -116,7 +116,7 @@ test("AC-014: turning the API off and Docker on asks for confirmation and update
   const ui = mount("/settings", w);
   const access = await section(ui, "Acessos");
   const nav = within(ui.getByRole("navigation", { name: "Módulos" }));
-  expect((await nav.findByRole("link", { name: /Docker/ })).textContent).toContain("desabilitado");
+  expect((await nav.findByRole("button", { name: /^Docker/ })).textContent).toContain("desabilitado");
 
   fireEvent.click(access.getByRole("switch", { name: "API" }));
   const off = within(await ui.findByRole("alertdialog", { name: "Desligar a API?" }));
@@ -138,7 +138,7 @@ test("AC-014: turning the API off and Docker on asks for confirmation and update
   on.getByText(/ler e mudar contêineres/);
   fireEvent.click(on.getByRole("button", { name: "Confirmar" }));
   await waitFor(() => expect(callsTo(w, "PATCH", "/api/v1/settings").at(-1)?.body).toEqual({ dockerEnabled: true }));
-  await waitFor(() => expect(nav.getByRole("link", { name: /Docker/ }).textContent).not.toContain("desabilitado"));
+  await waitFor(() => expect(nav.getByRole("button", { name: /^Docker/ }).textContent).not.toContain("desabilitado"));
 });
 
 // SPECSFY: SPEC-0033 AC-014 US-005 FR-013

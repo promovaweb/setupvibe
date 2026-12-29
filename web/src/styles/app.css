@@ -100,6 +100,12 @@
   --color-side-ink: #EAF0F7;
   --color-side-muted: #8D97A6;
   --color-side-signal: #C5F23A;
+  /* One hue for each group of the sidebar, away from the green, amber and red of the states. Each palette blends them with its own ink. */
+  --color-group-docker: #4A9EFF;
+  --color-group-env: #2CC5C0;
+  --color-group-health: #F06AA8;
+  --color-group-virtual: #A78BFA;
+  --color-group-service: #E8956B;
   /* Texture of the entry screens (spec 0041). */
   --color-grid: #BDC5D014;
   --color-glow: #C5F23A38;
@@ -147,6 +153,8 @@
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
+  /* Track of the pills: half the height of one line, so it is a pill with one and stays calm with more. */
+  --radius-track: 2rem;
 
   /* One shadow, for what floats over the page: menus, dialogs and fixed bars. On a dark ground elevation is light and a hairline ring. */
   --shadow-*: initial;
@@ -189,7 +197,7 @@
   --tick: 1s;
   --sidebar: 19rem;
   --sidebar-collapsed: 4rem;
-  --topbar: 3.5rem;
+  --topbar: 4rem;
 }
 
 /* Marinho light mode (spec 0055): olive text/links (#4D7C0F), lime primary button (#C5F23A) with navy ink (#0B1424). */
@@ -5126,6 +5134,40 @@
  * module enter under their item by opacity and transform, never by height.
  * Both rest in place under reduced motion (the block below).
  */
+/* Groups of the sidebar: a faint border and a name in the hue of the group. */
+[data-side-group] {
+  --side-group: color-mix(in srgb, var(--side-group-hue) var(--side-group-share, 70%), var(--color-side-ink));
+}
+/* In a rule of its own: the CSS minifier drops the second color-mix of a rule and the border would come out in full colour. */
+[data-side-group] {
+  border-color: color-mix(in srgb, var(--side-group) 26%, transparent);
+}
+[data-side-group] .side-group-icon {
+  background-color: color-mix(in srgb, var(--side-group) 14%, transparent);
+}
+[data-side-group] .side-group-items {
+  border-color: color-mix(in srgb, var(--side-group) 22%, transparent);
+}
+/* Tailscale, and the shortcuts at the two ends, which do not fold: the grey of the sidebar. */
+[data-side-group="home"],
+[data-side-group="tailscale"],
+[data-side-group="end"] { --side-group-hue: var(--color-side-muted); }
+[data-side-group="docker"] { --side-group-hue: var(--color-group-docker); }
+[data-side-group="env"] { --side-group-hue: var(--color-group-env); }
+[data-side-group="health"] { --side-group-hue: var(--color-group-health); }
+[data-side-group="virtual"] { --side-group-hue: var(--color-group-virtual); }
+[data-side-group="service"] { --side-group-hue: var(--color-group-service); }
+/* The two palettes with a light sidebar need more ink to keep the names readable. */
+:root[data-theme="light"][data-palette="tokyonight"] [data-side-group] {
+  --side-group-share: 24%;
+}
+:root[data-theme="light"][data-palette="linho"] [data-side-group] {
+  --side-group-share: 45%;
+}
+/* Monocromo has no hue: its groups stay in the grey of the sidebar. */
+[data-palette="monocromo"] [data-side-group] {
+  --side-group-hue: var(--color-side-muted);
+}
 .tab-ink {
   transition: transform var(--dur-short) var(--ease-out), opacity var(--dur-micro) linear;
 }

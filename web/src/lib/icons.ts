@@ -10,6 +10,7 @@ import {
   ArrowDownUp,
   ArrowRightLeft,
   ArrowUpCircle,
+  Blocks,
   BookOpen,
   BookOpenCheck,
   Bot,
@@ -129,6 +130,12 @@ export const CONCEPT_ICONS = {
   api: Braces,
   service: Server,
   box: Box,
+
+  // Groups of the sidebar
+  "group-env": Blocks,
+  "group-health": HeartPulse,
+  "group-virtual": Boxes,
+  "group-service": SlidersHorizontal,
 
   // Machine / hardware / metrics
   cpu: Cpu,

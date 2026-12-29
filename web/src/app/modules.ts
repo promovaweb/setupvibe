@@ -118,11 +118,16 @@ export function viewIdOf(path: string, route: string): string {
 }
 
 /**
- * Groups of the sidebar. They only label consecutive stretches of the TUI
- * order: no item moves and no key changes. A module the map does not know
+ * Groups of the sidebar. The list keeps the TUI order and its keys; only the
+ * drawing gathers the items, with System among the shortcuts at the top,
+ * About alone at the end, and Docker and Tailscale as groups of their own whose
+ * items are their views. A module the map does not know
  * stays in the group of the item before it.
  */
-export type NavGroup = "home" | "env" | "health" | "machine" | "virtual" | "service";
+export type NavGroup = "home" | "docker" | "tailscale" | "env" | "health" | "virtual" | "service" | "end";
+
+/** Shortcuts at the two ends of the sidebar: they are always in reach. */
+export const foldable = (group: NavGroup) => group !== "home" && group !== "end";
 
 const GROUPS: Record<string, NavGroup> = {
   dashboard: "home",
@@ -130,26 +135,32 @@ const GROUPS: Record<string, NavGroup> = {
   user: "env",
   doctor: "health",
   logs: "health",
-  tailscale: "machine",
-  machine: "machine",
-  about: "machine",
+  tailscale: "tailscale",
+  machine: "home",
+  about: "end",
   qemu: "virtual",
   proxmox: "virtual",
   ansible: "virtual",
   wsl: "virtual",
-  docker: "virtual",
+  docker: "docker",
   settings: "service",
 };
 
-/** The items as consecutive groups, in the order they came. */
+/** The groups that are one module: the name of the group is the module and the items are its views. */
+export const ownGroup = (group: NavGroup) => group === "docker" || group === "tailscale";
+
+/** Order of the groups in the sidebar. */
+const ORDER: readonly NavGroup[] = ["home", "docker", "tailscale", "env", "health", "virtual", "service", "end"];
+
+/** The items gathered by group, in the order of the sidebar. */
 export function groupNav(items: readonly NavItem[]): Array<{ group: NavGroup; items: NavItem[] }> {
   const groups: Array<{ group: NavGroup; items: NavItem[] }> = [];
   for (const item of items) {
-    const last = groups.at(-1);
-    if (last && last.group === item.group) last.items.push(item);
+    const known = groups.find(({ group }) => group === item.group);
+    if (known) known.items.push(item);
     else groups.push({ group: item.group, items: [item] });
   }
-  return groups;
+  return groups.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
 }
 
 /**

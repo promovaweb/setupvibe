@@ -191,7 +191,7 @@ test("AC-006: a 401 in the middle of the use closes the socket, drops the data a
 
   // The session expires; the next call of the page gets 401.
   w.session = false;
-  fireEvent.click(ui.getByRole("link", { name: /Configurações/ }));
+  fireEvent.click(ui.getAllByRole("link", { name: /Configurações/ }).find((link) => link.getAttribute("href") === "/settings")!);
 
   await ui.findByRole("heading", { name: "Entrar" });
   expect(`${location.pathname}${location.search}`).toBe("/login?next=%2Fsettings");

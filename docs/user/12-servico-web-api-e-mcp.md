@@ -287,8 +287,10 @@ registrados, com plano, confirmação, progresso e resultado.
 
 A barra lateral exibe a marca no topo, reúne os módulos em grupos e
 numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
-pendências do módulo. Clique no nome de um grupo para abrir ou fechar. O
-navegador guarda o estado de cada grupo, e na primeira visita só **Ambiente**
+pendências do módulo. **Painel** e **Sistema** ficam no topo e
+**Sobre** fica no fim, sempre visíveis. **Docker** e **Tailscale** são grupos
+próprios, com as telas de cada um dentro. Cada grupo tem ícone e cor próprios. Clique no nome de um grupo para abrir ou fechar. O
+navegador guarda o estado de cada grupo, e na primeira visita só o primeiro
 fica aberto. Um grupo fechado mostra a soma das pendências, e abrir uma página
 pela tecla ou por um link abre o grupo dela. O rodapé da barra traz a versão e o estado da
 atualização. `Esc` volta ao Painel. No topo ficam o breadcrumb (com a pílula
