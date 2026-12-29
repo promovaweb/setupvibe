@@ -32,6 +32,8 @@ const VALUE = String.raw`(?=(\{\{[^{}]*\}\}|"[^"]*"|'[^']*'|[^\s,}&;|]+))`;
 const PAIR = new RegExp(String.raw`(?:^|[\s"'{,;&|?(])-{0,2}([A-Za-z_][\w.-]*)["']?\s*[=:]\s*${VALUE}`, "g");
 /** `--name value`, as most programs take their options. */
 const LONG_OPTION = new RegExp(String.raw`(?:^|\s)--([A-Za-z][\w-]*)\s+(?!-)${VALUE}`, "g");
+/** HTTP Authorization header (`Authorization: Bearer <token>`, `Basic <token>` or `Token <token>`). */
+const AUTH_HEADER = /(?:^|[\s"'{,;])authorization["']?\s*[:=]\s*(?:bearer|basic|token)\s+(\{\{[^{}]*\}\}|[^\s"'`,;)}]+)/gi;
 
 /**
  * True when an ad-hoc `--args` string carries a secret value, or gives a value
@@ -39,10 +41,21 @@ const LONG_OPTION = new RegExp(String.raw`(?:^|\s)--([A-Za-z][\w-]*)\s+(?!-)${VA
  */
 export function holdsSecretInArgs(args: string, where: { project?: string; environment?: string } = {}, deps: AnsibleDeps = {}): boolean {
   if (holdsSecret(args, where, deps)) return true;
+  if ([...args.matchAll(AUTH_HEADER)].some((m) => m[1]!.trim() !== "" && !isReference(m[1]!))) return true;
   return [PAIR, LONG_OPTION].some((pattern) =>
     [...args.matchAll(pattern)].some((match) => {
       const value = match[2]!.replace(/^(["'])(.*)\1$/, "$2");
       return looksSecret(match[1]!) && value.trim() !== "" && !isReference(value);
     }),
   );
+}
+
+/**
+ * True when a `--var` `name=value` entry carries a secret by variable name or
+ * by value.
+ */
+export function holdsSecretInVar(entry: string, where: { project?: string; environment?: string } = {}, deps: AnsibleDeps = {}): boolean {
+  const eq = entry.indexOf("=");
+  if (eq <= 0) return holdsSecret(entry, where, deps);
+  return looksSecret(entry.slice(0, eq)) || holdsSecret(entry.slice(eq + 1), where, deps);
 }

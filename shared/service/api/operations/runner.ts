@@ -9,11 +9,16 @@
  * `run.lock` (409 `locked` with `details.running`). Cancelling sends SIGINT,
  * the same as Ctrl+C in the terminal; the command ends with exit 130.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { closeSync, writeSync } from "node:fs";
+import { ACTOR_ENV_VARIABLE } from "../../../ansible/playbooks.ts";
 import { selfArgv } from "../../../commands/auto.ts";
 import { SUDO_FD_ENV } from "../../../exec/sudo-secret.ts";
 import { isEnvelope as isFinalEnvelope, lastEnvelope as finalEnvelope } from "../../../core/cli/envelope.ts";
 import type { ExecHandle, Executor } from "../runtime.ts";
+
+/** Actor of the operation currently being spawned by the service (spec 0110). */
+export const operationActor = new AsyncLocalStorage<string>();
 
 /**
  * Executor that spawns `base` (the binary itself by default) with the argv.
@@ -27,8 +32,11 @@ import type { ExecHandle, Executor } from "../runtime.ts";
 export function createSpawnExecutor(base: () => string[] = () => selfArgv()): Executor {
   return (argv, onLine, stdin, sudoSecret) => {
     const input = stdin === undefined ? "ignore" : new TextEncoder().encode(stdin);
+    const actor = operationActor.getStore();
     const env: Record<string, string | undefined> = { ...process.env, NO_COLOR: "1" };
     delete env[SUDO_FD_ENV];
+    if (actor !== undefined) env[ACTOR_ENV_VARIABLE] = actor;
+    else delete env[ACTOR_ENV_VARIABLE];
     if (sudoSecret !== undefined) env[SUDO_FD_ENV] = "3";
     const child = sudoSecret === undefined
       ? Bun.spawn([...base(), ...argv], { stdin: input, stdout: "pipe", stderr: "ignore", env })

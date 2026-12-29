@@ -51,7 +51,7 @@
  * as operations and wait for the one running.
  */
 import { isAbsolute, normalize } from "node:path";
-import { holdsSecret } from "../../../ansible/guard.ts";
+import { holdsSecret, holdsSecretInArgs, holdsSecretInVar } from "../../../ansible/guard.ts";
 import { looksSecret } from "../../../ansible/run.ts";
 import type { EditionId } from "../../../core/app/edition.ts";
 import { commandShape } from "../../../core/cli/lookup.ts";
@@ -213,7 +213,7 @@ const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
 
 /** Options that take a text or a list of texts; the command reads one value per line. */
-const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"] });
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"] });
 
 /** Options that are a check: null and false are refused, because leaving them out would run without it (spec 0105). The plan of a disk without a serial number answers null. */
 const CHECK_OPTIONS: readonly string[] = Object.freeze(["--expect-serial"]);
@@ -297,9 +297,25 @@ function checkAnsibleOperation(key: string, args: string[], options: Record<stri
     if (looksSecret(args[0]!)) throw apiError("invalid_argument", "The name of this variable looks like a secret, and this command writes open text. Send the value to PUT /api/v1/ansible/projects/:project/secrets/:name.", { field: "args", index: 0 });
     if (holdsSecret(args[1]!, where)) throw apiError("invalid_argument", "This value is or has a secret. Save it as one, and cite its variable here.", { field: "args", index: 1 });
   }
-  for (const option of ["--address", "--user"]) {
-    const value = text(option);
-    if (value !== undefined && holdsSecret(value, where)) throw apiError("invalid_argument", "This value is or has a secret.", { field: "options", option });
+  for (let i = 0; i < args.length; i++) {
+    if (key === "ansible var set" && i <= 1) continue;
+    if (holdsSecret(args[i]!, where)) throw apiError("invalid_argument", "This argument is or has a secret. Save it as a secret instead.", { field: "args", index: i });
+  }
+  const extraVars = text("--var");
+  if (extraVars !== undefined) {
+    for (const entry of extraVars.split("\n")) {
+      if (holdsSecretInVar(entry, where)) {
+        throw apiError("invalid_argument", "An extra variable has a secret name or value, and operations are stored. Save it encrypted with ansible secret set instead.", { field: "options", option: "--var" });
+      }
+    }
+  }
+  const adhocArgs = text("--args");
+  if (adhocArgs !== undefined && holdsSecretInArgs(adhocArgs, where)) {
+    throw apiError("invalid_argument", "The ad-hoc arguments carry a secret, and operations are stored. Save it encrypted with ansible secret set instead.", { field: "options", option: "--args" });
+  }
+  for (const [option, raw] of Object.entries(options)) {
+    if (typeof raw !== "string" || option === "--var" || option === "--args") continue;
+    if (holdsSecret(raw, where)) throw apiError("invalid_argument", "This value is or has a secret.", { field: "options", option });
   }
   const file = text("--file");
   if (file !== undefined && (isAbsolute(file) || normalize(file).split("/")[0] === "..")) throw apiError("invalid_argument", "The file is a path inside the project, from its folder or from the one of the environment.", { field: "options", option: "--file" });

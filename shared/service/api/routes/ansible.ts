@@ -17,7 +17,8 @@
  * Everything else that changes goes through `POST /api/v1/operations`.
  */
 import { z } from "zod";
-import type { AnsibleDeps } from "../../../ansible/run.ts";
+import { requireProject } from "../../../ansible/projects.ts";
+import type { PlaybookDeps } from "../../../ansible/playbooks.ts";
 import { createAnsibleCommand } from "../../../commands/ansible.ts";
 import { EDITION_CAPABILITIES, withEdition, type EditionId } from "../../../core/app/edition.ts";
 import { AppError } from "../../../core/app/errors.ts";
@@ -28,7 +29,7 @@ import { ApiError, apiError } from "../errors.ts";
 import { Answer, type ApiInput, type ApiRoute } from "../runtime.ts";
 
 /** What the commands need from the machine, replaceable in tests; the database is the one of the service. */
-export const ansibleDeps: AnsibleDeps = {};
+export const ansibleDeps: PlaybookDeps = {};
 
 /** Largest body: a secret may be a private key or a certificate. */
 const BODY_LIMIT = 64 * 1024;
@@ -59,7 +60,7 @@ function commandError(e: unknown, stdinField?: string): unknown {
 async function runCommand({ ctx, runtime }: ApiInput, path: string[], args: string[], options: Options, stdin?: { field: string; text: string }): Promise<unknown> {
   // Ansible may take longer than the idle limit of the HTTP server.
   ctx.server?.timeout(ctx.request, 0);
-  const deps: AnsibleDeps = { db: runtime.db(), ...ansibleDeps, ...(stdin === undefined ? {} : { readStdin: async () => stdin.text }) };
+  const deps: PlaybookDeps = { db: runtime.db(), ...ansibleDeps, ...(stdin === undefined ? {} : { readStdin: async () => stdin.text }) };
   try {
     return await withEdition(runtime.edition, async () => {
       const command = path.reduce<Command>((parent, name) => parent.subcommands!.find((c) => c.name === name)!, createAnsibleCommand(deps));
@@ -225,5 +226,34 @@ export const ansibleRoutes: ApiRoute[] = ([
     method: "GET", path: `${PROJECT}/doctor`, summary: "Check the version of Ansible, ansible.cfg, the environments, the keys and the collections.",
     data: z.object({ project: text, checks: z.array(z.object({ id: text, status: z.enum(["ok", "warn", "fail"]), message: text, solution: nullable })) }), errors: [404, 409],
     handler: (input) => runCommand(input, ["doctor"], [input.params.project!], {}),
+  },
+  {
+    method: "GET", path: `${PROJECT}/playbooks`, summary: "Playbooks of an Ansible project, with their plays and targets, reading only the files.",
+    data: z.object({ project: text, playbooks: z.array(z.object({ file: text, plays: z.array(z.object({ name: nullable, hosts: nullable, importPlaybook: text.optional() })), error: nullable })) }), errors: [404, 409],
+    handler: (input) => runCommand(input, ["playbook", "list"], [input.params.project!], {}),
+  },
+  {
+    method: "GET", path: `${PROJECT}/playbook`, summary: "One playbook: reached machines, tasks in order and tags, without connecting.",
+    query: z.object({ file: z.string().min(1).describe("Playbook file path inside the project."), env }), errors: [400, 404, 409, 503],
+    data: z.object({ project: text, environment: text, file: text, hosts: z.array(text), tasks: z.array(z.object({ play: text, name: text, tags: z.array(text) })), tags: z.array(text), warnings: z.array(text) }),
+    handler: (input) => runCommand(input, ["playbook", "show"], [option(input.query, "file")!], { project: input.params.project, env: option(input.query, "env") }),
+  },
+  {
+    method: "GET", path: `${PROJECT}/runs`, summary: "Execution history of an Ansible project, newest first, without secrets.",
+    query: z.object({ status: z.enum(["running", "succeeded", "failed", "cancelled", "timed_out", "interrupted"]).optional().describe("Filter by execution status."), limit: z.string().regex(/^[1-9]\d*$/).optional().describe("Maximum number of executions to return.") }), errors: [400, 404, 409],
+    data: z.object({ runs: rows("Recorded executions newest first, with per-machine totals and never a secret.") }),
+    handler: (input) => {
+      try {
+        requireProject(input.params.project!, { db: input.runtime.db(), ...ansibleDeps });
+      } catch (e) {
+        throw commandError(e);
+      }
+      return runCommand(input, ["history", "list"], [], { project: input.params.project, status: option(input.query, "status"), limit: option(input.query, "limit") });
+    },
+  },
+  {
+    method: "GET", path: "/api/v1/ansible/runs/:id", summary: "One Ansible execution with per-machine totals and masked events.",
+    data: z.object({ run: z.record(z.string(), z.unknown()).describe("Execution record with per-machine summary and masked callback events.") }), errors: [404, 409],
+    handler: (input) => runCommand(input, ["history", "show"], [input.params.id!], {}),
   },
 ] satisfies Array<Omit<ApiRoute, "tag" | "available">>).map((route) => ({ ...route, tag: "ansible", available }));

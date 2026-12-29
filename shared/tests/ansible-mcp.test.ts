@@ -83,7 +83,7 @@ const read = (client: Client, input: Row) => call(client, "ansible_projects", in
 const act = (client: Client, input: Row) => call(client, "ansible_action", input);
 
 function hidden(...values: string[]): void {
-  const stored = fx ? JSON.stringify([fx.db.query("SELECT * FROM operations").all(), fx.db.query("SELECT * FROM operation_events").all()]) + fx.log() : "";
+  const stored = fx ? JSON.stringify([fx.db.query("SELECT * FROM operations").all(), fx.db.query("SELECT * FROM operation_events").all(), fx.db.query("SELECT * FROM ansible_runs").all()]) + fx.log() : "";
   const all = [...answers, JSON.stringify(lab!.argvs), lab!.logs(), lab!.received(), stored].join("\n");
   for (const value of [SECRET, INLINE, KEY, ...values]) expect(all.includes(value), `found ${value}`).toBe(false);
 }

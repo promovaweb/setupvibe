@@ -53,7 +53,7 @@ async function call(method: string, path: string, init: Parameters<ApiFixture["c
 }
 /** Everything the service answered, stored and logged, and what Ansible received besides the input of its vault. */
 function hidden(...values: string[]): void {
-  const stored = JSON.stringify([fx.db.query("SELECT * FROM operations").all(), fx.db.query("SELECT * FROM operation_events").all(), fx.db.query("SELECT * FROM ansible_projects").all()]);
+  const stored = JSON.stringify([fx.db.query("SELECT * FROM operations").all(), fx.db.query("SELECT * FROM operation_events").all(), fx.db.query("SELECT * FROM ansible_projects").all(), fx.db.query("SELECT * FROM ansible_runs").all()]);
   const all = [...replies, stored, fx.log(), lab.logs(), lab.received(), JSON.stringify(lab.argvs)].join("\n");
   for (const value of [SECRET, INLINE, KEY, ...values]) expect(all.includes(value), `found ${value}`).toBe(false);
 }

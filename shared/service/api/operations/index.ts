@@ -57,7 +57,7 @@ import { auditOperation } from "../audit.ts";
 import { ApiError, apiError } from "../errors.ts";
 import { Answer, type ApiRoute, type ApiRuntime } from "../runtime.ts";
 import { validateOperation, type ValidOperation } from "./catalog.ts";
-import { isEnvelope, lastEnvelope, parseLine, RunSlot } from "./runner.ts";
+import { isEnvelope, lastEnvelope, operationActor, parseLine, RunSlot } from "./runner.ts";
 import { operationSchema } from "./schema.ts";
 import { planSudo, SUDO_SECRET_MAX, SudoLimiter, sudoDeps } from "./sudo.ts";
 import { appendEvent, closePlan, createPlan, finishRun, getOperation, listOperations, startRun, type Operation } from "./store.ts";
@@ -67,6 +67,10 @@ import { refreshInstalled } from "../routes/system.ts";
 export const OPERATION_BODY_LIMIT = 64 * 1024;
 /** Time DELETE waits for the command to end. */
 export const CANCEL_WAIT_MS = 5000;
+/** Time DELETE waits for an Ansible command to stop cleanly (spec 0110). */
+export const ANSIBLE_CANCEL_WAIT_MS = 15_000;
+/** Operations that run without holding or waiting for the single-run slot. */
+const CONCURRENT_OPERATIONS = new Set(["ansible playbook cancel"]);
 
 const slots = new WeakMap<ApiRuntime, RunSlot>();
 const slotOf = (runtime: ApiRuntime) => {
@@ -173,7 +177,7 @@ async function planOperation(runtime: ApiRuntime, op: ValidOperation, who: Submi
   let result: unknown;
   let exitCode: number | undefined;
   if (op.entry.dryRun) {
-    const handle = runtime.executor(op.argv(true), () => {});
+    const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(true), () => {}));
     const end = await handle.done;
     const envelope = lastEnvelope(end.stdout);
     exitCode = end.exitCode;
@@ -279,16 +283,17 @@ export async function runInService(runtime: ApiRuntime, op: Pick<ValidOperation,
  * `sudoSecret` to its sudo channel, and nowhere else.
  */
 function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planId: string | null, secret?: string, sudoSecret?: string, notices: string[] = []) {
-  requireFree(runtime);
+  const concurrent = CONCURRENT_OPERATIONS.has(op.command.join(" "));
+  if (!concurrent) requireFree(runtime);
   if (planId && !closePlan(runtime.db(), planId, "consumed")) throw apiError("plan_mismatch", "This plan was already used.", { field: "plan_id" });
   const { record, event, finish } = beginRun(runtime, op, who, planId);
   let cancelled = false;
-  const handle = runtime.executor(op.argv(false), (line) => {
+  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(false), (line) => {
     const parsed = parseLine(line);
     // Lines of the indented envelope are not events; an empty object is not one either.
     if (!parsed || isEnvelope(parsed) || !Object.keys(parsed).length) return;
     event(parsed);
-  }, secret === undefined ? undefined : `${secret}\n`, sudoSecret);
+  }, secret === undefined ? undefined : `${secret}\n`, sudoSecret));
   const done = handle.done.then((end) => {
     // The password is not kept between operations: close any sudo timestamp of the service user.
     if (sudoSecret !== undefined) sudoDeps.forget();
@@ -297,7 +302,9 @@ function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContex
     finish(status, end.exitCode, envelope);
     if (op.command[0] === "upgrade" && status === "succeeded") void refreshInstalled(runtime.edition);
   });
-  slotOf(runtime).take(record.id, op.command.join(" "), { done: handle.done, kill: (signal) => ((cancelled = true), handle.kill(signal)) }, done);
+  if (!concurrent) {
+    slotOf(runtime).take(record.id, op.command.join(" "), { done: handle.done, kill: (signal) => ((cancelled = true), handle.kill(signal)) }, done);
+  }
   return { status: 202 as const, data: { ...view(record), ...(notices.length ? { notices } : {}) } };
 }
 
@@ -457,14 +464,17 @@ export const operationRoutes: ApiRoute[] = [
     tag: "operations",
     data: operationSchema,
     errors: [404, 409],
-    handler: async ({ runtime, params }) => {
+    handler: async ({ ctx, runtime, params }) => {
+      ctx.server?.timeout(ctx.request, 0);
       const id = params.id ?? "";
       const op = getOperation(runtime.db(), id, false);
       if (!op) throw apiError("not_found", "No operation with this id.");
       const end = slotOf(runtime).cancel(id);
       if (!end) throw apiError("not_running", "This operation is not running.");
-      await Promise.race([end, Bun.sleep(CANCEL_WAIT_MS)]);
-      return view(getOperation(runtime.db(), id, false) ?? op);
+      const waitMs = op.command[0] === "ansible" ? ANSIBLE_CANCEL_WAIT_MS : CANCEL_WAIT_MS;
+      await Promise.race([end, Bun.sleep(waitMs)]);
+      const current = getOperation(runtime.db(), id, false) ?? op;
+      return current.status === "running" ? new Answer(202, view(current)) : view(current);
     },
   },
 ];

@@ -37,7 +37,7 @@ import type { ServiceLog } from "../log.ts";
 import { auditOperation } from "../api/audit.ts";
 import type { Executor } from "../api/runtime.ts";
 import { machineCommands } from "../api/operations/catalog.ts";
-import { isEnvelope, parseLine } from "../api/operations/runner.ts";
+import { isEnvelope, operationActor, parseLine } from "../api/operations/runner.ts";
 import { appendEvent, createPlan, finishRun, startRun } from "../api/operations/store.ts";
 
 /** Interval of notifications/progress during a tool call. */
@@ -45,6 +45,8 @@ export const PROGRESS_MS = 15_000;
 
 /** Actor recorded for the MCP over HTTP. */
 export const MCP_ACTOR = "mcp";
+/** Commands that run without waiting for the single-run operation lock. */
+const CONCURRENT_COMMANDS = new Set(["ansible playbook cancel"]);
 
 /** What a tool call carries into the runner. */
 export interface CallContext {
@@ -140,10 +142,10 @@ export function operationRunner(deps: RunnerDeps): (args: string[]) => Promise<C
   const interval = deps.progressMs ?? PROGRESS_MS;
 
   const execute = async (argv: string[], onEvent?: (event: Record<string, unknown>) => void) => {
-    const handle = deps.executor([...argv, "--json"], (line) => {
+    const handle = operationActor.run(MCP_ACTOR, () => deps.executor([...argv, "--json"], (line) => {
       const parsed = parseLine(line);
       if (parsed && !isEnvelope(parsed)) onEvent?.(parsed);
-    });
+    }));
     const end = await handle.done;
     return { exitCode: end.exitCode, envelope: lastEnvelope(end.stdout) };
   };
@@ -192,7 +194,7 @@ export function operationRunner(deps: RunnerDeps): (args: string[]) => Promise<C
     }
 
     const entry = machineCommands(deps.edition).find((e) => e.path.join(" ") === split.command.join(" "));
-    if (!entry || entry.readOnly) return withProgress((onEvent) => execute(argv, onEvent));
+    if (!entry || entry.readOnly || CONCURRENT_COMMANDS.has(split.command.join(" "))) return withProgress((onEvent) => execute(argv, onEvent));
 
     // Check and record in the same tick: no other call of this process can start in between.
     const running = runningOperation(db) ?? (terminalRun() ? "terminal" : undefined);

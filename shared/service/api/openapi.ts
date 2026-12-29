@@ -84,7 +84,7 @@ export const TAGS: ReadonlyArray<{ name: string; description: string }> = [
   { name: "stats", description: "Live reading and the 7-day history of CPU, memory, disks, network and directories, collected every minute." },
   { name: "docker", description: "Docker Engine through its socket: containers, Swarm services, networks, volumes and images. Needs the Docker access on (403 docker_disabled otherwise)." },
   { name: "proxmox", description: "Proxmox VE servers registered as connections: nodes, VMs, containers, snapshots, backups, backup jobs, storage and its definitions, images, the catalog of container templates, bridges, the network of the nodes, the access control (users, groups, roles, API tokens and permissions), the firewall of the datacenter, of the nodes and of the guests, the cluster with the options of the datacenter, the high availability, the physical disks of the nodes with the pools over them, the administration of a node: services, updates, DNS, time, certificates, log, tasks and power, and the history of use of the nodes, guests and storages, with the top consumers and the forecast of when a storage fills. The token secret goes in once, to the encrypted vault, and never comes out, the password of a storage or of a user goes only to Proxmox, and the secret of a new API token is answered once and not stored." },
-  { name: "ansible", description: "Ansible projects of this machine: environments, machines, variables, names of the secrets, state of the keys and diagnosis. No answer has a value of a secret or a key. The value of a secret, a key and its phrase have routes of their own, only for a signed-in session; every other change is an operation, such as ansible host add." },
+  { name: "ansible", description: "Ansible projects of this machine: environments, machines, variables, names of the secrets, state of the keys, playbooks, execution history and diagnosis. No answer has a value of a secret or a key. The value of a secret, a key and its phrase have routes of their own, only for a signed-in session; every other change and playbook or ad-hoc execution is an operation, such as ansible host add or ansible playbook run." },
   { name: "operations", description: "The only way the API changes the machine: a SetupVibe command of the closed catalog, first planned (dry run), then run with the confirmation of the plan. Sudo, user passwords and locks stay with the service." },
   { name: "live", description: "Live topics (stats, docker, operations, overview) as server-sent events. The WebSocket /api/v1/live carries the same topics: send {\"type\":\"subscribe\",\"topics\":[\"stats\"]}." },
   { name: "auth", description: "First run, sign-in with the 6-digit PIN, sign-out and the state of the session. Only the browser session uses them." },
@@ -213,6 +213,10 @@ const SUMMARIES: Record<string, string> = {
   "POST /api/v1/ansible/projects/{project}/keys/{environment}/export": "Export the key of an Ansible environment to a file",
   "POST /api/v1/ansible/projects/{project}/keys/{environment}/import": "Import the key of an Ansible environment from a file",
   "GET /api/v1/ansible/projects/{project}/doctor": "Check an Ansible project",
+  "GET /api/v1/ansible/projects/{project}/playbooks": "List the playbooks of an Ansible project",
+  "GET /api/v1/ansible/projects/{project}/playbook": "Read one Ansible playbook with its tasks and machines",
+  "GET /api/v1/ansible/projects/{project}/runs": "List the execution history of an Ansible project",
+  "GET /api/v1/ansible/runs/{id}": "Read one Ansible execution with its masked events",
   "POST /api/v1/operations": "Plan or run an operation of the catalog",
   "GET /api/v1/operations": "List the newest operations",
   "GET /api/v1/operations/{id}": "Read one operation with its events",
@@ -234,6 +238,10 @@ const MORE: Record<string, string> = {
   "POST /api/v1/ansible/projects/{project}/keys/{environment}/export": "Does what `ansible key export` does, only for a signed-in session (403 `session_required` with the API key). The file stays in the machine of the service, readable only by its user: the answer has the path and the date, never the content. A path inside a Git repository answers 400 `invalid_argument` without `allow_in_repo`.",
   "POST /api/v1/ansible/projects/{project}/keys/{environment}/import": "Does what `ansible key import` does, only for a signed-in session (403 `session_required` with the API key). The file is read in the machine of the service. A wrong phrase, or a key that does not open the encrypted files, answers 409 `credentials`.",
   "GET /api/v1/ansible/projects/{project}/doctor": "Returns the data of `ansible doctor <project> --json`. A problem is a check with `status` `fail` and its `solution`, and the answer is still 200, also without Ansible.",
+  "GET /api/v1/ansible/projects/{project}/playbooks": "Returns the data of `ansible playbook list <project> --json`, reading only YAML files without calling Ansible. Checking syntax, simulating, running, retrying and cancelling are the operations `ansible playbook syntax`, `simulate`, `run`, `retry` and `cancel`; ad-hoc commands are `ansible adhoc`.",
+  "GET /api/v1/ansible/projects/{project}/playbook": "Returns the data of `ansible playbook show <file> --json` without connecting to any machine. Answers 400 `invalid_argument` without `env` when the project has several environments, 404 `not_found` for an unknown project, environment or playbook and 503 `ansible_missing` without Ansible.",
+  "GET /api/v1/ansible/projects/{project}/runs": "Returns the data of `ansible history list --project <project> --json`, newest first, with optional `status` and `limit` filters. Answers 404 `not_found` for an unknown project.",
+  "GET /api/v1/ansible/runs/{id}": "Returns the data of `ansible history show <id> --json`, including per-machine totals and masked callback events. Answers 404 `not_found` for an unknown execution.",
   "GET /api/v1/bundles/{id}":
     "Returns the bundle with its bilingual `details` object (`purpose`, `whatItDoes`, `audience`, `included`, `configures`, `firstSteps`) and its ordered `items`.",
   "POST /api/v1/operations":
@@ -347,6 +355,38 @@ function shortSummary(text: string): string {
 /** Routes that create at once, or only plan with `dry_run`. */
 const PLANNED_ROUTES = ["/api/v1/ansible/projects/:project/keys/:environment/export", "/api/v1/proxmox/:connection/images/upload", "/api/v1/proxmox/:connection/storages", "/api/v1/proxmox/:connection/access/users", "/api/v1/proxmox/:connection/access/tokens"];
 
+/** Secret-free response examples for routes that declare them. */
+const RESPONSE_EXAMPLES: Record<string, unknown> = {
+  "GET /api/v1/ansible/projects/{project}/playbooks": {
+    ok: true,
+    data: { project: "infra", playbooks: [{ file: "playbooks/site.yml", plays: [{ name: "Configure web", hosts: "web" }], error: null }] },
+  },
+  "GET /api/v1/ansible/projects/{project}/playbook": {
+    ok: true,
+    data: { project: "infra", environment: "production", file: "playbooks/site.yml", hosts: ["web-01"], tasks: [{ play: "Configure web", name: "Reload nginx", tags: ["deploy"] }], tags: ["deploy"], warnings: [] },
+  },
+  "GET /api/v1/ansible/projects/{project}/runs": {
+    ok: true,
+    data: { runs: [{ id: "run-01", project: "infra", environment: "production", kind: "run", target: "playbooks/site.yml", status: "succeeded", actor: "session", startedAt: "2026-12-28T10:00:00.000Z", finishedAt: "2026-12-28T10:00:12.000Z", exitCode: 0, hosts: { "web-01": { ok: 2, changed: 1, failed: 0, unreachable: 0, skipped: 0, status: "changed" } }, eventsTruncated: false, parentRunId: null }] },
+  },
+  "GET /api/v1/ansible/runs/{id}": {
+    ok: true,
+    data: { run: { id: "run-01", project: "infra", environment: "production", kind: "run", target: "playbooks/site.yml", status: "succeeded", actor: "session", startedAt: "2026-12-28T10:00:00.000Z", finishedAt: "2026-12-28T10:00:12.000Z", exitCode: 0, hosts: { "web-01": { ok: 2, changed: 1, failed: 0, unreachable: 0, skipped: 0, status: "changed" } }, events: [{ type: "play_start", play: "Configure web", hosts: ["web"], checkMode: false }], eventsTruncated: false, parentRunId: null } },
+  },
+};
+
+/** Secret-free request body examples for operations. */
+const REQUEST_EXAMPLES: Record<string, Record<string, { summary: string; value: unknown }>> = {
+  "POST /api/v1/operations": {
+    ansiblePlaybookSyntax: { summary: "Check playbook syntax (read-only, no SSH)", value: { command: ["ansible", "playbook", "syntax"], args: ["playbooks/site.yml"], options: { project: "infra", env: "production" }, dry_run: true } },
+    ansiblePlaybookSimulate: { summary: "Plan a playbook simulation (--check --diff)", value: { command: ["ansible", "playbook", "simulate"], args: ["playbooks/site.yml"], options: { project: "infra", env: "production", limit: "web" }, dry_run: true } },
+    ansiblePlaybookRun: { summary: "Plan a playbook execution", value: { command: ["ansible", "playbook", "run"], args: ["playbooks/site.yml"], options: { project: "infra", env: "production", tag: ["deploy"], var: ["release=1.2.3"], diff: true }, dry_run: true } },
+    ansiblePlaybookRetry: { summary: "Plan retrying failed machines of a previous execution", value: { command: ["ansible", "playbook", "retry"], args: ["run-01"], dry_run: true } },
+    ansiblePlaybookCancel: { summary: "Cancel a running Ansible execution (runs even while another operation is active)", value: { command: ["ansible", "playbook", "cancel"], args: ["run-01"], dry_run: true } },
+    ansibleAdhoc: { summary: "Plan an ad-hoc module execution", value: { command: ["ansible", "adhoc"], args: ["web"], options: { project: "infra", env: "production", module: "command", args: "uptime" }, dry_run: true } },
+  },
+};
+
 /** One operation object of a declared API route. */
 function operation(route: ApiRoute) {
   const path = toOpenPath(route.path);
@@ -361,20 +401,23 @@ function operation(route: ApiRoute) {
     }
   }
   const success = String(route.success ?? 200);
+  const responseExample = RESPONSE_EXAMPLES[key];
   const content = route.raw === "text/event-stream"
     ? { "text/event-stream": { schema: { type: "string", description: "Server-sent events." } } }
-    : { "application/json": { schema: { type: "object", required: ["ok", "data"], properties: { ok: { const: true }, data: route.data ? json(route.data) : { type: "object", additionalProperties: true } } } } };
+    : { "application/json": { schema: { type: "object", required: ["ok", "data"], properties: { ok: { const: true }, data: route.data ? json(route.data) : { type: "object", additionalProperties: true } } }, ...(responseExample !== undefined ? { example: responseExample } : {}) } };
   const responses: Record<string, unknown> = { [success]: { description: "Success", content } };
   if (route.method === "POST" && route.path === "/api/v1/operations") responses["202"] = { description: "Run started", content };
+  if (route.method === "DELETE" && route.path === "/api/v1/operations/:id") responses["202"] = { description: "Cancel signal sent; process is still stopping", content };
   if (route.method === "POST" && PLANNED_ROUTES.includes(route.path)) responses["200"] = { description: "Plan of a dry run", content };
   Object.assign(responses, errors(401, 403, 429, ...(route.errors ?? [])));
+  const requestExamples = REQUEST_EXAMPLES[key];
   return {
     summary: SUMMARIES[key] ?? shortSummary(route.summary),
     description: describe(route.method, route.summary, "session-or-key", MORE[key]),
     tags: [route.tag],
     operationId: operationId(route.method, route.path),
     ...(parameters.length ? { parameters } : {}),
-    ...(route.body ? { requestBody: { required: true, content: { "application/json": { schema: json(route.body) } } } } : {}),
+    ...(route.body ? { requestBody: { required: true, content: { "application/json": { schema: json(route.body), ...(requestExamples ? { examples: requestExamples } : {}) } } } } : {}),
     ...(route.binaryBody ? { requestBody: { required: true, content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } } } : {}),
     responses,
     security: access("session-or-key").security,

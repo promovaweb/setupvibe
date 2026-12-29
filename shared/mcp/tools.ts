@@ -66,7 +66,8 @@ import { logEvents, logFiles } from "../tui/model.ts";
 import { collect } from "../tailscale/status.ts";
 import { machineInfo } from "../system/info.ts";
 import { LiveSampler } from "../system/live.ts";
-import { holdsSecret } from "../ansible/guard.ts";
+import { holdsSecret, holdsSecretInArgs, holdsSecretInVar } from "../ansible/guard.ts";
+import { ACTOR_ENV_VARIABLE } from "../ansible/playbooks.ts";
 import { looksSecret } from "../ansible/run.ts";
 import { registerEditionOperations } from "./edition-operations.ts";
 import { registerTailscaleManage } from "./tailscale-manage.ts";
@@ -108,7 +109,12 @@ export interface CliRun {
 
 /** Runs the CLI with `--json` and parses the final envelope. */
 export async function runCliJson(args: string[]): Promise<CliRun> {
-  const proc = Bun.spawn([...selfArgv(), ...args, "--json"], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+  const proc = Bun.spawn([...selfArgv(), ...args, "--json"], {
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { ...process.env, [ACTOR_ENV_VARIABLE]: "mcp" },
+  });
   const stdout = await new Response(proc.stdout).text();
   const exitCode = await proc.exited;
   return { exitCode, envelope: lastEnvelope(stdout) };
@@ -2597,11 +2603,34 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   const ANSIBLE_PERSON = "A person does it in the CLI, in the TUI or in the web interface of SetupVibe.";
   const ansibleClosed = `No value of a secret and no key goes through this tool, because an agent would see it, and a secret or a project is not removed here. ${ANSIBLE_PERSON}`;
   const ansibleWord = z.string().regex(/^[^\s-][^\s\0]{0,255}$/, "use one word that does not start with a hyphen");
+  const ansiblePath = z.string().regex(/^(\/|~\/)[^\r\n\0]*$/, "use the whole path, starting with / or ~/");
+  const ansibleText = z.string().regex(/^[^\r\n\0]{1,1024}$/, "use one line");
+  const ansibleRunStatus = z.enum(["running", "succeeded", "failed", "cancelled", "timed_out", "interrupted"]);
+  const MAX_MCP_RUN_EVENTS = 100;
+  const MAX_MCP_RUN_EVENTS_BYTES = 64 * 1024;
+  const parseSinceMs = (raw: string): number | undefined => {
+    const rel = /^([1-9]\d{0,4})([smhd])$/.exec(raw.trim());
+    if (rel) {
+      const units: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+      return Date.now() - Number(rel[1]) * units[rel[2]!]!;
+    }
+    const ms = Date.parse(raw);
+    return Number.isNaN(ms) ? undefined : ms;
+  };
   const ansibleFields = {
     project: ansibleWord.optional().describe("Name of the project, as listed by the projects resource; optional when there is only one."),
     environment: ansibleWord.optional().describe("Environment of the project; optional when it has only one."),
     host: ansibleWord.optional().describe("Machine of the inventory."),
     group: ansibleWord.optional().describe("Group of the inventory."),
+  };
+  const ansibleReadFields = {
+    ...ansibleFields,
+    file: ansibleText.optional().describe("Only for playbook: playbook file path inside the project."),
+    status: ansibleRunStatus.optional().describe("Only for runs: filter executions by status."),
+    limit: z.number().int().min(1).max(200).optional().describe("Only for runs: maximum number of executions to return (default 50)."),
+    execution: ansibleWord.optional().describe("Only for run: execution identifier from runs."),
+    since: ansibleText.optional().describe("Only for runs and run: relative duration (15m, 1h, 1d) or ISO-8601 timestamp."),
+    max_events: z.number().int().min(1).max(200).optional().describe("Only for run: maximum number of newest events to return (default 100, max 200)."),
   };
   /** `--name value` of each field that was sent; `--name=value` when it starts with a hyphen. */
   const ansibleOptions = (input: Record<string, unknown>, fields: readonly string[], names: Record<string, string>) => fields.flatMap((field) => [input[field]].flat().filter((v) => v !== undefined).flatMap((value) => {
@@ -2609,7 +2638,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     return text.startsWith("-") ? [`${name}=${text}`] : [name, text];
   }));
   /** The command of each read, its argument and the fields it takes. */
-  const ansibleReads: Record<string, { path: string[]; positional?: string; fields: string[] }> = {
+  const ansibleReads: Record<string, { path: string[]; positional?: string; fields: string[]; viewFields?: string[] }> = {
     projects: { path: ["project", "list"], fields: [] },
     project: { path: ["project", "show"], positional: "project", fields: [] },
     inventory: { path: ["inventory", "show"], fields: ["project", "environment"] },
@@ -2618,32 +2647,66 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     secret_scan: { path: ["secret", "scan"], fields: ["project"] },
     keys: { path: ["key", "list"], fields: ["project"] },
     doctor: { path: ["doctor"], fields: ["project"] },
+    playbooks: { path: ["playbook", "list"], fields: ["project"] },
+    playbook: { path: ["playbook", "show"], positional: "file", fields: ["project", "environment"] },
+    runs: { path: ["history", "list"], fields: ["project", "status", "limit"], viewFields: ["since"] },
+    run: { path: ["history", "show"], positional: "execution", fields: [], viewFields: ["since", "max_events"] },
   };
   command({
     name: "ansible_projects", path: ["ansible"], title: "Ansible projects", strict: ansibleClosed,
-    summary: "Ansible projects of this machine: environments, groups, machines and variables, names of the secrets and where each is used, open secrets in the files, state of the keys and diagnosis. Never the value of a secret nor a key.",
-    description: "Runs ansible project list, project show, inventory show, host show, secret list, secret scan, key list or doctor. inventory brings the groups and the machines; host, the variables in effect of one machine, each with the file it comes from; secrets, the names, where each is used and the environments that do not have it; secret_scan, open passwords, tokens and private keys with the file and the line; keys, whether the key of each environment opens its files; doctor, the problems with their solutions, and it ends as an error when there is one. A secret always comes as (secret). A field of another resource is refused. Read-only.",
+    summary: "Ansible projects of this machine: environments, groups, machines and variables, names of the secrets and where each is used, open secrets in the files, state of the keys, playbooks, execution history and diagnosis. Never the value of a secret nor a key.",
+    description: "Runs ansible project list, project show, inventory show, host show, secret list, secret scan, key list, doctor, playbook list, playbook show, history list or history show. inventory brings the groups and the machines; host, the variables in effect of one machine, each with the file it comes from; secrets, the names, where each is used and the environments that do not have it; secret_scan, open passwords, tokens and private keys with the file and the line; keys, whether the key of each environment opens its files; doctor, the problems with their solutions, and it ends as an error when there is one; playbooks lists playbooks without calling Ansible; playbook shows tasks, tags and reached machines without connecting; runs lists stored executions newest first; run returns one execution with its newest masked events, filtered by since and capped by count and size. A secret always comes as (secret). A field of another resource is refused. Read-only.",
     input: {
-      resource: z.enum(["projects", "project", "inventory", "host", "secrets", "secret_scan", "keys", "doctor"]).describe("What to read."),
-      ...ansibleFields,
+      resource: z.enum(["projects", "project", "inventory", "host", "secrets", "secret_scan", "keys", "doctor", "playbooks", "playbook", "runs", "run"]).describe("What to read."),
+      ...ansibleReadFields,
     },
     annotations: { readOnlyHint: true },
     guard: (input) => {
       const resource = String(input.resource);
-      const { positional, fields } = ansibleReads[resource]!;
-      const wrong = Object.keys(ansibleFields).filter((field) => input[field] !== undefined && field !== positional && !fields.includes(field));
+      const { positional, fields, viewFields = [] } = ansibleReads[resource]!;
+      const allowed = new Set([...fields, ...viewFields, ...(positional ? [positional] : [])]);
+      const wrong = Object.keys(ansibleReadFields).filter((field) => input[field] !== undefined && !allowed.has(field));
       if (wrong.length) return pveRefuse(`${resource} does not take ${wrong.join(", ")}.`);
       if (resource === "secrets" && input.group !== undefined && input.host !== undefined) return pveRefuse("secrets takes group or host, not both.");
+      if (input.since !== undefined && parseSinceMs(String(input.since)) === undefined) return pveRefuse("since takes a relative duration (15m, 1h, 1d) or an ISO-8601 timestamp.");
       return positional && input[positional] === undefined ? pveRefuse(`${resource} needs ${positional}.`) : undefined;
     },
     args: (input) => {
       const { path, positional, fields } = ansibleReads[String(input.resource)]!;
       return ["ansible", ...path, ...(positional ? [String(input[positional])] : []), ...ansibleOptions(input, fields, { environment: "env" })];
     },
+    view: (data, input) => {
+      const resource = String(input.resource);
+      const sinceMs = input.since !== undefined ? parseSinceMs(String(input.since)) : undefined;
+      if (resource === "runs" && sinceMs !== undefined && data && typeof data === "object" && Array.isArray((data as { runs?: unknown[] }).runs)) {
+        const obj = data as { runs: Array<{ startedAt?: string }> };
+        return { ...obj, runs: obj.runs.filter((r) => (r.startedAt ? Date.parse(r.startedAt) >= sinceMs : true)) };
+      }
+      if (resource === "run" && data && typeof data === "object" && (data as { run?: Record<string, unknown> }).run) {
+        const obj = data as { run: { startedAt?: string; finishedAt?: string | null; events?: Array<Record<string, unknown>>; eventsTruncated?: boolean } };
+        const runRecord = obj.run;
+        const original = Array.isArray(runRecord.events) ? runRecord.events : [];
+        const fallbackTs = Date.parse(runRecord.finishedAt ?? runRecord.startedAt ?? "");
+        const filtered = sinceMs === undefined
+          ? original
+          : original.filter((ev) => {
+            const rawTs = typeof ev.timestamp === "string" ? ev.timestamp : typeof ev.at === "string" ? ev.at : undefined;
+            const ms = rawTs ? Date.parse(rawTs) : fallbackTs;
+            return Number.isNaN(ms) ? true : ms >= sinceMs;
+          });
+        const maxCount = typeof input.max_events === "number" ? input.max_events : MAX_MCP_RUN_EVENTS;
+        let kept = filtered.slice(-maxCount);
+        let truncated = Boolean(runRecord.eventsTruncated) || filtered.length > kept.length;
+        while (kept.length > 0 && JSON.stringify(kept).length > MAX_MCP_RUN_EVENTS_BYTES) {
+          kept = kept.slice(1);
+          truncated = true;
+        }
+        return { ...obj, run: { ...runRecord, events: kept, eventsTruncated: truncated } };
+      }
+      return data;
+    },
   });
 
-  const ansiblePath = z.string().regex(/^(\/|~\/)[^\r\n\0]*$/, "use the whole path, starting with / or ~/");
-  const ansibleText = z.string().regex(/^[^\r\n\0]{1,1024}$/, "use one line");
   const ansibleActionFields = {
     ...ansibleFields,
     name: ansibleWord.optional().describe("Name of the variable or of the secret, such as db_password. In project, the name to register it with; the one of the folder by default."),
@@ -2658,15 +2721,30 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     value: ansibleText.optional().describe("Only for variable set, which needs it: an open value, never a secret."),
     as: z.enum(["become", "ssh"]).optional().describe("Only for secret generate, in the place of name: the sudo password (become) or the one of the login (ssh)."),
     length: z.number().int().min(12).max(512).optional().describe("Only for secret generate: number of letters and digits."),
-    file: ansibleText.optional().describe("Only for secret protect, which needs it: file with the open value, as secret_scan shows it."),
+    file: ansibleText.optional().describe("Only for secret protect and playbook syntax, simulate or run: file path inside the project."),
     line: z.number().int().min(1).optional().describe("Only for secret protect: line of the name, when the file has it more than once."),
     to: ansibleWord.optional().describe("Only for secret protect: name for the secret; the one of the variable by default."),
-    limit: ansibleText.optional().describe("Only for connection ping: only these machines or groups, such as web or web:!web-02."),
-    expect: ansibleWord.optional().describe("Digest of the plan that the user reviewed: refuses to write when the files changed since. Not for project nor connection."),
+    limit: ansibleText.optional().describe("Only for connection ping and playbook simulate or run: only these machines or groups, such as web or web:!web-02."),
+    expect: ansibleWord.optional().describe("Digest of the plan that the user reviewed: refuses to write when the files changed since. Not for project, connection, playbook or adhoc."),
+    execution: ansibleWord.optional().describe("Only for playbook retry and cancel: execution identifier from ansible_projects runs."),
+    tags: z.array(ansibleText).min(1).optional().describe("Only for playbook simulate and run: run only tasks with these tags."),
+    skip_tags: z.array(ansibleText).min(1).optional().describe("Only for playbook simulate and run: skip tasks with these tags."),
+    vars: z.union([z.array(ansibleText).min(1), z.record(z.string(), ansibleText)]).optional().describe("Only for playbook simulate and run: extra variables as name=value strings or a key-value map. Secrets are refused."),
+    start_at: ansibleText.optional().describe("Only for playbook simulate and run: start at the task with this exact name."),
+    timeout: z.number().int().min(1).max(86400).optional().describe("Only for playbook simulate, run, retry and adhoc run: timeout in seconds (default 3600, max 86400)."),
+    diff: z.boolean().optional().describe("Only for playbook run: show file differences during execution."),
+    target: ansibleText.optional().describe("Only for adhoc run: machine or group pattern, such as all, web or web-01."),
+    module: ansibleText.optional().describe("Only for adhoc run: Ansible module to run (command by default)."),
+    args: ansibleText.optional().describe("Only for adhoc run: arguments passed to the module. Secrets are refused."),
   };
   const ansibleWhere = ["project", "environment"];
+  const ansibleExtraVarEntries = (raw: unknown): string[] => {
+    if (Array.isArray(raw)) return raw.map(String);
+    if (raw && typeof raw === "object") return Object.entries(raw as Record<string, unknown>).map(([k, v]) => `${k}=${String(v)}`);
+    return [];
+  };
   /** Per resource and action: the command, its argument, what it needs and what it takes. */
-  const ansibleTakes: Record<string, Record<string, { path: string[]; positional?: string; needed: string[]; fields: string[]; what: string }>> = {
+  const ansibleTakes: Record<string, Record<string, { path: string[]; positional?: string; needed: string[]; fields: string[]; what: string; noConfirm?: boolean; noDryRunFlag?: boolean }>> = {
     project: {
       add: { path: ["project", "add"], positional: "path", needed: ["path"], fields: ["name"], what: "Registering a project" },
       init: { path: ["project", "init"], positional: "path", needed: ["path"], fields: ["name", "environments"], what: "Creating a project" },
@@ -2689,18 +2767,28 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       protect: { path: ["secret", "protect"], positional: "name", needed: ["name", "file"], fields: [...ansibleWhere, "file", "line", "to", "group", "host", "expect"], what: "Encrypting an open secret" },
     },
     connection: {
-      ping: { path: ["ping"], needed: [], fields: ["limit", ...ansibleWhere], what: "Connecting to the machines" },
-      facts: { path: ["facts"], positional: "host", needed: ["host"], fields: ansibleWhere, what: "Connecting to the machine" },
+      ping: { path: ["ping"], needed: [], fields: ["limit", ...ansibleWhere], what: "Connecting to the machines", noDryRunFlag: true },
+      facts: { path: ["facts"], positional: "host", needed: ["host"], fields: ansibleWhere, what: "Connecting to the machine", noDryRunFlag: true },
+    },
+    playbook: {
+      syntax: { path: ["playbook", "syntax"], positional: "file", needed: ["file"], fields: ansibleWhere, what: "Checking playbook syntax", noConfirm: true, noDryRunFlag: true },
+      simulate: { path: ["playbook", "simulate"], positional: "file", needed: ["file"], fields: [...ansibleWhere, "limit", "tags", "skip_tags", "vars", "start_at", "timeout"], what: "Simulating a playbook" },
+      run: { path: ["playbook", "run"], positional: "file", needed: ["file"], fields: [...ansibleWhere, "limit", "tags", "skip_tags", "vars", "start_at", "timeout", "diff"], what: "Running a playbook" },
+      retry: { path: ["playbook", "retry"], positional: "execution", needed: ["execution"], fields: ["timeout"], what: "Retrying failed machines" },
+      cancel: { path: ["playbook", "cancel"], positional: "execution", needed: ["execution"], fields: [], what: "Cancelling an execution", noDryRunFlag: true },
+    },
+    adhoc: {
+      run: { path: ["adhoc"], positional: "target", needed: ["target"], fields: [...ansibleWhere, "module", "args", "timeout"], what: "Running an ad-hoc command" },
     },
   };
-  const ANSIBLE_ACTIONS = "add or init for a project; add, set or remove for a host; add or remove for a group; set or remove for a variable; generate or protect for a secret; ping or facts for the connection";
+  const ANSIBLE_ACTIONS = "add or init for a project; add, set or remove for a host; add or remove for a group; set or remove for a variable; generate or protect for a secret; ping or facts for connection; syntax, simulate, run, retry or cancel for playbook; run for adhoc";
   command({
     name: "ansible_action", path: ["ansible"], title: "Change an Ansible project", strict: ansibleClosed,
-    summary: "Registers or creates an Ansible project, adds, changes or removes a machine, a group or an open variable, generates a missing secret, encrypts an open one, tests the connection or reads the facts of a machine; dry run by default and needs confirm: true. Never takes or shows the value of a secret nor touches a key.",
-    description: "Runs ansible project add or init, host add, set or remove, group add or remove, var set or remove, secret generate or protect, ping or facts. The edits keep the comments of the files, and the plan has the difference of each one. secret generate saves a random value without showing it, and refuses a secret that exists; secret protect moves an open value, found by secret_scan of ansible_projects, to the encrypted file. variable set writes open text, and refuses a name or a value that looks like a secret. ping and facts connect to the machines by SSH: ping ends as an error when one is not reached, with the result of all of them. Setting or showing the value of a secret, changing or removing one, removing a project and everything about a key are not here: a person does them in the CLI, in the TUI or in the web interface. A field of another action is refused. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    summary: "Changes an Ansible project, tests connections, checks playbook syntax, simulates, runs, retries or cancels playbooks, or runs ad-hoc commands; dry run by default and needs confirm: true. Never takes or shows the value of a secret nor touches a key.",
+    description: "Runs ansible project add or init, host add, set or remove, group add or remove, var set or remove, secret generate or protect, ping, facts, playbook syntax, simulate, run, retry, cancel or adhoc. Local file actions (project, host, group, variable, secret) never connect to machines and edit project files only. Connection and execution actions: ping and facts connect by SSH without changing machines; playbook syntax checks syntax locally and never connects or changes machines; playbook simulate connects by SSH in check mode with diffs (does not change machines unless a task disables check_mode, which the plan warns about); playbook run and playbook retry connect by SSH and change machines; playbook cancel signals a running execution on this machine without connecting by SSH (and runs even while another execution is active); adhoc run connects by SSH to the target pattern and may change machines depending on the module. variable set, playbook vars and adhoc args refuse secrets without repeating them. Setting or showing the value of a secret, changing or removing one, removing a project and everything about a key are not here: a person does them in the CLI, in the TUI or in the web interface. A field of another action is refused. Returns the plan without connecting when dry_run is true (default); requires confirm: true when dry_run is false (except playbook syntax, which is read-only).",
     input: {
-      resource: z.enum(["project", "host", "group", "variable", "secret", "connection"], { error: ({ input }) => (input === undefined ? undefined : `The resource is project, host, group, variable, secret or connection. ${ansibleClosed}`) }).describe("What to change, or connection to reach the machines."),
-      action: z.enum(["add", "init", "set", "remove", "generate", "protect", "ping", "facts"], { error: ({ input }) => (input === undefined ? `Send the action: ${ANSIBLE_ACTIONS}.` : `The action is ${ANSIBLE_ACTIONS}. ${ansibleClosed}`) }).describe("What to do with it."),
+      resource: z.enum(["project", "host", "group", "variable", "secret", "connection", "playbook", "adhoc"], { error: ({ input }) => (input === undefined ? undefined : `The resource is project, host, group, variable, secret, connection, playbook or adhoc. ${ansibleClosed}`) }).describe("What to change, connect to, or execute."),
+      action: z.enum(["add", "init", "set", "remove", "generate", "protect", "ping", "facts", "syntax", "simulate", "run", "retry", "cancel"], { error: ({ input }) => (input === undefined ? `Send the action: ${ANSIBLE_ACTIONS}.` : `The action is ${ANSIBLE_ACTIONS}. ${ansibleClosed}`) }).describe("What to do with it."),
       ...ansibleActionFields,
       dry_run: pveDryRun,
       confirm: pveConfirm,
@@ -2720,24 +2808,50 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       // The calls over HTTP are recorded: what has a secret stops here, and the refusal never repeats it.
       if (label === "variable set" && looksSecret(String(input.name))) return pveRefuse(`The name of this variable looks like a secret, and this writes open text. Use secret generate for a random value; to set one, ${ANSIBLE_PERSON.toLowerCase()}`);
       const where = { project: input.project as string | undefined, environment: input.environment as string | undefined };
-      const secret = ["value", "address", "user"].find((field) => input[field] !== undefined && holdsSecret(String(input[field]), where));
+      if (input.vars !== undefined) {
+        const entries = ansibleExtraVarEntries(input.vars);
+        if (entries.some((entry) => holdsSecretInVar(entry, where))) {
+          return pveRefuse(`The field vars carries a secret name or value, and this passes open text. Save it as a secret and cite its variable. ${ANSIBLE_PERSON}`);
+        }
+      }
+      if (input.args !== undefined && holdsSecretInArgs(String(input.args), where)) {
+        return pveRefuse(`The field args carries a secret, and this passes open text. Save it as a secret and cite its variable. ${ANSIBLE_PERSON}`);
+      }
+      const textFields = ["value", "address", "user", "limit", "start_at", "target", "module", "file", "tags", "skip_tags"] as const;
+      const secret = textFields.find((field) => {
+        const raw = input[field];
+        if (raw === undefined) return false;
+        return [raw].flat().some((item) => typeof item === "string" && holdsSecret(item, where));
+      });
       if (secret) return pveRefuse(`The field ${secret} is or has a secret, and this writes open text. Save it as a secret and cite its variable. ${ANSIBLE_PERSON}`);
+      if (takes.noConfirm) return undefined;
       return pveGuard(takes.what)(input);
     },
-    // The connection has no dry run of its own: the plan is what it would run.
+    // Connection and cancel have no --dry-run of their own: the plan is what they would run.
     local: (input) => {
-      if (input.resource !== "connection" || input.dry_run === false) return undefined;
-      const { project = null, environment = null, host, limit } = input;
-      const description = input.action === "facts" ? `Connect to ${String(host)} by SSH and read its system, hardware and addresses` : `Connect to ${limit === undefined ? "every machine of the environment" : String(limit)} by SSH and test Ansible`;
-      return Promise.resolve({ dryRun: true, project, environment, steps: [{ id: `ansible-${String(input.action)}`, description }] });
+      if (input.dry_run === false) return undefined;
+      if (input.resource === "connection") {
+        const { project = null, environment = null, host, limit } = input;
+        const description = input.action === "facts" ? `Connect to ${String(host)} by SSH and read its system, hardware and addresses` : `Connect to ${limit === undefined ? "every machine of the environment" : String(limit)} by SSH and test Ansible`;
+        return Promise.resolve({ dryRun: true, project, environment, steps: [{ id: `ansible-${String(input.action)}`, description }] });
+      }
+      if (input.resource === "playbook" && input.action === "cancel") {
+        const execution = String(input.execution);
+        return Promise.resolve({ dryRun: true, execution, steps: [{ id: "ansible-playbook-cancel", description: `Send SIGINT to running Ansible execution ${execution} on this machine (does not connect by SSH)` }] });
+      }
+      return undefined;
     },
     args: (input) => {
-      const { path, positional, fields } = ansibleTakes[String(input.resource)]![String(input.action)]!;
+      const takes = ansibleTakes[String(input.resource)]![String(input.action)]!;
+      const { path, positional, fields, noDryRunFlag } = takes;
       const argument = positional && input[positional] !== undefined ? [String(input[positional])] : [];
-      const options = ansibleOptions(input, fields, { environment: "env", environments: "env", groups: "group", remove_groups: "remove-group" });
+      const optionFields = fields.filter((f) => f !== "vars" && f !== "diff");
+      const options = ansibleOptions(input, optionFields, { environment: "env", environments: "env", groups: "group", remove_groups: "remove-group", tags: "tag", skip_tags: "skip-tag", start_at: "start-at" });
+      const vars = ansibleExtraVarEntries(input.vars).flatMap((entry) => (entry.startsWith("-") ? [`--var=${entry}`] : ["--var", entry]));
+      const diff = input.diff === true ? ["--diff"] : [];
       // The value goes in one word: it may start with a hyphen.
       const value = input.value === undefined ? [] : [`--value=${String(input.value)}`];
-      return ["ansible", ...path, ...argument, ...options, ...value, ...(input.resource === "connection" ? [] : [input.dry_run !== false ? "--dry-run" : "--yes"])];
+      return ["ansible", ...path, ...argument, ...options, ...vars, ...diff, ...value, ...(noDryRunFlag ? [] : [input.dry_run !== false ? "--dry-run" : "--yes"])];
     },
   });
 
