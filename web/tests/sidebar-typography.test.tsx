@@ -48,6 +48,10 @@ test("AC-001: redesigned sidebar removes the old 2px left bar and uses icon-badg
   const subMark = subActive.querySelector<HTMLElement>("[data-sub-mark]");
   expect(subMark).not.toBeNull();
   expect(subMark!.className).not.toMatch(/\bw-0\.5\b/);
+  // The active sub item has the lime capsule of Painel and Migração around its icon, without a box, a ring or a diamond.
+  expect(subMark!.className).toMatch(/\bbg-side-signal\b/);
+  expect(subMark!.querySelector("svg")).not.toBeNull();
+  for (const item of [parent, subActive]) expect(item.className).not.toMatch(/\bring-1\b|(^| )bg-side-2/);
 
   // Collapsing the sidebar keeps the icon-badge marker and aria-current on the active item.
   const collapse = ui.getByRole("button", { name: /Recolher/ });

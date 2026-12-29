@@ -16,6 +16,10 @@
  * genuinely distinct alternatives (`cutout-tab` and `typo-prompt`) for
  * side-by-side comparison. All three use only the sidebar theme tokens so
  * they adapt across all eleven palettes in dark and light modes.
+ *
+ * An item inside a group that folds has the same active icon capsule and the
+ * same weight as Painel and Migração, without the box around it: the group
+ * already draws one.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpCircle, Check, ChevronDown, ChevronRight, CircleHelp, RotateCw, X } from "lucide-react";
@@ -220,7 +224,8 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                 const linkClass = cn(
                   "group relative flex h-10 items-center gap-2.5 text-sm no-underline outline-offset-1 transition-colors duration-(--dur-micro) active:bg-side-rule",
                   !active && "rounded-md px-2 font-medium text-side-ink/85 hover:bg-side-2/80 hover:text-side-ink",
-                  active && marker === "icon-badge" && "rounded-md bg-side-2 px-2 font-display font-semibold text-side-ink ring-1 ring-inset ring-side-rule",
+                  active && marker === "icon-badge" && "rounded-md px-2 font-display font-semibold text-side-ink",
+                  active && marker === "icon-badge" && !folds && "bg-side-2 ring-1 ring-inset ring-side-rule",
                   active && marker === "cutout-tab" && (collapsed
                     ? "-mr-2 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 pr-2 font-display font-semibold text-side-ink"
                     : "-mr-2.5 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 py-0 pr-4 pl-2.5 font-display font-semibold text-side-ink"),
@@ -314,7 +319,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                           "num flex min-w-6 items-center justify-center rounded-sm border px-1 py-0.5 text-center text-xs leading-none font-normal transition-colors duration-(--dur-micro)",
                           active && marker === "typo-prompt"
                             ? "border-side-signal bg-side-signal font-semibold text-side"
-                            : active
+                            : active && !folds
                               ? "border-side-rule bg-side text-side-ink"
                               : "border-transparent text-side-muted group-hover:border-side-rule/70 group-hover:text-side-ink",
                           collapsed && "sr-only",
@@ -344,19 +349,21 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                                 // In a group of its own a view is an item like those of the other groups.
                                 own && "h-10 gap-2.5 px-2",
                                 own && !current && "font-medium text-side-ink/85",
-                                current && marker === "icon-badge" && "rounded-md bg-side-2/80 px-2.5 font-display font-semibold text-side-ink ring-1 ring-inset ring-side-rule/70",
+                                current && marker === "icon-badge" && "rounded-md font-display font-semibold text-side-ink",
+                                current && marker === "icon-badge" && !own && "px-2.5",
                                 current && marker === "cutout-tab" && "-mr-2.5 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 py-0 pr-4 pl-2.5 font-display font-semibold text-side-ink",
                                 current && marker === "typo-prompt" && "rounded-md px-2.5 font-display font-semibold text-side-ink hover:bg-side-2/50",
                               )}
                             >
-                              {current && marker === "icon-badge" ? (
-                                <span data-sub-mark="" aria-hidden="true" className="size-1.5 shrink-0 rotate-45 bg-side-signal" />
-                              ) : null}
                               {current && marker === "typo-prompt" ? (
                                 <span data-sub-mark="" aria-hidden="true" className="inline-block h-2.5 w-1 shrink-0 bg-side-signal" />
                               ) : null}
-                              <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center", own && "size-7")}>
-                                <ViewIcon size={own ? 16 : 14} aria-hidden="true" className={cn("shrink-0", current ? "text-side-signal" : "text-side-muted")} />
+                              <span
+                                data-sub-mark={current && marker === "icon-badge" ? "" : undefined}
+                                aria-hidden="true"
+                                className={cn("flex shrink-0 items-center justify-center rounded-sm", own ? "size-7" : "size-6", current ? (marker === "icon-badge" ? "bg-side-signal text-side" : "text-side-signal") : "text-side-muted")}
+                              >
+                                <ViewIcon size={own ? 16 : 14} aria-hidden="true" className="shrink-0" />
                               </span>
                               <span className="min-w-0 flex-1 truncate">{t(entry.labelKey)}</span>
                               {current && marker === "cutout-tab" ? (
