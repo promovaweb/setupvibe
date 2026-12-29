@@ -233,8 +233,8 @@ async function inventoryFlow(ui: Driver) {
     await ui.wait(frame => frame.includes(tr("inv.plan")), "the install plan");
     ui.save("plano", "inventory", "plan", tr("inv.plan"));
     await ui.key("i");
-    await Bun.sleep(550);
-    await ui.wait(frame => frame.includes(tr("inv.progressRunning")), "the install progress");
+    // The first step comes from the log the TUI polls: a fixed wait would miss it on a loaded machine.
+    await ui.wait(frame => frame.includes(tr("inv.progressRunning")) && frame.includes(`${stepIds[0]} · install`), "the first step of the install");
     ui.save("progresso", "inventory", "progress", tr("inv.progressRunning"));
     writeFileSync(log, stepIds.map(event).join("\n") + "\n");
     if (!finish) throw new Error("The TUI did not confirm the plan.");
