@@ -12,6 +12,36 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.129",
+      "status": "released",
+      "date": "2026-12-29",
+      "target": null,
+      "summary": "As Máquinas ganham terminal, comandos, atualização, reinício e histórico por SSH. Esta versão também entrega as novidades da dev.128.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0119-01",
+          "type": "added",
+          "text": "**Ações nas Máquinas por SSH (spec 0119):** abra o terminal de uma máquina, rode um comando em uma ou em várias, atualize os pacotes, reinicie, prepare um servidor com o SetupVibe Remote e gere o inventário do Ansible. Cada ação mostra o plano antes e o resultado por máquina, e o histórico guarda o que foi feito, sem segredo. O reinício pede o nome de cada máquina, não derruba todos os managers do Docker Swarm e nunca reinicia a máquina onde o SetupVibe roda. O comando livre e o terminal ficam na CLI e na TUI; pela web e pela API, as demais ações; pelo MCP, um agente lê o histórico e atualiza os pacotes.",
+          "spec": "0119",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T16:48:32Z"
+        },
+        {
+          "id": "i-0000-964",
+          "type": "fixed",
+          "text": "**Pacotes da dev.128:** a versão 2.0.0-dev.128 não teve pacote publicado, e as novidades dela chegam nesta versão.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T16:48:32Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-29T16:48:32Z"
+    },
+    {
       "version": "2.0.0-dev.128",
       "status": "released",
       "date": "2026-12-29",

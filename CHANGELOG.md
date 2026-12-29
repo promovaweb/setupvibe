@@ -4,6 +4,18 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.129] - 2026-12-29
+
+As Máquinas ganham terminal, comandos, atualização, reinício e histórico por SSH. Esta versão também entrega as novidades da dev.128.
+
+### Adicionado
+
+- **Ações nas Máquinas por SSH (spec 0119):** abra o terminal de uma máquina, rode um comando em uma ou em várias, atualize os pacotes, reinicie, prepare um servidor com o SetupVibe Remote e gere o inventário do Ansible. Cada ação mostra o plano antes e o resultado por máquina, e o histórico guarda o que foi feito, sem segredo. O reinício pede o nome de cada máquina, não derruba todos os managers do Docker Swarm e nunca reinicia a máquina onde o SetupVibe roda. O comando livre e o terminal ficam na CLI e na TUI; pela web e pela API, as demais ações; pelo MCP, um agente lê o histórico e atualiza os pacotes.
+
+### Corrigido
+
+- **Pacotes da dev.128:** a versão 2.0.0-dev.128 não teve pacote publicado, e as novidades dela chegam nesta versão.
+
 ## [2.0.0-dev.128] - 2026-12-29
 
 O SetupVibe passa a cuidar das suas outras máquinas por SSH, configura o Tailscale com uma credencial só e simplifica o Proxmox.
