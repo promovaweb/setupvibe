@@ -94,7 +94,7 @@ function makeServer() {
       }
       if (path === "/cluster/options") return ok(self.clusterOptions);
       if (path === "/cluster/ha/resources") return ok([]);
-      if (path === "/access/permissions") return ok({ [form.path ?? "/"]: { "VM.Audit": 1, "Pool.Audit": 1, "Datastore.Audit": 1 } });
+      if (path === "/access/permissions") return ok({ [form.path ?? "/"]: { "VM.Audit": 1, "Pool.Audit": 1, "Datastore.Audit": 1, ...(form.path ? {} : { "Sys.Audit": 1 }) } });
       if (path === "/cluster/resources") {
         if (form.type === "storage") return ok(self.storages);
         if (form.type === "vm") return ok(self.guests);

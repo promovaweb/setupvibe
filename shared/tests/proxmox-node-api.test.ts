@@ -82,6 +82,7 @@ function cluster() {
         case `tasks/${FAILED}/log`: return ok(self.taskLog.map((t, i) => ({ n: i + 1, t })));
       }
       if (/\/tasks\/UPID[^/]*\/status$/.test(path)) return ok({ status: "stopped", exitstatus: "OK" });
+      if (method === "GET" && /\/(qemu|lxc)\/\d+\/config$/.test(path)) return ok({ digest: "x" });
       return Response.json({ data: null, message: `no route ${method} ${path}` }, { status: 500 });
     },
   };

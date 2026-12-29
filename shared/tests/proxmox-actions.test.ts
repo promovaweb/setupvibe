@@ -58,6 +58,7 @@ function cluster(task: { polls?: number; exitstatus?: string } = {}) {
         if (self.failPoll) { const e = self.failPoll; self.failPoll = undefined; throw e; }
         return ++polls > (task.polls ?? 1) ? { status: "stopped", exitstatus: task.exitstatus ?? "OK" } : { status: "running" };
       }
+      if (method === "GET" && /\/(qemu|lxc)\/\d+\/config$/.test(path)) return { digest: "x" };
       throw new Error(`no route ${method} ${path}`);
     },
   };

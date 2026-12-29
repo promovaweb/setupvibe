@@ -54,6 +54,7 @@ function cluster(task: { polls?: number; exitstatus?: string } = {}) {
       if (path === "/cluster/resources") return Object.entries(guests).map(([vmid, g]) => ({ vmid: Number(vmid), ...g }));
       if (path.includes("/tasks/")) return ++polls > (task.polls ?? 1) ? { status: "stopped", exitstatus: task.exitstatus ?? "OK" } : { status: "running" };
       const m = path.match(/^\/nodes\/[^/]+\/(?:qemu|lxc)\/(\d+)\/(status\/current|snapshot)(?:\/([^/]+))?(\/rollback)?$/);
+      if (method === "GET" && /\/(qemu|lxc)\/\d+\/config$/.test(path)) return { digest: "x" };
       if (!m) throw new Error(`no route ${method} ${path}`);
       const vmid = Number(m[1]);
       if (m[2] === "status/current") return { status: guests[vmid]!.status };

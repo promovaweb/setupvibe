@@ -83,6 +83,7 @@ function cluster() {
       if (path === "/cluster/ha/resources") return ok(method === "GET" ? self.resources : null);
       if (/^\/cluster\/ha\/resources\/[^/]+\/(migrate|relocate)$/.test(path)) return ok({ sid: "vm:102", "requested-node": form.node });
       if (/^\/cluster\/ha\/(resources|groups)\/[^/]+$/.test(path) && method !== "GET") return ok();
+      if (method === "GET" && /\/(qemu|lxc)\/\d+\/config$/.test(path)) return ok({ digest: "x" });
       throw new Error(`no route ${method} ${path}`);
     },
   };

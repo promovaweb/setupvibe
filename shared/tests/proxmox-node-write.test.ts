@@ -86,6 +86,7 @@ function cluster() {
         case "dns": return ok(self.dns);
         case "time": return ok({ timezone: self.timezone, time: 1_798_372_800, localtime: 1_798_372_800 });
       }
+      if (method === "GET" && /\/(qemu|lxc)\/\d+\/config$/.test(path)) return ok({ digest: "x" });
       throw new Error(`no route ${method} ${path}`);
     },
   };

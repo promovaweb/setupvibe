@@ -47,7 +47,7 @@ function Use({ guest }: { guest: SimpleGuest }) {
   return (
     <span className="num">
       <span className="whitespace-nowrap text-ink">{s("cpu")} {Math.round(guest.cpu * 100)}%</span>
-      <span className="whitespace-nowrap text-ink-2">, {s("of", { used: bytes(guest.memUsedBytes ?? 0, language), total: bytes(guest.memTotalBytes, language) })}</span>
+      <span className="text-ink-2">, {s("of", { used: bytes(guest.memUsedBytes ?? 0, language), total: bytes(guest.memTotalBytes, language) })}</span>
     </span>
   );
 }
