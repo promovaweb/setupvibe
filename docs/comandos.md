@@ -187,6 +187,14 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker volumes`](#docker-volumes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker images`](#docker-images) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker logs`](#docker-logs) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs history`](#docker-logs-history) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs history sources`](#docker-logs-history-sources) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs history show`](#docker-logs-history-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs history enable`](#docker-logs-history-enable) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs history disable`](#docker-logs-history-disable) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs history read`](#docker-logs-history-read) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs history export`](#docker-logs-history-export) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs history clear`](#docker-logs-history-clear) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container`](#docker-container) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container start`](#docker-container-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container stop`](#docker-container-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -209,8 +217,35 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker image remove`](#docker-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volume`](#docker-volume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volume remove`](#docker-volume-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker volume show`](#docker-volume-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker volume create`](#docker-volume-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker network`](#docker-network) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker network remove`](#docker-network-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker network show`](#docker-network-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker network create`](#docker-network-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker nodes`](#docker-nodes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node`](#docker-node) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node show`](#docker-node-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node availability`](#docker-node-availability) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node promote`](#docker-node-promote) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node demote`](#docker-node-demote) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node label`](#docker-node-label) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node label add`](#docker-node-label-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node label remove`](#docker-node-label-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker node remove`](#docker-node-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker swarm`](#docker-swarm) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker swarm join`](#docker-swarm-join) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker swarm rotate`](#docker-swarm-rotate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker secrets`](#docker-secrets) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker secret`](#docker-secret) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker secret show`](#docker-secret-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker secret create`](#docker-secret-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker secret remove`](#docker-secret-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker configs`](#docker-configs) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker config`](#docker-config) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker config show`](#docker-config-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker config create`](#docker-config-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker config remove`](#docker-config-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox`](#proxmox) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection`](#proxmox-connection) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection list`](#proxmox-connection-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3380,7 +3415,7 @@ setupvibe server service settings --api on --dry-run
 
 ### `docker`
 
-Leia e opere o Docker local pela API da Engine.
+Leia e opere o Docker local pela API da Engine, inclusive o Swarm e o histórico de logs.
 
 ```bash
 setupvibe server docker <subcomando> [options]
@@ -3527,6 +3562,185 @@ Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server docker logs container web-1 --tail 200
+```
+
+### `docker logs history`
+
+Reúne o histórico local de logs do Docker, guardado pelo serviço do SetupVibe: `sources`, `show`, `enable`, `disable`, `read`, `export` e `clear`.
+
+```bash
+setupvibe server docker logs history <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs history sources
+```
+
+### `docker logs history sources`
+
+Lista as fontes do histórico local de logs, com retenção, linhas, tamanho, última coleta e o teto global de disco.
+
+```bash
+setupvibe server docker logs history sources
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs history sources
+```
+
+### `docker logs history show`
+
+Mostra uma fonte do histórico: estado, retenção, dias guardados com linhas e tamanho, o cursor e as lacunas registradas.
+
+```bash
+setupvibe server docker logs history show <kind> <ref>
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs history show service app_web
+```
+
+### `docker logs history enable`
+
+Liga o histórico local de um container ou de um serviço do Swarm, ou troca a retenção de uma fonte que já existe. A guarda começa ao ligar: logs anteriores não entram.
+
+```bash
+setupvibe server docker logs history enable <kind> <ref> [--retention-days <days>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--retention-days` | – | inteiro | `7` | não | R, O, L, S | Dias guardados, de 1 a 90. Numa fonte que já existe, troca a retenção. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com a retenção, o teto global e o aviso, sem gravar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs history enable service app_web --retention-days 14 --dry-run
+```
+
+### `docker logs history disable`
+
+Para a coleta de uma fonte e preserva o que já foi guardado.
+
+```bash
+setupvibe server docker logs history disable <kind> <ref> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs history disable container web-1 --dry-run
+```
+
+### `docker logs history read`
+
+Lê as linhas guardadas de uma fonte, da mais antiga para a mais nova, com filtro de período, texto e saída, em páginas.
+
+```bash
+setupvibe server docker logs history read <kind> <ref> [--from <time>] [--to <time>] [--day <YYYY-MM-DD>] [--query <text>] [--stream <stream>] [--limit <lines>] [--cursor <cursor>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from` | – | texto | início do histórico | não | R, O, L, S | Início do período: ISO 8601, segundos Unix ou duração para trás (`1h`, `2d`). |
+| `--to` | – | texto | agora | não | R, O, L, S | Fim do período, nas mesmas formas de `--from`. |
+| `--day` | – | texto | – | não | R, O, L, S | Um dia inteiro em UTC. |
+| `--query` | `-q` | texto | – | não | R, O, L, S | Texto procurado na linha ou no nome da tarefa, sem diferença de maiúsculas. |
+| `--stream` | – | `stdout`, `stderr`, `tty` | todas | não | R, O, L, S | Só esta saída. |
+| `--limit` | `-n` | inteiro | `200` | não | R, O, L, S | Linhas por página, de 1 a 5000. |
+| `--cursor` | – | texto | – | não | R, O, L, S | Cursor `next_cursor` da página anterior. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs history read service app_web --day 2026-12-28 --stream stderr
+```
+
+### `docker logs history export`
+
+Exporta como texto simples as linhas guardadas que passam no filtro, sem paginação.
+
+```bash
+setupvibe server docker logs history export <kind> <ref> [--from <time>] [--to <time>] [--day <YYYY-MM-DD>] [--query <text>] [--stream <stream>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from` | – | texto | início do histórico | não | R, O, L, S | Início do período: ISO 8601, segundos Unix ou duração para trás (`1h`, `2d`). |
+| `--to` | – | texto | agora | não | R, O, L, S | Fim do período, nas mesmas formas de `--from`. |
+| `--day` | – | texto | – | não | R, O, L, S | Um dia inteiro em UTC. |
+| `--query` | `-q` | texto | – | não | R, O, L, S | Texto procurado na linha ou no nome da tarefa, sem diferença de maiúsculas. |
+| `--stream` | – | `stdout`, `stderr`, `tty` | todas | não | R, O, L, S | Só esta saída. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs history export service app_web --day 2026-12-28
+```
+
+### `docker logs history clear`
+
+Apaga de vez os arquivos e os dados guardados de uma fonte. Não há como desfazer.
+
+```bash
+setupvibe server docker logs history clear <kind> <ref> [--confirm-name <name>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` | – | texto | – | sim | R, O, L, S | Nome exato da fonte (`source_key`). Obrigatória sem `--dry-run`; sem ela, nada é apagado. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Aceita e não muda nada: a confirmação é o nome em `--confirm-name`. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano com dias, linhas e tamanho que seriam apagados. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs history clear service app_web --dry-run
 ```
 
 ### `docker container`
@@ -3979,7 +4193,7 @@ setupvibe server docker image remove nginx:1.27 --yes
 
 ### `docker volume`
 
-Remova um volume.
+Mostre, crie ou remova um volume.
 
 ```bash
 setupvibe server docker volume <subcomando> [options]
@@ -4018,9 +4232,52 @@ Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 setupvibe server docker volume remove pgdata --yes
 ```
 
+### `docker volume show`
+
+Mostra um volume com driver, ponto de montagem, tamanho medido pelo serviço, etiquetas e os containers que o usam.
+
+```bash
+setupvibe server docker volume show <name>
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker volume show pgdata
+```
+
+### `docker volume create`
+
+Cria um volume do Docker, com driver e etiquetas.
+
+```bash
+setupvibe server docker volume create <name> [--driver <driver>] [--label <key=value>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--driver` | `-d` | texto | `local` | não | R, O, L, S | Driver do volume. |
+| `--label` | `-l` | texto | – | não | R, O, L, S | Etiqueta `chave=valor`. Pode repetir. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker volume create pgdata --label app=n8n --dry-run
+```
+
 ### `docker network`
 
-Remova uma rede.
+Mostre, crie ou remova uma rede.
 
 ```bash
 setupvibe server docker network <subcomando> [options]
@@ -4057,6 +4314,541 @@ Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server docker network remove app-net --yes
+```
+
+### `docker network show`
+
+Mostra uma rede com driver, escopo, sub-redes, etiquetas, os containers ligados e os serviços do Swarm que a usam.
+
+```bash
+setupvibe server docker network show <network>
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker network show app
+```
+
+### `docker network create`
+
+Cria uma rede `overlay` do Swarm ou uma rede `bridge` local.
+
+```bash
+setupvibe server docker network create <name> [--driver <driver>] [--attachable] [--internal] [--subnet <cidr>] [--label <key=value>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--driver` | `-d` | `overlay`, `bridge` | `overlay` | não | R, O, L, S | Driver da rede. `overlay` liga as máquinas do Swarm; `bridge` fica numa máquina só. |
+| `--attachable` | – | booleano | desligado | não | R, O, L, S | Deixa containers avulsos entrarem na rede. Só com `overlay`. |
+| `--internal` | – | booleano | desligado | não | R, O, L, S | Rede sem saída para fora. |
+| `--subnet` | – | texto | escolhida pelo Docker | não | R, O, L, S | Sub-rede em CIDR, IPv4 ou IPv6. |
+| `--label` | `-l` | texto | – | não | R, O, L, S | Etiqueta `chave=valor`. Pode repetir. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker network create app --driver overlay --attachable --dry-run
+```
+
+### `docker nodes`
+
+Lista os nós do Swarm com papel, disponibilidade, estado, versão da Engine, endereço e líder, e resume o quórum.
+
+```bash
+setupvibe server docker nodes
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker nodes
+```
+
+### `docker node`
+
+Reúne as ações sobre um nó do Swarm: `show`, `availability`, `promote`, `demote`, `label` e `remove`.
+
+```bash
+setupvibe server docker node <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node show web-2
+```
+
+### `docker node show`
+
+Mostra um nó com papel, disponibilidade, estado, endereço, versão, etiquetas, o quórum dos managers e as tarefas que rodam nele.
+
+```bash
+setupvibe server docker node show <node>
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node show web-2
+```
+
+### `docker node availability`
+
+Troca a disponibilidade de um nó: `active` recebe tarefas, `pause` não recebe novas e mantém as que tem, `drain` esvazia o nó e move as tarefas para outros nós.
+
+```bash
+setupvibe server docker node availability <node> <availability> [--confirm-name <hostname>] [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` | – | texto | – | não | R, O, L, S | Hostname exato do nó. Confirma a ação sem pergunta. |
+| `--node-version` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma `active` e `pause` sem perguntar. `drain` pede `--confirm-name`. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com as tarefas que sairiam do nó e os avisos. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node availability web-2 drain --dry-run
+```
+
+### `docker node promote`
+
+Promove um worker a manager.
+
+```bash
+setupvibe server docker node promote <node> [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--node-version` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com o quórum antes e depois e os avisos. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node promote web-2 --dry-run
+```
+
+### `docker node demote`
+
+Rebaixa um manager a worker. Recusa o último manager.
+
+```bash
+setupvibe server docker node demote <node> [--confirm-name <hostname>] [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` | – | texto | – | não | R, O, L, S | Hostname exato do nó. Confirma a ação sem pergunta. |
+| `--node-version` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Aceita e não muda nada: a confirmação é o hostname em `--confirm-name`. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com o quórum depois e os avisos. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node demote web-2 --dry-run
+```
+
+### `docker node label`
+
+Reúne as etiquetas de um nó do Swarm: `add` e `remove`.
+
+```bash
+setupvibe server docker node label <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node label add web-2 zone=sp --dry-run
+```
+
+### `docker node label add`
+
+Põe ou troca uma etiqueta num nó do Swarm.
+
+```bash
+setupvibe server docker node label add <node> <pair> [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--node-version` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node label add web-2 zone=sp --yes
+```
+
+### `docker node label remove`
+
+Tira uma etiqueta de um nó do Swarm.
+
+```bash
+setupvibe server docker node label remove <node> <key> [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--node-version` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node label remove web-2 zone --yes
+```
+
+### `docker node remove`
+
+Tira do Swarm um worker que está desligado (`down`), sem forçar.
+
+```bash
+setupvibe server docker node remove <node> [--confirm-name <hostname>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` | – | texto | – | sim | R, O, L, S | Hostname exato do nó. Obrigatória sem `--dry-run`; sem ela, nada é removido. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano, com as tarefas que ainda aparecem no nó. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker node remove web-3 --dry-run
+```
+
+### `docker swarm`
+
+Reúne a entrada de máquinas no cluster: `join` explica como uma máquina entra e `rotate` troca o token de entrada.
+
+```bash
+setupvibe server docker swarm <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker swarm join worker
+```
+
+### `docker swarm join`
+
+Explica como uma máquina entra no Swarm: o endereço do manager, as portas e os passos. Com `--reveal`, mostra o comando com o token.
+
+```bash
+setupvibe server docker swarm join <role> [--reveal]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | booleano | desligado | não | R, O, L, S | Imprime o comando `docker swarm join` com o token. Só num terminal interativo e nunca com `--json`. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker swarm join worker --json
+```
+
+### `docker swarm rotate`
+
+Troca o token de entrada de `worker` ou de `manager` sem imprimir o token novo.
+
+```bash
+setupvibe server docker swarm rotate <role> [--swarm-version <index>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--swarm-version` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do Swarm vista no plano. Se o Swarm mudou depois, a Engine recusa. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker swarm rotate worker --dry-run
+```
+
+### `docker secrets`
+
+Lista os segredos do Swarm com data e quantos serviços usam cada um. Nunca mostra o valor.
+
+```bash
+setupvibe server docker secrets
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker secrets
+```
+
+### `docker secret`
+
+Reúne as ações sobre um segredo do Swarm: `show`, `create` e `remove`.
+
+```bash
+setupvibe server docker secret <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker secret show db_password
+```
+
+### `docker secret show`
+
+Mostra um segredo com datas, etiquetas e os serviços que o usam, com o caminho dentro do container. Nunca o valor.
+
+```bash
+setupvibe server docker secret show <secret>
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker secret show db_password --json
+```
+
+### `docker secret create`
+
+Cria um segredo do Swarm a partir de um arquivo ou da entrada padrão. O valor vai direto para a Engine.
+
+```bash
+setupvibe server docker secret create <name> [--file <path>] [--label <key=value>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` | `-f` | texto | – | sim | R, O, L, S | Arquivo com o valor, ou `-` para ler da entrada padrão. Num terminal, `-` pede o valor sem mostrar. |
+| `--label` | `-l` | texto | – | não | R, O, L, S | Etiqueta `chave=valor`. Pode repetir. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano com o tamanho em bytes, sem criar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker secret create db_password --file ./senha.txt --dry-run
+```
+
+### `docker secret remove`
+
+Remove um segredo que nenhum serviço usa.
+
+```bash
+setupvibe server docker secret remove <secret> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker secret remove db_password --yes
+```
+
+### `docker configs`
+
+Lista as configs do Swarm com tamanho e quantos serviços usam cada uma.
+
+```bash
+setupvibe server docker configs
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker configs
+```
+
+### `docker config`
+
+Reúne as ações sobre uma config do Swarm: `show`, `create` e `remove`.
+
+```bash
+setupvibe server docker config <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker config show nginx_conf
+```
+
+### `docker config show`
+
+Mostra uma config com tamanho, data, etiquetas, os serviços que a usam e o conteúdo.
+
+```bash
+setupvibe server docker config show <config> [--no-content]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--no-content` | – | booleano | desligado | não | R, O, L, S | Mostra só os metadados, sem o conteúdo. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker config show nginx_conf
+```
+
+### `docker config create`
+
+Cria uma config do Swarm a partir de um arquivo ou da entrada padrão.
+
+```bash
+setupvibe server docker config create <name> [--file <path>] [--label <key=value>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` | `-f` | texto | – | sim | R, O, L, S | Arquivo com o conteúdo, ou `-` para ler da entrada padrão. |
+| `--label` | `-l` | texto | – | não | R, O, L, S | Etiqueta `chave=valor`. Pode repetir. |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano com o tamanho em bytes, sem criar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker config create nginx_conf --file ./nginx.conf --dry-run
+```
+
+### `docker config remove`
+
+Remove uma config que nenhum serviço usa.
+
+```bash
+setupvibe server docker config remove <config> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker config remove nginx_conf --yes
 ```
 
 ### `proxmox`

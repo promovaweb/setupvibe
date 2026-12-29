@@ -16,7 +16,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-On Omarchy, the server exposes 113 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
+On Omarchy, the server exposes 118 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
 
 ## How the server answers
 
@@ -59,7 +59,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The fifty-three `proxmox_*` tools work on both connections and do not depend on the Docker access.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 31 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy`, `docker_stack_remove`, `docker_swarm`, `docker_swarm_action`, `docker_log_history_sources`, `docker_log_history_read` and `docker_log_history_enable`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The fifty-three `proxmox_*` tools work on both connections and do not depend on the Docker access.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -1668,6 +1668,157 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Remove and delete SetupVibe directory:** `docker_stack_remove { "name": "demo", "delete_file": true, "dry_run": false, "confirm": true }` removes from Swarm and deletes `~/.setupvibe/stacks/demo/`.
 - **Test the confirmation guard:** `docker_stack_remove { "name": "demo", "dry_run": false }` refuses with code 2.
 - **Plan on Remote:** `docker_stack_remove { "edition": "remote", "name": "demo", "dry_run": true }` builds the plan on Remote.
+
+### Tool `docker_swarm`
+
+**Purpose.** Reads the Swarm of this machine: nodes, a node, the join steps for a new machine, a network, a volume, the secrets, a secret, the configs and a config. It runs the same read commands as the CLI, such as `docker nodes` and `docker secret show`.
+
+**Input.**
+
+- `resource`: string; required: yes; default: none. One of `nodes`, `node`, `join`, `network`, `volume`, `secrets`, `secret`, `configs` and `config`.
+- `ref`: string; required: with `node`, `network`, `volume`, `secret` and `config`; default: none. Hostname, name or ID of the item.
+- `role`: string; required: no; default: `worker`. Only with `join`: the role of the new machine, `worker` or `manager`.
+- `content`: boolean; required: no; default: `false`. With `config`, `true` brings the content of the config; without it, the tool reads with `--no-content`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** The same envelope as the `--json` of the command read: `data.nodes` and `data.summary`, `data.node` with `data.quorum` and `data.tasks`, `data.steps` and `data.reveal_command` on `join`, or the item object. Outside a manager, the lists come with `data.available: false`, `data.swarm_state`, `data.reason` and `data.managers`.
+
+**Effects and permissions.** Read-only. It writes nothing. It needs the Docker access on; over HTTP, the tool only shows with it on.
+
+**Refusals and limits.** It never returns the join token: `join` brings the steps and the `--reveal` command, which only a person runs in a terminal. It never returns the value of a secret. `resource` outside the list or missing `ref` returns `2`. Missing item returns `6`. Access off returns `7`. Outside a manager, on an item read, or with the Engine down, it returns `5`.
+
+**Examples.**
+
+- **List the nodes:** `docker_swarm { "resource": "nodes" }` returns the nodes and the quorum.
+- **See a node:** `docker_swarm { "resource": "node", "ref": "web-2" }` returns the node and its tasks.
+- **Join steps:** `docker_swarm { "resource": "join", "role": "worker" }` returns address, ports and steps, without the token.
+- **Who uses a secret:** `docker_swarm { "resource": "secret", "ref": "db_password" }` returns the services, without the value.
+- **Read a config:** `docker_swarm { "resource": "config", "ref": "nginx_conf", "content": true }` brings the content, which has no encryption.
+
+### Tool `docker_swarm_action`
+
+**Purpose.** Changes the Swarm through the same CLI commands: brings a node back to `active`, adds and removes node labels, creates networks, volumes and configs. It plans by default and only runs with `confirm: true`.
+
+**Input.**
+
+- `resource`: string; required: yes; default: none. One of `node`, `network`, `volume`, `config`, `secret` and `swarm`.
+- `action`: string; required: yes; default: none. One of `availability`, `label_add`, `label_remove`, `create`, `promote`, `demote`, `remove` and `rotate`.
+- `ref`: string; required: with `node`; default: none. Hostname or ID of the node.
+- `availability`: string; required: with `availability`; default: none. Only `active` is accepted.
+- `key`: string; required: with `label_add` and `label_remove`; default: none. Key of the node label.
+- `value`: string; required: with `label_add`; default: none. Label value, up to 256 characters.
+- `name`: string; required: with `create`; default: none. Name of the network, the volume or the config.
+- `driver`: string; required: no; default: `overlay` for a network and `local` for a volume. Driver of the created item.
+- `attachable`: boolean; required: no; default: `false`. `overlay` network that takes standalone containers.
+- `internal`: boolean; required: no; default: `false`. Network without a way out.
+- `subnet`: string; required: no; default: none. CIDR subnet of the network.
+- `labels`: object; required: no; default: none. `key: value` labels of the network, the volume or the config.
+- `content`: string; required: with `config create`; default: none. Content of the config, from 1 byte to 500 KiB. It goes to a temporary file with 0600 permission, deleted after the command.
+- `role`: string; required: no; default: none. With `swarm rotate`, the role of the token; the action is refused, because a person changes the token.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs it.
+- `confirm`: boolean; required: no; default: `false`. The person reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** The `--json` envelope of the command: in the plan, `data.dryRun: true`, `data.steps` and `data.warnings`; on the run, the result of the action and `data.log`. On a refusal, `{ exitCode: 2, ok: false, error }` with the reason.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `dry_run: false` and `confirm: true`, it runs the CLI command, which writes the log in `~/.setupvibe/logs/`. It needs the Docker access on and a manager machine.
+
+**Refusals and limits.** It refuses with `2`, without calling the command: draining or pausing a node (`drain` and `pause`), promoting, demoting and removing nodes, changing the join token (`swarm rotate`), creating and removing secrets and removing configs. Changing where the services run or who manages the Swarm is something an agent cannot undo safely: a person does it in the CLI, the TUI or the web. A new token cuts the pending joins. A secret is a value the agent must not hold. A service may need the config after it is gone. Without `confirm: true` with `dry_run: false`, it refuses with `2`. The other codes are those of the command: `5`, `6` and `7`.
+
+**Examples.**
+
+- **Bring a node back to work:** `docker_swarm_action { "resource": "node", "action": "availability", "ref": "web-2", "availability": "active" }` shows the plan.
+- **Add a label:** `docker_swarm_action { "resource": "node", "action": "label_add", "ref": "web-2", "key": "zone", "value": "sp", "dry_run": false, "confirm": true }` saves the label.
+- **Create a network:** `docker_swarm_action { "resource": "network", "action": "create", "name": "app", "attachable": true }` shows the plan of the `overlay` network.
+- **Create a config:** `docker_swarm_action { "resource": "config", "action": "create", "name": "nginx_conf_v2", "content": "worker_processes 2;" }` shows the size and the warnings.
+- **Expected refusal:** `docker_swarm_action { "resource": "node", "action": "availability", "ref": "web-2", "availability": "drain" }` refuses with `2` and says who does it.
+
+### Tool `docker_log_history_sources`
+
+**Purpose.** Lists the sources of the local Docker log history, or shows one source with days, lines and gaps. It runs `docker logs history sources` or `docker logs history show`.
+
+**Input.**
+
+- `kind`: string; required: with `ref`; default: none. `container` or `service`.
+- `ref`: string; required: with `kind`; default: none. Name or ID of the container, or name of the service. With `kind` and `ref`, the tool shows the source.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Without `kind` and `ref`: `data.sources`, `data.total_bytes`, `data.max_mb`, `data.max_bytes` and `data.sensitive_data_warning`. With both: `data.source`, `data.days`, `data.gaps`, `data.max_mb` and `data.sensitive_data_warning`.
+
+**Effects and permissions.** Read-only on `~/.setupvibe/service.db`. It needs the Docker access on.
+
+**Refusals and limits.** Only `kind` or only `ref` returns `2`. Source without a history returns `6`. Access off returns `7`. The tool turns nothing on and deletes nothing.
+
+**Examples.**
+
+- **List the sources:** `docker_log_history_sources {}` returns sources, space used and cap.
+- **See a source:** `docker_log_history_sources { "kind": "service", "ref": "app_web" }` returns days and gaps.
+- **See a container:** `docker_log_history_sources { "kind": "container", "ref": "web-1" }` returns the saved days.
+- **Check the cap:** `docker_log_history_sources {}` brings `max_mb`, the value of `service.docker_logs_max_mb`.
+- **Pass the edition:** `docker_log_history_sources { "edition": "server" }` lists the sources on Server.
+
+### Tool `docker_log_history_read`
+
+**Purpose.** Reads the saved lines of a history source, with period, text and output filters, in pages. It runs `docker logs history read`. It is the MCP way to the saved logs: the export as a file stays in the CLI and the web.
+
+**Input.**
+
+- `kind`: string; required: yes; default: none. `container` or `service`.
+- `ref`: string; required: yes; default: none. Name or ID of the container, or name of the service.
+- `from`: string; required: no; default: start of the history. ISO 8601, Unix seconds or a duration back (`1h`).
+- `to`: string; required: no; default: now. End of the period, in the same forms.
+- `day`: string; required: no; default: none. One UTC day, `YYYY-MM-DD`.
+- `query`: string; required: no; default: none. Text in the line or in the task name.
+- `stream`: string; required: no; default: all. `stdout`, `stderr` or `tty`.
+- `limit`: number; required: no; default: `200`. Lines per page, from 1 to 1000.
+- `cursor`: string; required: no; default: none. `next_cursor` of the previous page.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `data.entries` (`ts`, `stream`, `line` and, in services, `task`, `task_id` and `node`), `data.next_cursor`, `data.gaps`, `data.corrupt_lines` and `data.sensitive_data_warning`.
+
+**Effects and permissions.** Read-only on `~/.setupvibe/service.db` and `~/.setupvibe/docker-logs/`. It needs the Docker access on.
+
+**Refusals and limits.** `limit` over 1000 or an invalid filter returns `2`. Source without a history returns `6`. Access off returns `7`. The lines may hold sensitive data; the warning comes in every answer.
+
+**Examples.**
+
+- **Errors of one day:** `docker_log_history_read { "kind": "service", "ref": "app_web", "day": "2026-12-28", "stream": "stderr" }` reads one UTC day.
+- **Search a text:** `docker_log_history_read { "kind": "service", "ref": "app_web", "query": "timeout", "limit": 50 }` brings 50 lines.
+- **Last two hours:** `docker_log_history_read { "kind": "container", "ref": "web-1", "from": "2h" }` reads the recent period.
+- **Next page:** `docker_log_history_read { "kind": "service", "ref": "app_web", "cursor": "eyJ0cyI6MX0" }` goes on where the page stopped.
+- **Exact period:** `docker_log_history_read { "kind": "container", "ref": "web-1", "from": "2026-12-27T10:00:00Z", "to": "2026-12-27T12:00:00Z" }` reads two hours.
+
+### Tool `docker_log_history_enable`
+
+**Purpose.** Turns on the local history of a container or a service, or changes the retention of a source. It runs `docker logs history enable`, with a plan by default. Turning off and deleting stay outside the MCP: they stop or erase the history a person relies on to look into a failure, and the agent cannot bring it back. A person does it in the CLI, the TUI or the web.
+
+**Input.**
+
+- `kind`: string; required: yes; default: none. `container` or `service`.
+- `ref`: string; required: yes; default: none. Name or ID of the container, or name of the service.
+- `retention_days`: number; required: no; default: `7`. Days kept, from 1 to 90.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` saves.
+- `confirm`: boolean; required: no; default: `false`. The person reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** In the plan, `data.dryRun: true`, `data.source_key`, `data.retention_days`, `data.max_mb`, `data.sensitive_data_warning` and `data.steps`. On the run, `data.source`, `data.max_mb`, `data.sensitive_data_warning` and `data.log`.
+
+**Effects and permissions.** With `dry_run: false` and `confirm: true`, it saves the source in `~/.setupvibe/service.db` and the log in `~/.setupvibe/logs/`. Saving starts on the next collection of the service; older logs do not come in.
+
+**Refusals and limits.** Without `confirm: true` with `dry_run: false`, or `retention_days` outside 1 to 90, it returns `2`. Target the Engine does not know returns `6`. Access off returns `7`. Inactive Swarm or Engine down returns `5`. There is no tool to turn off or to delete.
+
+**Examples.**
+
+- **Plan with 14 days:** `docker_log_history_enable { "kind": "service", "ref": "app_web", "retention_days": 14 }` shows the retention, the cap and the warning.
+- **Turn on:** `docker_log_history_enable { "kind": "container", "ref": "web-1", "dry_run": false, "confirm": true }` turns it on with 7 days.
+- **Change the retention:** `docker_log_history_enable { "kind": "service", "ref": "app_web", "retention_days": 30, "dry_run": false, "confirm": true }` saves 30 days.
+- **Test the guard:** `docker_log_history_enable { "kind": "service", "ref": "app_web", "dry_run": false }` refuses with `2`.
+- **Pass the edition:** `docker_log_history_enable { "edition": "server", "kind": "service", "ref": "app_web" }` builds the plan on Server.
 
 ### Tool `proxmox_connections`
 

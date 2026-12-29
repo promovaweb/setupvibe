@@ -256,7 +256,7 @@ test("o guia cobre root, senha, SSH, plano, QR, doutor, rede e diagnóstico", ()
 test("os sete tópicos de orientação não trazem comandos nem trechos de outras edições", () => {
   const forbidden = [
     "setupvibe macos", "setupvibe windows", "setupvibe wsl", "setupvibe omarchy", "setupvibe linux", "setupvibe server",
-    "swarm", "security apply", "security remove", ...otherEditionOptions,
+    "swarm init", "setupvibe swarm", "security apply", "security remove", ...otherEditionOptions,
     "powershell", "PowerShell", "Homebrew", "homebrew", "winget", "WinGet", "DISM", "UFW", "fail2ban", "systemctl enable --now ssh",
   ];
   for (const folder of folders) {
@@ -366,7 +366,10 @@ test("a árvore de ajuda da Remote não expõe comandos de outras edições", ()
     }
   };
   walk(catalog);
-  for (const forbidden of ["swarm", "security"]) expect({ forbidden, present: names.has(forbidden) }).toEqual({ forbidden, present: false });
+  // `docker swarm` is in the Remote since spec 0114; the `swarm` group of its own belongs to other editions.
+  const roots = new Set((catalog.commands ?? []).map((child) => child.name));
+  expect({ forbidden: "swarm", present: roots.has("swarm") }).toEqual({ forbidden: "swarm", present: false });
+  expect({ forbidden: "security", present: names.has("security") }).toEqual({ forbidden: "security", present: false });
   expect(names.has("tailscale")).toBe(true);
   expect(names.has("init")).toBe(true);
 });

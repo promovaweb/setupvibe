@@ -87,7 +87,47 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2d34b214307bafbfd358a36bb96d9df636e272ec296a2dce76f6517c45388f2e"
+    "hash": "894c08a61b7ea6f7bec4e13b0d4d907dfe7f2ceca4024d01706a807dc5ad7eba"
+  },
+  {
+    "file": "en/linux-docker-esvaziar.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "drain",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1979803ef5f1f5b689c832cd6915df426fc978ee45817e6bed5f9cd930ebbf5b"
+  },
+  {
+    "file": "en/linux-docker-historico-dia.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "history-day",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b7f418132829f9c9c39380181bd8c1eacbc8ce01bf46c032815c826026da0439"
+  },
+  {
+    "file": "en/linux-docker-historico.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "history",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6299428701d00b8b395710f2bb833268bbe05c642ac1e1066ef86a0561e2e174"
+  },
+  {
+    "file": "en/linux-docker-nos.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "nodes",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ea6cdfd624a141fe55719b233fa2641aa6110673e0a1b90b0f242cd914e4cb76"
   },
   {
     "file": "en/linux-docker-plano.png",
@@ -97,7 +137,17 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "f7b1766b337cb3cd58237072479dcc0926fb09642d62d25dec6e8b8a38fe2fe9"
+    "hash": "ff84054ec2b473b5a8c8724f0bfed98d6820f1813790664f82e66c9d1e82e6e5"
+  },
+  {
+    "file": "en/linux-docker-segredo.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "secret",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0dfa10a5ea0081be47bfaef4d579168c339a5c978edf3951c544356bdeb86e26"
   },
   {
     "file": "en/linux-docker.png",
@@ -107,7 +157,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "14659342ddf6cc14187ae6f5d2d52a1738e97369e5d6ccec41de00bc61e8099f"
+    "hash": "81f89fbcf69befec16f78658933e951502c92349cbf2d56131e7b715b3fa1eaf"
   },
   {
     "file": "en/linux-doctor.png",
@@ -697,7 +747,47 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d663ae9ca974023bafbb84ec82ca381969fc0e700ca1aa158a15c109a2be1fb8"
+    "hash": "758b18128f8685f9350b29fc97d9855361dc731972a5263e23ab08bafae6c861"
+  },
+  {
+    "file": "en/omarchy-docker-esvaziar.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "drain",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f94d7ecde5eee839efc0c163999195031e132a4b3d9acfeddc2d1320ab878589"
+  },
+  {
+    "file": "en/omarchy-docker-historico-dia.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "history-day",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "44a0f0a91677b6011536154d91ae30ca012011d99f2a9cbd3e9a22300cd44b4d"
+  },
+  {
+    "file": "en/omarchy-docker-historico.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "history",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "dc19f6fd5a1661be37f19dba951a4bc5bd46d0f5fea2297bd06b2ef15819c6c0"
+  },
+  {
+    "file": "en/omarchy-docker-nos.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "nodes",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0133298a55486ffbdb0f56c3c3779bb6bfce4eb95e0219e897b5cc0ef98ba963"
   },
   {
     "file": "en/omarchy-docker-plano.png",
@@ -707,7 +797,17 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0f0cf3df9d366d41fcf62d3633e6cf98be310ea33735228930dbec88b70e76b8"
+    "hash": "9750c45fd50d43ee85be0a554e977e0b13db8d12291c7b5cd4155d9b6dd1bd77"
+  },
+  {
+    "file": "en/omarchy-docker-segredo.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "secret",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5e29c2e9ef3be88e927a4e7fe5a3c34632a4588b3acac199d3762092a179b9ba"
   },
   {
     "file": "en/omarchy-docker.png",
@@ -717,7 +817,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2892b8e79c96b7b838012fddb3a01dcbf2ac1a086cbf60c0d50f4f2f6b752448"
+    "hash": "5997b2f928275c2dc467137bae3b717292988f5ad954b4faf7dc631a5157bb77"
   },
   {
     "file": "en/omarchy-doctor.png",
@@ -1087,7 +1187,47 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "80d04af7ad65bc6d08e47942c2df680803d68601eb0b419327849ab050368200"
+    "hash": "4c8e856c1090f0b5f128a856b75b62bd2b15fd2c2ff615147582bda616a58e4a"
+  },
+  {
+    "file": "en/remote-docker-esvaziar.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "drain",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "591c8bfedb9629317c13c54a187e70ee2ca780d345ec5a06727a12c9fef855eb"
+  },
+  {
+    "file": "en/remote-docker-historico-dia.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "history-day",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e35631e0dea9b7cc31bcac968bb73370f2ae1ba16c3ac16f8aefdf9998476974"
+  },
+  {
+    "file": "en/remote-docker-historico.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "history",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0d9a3ae542bc6f1bf25277d1a98de28b255f3bb0a0c5e48e3f91c5de31764608"
+  },
+  {
+    "file": "en/remote-docker-nos.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "nodes",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "003118041fa761ab690f9864419277c436a389cfc112dbac61ced8e151f6d980"
   },
   {
     "file": "en/remote-docker-plano.png",
@@ -1097,7 +1237,17 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "48aa61975f15f2f2b43ffa2cc6aa19d9e8d79b9620c5f1314bc394f99612618e"
+    "hash": "188530a6e9ec4e309cc329150deecfc1d76c5b48e4f00f621ab632c3ed9f2d24"
+  },
+  {
+    "file": "en/remote-docker-segredo.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "secret",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5eee9b79883c498072f15362007e2166b65a316303e9a4fdab163da15db56dfb"
   },
   {
     "file": "en/remote-docker.png",
@@ -1107,7 +1257,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "acf895d8a5c3c16e9f846a7a23b82c227eb3552379e5c7bfb5957373478a9a3e"
+    "hash": "04e3b7be185df9f02aad607fa7034b78dd5e32830ef03e8dfde6bb55641b9f09"
   },
   {
     "file": "en/remote-doctor.png",
@@ -1387,7 +1537,47 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a307b351f5f65494763f5e5068efbe2ee5fc7166b5f3d4babdf0af45f00146c0"
+    "hash": "60877dc247e59c836ee39713aaaa61be9402138b8249c1f21d8b043109445a80"
+  },
+  {
+    "file": "en/server-docker-esvaziar.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "drain",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7beb94f6bc3c3268dd7e69cf8c7312a0eca71ab63d38ead5b308a30ea875b214"
+  },
+  {
+    "file": "en/server-docker-historico-dia.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "history-day",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "46f5aa37c52eb3f5b8e6bfd2cd1acd5c1e8909b35522418cb78a5719a00cb5ae"
+  },
+  {
+    "file": "en/server-docker-historico.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "history",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ef637bc959b6a55aa1ba562820c248e93c52a466cc3835d6e1410ffb593b7324"
+  },
+  {
+    "file": "en/server-docker-nos.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "nodes",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1eff1ea676433892d9a4caad40ea93657dd078803b1c95197072c4f722593afb"
   },
   {
     "file": "en/server-docker-plano.png",
@@ -1397,7 +1587,17 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "b196f7d8e6d1c91cd23572196b4a7e440d79a9bfa3615e2b8aee6c83a41b95f2"
+    "hash": "bff00d5f610ab26553ef972f146bd156da0b5e8ce1d51b16635d2f9821180c6d"
+  },
+  {
+    "file": "en/server-docker-segredo.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "secret",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ab76e3913531b2e0a6a3013b92dd610163586bd8f9cd36b1674155fdac661679"
   },
   {
     "file": "en/server-docker.png",
@@ -1407,7 +1607,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "23f405c7b6b515be99d7a65bbd421daf801117ee08c4564c37e1ad213e7632a4"
+    "hash": "0501f059b20794565907da6c372d38868523407df3250e75768d34059e78647c"
   },
   {
     "file": "en/server-doctor.png",
@@ -1697,7 +1897,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "16fb3bef44d7b31fc8ed70c0c4bfecdf612cbc60f63776a7e7fe34c53adcdc64"
+    "hash": "fc3af9e639645cff8f643fdc47e9051d8839d37d2bd75c2752895f5ac527c0e1"
   },
   {
     "file": "en/windows-inventario-filtro.png",
@@ -2177,7 +2377,47 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "7dd41dd2294385fd783740b73ad8f6093c748a7d00c9358fee40179f581f8d7b"
+    "hash": "f386c7b4089efd45c62575b2a58fced312b5abd62ca6fb396aee094ee5a50782"
+  },
+  {
+    "file": "linux-docker-esvaziar.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "drain",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2d3b29577b0a21d7f6ed2fa03106d4735a2800e69e29d87d26fc17a66940c9ef"
+  },
+  {
+    "file": "linux-docker-historico-dia.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "history-day",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6730cecf82b874d600c4a980598f2cd61c671ae5aefa4c15c0204815b375e86d"
+  },
+  {
+    "file": "linux-docker-historico.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "history",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "096b98b7a43f4324c97a75650839f7e32790a2948eaae8a1f69258df5a8bbebc"
+  },
+  {
+    "file": "linux-docker-nos.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "nodes",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "981e81d11bfb2460d5f208895ac3248f34f4f35ee564f4a07060f76aaaca1611"
   },
   {
     "file": "linux-docker-plano.png",
@@ -2187,7 +2427,17 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "53d9c0430ed5eafff1c90994e78f7b359ddbdd4838573d8416b97df2c551629c"
+    "hash": "7f48992664264bc3ada48182fe201ca1061207dc9a081f71f0af2c51e5b41f6c"
+  },
+  {
+    "file": "linux-docker-segredo.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "secret",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f50202f013737ce7f0093f68642176ea6fa218cf4fc5ef724e5f4be953105383"
   },
   {
     "file": "linux-docker.png",
@@ -2197,7 +2447,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "cc1a2ffc0ed88552a8df57afa3c4acf58e3faef97d8f1b3ded9c8ef1ce92e80f"
+    "hash": "466d6af601176729f021eba89a8875075881eb375563223d7f93131d69927e14"
   },
   {
     "file": "linux-doctor.png",
@@ -2787,7 +3037,47 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "108c96a73411e2c336e2d54093f545119cc6937c335a92cbc9dfcc6c52522b44"
+    "hash": "25d06ceec4df31a90aa2fd40e7bb0f4919d1c41370ad31334934077ccc4bb11f"
+  },
+  {
+    "file": "omarchy-docker-esvaziar.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "drain",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0a3a8ab1a8d31812abbb9668d34cd5a59858d4dfad2b63e5e7213be045291843"
+  },
+  {
+    "file": "omarchy-docker-historico-dia.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "history-day",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "eb1da6c704474ab14d408992202ade39a527000ea5a3256cd2f80de3e77b365c"
+  },
+  {
+    "file": "omarchy-docker-historico.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "history",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "838fbaec10bd86cfd319e56a05695371fbfa7923853324c0c740c30cfb85ed37"
+  },
+  {
+    "file": "omarchy-docker-nos.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "nodes",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b76ca511b8ecec5d3356e07ffa6b5eba014d0eaba9d1a7e113d214d35e0d66f8"
   },
   {
     "file": "omarchy-docker-plano.png",
@@ -2797,7 +3087,17 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "8fee6dbeef0b3a7bb7293292c0a4e18053919c4842107cd2936c5d8532e79190"
+    "hash": "c3e9bcc678dc9c2c4751fed55d081acc9c24590e5edf80f4f981d41f8013e4a4"
+  },
+  {
+    "file": "omarchy-docker-segredo.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "secret",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "37bf7a5c2c4f2cd5d5e459a9362acc85e531131a1256e9385d9af021f7257b1c"
   },
   {
     "file": "omarchy-docker.png",
@@ -2807,7 +3107,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b166205de0b756fb2c7b1dacf582cce5281f858561cda2bc64377021ceff17a7"
+    "hash": "ac37e43e60ba1e7b5f1a4ec30dc24f7d687365e07bdc3d1452c9010e64ac9817"
   },
   {
     "file": "omarchy-doctor.png",
@@ -3177,7 +3477,47 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "44799665ec9fe7f148439e9287e68839f1afa642ef9731aea0ec9c039dc1b27b"
+    "hash": "a03176f1891c5a1420520d1ed589d369eaa97930f0f1b6e8fb2cdc4a96a8266e"
+  },
+  {
+    "file": "remote-docker-esvaziar.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "drain",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f9245d42e47ca6489533815bdf200384ffdf86fc7b330ddceb1e78f77f263333"
+  },
+  {
+    "file": "remote-docker-historico-dia.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "history-day",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "de52a0c42b2f23eb73bc119f19ced69c7b35f9621d6d950357a8cfed033d8678"
+  },
+  {
+    "file": "remote-docker-historico.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "history",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4b7fe403165d11e95862b252198646b65f477a5fac0270e6373f0b836b9f5528"
+  },
+  {
+    "file": "remote-docker-nos.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "nodes",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d66cd618b6c563628315c8a9ffd1c0b24bd21076bbf02565a402d5cfb2125bd0"
   },
   {
     "file": "remote-docker-plano.png",
@@ -3187,7 +3527,17 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "3093a75ccf1e2a896b106c981e5fac1d8fc8fd75dce790c7d1aed7b80d7888c1"
+    "hash": "8cfffca851ab1abab8c221bfe69ef5ef0c48020f051f7f5ab7c54f89b0b558b4"
+  },
+  {
+    "file": "remote-docker-segredo.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "secret",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "da076b0931facf5d2d361a3f23d4119a17733fe554219ee453fc448fe9326159"
   },
   {
     "file": "remote-docker.png",
@@ -3197,7 +3547,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b7630b32f0563d71ac3fa937f958fb91cda26fe91ce80ad5f17fef441d2d53db"
+    "hash": "9e748dedb3707d6516708f45772db0f441f0a99a3b71da343cd818b2987fc876"
   },
   {
     "file": "remote-doctor.png",
@@ -3477,7 +3827,47 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0df869ac311eb518c56a7586675088041cc3d25d4900f8f02b7dd7c57cfd2fee"
+    "hash": "e5998751d0b42b2f658f61409e78ac5bf80961d7e75605d7644f2ce783eded89"
+  },
+  {
+    "file": "server-docker-esvaziar.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "drain",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c500fa0fd231f0235aa928ea29aa8671018c9e6a151a9f8f95064223288a56fb"
+  },
+  {
+    "file": "server-docker-historico-dia.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "history-day",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c352a8f0c96b5b3ee46c9b6912adf02a49c62d75bbeb8b2fd3141918d79939c0"
+  },
+  {
+    "file": "server-docker-historico.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "history",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d2d074566c59fd8d3b1ecef0b21261218efd8c387baa21e248788564be324ad0"
+  },
+  {
+    "file": "server-docker-nos.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "nodes",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a3eb0f3d84ad6f0d3b5d5b5557787f68fcd0d8b786cc7a73d9e4bf1a4a2dcd28"
   },
   {
     "file": "server-docker-plano.png",
@@ -3487,7 +3877,17 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0a20789f140e42418daf3c1a4af6b86b7a2fdfb936e51ecec14cce64320a459b"
+    "hash": "bf587e2ba541170867d4afd86635918bb5219e3dd476acb5b195439230934778"
+  },
+  {
+    "file": "server-docker-segredo.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "secret",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "77d8776b0dc8098668417a2d67d0091d0841c15713421d18bd2dcf9f282c4a36"
   },
   {
     "file": "server-docker.png",
@@ -3497,7 +3897,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "221bd6d2b8f0d9cec4aa8ea89060618b4dbcc6581aa1a827c0a9f45c46074ca1"
+    "hash": "a5ed57905b09641c14cea01de8e63e102f99807aaaec31d82ae1253973b81f6d"
   },
   {
     "file": "server-doctor.png",
@@ -3787,7 +4187,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "423796b5f36ffd5041dd7e5351cc5c75a20777277d4b2e627b35109df265e8c8"
+    "hash": "07e909c6c4e196e039ec32d2049904fd6f181ccc75f15b50361c734e914855e0"
   },
   {
     "file": "windows-inventario-filtro.png",

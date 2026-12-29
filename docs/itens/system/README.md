@@ -11,4 +11,5 @@ Itens da categoria Sistema no catálogo do SetupVibe.
 | [PowerShell](./powershell.md) | `windows` | PowerShell |
 | [OpenSSH Client](./openssh-client.md) | `windows` | OpenSSH Client |
 | [Git](./git.md) | `windows` | Git |
+| [ReviOS](./revios.md) | `windows` | Baixa e confere o Playbook do ReviOS e abre o AME Wizard. |
 | [WSL 2](./wsl.md) | `wsl`, `linux` | Base do WSL 2 com rede espelhada, sem distribuição Linux. |

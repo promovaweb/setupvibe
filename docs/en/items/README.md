@@ -1,10 +1,10 @@
 # Catalog items
 
-Complete catalog across all seven SetupVibe editions (115 items in 10 categories).
+Complete catalog across all seven SetupVibe editions (116 items in 10 categories).
 
 | Category | Items | Folder |
 | --- | --- | --- |
-| [System](./system/README.md) | 8 | `system` |
+| [System](./system/README.md) | 9 | `system` |
 | [Languages](./languages/README.md) | 18 | `languages` |
 | [Terminal tools](./terminal/README.md) | 30 | `terminal` |
 | [Shell](./shell/README.md) | 8 | `shell` |

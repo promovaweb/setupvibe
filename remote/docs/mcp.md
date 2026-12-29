@@ -140,7 +140,7 @@ Cada tool tem a sua seção abaixo, com os campos de entrada, a saída, as recus
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As cinquenta e três tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 31 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy`, `docker_stack_remove`, `docker_swarm`, `docker_swarm_action`, `docker_log_history_sources`, `docker_log_history_read` e `docker_log_history_enable`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As cinquenta e três tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -1611,6 +1611,157 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Remover e apagar pasta do SetupVibe:** `docker_stack_remove { "name": "demo", "delete_file": true, "dry_run": false, "confirm": true }` remove do Swarm e apaga `~/.setupvibe/stacks/demo/`.
 - **Testar a guarda de confirmação:** `docker_stack_remove { "name": "demo", "dry_run": false }` recusa com código 2.
 - **Planejar na edição Remote:** `docker_stack_remove { "edition": "remote", "name": "demo", "dry_run": true }` monta o plano na Remote.
+
+### Tool `docker_swarm`
+
+**Finalidade.** Lê o Swarm desta máquina: nós, um nó, os passos de entrada de uma máquina nova, uma rede, um volume, os segredos, um segredo, as configs e uma config. Roda os mesmos commands de leitura do CLI, como `docker nodes` e `docker secret show`.
+
+**Entrada.**
+
+- `resource`: string; obrigatório: sim; padrão: nenhum. Um de `nodes`, `node`, `join`, `network`, `volume`, `secrets`, `secret`, `configs` e `config`.
+- `ref`: string; obrigatório: com `node`, `network`, `volume`, `secret` e `config`; padrão: nenhum. Hostname, nome ou ID do item.
+- `role`: string; obrigatório: não; padrão: `worker`. Só com `join`: o papel da máquina nova, `worker` ou `manager`.
+- `content`: boolean; obrigatório: não; padrão: `false`. Com `config`, `true` traz o conteúdo da config; sem ele, a tool lê com `--no-content`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** O mesmo envelope do `--json` do command lido: `data.nodes` e `data.summary`, `data.node` com `data.quorum` e `data.tasks`, `data.steps` e `data.reveal_command` no `join`, ou o objeto do item. Fora de um manager, as listas vêm com `data.available: false`, `data.swarm_state`, `data.reason` e `data.managers`.
+
+**Efeitos e permissões.** Só leitura. Não grava nada. Exige o acesso ao Docker ligado; pelo HTTP, a tool só aparece com ele ligado.
+
+**Recusas e limites.** Nunca devolve o token de entrada: o `join` traz os passos e o command `--reveal`, que só uma pessoa roda num terminal. Nunca devolve o valor de um segredo. `resource` fora da lista ou `ref` ausente devolve `2`. Item inexistente devolve `6`. Acesso desligado devolve `7`. Fora de um manager, numa leitura de item, ou com a Engine fora do ar, devolve `5`.
+
+**Exemplos.**
+
+- **Listar os nós:** `docker_swarm { "resource": "nodes" }` devolve os nós e o quórum.
+- **Ver um nó:** `docker_swarm { "resource": "node", "ref": "web-2" }` devolve o nó e as tarefas dele.
+- **Passos de entrada:** `docker_swarm { "resource": "join", "role": "worker" }` devolve endereço, portas e passos, sem o token.
+- **Quem usa um segredo:** `docker_swarm { "resource": "secret", "ref": "db_password" }` devolve os serviços, sem o valor.
+- **Ler uma config:** `docker_swarm { "resource": "config", "ref": "nginx_conf", "content": true }` traz o conteúdo, que não tem criptografia.
+
+### Tool `docker_swarm_action`
+
+**Finalidade.** Muda o Swarm pelos mesmos commands do CLI: volta um nó para `active`, põe e tira etiquetas de nós, cria redes, volumes e configs. Faz o plano por padrão e só executa com `confirm: true`.
+
+**Entrada.**
+
+- `resource`: string; obrigatório: sim; padrão: nenhum. Um de `node`, `network`, `volume`, `config`, `secret` e `swarm`.
+- `action`: string; obrigatório: sim; padrão: nenhum. Um de `availability`, `label_add`, `label_remove`, `create`, `promote`, `demote`, `remove` e `rotate`.
+- `ref`: string; obrigatório: com `node`; padrão: nenhum. Hostname ou ID do nó.
+- `availability`: string; obrigatório: com `availability`; padrão: nenhum. Só `active` é aceito.
+- `key`: string; obrigatório: com `label_add` e `label_remove`; padrão: nenhum. Chave da etiqueta do nó.
+- `value`: string; obrigatório: com `label_add`; padrão: nenhum. Valor da etiqueta, até 256 caracteres.
+- `name`: string; obrigatório: com `create`; padrão: nenhum. Nome da rede, do volume ou da config.
+- `driver`: string; obrigatório: não; padrão: `overlay` na rede e `local` no volume. Driver do item criado.
+- `attachable`: boolean; obrigatório: não; padrão: `false`. Rede `overlay` que aceita containers avulsos.
+- `internal`: boolean; obrigatório: não; padrão: `false`. Rede sem saída para fora.
+- `subnet`: string; obrigatório: não; padrão: nenhum. Sub-rede em CIDR da rede.
+- `labels`: objeto; obrigatório: não; padrão: nenhum. Etiquetas `chave: valor` da rede, do volume ou da config.
+- `content`: string; obrigatório: com `config create`; padrão: nenhum. Conteúdo da config, de 1 byte a 500 KiB. Vai para um arquivo temporário com permissão 0600, apagado depois do command.
+- `role`: string; obrigatório: não; padrão: nenhum. Com `swarm rotate`, o papel do token; a ação é recusada, porque uma pessoa troca o token.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** O envelope do `--json` do command: no plano, `data.dryRun: true`, `data.steps` e `data.warnings`; na execução, o resultado da ação e `data.log`. Na recusa, `{ exitCode: 2, ok: false, error }` com o motivo.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, roda o command do CLI, que grava o registro em `~/.setupvibe/logs/`. Exige o acesso ao Docker ligado e uma máquina manager.
+
+**Recusas e limites.** Recusa com `2`, sem chamar o command: esvaziar ou pausar um nó (`drain` e `pause`), promover, rebaixar e remover nós, trocar o token de entrada (`swarm rotate`), criar e remover segredos e remover configs. Mudar onde os serviços rodam ou quem gerencia o Swarm é coisa que um agente não desfaz com segurança: uma pessoa faz pelo CLI, pela TUI ou pela web. Um token novo corta as entradas pendentes. Um segredo é um valor que o agente não deve ter nas mãos. Um serviço pode precisar da config depois que ela some. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Os demais códigos são os do command: `5`, `6` e `7`.
+
+**Exemplos.**
+
+- **Voltar um nó ao trabalho:** `docker_swarm_action { "resource": "node", "action": "availability", "ref": "web-2", "availability": "active" }` mostra o plano.
+- **Pôr uma etiqueta:** `docker_swarm_action { "resource": "node", "action": "label_add", "ref": "web-2", "key": "zone", "value": "sp", "dry_run": false, "confirm": true }` grava a etiqueta.
+- **Criar uma rede:** `docker_swarm_action { "resource": "network", "action": "create", "name": "app", "attachable": true }` mostra o plano da rede `overlay`.
+- **Criar uma config:** `docker_swarm_action { "resource": "config", "action": "create", "name": "nginx_conf_v2", "content": "worker_processes 2;" }` mostra o tamanho e os avisos.
+- **Recusa esperada:** `docker_swarm_action { "resource": "node", "action": "availability", "ref": "web-2", "availability": "drain" }` recusa com `2` e diz quem faz.
+
+### Tool `docker_log_history_sources`
+
+**Finalidade.** Lista as fontes do histórico local de logs do Docker, ou mostra uma fonte com dias, linhas e lacunas. Roda `docker logs history sources` ou `docker logs history show`.
+
+**Entrada.**
+
+- `kind`: string; obrigatório: com `ref`; padrão: nenhum. `container` ou `service`.
+- `ref`: string; obrigatório: com `kind`; padrão: nenhum. Nome ou ID do container, ou nome do serviço. Com `kind` e `ref`, a tool mostra a fonte.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Sem `kind` e `ref`: `data.sources`, `data.total_bytes`, `data.max_mb`, `data.max_bytes` e `data.sensitive_data_warning`. Com os dois: `data.source`, `data.days`, `data.gaps`, `data.max_mb` e `data.sensitive_data_warning`.
+
+**Efeitos e permissões.** Só leitura de `~/.setupvibe/service.db`. Exige o acesso ao Docker ligado.
+
+**Recusas e limites.** Só `kind` ou só `ref` devolve `2`. Fonte sem histórico devolve `6`. Acesso desligado devolve `7`. A tool não liga nem apaga nada.
+
+**Exemplos.**
+
+- **Listar as fontes:** `docker_log_history_sources {}` devolve fontes, espaço usado e teto.
+- **Ver uma fonte:** `docker_log_history_sources { "kind": "service", "ref": "app_web" }` devolve dias e lacunas.
+- **Ver um container:** `docker_log_history_sources { "kind": "container", "ref": "web-1" }` devolve os dias guardados.
+- **Conferir o teto:** `docker_log_history_sources {}` traz `max_mb`, o valor de `service.docker_logs_max_mb`.
+- **Informar a edição:** `docker_log_history_sources { "edition": "server" }` lista as fontes na Server.
+
+### Tool `docker_log_history_read`
+
+**Finalidade.** Lê as linhas guardadas de uma fonte do histórico, com filtro de período, texto e saída, em páginas. Roda `docker logs history read`. É a forma do MCP para os logs guardados: a exportação em arquivo fica no CLI e na web.
+
+**Entrada.**
+
+- `kind`: string; obrigatório: sim; padrão: nenhum. `container` ou `service`.
+- `ref`: string; obrigatório: sim; padrão: nenhum. Nome ou ID do container, ou nome do serviço.
+- `from`: string; obrigatório: não; padrão: início do histórico. ISO 8601, segundos Unix ou duração para trás (`1h`).
+- `to`: string; obrigatório: não; padrão: agora. Fim do período, nas mesmas formas.
+- `day`: string; obrigatório: não; padrão: nenhum. Um dia em UTC, `AAAA-MM-DD`.
+- `query`: string; obrigatório: não; padrão: nenhum. Texto na linha ou no nome da tarefa.
+- `stream`: string; obrigatório: não; padrão: todas. `stdout`, `stderr` ou `tty`.
+- `limit`: número; obrigatório: não; padrão: `200`. Linhas por página, de 1 a 1000.
+- `cursor`: string; obrigatório: não; padrão: nenhum. `next_cursor` da página anterior.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** `data.entries` (`ts`, `stream`, `line` e, em serviços, `task`, `task_id` e `node`), `data.next_cursor`, `data.gaps`, `data.corrupt_lines` e `data.sensitive_data_warning`.
+
+**Efeitos e permissões.** Só leitura de `~/.setupvibe/service.db` e de `~/.setupvibe/docker-logs/`. Exige o acesso ao Docker ligado.
+
+**Recusas e limites.** `limit` acima de 1000 ou filtro inválido devolve `2`. Fonte sem histórico devolve `6`. Acesso desligado devolve `7`. As linhas podem ter dados sensíveis; o aviso vem em toda resposta.
+
+**Exemplos.**
+
+- **Erros de um dia:** `docker_log_history_read { "kind": "service", "ref": "app_web", "day": "2026-12-28", "stream": "stderr" }` lê um dia em UTC.
+- **Buscar um texto:** `docker_log_history_read { "kind": "service", "ref": "app_web", "query": "timeout", "limit": 50 }` traz 50 linhas.
+- **Últimas duas horas:** `docker_log_history_read { "kind": "container", "ref": "web-1", "from": "2h" }` lê o período recente.
+- **Próxima página:** `docker_log_history_read { "kind": "service", "ref": "app_web", "cursor": "eyJ0cyI6MX0" }` segue de onde a página parou.
+- **Período exato:** `docker_log_history_read { "kind": "container", "ref": "web-1", "from": "2026-12-27T10:00:00Z", "to": "2026-12-27T12:00:00Z" }` lê duas horas.
+
+### Tool `docker_log_history_enable`
+
+**Finalidade.** Liga o histórico local de um container ou de um serviço, ou troca a retenção de uma fonte. Roda `docker logs history enable`, com plano por padrão. Desligar e apagar ficam fora do MCP: param ou apagam o histórico que uma pessoa usa para investigar uma falha, e o agente não traz de volta. Uma pessoa faz pelo CLI, pela TUI ou pela web.
+
+**Entrada.**
+
+- `kind`: string; obrigatório: sim; padrão: nenhum. `container` ou `service`.
+- `ref`: string; obrigatório: sim; padrão: nenhum. Nome ou ID do container, ou nome do serviço.
+- `retention_days`: número; obrigatório: não; padrão: `7`. Dias guardados, de 1 a 90.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` grava.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** No plano, `data.dryRun: true`, `data.source_key`, `data.retention_days`, `data.max_mb`, `data.sensitive_data_warning` e `data.steps`. Na execução, `data.source`, `data.max_mb`, `data.sensitive_data_warning` e `data.log`.
+
+**Efeitos e permissões.** Com `dry_run: false` e `confirm: true`, grava a fonte em `~/.setupvibe/service.db` e o registro em `~/.setupvibe/logs/`. A guarda começa na próxima coleta do serviço; logs anteriores não entram.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, ou `retention_days` fora de 1 a 90, devolve `2`. Alvo que a Engine não conhece devolve `6`. Acesso desligado devolve `7`. Swarm inativo ou Engine fora do ar devolve `5`. Não há tool para desligar nem para apagar.
+
+**Exemplos.**
+
+- **Plano com 14 dias:** `docker_log_history_enable { "kind": "service", "ref": "app_web", "retention_days": 14 }` mostra a retenção, o teto e o aviso.
+- **Ligar:** `docker_log_history_enable { "kind": "container", "ref": "web-1", "dry_run": false, "confirm": true }` liga com 7 dias.
+- **Trocar a retenção:** `docker_log_history_enable { "kind": "service", "ref": "app_web", "retention_days": 30, "dry_run": false, "confirm": true }` grava 30 dias.
+- **Testar a guarda:** `docker_log_history_enable { "kind": "service", "ref": "app_web", "dry_run": false }` recusa com `2`.
+- **Informar a edição:** `docker_log_history_enable { "edition": "server", "kind": "service", "ref": "app_web" }` monta o plano na Server.
 
 ### Tool `proxmox_connections`
 

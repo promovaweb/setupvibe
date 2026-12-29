@@ -160,8 +160,10 @@ async function fixture({ mode = "ok" as Mode, width = 160, height = 48, lang = "
       if (dry) return ok({ dryRun: true, kind: s.kind, source_key: s.source_key, days_count: s.days_count, line_count: s.total_lines, size_bytes: s.total_bytes, steps: [{ id: "docker-log-history-clear", description: "clear" }] });
       const name = option(args, "--confirm-name");
       if (name !== s.source_key) return fail(2, `Confirmation name "${name}" does not match source "${s.source_key}".`);
-      sources = sources.filter((x) => x !== s);
-      return ok({ kind: s.kind, source_key: s.source_key, removed_days: s.days_count, removed_bytes: s.total_bytes });
+      const removed = { kind: s.kind, source_key: s.source_key, removed_days: s.days_count, removed_bytes: s.total_bytes };
+      // The files go; the source stays registered, as in `docker logs history clear`.
+      Object.assign(s, { total_lines: 0, total_bytes: 0, days_count: 0 });
+      return ok(removed);
     }
     return ok({});
   };
@@ -506,6 +508,8 @@ describe("Log history in the Docker module of the TUI", () => {
     await h.key("RETURN");
     await h.see("✓");
     expect(h.runs()).toEqual([["docker", "logs", "history", "clear", "service", "app_web", "--confirm-name", "app_web", "--json"]]);
+    // The source stays in the list, now empty.
+    expect(await h.see("0 B")).toContain("app_web");
   }, LIMIT);
 
   // SPECSFY: SPEC-0115 AC-023 US-003 FR-009 NFR-001 NFR-005

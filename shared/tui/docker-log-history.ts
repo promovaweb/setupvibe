@@ -383,7 +383,7 @@ export function createHistoryPart(host: HistoryHost): HistoryPart {
       stopTicker();
       const env = parseLastEnvelope(out);
       phase = code === 0 && env?.ok ? { kind: "done", job, text: job.done((env.data ?? {}) as Row) } : { kind: "failed", job, text: failure(out).text };
-      // A cleared source leaves the list: its own levels close.
+      // Nothing is left to read in a cleared source, which stays in the list: its own levels close.
       if (job.key === "x" && phase.kind === "done") {
         view = "sources";
         day = undefined;

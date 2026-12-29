@@ -2877,3 +2877,48 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Audit VM.Audit Datastore.Aud
 ```
 
 **Exit code.** `5`.
+
+## Swarm que só responde num manager
+
+**Sintoma.** `docker nodes`, `docker secrets` ou `docker configs` mostra `available: false`, ou `docker node show` sai com a mensagem de que a máquina não é manager.
+
+**Causa.** Só um manager do Swarm lê e muda nós, segredos e configs. Numa máquina worker ou fora do Swarm, as listas saem vazias com os endereços dos managers, e a leitura de um item recusa.
+
+**Comando.** Rode o mesmo command num dos managers listados:
+
+```bash
+{{bin}} docker nodes --json
+```
+
+**Exit code.** `0` nas listas; `5` na leitura de um item.
+
+## Token de entrada que não aparece
+
+**Sintoma.** `docker swarm join worker --reveal` sai com erro de uso, ou o JSON não traz o token.
+
+**Causa.** O token só aparece num terminal interativo, sem `--json`. Nenhuma outra saída mostra o token, nem a TUI, a web, a API ou o MCP.
+
+**Comando.** Abra um terminal no manager e rode:
+
+```bash
+{{bin}} docker swarm join worker --reveal
+```
+
+Se o token pode ter vazado, troque-o com `{{bin}} docker swarm rotate worker --yes`.
+
+**Exit code.** `2`.
+
+## Histórico de logs vazio ou com lacuna
+
+**Sintoma.** `docker logs history read` mostra `No saved log lines match this filter.`, ou `docker logs history show` lista uma lacuna.
+
+**Causa.** O histórico só guarda linhas a partir do momento em que a fonte foi ligada, e só com o serviço do SetupVibe rodando. Quando a Engine descarta linhas antes da coleta, por exemplo com o serviço parado, o período vira lacuna. O dia de `--day` é em UTC.
+
+**Comando.** Confira a fonte, o estado do serviço e o dia em UTC:
+
+```bash
+{{bin}} docker logs history show service app_web
+{{bin}} service status
+```
+
+**Exit code.** `0`; `6` quando a fonte não tem histórico.

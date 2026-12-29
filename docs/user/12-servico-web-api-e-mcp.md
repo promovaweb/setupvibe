@@ -353,7 +353,7 @@ compartilhar:
 | Módulo | Visões e endereços |
 | --- | --- |
 | Sistema | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
-| Docker | Containers (`/docker`, detalhe em `/docker/containers/:id`), Serviços (`/docker/services`, detalhe em `/docker/services/:id`), Stacks (`/docker/stacks`, `/docker/stacks/sources`, `/docker/stacks/:name`, `/docker/stacks/:name/source`, `/docker/stacks/:name/source/select`, `/docker/stacks/:name/map`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`, detalhe em `/docker/networks/:id`), Volumes (`/docker/volumes`, detalhe em `/docker/volumes/:id`), Imagens (`/docker/images`, detalhe em `/docker/images/:id`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
+| Docker | Containers (`/docker`, detalhe em `/docker/containers/:id`), Serviços (`/docker/services`, detalhe em `/docker/services/:id`), Stacks (`/docker/stacks`, `/docker/stacks/sources`, `/docker/stacks/:name`, `/docker/stacks/:name/source`, `/docker/stacks/:name/source/select`, `/docker/stacks/:name/map`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`, detalhe em `/docker/networks/:id`), Volumes (`/docker/volumes`, detalhe em `/docker/volumes/:id`), Imagens (`/docker/images`, detalhe em `/docker/images/:id`), Nós (`/docker/nodes`, detalhe em `/docker/nodes/:id`, entrada de máquinas em `/docker/swarm/join`), Segredos (`/docker/secrets`, detalhe em `/docker/secrets/:id`), Configs (`/docker/configs`, detalhe em `/docker/configs/:id`), criação em `/docker/networks/new`, `/docker/volumes/new`, `/docker/secrets/new` e `/docker/configs/new`, Logs ao vivo (`/docker/logs/:kind/:ref`) e Histórico de logs (`/docker/logs/history`, fonte em `/docker/logs/history/:kind/:ref`, dia em `/docker/logs/history/:kind/:ref/:day`) |
 | Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`, detalhe em `/tailscale/services/<service>`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`, detalhe em `/tailscale/peers/<peer>`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`), Edição (`/settings/edition`) e Aparência (`/settings/appearance`) |
 
@@ -534,6 +534,50 @@ O aviso de versão nova (`system.update.latest`, na web, na Home da TUI e em
 gravado, uma versão de pré-lançamento, como `2.0.0-dev.64`, consulta o canal
 `beta`, e uma versão final consulta o `stable`, para não oferecer uma versão
 mais velha que a instalada.
+
+### Swarm e histórico de logs na web
+
+Com o acesso ao Docker ligado, o módulo Docker mostra o Swarm desta máquina.
+As telas leem e mudam o mesmo que os commands `docker nodes`, `docker node`,
+`docker swarm`, `docker secret`, `docker config`, `docker network` e
+`docker volume`. Toda mudança passa pelo plano, pela confirmação, pelo
+progresso e pelo resultado, como no terminal.
+
+- **Nós** (`/docker/nodes`) lista os nós com papel, disponibilidade, estado,
+  líder e o quórum dos managers. O detalhe (`/docker/nodes/:id`) mostra as
+  tarefas do nó e as ações: disponibilidade, promover, rebaixar, etiquetas e
+  remover. Esvaziar (`drain`), rebaixar e remover pedem o hostname digitado.
+  Numa máquina worker, a tela mostra os endereços dos managers.
+- **Entrada de máquinas** (`/docker/swarm/join`) mostra o endereço do
+  manager, as portas e os passos para `worker` e `manager`, e troca o
+  token de entrada. A web nunca mostra o token: rode
+  `setupvibe linux docker swarm join worker --reveal` no terminal de um manager.
+- **Segredos** (`/docker/secrets`) lista os segredos e quem usa cada um. O
+  valor nunca volta. Criar (`/docker/secrets/new`) aceita um texto digitado,
+  que segue direto para a Engine e não fica gravado. Um arquivo binário, como
+  um certificado em DER, vira segredo pela linha de comando, com
+  `docker secret create <nome> --file <arquivo>`.
+- **Configs** (`/docker/configs`) lista as configs. O detalhe esconde o
+  conteúdo atrás de **Mostrar conteúdo**, porque a config não tem
+  criptografia.
+- **Redes** e **Volumes** ganham o detalhe com quem usa cada item e a criação
+  em `/docker/networks/new` e `/docker/volumes/new`. Um nome reservado,
+  como `new`, abre em `/docker/<aba>/item/<nome>`.
+
+Um segredo ou uma config em uso não muda. Para trocar, crie outro com nome
+novo, atualize o serviço para usar o novo e remova o antigo.
+
+O **Histórico de logs** (`/docker/logs/history`) lista as fontes guardadas
+pelo serviço, com retenção, linhas, tamanho, última coleta e o teto de
+`service.docker_logs_max_mb`. Ligue uma fonte, troque a retenção (1 a 90
+dias, 7 por padrão), desligue ou apague. A fonte
+(`/docker/logs/history/:kind/:ref`) mostra os dias e as lacunas, e o dia
+(`/docker/logs/history/:kind/:ref/:day`) lê as linhas com filtro de texto e
+de saída e baixa o recorte como arquivo de texto. A guarda começa quando você
+liga a fonte. O dia é em UTC. Desligar preserva os arquivos; apagar é
+definitivo e pede o nome da fonte digitado. Os logs podem ter senhas, tokens e
+dados pessoais: a tela mostra o aviso em toda visão. O conceito completo está
+em [Docker Swarm](../conceitos/docker-swarm.md).
 
 ### Proxmox na web
 
@@ -1249,6 +1293,21 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/docker/images` | sessão ou chave | imagens com tags e tamanho |
 | `GET /api/v1/docker/logs` | sessão ou chave | últimas linhas do log de um container ou serviço (`kind`, `ref`, `tail`, `since`, `timestamps`), com o fluxo, o horário e, no serviço, a tarefa e o nó |
 | `GET /api/v1/docker/logs/stream` | sessão ou chave | o mesmo log ao vivo por SSE, com os eventos `line` e `end`; no máximo 4 fluxos abertos por sessão (`429 too_many_streams`) |
+| `GET /api/v1/docker/logs/history` | sessão ou chave | fontes do histórico local de logs, com retenção, linhas, tamanho, última coleta e o teto `max_mb` |
+| `GET /api/v1/docker/logs/history/:kind/:ref` | sessão ou chave | uma fonte com os dias guardados e as lacunas |
+| `GET /api/v1/docker/logs/history/:kind/:ref/entries` | sessão ou chave | linhas guardadas com `from`, `to`, `day`, `query`, `stream`, `limit` (1 a 5000) e `cursor` |
+| `GET /api/v1/docker/logs/history/:kind/:ref/download` | sessão ou chave | o recorte filtrado como `text/plain` em anexo, com o cabeçalho `X-SetupVibe-Warning` |
+| `GET /api/v1/docker/nodes` | sessão ou chave | nós do Swarm e o quórum; numa máquina worker ou fora do Swarm, `available: false` com os managers |
+| `GET /api/v1/docker/nodes/:id` | sessão ou chave | um nó com etiquetas, quórum e tarefas |
+| `GET /api/v1/docker/swarm/join/:role` | sessão ou chave | endereço do manager, portas e passos para `worker` ou `manager`, nunca o token |
+| `GET /api/v1/docker/networks/:id` | sessão ou chave | uma rede com containers e serviços que a usam |
+| `GET /api/v1/docker/volumes/:name` | sessão ou chave | um volume com tamanho medido e containers que o usam |
+| `GET /api/v1/docker/secrets` | sessão ou chave | segredos com datas e quantidade de serviços, nunca o valor |
+| `GET /api/v1/docker/secrets/:id` | sessão ou chave | um segredo com os serviços e o destino de cada um, nunca o valor |
+| `POST /api/v1/docker/secrets` | só sessão | cria um segredo com `name`, `value`, `labels` e `dry_run`; o valor vai pela entrada padrão do command e nunca fica gravado |
+| `GET /api/v1/docker/configs` | sessão ou chave | configs com tamanho e quantidade de serviços |
+| `GET /api/v1/docker/configs/:id` | sessão ou chave | uma config com os serviços e o conteúdo; `?content=false` omite o conteúdo |
+| `POST /api/v1/docker/configs` | só sessão | cria uma config com `name`, `content`, `labels` e `dry_run` |
 | `POST /api/v1/operations` | sessão ou chave | planeja uma operação do catálogo ou executa um plano confirmado |
 | `GET /api/v1/operations` | sessão ou chave | as 50 operações mais novas, sem eventos |
 | `GET /api/v1/operations/:id` | sessão ou chave | uma operação com os eventos |
@@ -1260,6 +1319,23 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 As rotas do Ansible que recebem um valor, uma chave ou uma frase recusam a chave da API
 com 403 `session_required`, e `POST /api/v1/operations` recusa os mesmos commands, porque
 as operações ficam gravadas. As outras mudanças do Ansible passam pelas operações.
+
+As mudanças do Swarm e do histórico passam por `POST /api/v1/operations`,
+com os commands `docker node availability`, `docker node promote`,
+`docker node demote`, `docker node label add`, `docker node label remove`,
+`docker node remove`, `docker swarm rotate`, `docker network create`,
+`docker volume create`, `docker secret remove`, `docker config remove`,
+`docker logs history enable`, `docker logs history disable` e
+`docker logs history clear`. `docker node remove` e
+`docker logs history clear` não aceitam `--yes`: a confirmação é o nome em
+`--confirm-name`. Criar segredos e configs fica fora das operações, porque as
+operações ficam gravadas: use as rotas `POST` próprias, que recusam a chave
+da API com 401 `session_required`. Nome repetido recebe 409
+`already_exists`, valor inválido recebe 400 `usage`, item inexistente
+recebe 404 `not_found`, Engine fora do ar recebe 503 `docker_unavailable` e
+erro da Engine recebe 502 `docker_error`. Um plano executado depois de o nó
+ou o Swarm mudar recebe 409 `plan_mismatch`. O `--reveal` do token de
+entrada não existe na API.
 
 As rotas do Docker só respondem com o acesso ao Docker ligado. Fora de
 `/api/v1`, `GET /healthz` responde `{"ok":true,"data":{"status":"ok"}}` sem
@@ -1989,7 +2065,7 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 116 tools com o acesso ao Docker desligado: 110 da
+Na edição Linux, a conexão tem 121 tools com o acesso ao Docker ligado: 115 da
 edição, entre elas as cinquenta e três do Proxmox e as duas do Ansible, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
@@ -2017,7 +2093,8 @@ ou mostra o valor de um segredo ou uma chave. A primeira também lê roles e col
 confere e corrige (`lint`) e grava um playbook a partir de um modelo (`template`), com `dry_run: true` por
 padrão e `confirm: true` para executar. `lint run` só lê e não pede confirmação. O agente envia em `expect` o
 `digest` do plano que você leu, e a tool recusa se algo mudou desde então.
-Com o acesso ao Docker ligado, entram todas as 26 tools de Docker: as 6 leituras
+Com o acesso ao Docker desligado, saem as 31 tools de Docker e ficam 90. As 31
+tools de Docker são as 6 leituras
 (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
 `docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`),
 as 10 ações (`docker_container_start`, `docker_container_stop`,
@@ -2026,10 +2103,15 @@ as 10 ações (`docker_container_start`, `docker_container_stop`,
 `docker_volume_remove` e `docker_network_remove`) e as 9 tools de stacks do Swarm
 (`docker_stacks`, `docker_stack_show`, `docker_stack_candidates`,
 `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`,
-`docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`), todas as
-ações com `dry_run: true` por padrão e `confirm: true` para executar
-(`docker_stack_save` grava quando `dry_run: false`, exigindo `base_sha256` em
-stacks geridas). Com o acesso ao Docker desligado, nenhuma tool de Docker
+`docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`), as 2 do
+Swarm (`docker_swarm`, que lê, e `docker_swarm_action`, que muda) e as 3 do
+histórico de logs (`docker_log_history_sources`, `docker_log_history_read` e
+`docker_log_history_enable`), todas as ações com `dry_run: true` por padrão e
+`confirm: true` para executar (`docker_stack_save` grava quando `dry_run: false`,
+exigindo `base_sha256` em stacks geridas). O MCP nunca mostra o token de entrada
+nem o valor de um segredo. Esvaziar, pausar, promover, rebaixar e remover nós,
+trocar o token, criar e remover segredos e remover configs ficam com uma
+pessoa, no CLI, na TUI ou na web. Desligar e apagar o histórico também. Com o acesso ao Docker desligado, nenhuma tool de Docker
 aparece por HTTP.
 
 ### Diferença para o MCP por stdio

@@ -83,8 +83,8 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_skills` | `remote`, `macos`, `windows`, `omarchy` | skills do catálogo por `agent` e `scope` |
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
-`setupvibe <edição> mcp --list` mostra quais a edição registra: 113 tools na
-Remote e na Omarchy, 110 na Linux e na Server, 32 na macOS, 26 na Windows e 21 na
+`setupvibe <edição> mcp --list` mostra quais a edição registra: 118 tools na
+Remote e na Omarchy, 115 na Linux e na Server, 32 na macOS, 27 na Windows e 21 na
 WSL.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`

@@ -209,7 +209,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Ansible | `u` | lê de novo |
 | Ansible | `PgUp` `PgDn` | rolam o painel ou o plano |
 | Ansible | `Esc` | volta à lista de projetos; no plano e durante uma conferência, cancela |
-| Docker | `Tab` | troca a coleção: containers, serviços, stacks, redes, volumes e imagens |
+| Docker | `Tab` | troca a coleção: containers, serviços, stacks, redes, volumes, imagens, nós, segredos e configs |
 | Docker | `j` `k`, `↓` `↑` | escolhe o item da coleção |
 | Docker | `Enter` | na coleção Stacks, abre o detalhe da stack (serviços, redes, configs, segredos e arquivo fonte) |
 | Docker | `f` | na coleção Stacks, abre **Selecionar stacks** (`Espaço` marca, `Enter` escolhe candidato, `o` informa outro caminho, `s` salva com plano) |
@@ -223,6 +223,10 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Docker | `R` | reinicia o container selecionado, com plano e confirmação |
 | Docker | `r` | reinicia o serviço do Swarm selecionado (`ForceUpdate`), com plano e confirmação |
 | Docker | `x` | remove o container, o serviço avulso do Swarm, a stack (exige digitar o nome; `Tab` alterna apagar o arquivo), a imagem, o volume ou a rede selecionada, sem forçar, com plano e confirmação |
+| Docker | `H` | abre o histórico de logs guardado pelo serviço: as fontes com retenção e espaço usado; `Enter` abre a fonte e lê as linhas, `e` liga a fonte ou troca a retenção, `d` desliga e `x` apaga (exige digitar o nome da fonte) |
+| Docker | `a`, `p`, `D` | na coleção Nós, `a` troca a disponibilidade (`drain` exige digitar o hostname), `p` promove a manager e `D` rebaixa a worker (exige digitar o hostname) |
+| Docker | `e`, `x`, `J` | na coleção Nós, `e` põe ou tira uma etiqueta, `x` remove um nó `down` (exige digitar o hostname) e `J` abre a entrada de máquinas (`Tab` troca `worker` e `manager`, `r` troca o token sem mostrá-lo) |
+| Docker | `n`, `x`, `Enter` | nas coleções Redes, Volumes, Segredos e Configs, `n` cria um item com plano; em Segredos e Configs, `x` remove um item sem uso; `Enter` mostra quem usa a rede ou o volume, o segredo sem o valor e o conteúdo da config |
 | Docker | `u` | relê as coleções; o módulo também relê sozinho a cada 5 segundos |
 | Serviço | `k` | gera uma chave nova da API: a primeira tecla mostra o plano, `s` executa e a chave aparece uma vez |
 | Serviço | `m` | gera uma URL nova do MCP, com o mesmo plano e confirmação; a URL aparece uma vez |
@@ -471,7 +475,7 @@ O valor de um segredo, a chave e a frase são digitados num campo escondido e so
 
 Abra o cartão 0 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços (os do serviço em execução; com ele parado, os das chaves `service.host` e `service.port`, com a nota `das configurações: o serviço não está rodando`), se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, a chave da API e a URL do MCP só pelo prefixo e o tema de cores ativo da máquina com amostra truecolor. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede o PIN novo de 6 dígitos duas vezes, recusa na tela o que não tem 6 dígitos e o entrega a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, nunca na linha de comando; um PIN fraco volta com a mensagem do command. `c` abre o seletor dos 21 temas de cor e grava em `tui.palette`. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`, incluindo **Aparência** em `/settings/appearance`).
 
-Abra o cartão 9 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em seis coleções, trocadas com `Tab`: **Containers** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Stacks** do Swarm (serviços, réplicas, origem do arquivo e última gravação), **Redes** (driver, escopo e containers), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`) e **Imagens** (tags, tamanho, criação e uso). O painel de baixo mostra os campos do item selecionado.
+Abra o cartão 9 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em nove coleções, trocadas com `Tab`: **Containers** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Stacks** do Swarm (serviços, réplicas, origem do arquivo e última gravação), **Redes** (driver, escopo e containers), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`), **Imagens** (tags, tamanho, criação e uso), **Nós** do Swarm (papel, disponibilidade, estado e líder), **Segredos** (nome e serviços, nunca o valor) e **Configs** (tamanho e serviços). A tecla `H` abre o histórico de logs guardado pelo serviço. O painel de baixo mostra os campos do item selecionado.
 
 As ações seguem o padrão do Inventário: a primeira tecla (`s`, `S`, `R`, `r`, `d` ou `x`) roda o command `docker` com `--dry-run` e mostra o plano; a mesma tecla de novo executa; qualquer outra tecla cancela. Em containers, `s` para, `S` inicia e `R` reinicia. Em serviços do Swarm, `s` pede a quantidade de réplicas para escalar (recusa serviços globais), `r` reinicia incrementando `ForceUpdate` e `x` remove serviços avulsos (recusa serviços que pertencem a uma stack). Em stacks do Swarm, `f` abre **Selecionar stacks** (`Espaço` marca ou desmarca, `Enter` mostra os arquivos fonte candidatos, `o` pede outro caminho e `s` grava a seleção com plano e confirmação), `Enter` abre o detalhe (com `m` para alternar o painel **Mapa** e `l` para os logs do serviço selecionado), `n` cria uma stack nova, `e` edita o arquivo fonte no editor do terminal (`$VISUAL`, `$EDITOR`, `nano` ou `vi`) validando com `docker stack config` na pasta do arquivo e gravando com `--base-sha256` (oferecendo recarregar se o arquivo mudou por fora), `d` faz o deploy pelo arquivo fonte (`p` alterna `--prune` no plano) e `x` remove exigindo digitar o nome da stack (`Tab` alterna apagar a pasta do SetupVibe; arquivos fonte adotados nunca são apagados). `x` também remove container, imagem, volume ou rede, sempre sem forçar. Em containers e serviços, `l` abre os logs ao vivo no painel de detalhes, com `p` para pausar ou retomar, `/` para filtrar texto e `Esc` para voltar à lista. As ações rodam o CLI em outro processo, o mesmo caminho da web e do `{{bin}} docker`.
 
@@ -482,6 +486,16 @@ Com o acesso ao Docker desligado nas configurações do serviço, o módulo most
 ![Plano de parar um container no módulo Docker da edição Linux, antes de confirmar](../../docs/images/tui/linux-docker-plano.png)
 
 ![Módulo Docker da edição Linux com o acesso ao Docker desligado no serviço](../../docs/images/tui/linux-docker-desligado.png)
+
+![Nós do Swarm no módulo Docker da edição Linux, com papel, disponibilidade e líder](../../docs/images/tui/linux-docker-nos.png)
+
+![Plano de esvaziar um nó do Swarm na edição Linux, com o hostname a digitar](../../docs/images/tui/linux-docker-esvaziar.png)
+
+![Formulário de um segredo novo do Swarm na edição Linux](../../docs/images/tui/linux-docker-segredo.png)
+
+![Histórico de logs do Docker na edição Linux: fontes, retenção e espaço usado](../../docs/images/tui/linux-docker-historico.png)
+
+![Linhas guardadas de um dia na edição Linux, filtradas por texto e saída](../../docs/images/tui/linux-docker-historico-dia.png)
 
 ## Migração
 

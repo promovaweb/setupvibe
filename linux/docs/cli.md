@@ -5265,7 +5265,7 @@ O serviço em execução aplica a mudança na próxima requisição; as estatís
 
 ### `{{bin}} docker`
 
-Reúne a leitura e as ações do Docker local pela API da Engine, sem o CLI `docker`: `info`, `containers`, `services`, `networks`, `volumes`, `images` e os grupos `container`, `image`, `volume` e `network`.
+Reúne a leitura e as ações do Docker local pela API da Engine, sem o CLI `docker`: `info`, `containers`, `services`, `networks`, `volumes`, `images`, `nodes`, `secrets`, `configs` e os grupos `container`, `image`, `volume`, `network`, `node`, `swarm`, `secret`, `config` e `logs history`.
 
 #### Sintaxe
 
@@ -5781,6 +5781,561 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 ```bash
 {{bin}} docker logs service app_web --follow --json   # fluxo contínuo em NDJSON
+```
+
+### `{{bin}} docker logs history`
+
+Reúne o histórico local de logs do Docker, guardado pelo serviço do SetupVibe: `sources`, `show`, `enable`, `disable`, `read`, `export` e `clear`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker logs history <subcommand>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum. O primeiro argumento é o subcommand.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Lê `~/.setupvibe/service.db` e `~/.setupvibe/docker-logs/` do usuário que roda o command. Rode com o mesmo usuário do serviço. O acesso ao Docker das configurações do serviço precisa estar ligado, como nos logs ao vivo.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O histórico só guarda logs de fontes ligadas com `enable`, a partir do momento em que você liga. Os logs ficam em `~/.setupvibe/docker-logs/` (pastas 0700, arquivos 0600) e podem ter dados sensíveis.
+
+#### Exemplos
+
+```bash
+{{bin}} docker logs history sources   # fontes guardadas e o espaço usado
+```
+
+```bash
+{{bin}} docker logs history show service app_web   # dias, linhas e lacunas de uma fonte
+```
+
+```bash
+{{bin}} docker logs history enable service app_web --dry-run   # plano para ligar a guarda
+```
+
+```bash
+{{bin}} docker logs history read service app_web --day 2026-12-28   # linhas de um dia em UTC
+```
+
+```bash
+{{bin}} docker logs history clear service app_web --dry-run   # plano para apagar a fonte
+```
+
+### `{{bin}} docker logs history sources`
+
+Lista as fontes do histórico local de logs, com retenção, linhas, tamanho, última coleta e o teto global de disco.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker logs history sources
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, a linha `Total` com o espaço usado e o teto (`service.docker_logs_max_mb`), o aviso de dados sensíveis e uma tabela com tipo, fonte, estado (`enabled` ou `disabled`), retenção, linhas, tamanho, última coleta e situação (`ok` ou `error`). Sem fontes, `Nothing to show.`. Com `--json`, `data` traz `sources` (cada uma com `kind`, `source_key`, `target_id`, `enabled`, `retention_days`, `total_lines`, `total_bytes`, `last_collected_at`, `last_error` e `cursor_ts`), `total_bytes`, `max_mb`, `max_bytes` e `sensitive_data_warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê `service.db`.
+
+#### Permissões
+
+Lê `~/.setupvibe/service.db` e `~/.setupvibe/docker-logs/` do usuário que roda o command. Rode com o mesmo usuário do serviço. O acesso ao Docker das configurações do serviço precisa estar ligado, como nos logs ao vivo.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7). Sem fontes, a lista sai vazia com 0, nunca com `NOT_FOUND` (6). Esta leitura não abre o socket, então não sai com `NETWORK_OR_API` (5). Option desconhecida: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Mostra só o que o serviço guardou. Uma fonte desligada continua na lista, com os arquivos já guardados, até a retenção vencer ou até `clear`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker logs history sources   # fontes, retenção e espaço usado
+```
+
+```bash
+{{bin}} docker logs history sources --json   # a lista em JSON para scripts
+```
+
+```bash
+{{bin}} docker logs history sources --no-color   # texto sem cores ANSI
+```
+
+```bash
+{{bin}} docker logs history sources --json --no-color   # JSON sem cores, para outro programa
+```
+
+```bash
+{{bin}} docker logs history --help   # ajuda do grupo com os subcommands
+```
+
+### `{{bin}} docker logs history show`
+
+Mostra uma fonte do histórico: estado, retenção, dias guardados com linhas e tamanho, o cursor e as lacunas registradas.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker logs history show <kind> <ref>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kind` | – | `container`, `service` | – | sim | R, O, L, S | Tipo da fonte. |
+| `ref` | – | texto | – | sim | R, O, L, S | Nome ou ID do container, ou nome do serviço do Swarm. |
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, as linhas `Source`, `Retention`, `Size`, `Cursor` e `Last error` (quando há), o aviso de dados sensíveis, a tabela dos dias (dia em UTC, linhas, tamanho, primeiro e último horário) e a lista `Gaps:`. Com `--json`, `data` traz `source`, `days` (`day`, `line_count`, `size_bytes`, `first_ts`, `last_ts`), `gaps` (`from_ts`, `to_ts`, `reason`), `max_mb` e `sensitive_data_warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê `service.db`.
+
+#### Permissões
+
+Lê `~/.setupvibe/service.db` e `~/.setupvibe/docker-logs/` do usuário que roda o command. Rode com o mesmo usuário do serviço. O acesso ao Docker das configurações do serviço precisa estar ligado, como nos logs ao vivo.
+
+#### Recusas e exit codes
+
+Fonte sem histórico configurado: `NOT_FOUND` (6). `kind` diferente de `container` e `service`, ou argumento ausente: `USAGE` (2). Acesso ao Docker desligado: `PERMISSION` (7). Esta leitura não abre o socket, então não sai com `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma lacuna é um período em que a Engine já tinha descartado linhas antes da coleta seguinte, por exemplo depois de girar o arquivo de log ou com o serviço parado. O SetupVibe registra o período e não inventa as linhas.
+
+#### Exemplos
+
+```bash
+{{bin}} docker logs history show service app_web   # dias e lacunas do serviço
+```
+
+```bash
+{{bin}} docker logs history show container web-1 --json   # a fonte em JSON
+```
+
+```bash
+{{bin}} docker logs history show container web-1   # dias guardados do container
+```
+
+```bash
+{{bin}} docker logs history show service app_web --json   # dias e lacunas em JSON
+```
+
+```bash
+{{bin}} docker logs history show service app_worker --no-color   # texto sem cores
+```
+
+### `{{bin}} docker logs history enable`
+
+Liga o histórico local de um container ou de um serviço do Swarm, ou troca a retenção de uma fonte que já existe. A guarda começa ao ligar: logs anteriores não entram.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker logs history enable <kind> <ref> [--retention-days <days>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kind` | – | `container`, `service` | – | sim | R, O, L, S | Tipo da fonte. |
+| `ref` | – | texto | – | sim | R, O, L, S | Nome ou ID do container, ou nome do serviço do Swarm. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--retention-days` `<days>` | – | inteiro | `7` | não | R, O, L, S | Dias guardados, de 1 a 90. Numa fonte que já existe, troca a retenção. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com a retenção, o teto global e o aviso, sem gravar. |
+
+#### Saída
+
+Texto com `✓`, a fonte, a retenção, o teto global e o aviso de dados sensíveis. Com `--json`, `data` traz `source` (a fonte gravada), `max_mb`, `max_bytes`, `sensitive_data_warning` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `kind`, `ref`, `source_key`, `target_id`, `retention_days`, `max_mb`, `max_bytes`, `sensitive_data_warning` e `steps`.
+
+#### Efeitos persistentes
+
+Grava a fonte em `docker_log_sources` de `~/.setupvibe/service.db` e o registro da execução em `~/.setupvibe/logs/`. O serviço em execução coleta a fonte a cada ciclo e grava um arquivo por dia em UTC em `~/.setupvibe/docker-logs/`. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Container ou serviço que a Engine não conhece: `NOT_FOUND` (6). Serviço com o Swarm inativo ou erro da Engine: `NETWORK_OR_API` (5). Acesso ao Docker desligado: `PERMISSION` (7). `--retention-days` fora de 1 a 90, `kind` inválido ou argumento ausente: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só o serviço do SetupVibe coleta. Com o serviço parado, nada novo entra e a volta pode registrar uma lacuna. O teto `service.docker_logs_max_mb` (500 MB por padrão) vale para todas as fontes juntas: passou dele, os dias mais antigos saem primeiro. O log pode ter senhas, tokens e dados pessoais; ligue só o que você precisa guardar.
+
+#### Exemplos
+
+```bash
+{{bin}} docker logs history enable service app_web --retention-days 14 --dry-run   # plano com 14 dias
+```
+
+```bash
+{{bin}} docker logs history enable container web-1 --yes --json   # liga com 7 dias e responde em JSON
+```
+
+```bash
+{{bin}} docker logs history enable service app_web --retention-days 30 --yes   # troca a retenção para 30 dias
+```
+
+```bash
+{{bin}} docker logs history enable container web-1   # pergunta antes de ligar (terminal interativo)
+```
+
+```bash
+{{bin}} docker logs history enable service app_worker --retention-days 90 --dry-run --json   # plano com o máximo, em JSON
+```
+
+### `{{bin}} docker logs history disable`
+
+Para a coleta de uma fonte e preserva o que já foi guardado.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker logs history disable <kind> <ref> [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kind` | – | `container`, `service` | – | sim | R, O, L, S | Tipo da fonte. |
+| `ref` | – | texto | – | sim | R, O, L, S | Nome ou ID do container, ou nome do serviço do Swarm. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Texto com `✓` e a fonte. Com `--json`, `data` traz `source`, `files_kept: true` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `kind`, `source_key`, `files_kept` e `steps`.
+
+#### Efeitos persistentes
+
+Marca a fonte como desligada em `service.db` e grava o registro da execução em `~/.setupvibe/logs/`. Os arquivos ficam até a retenção vencer ou até `clear`. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Lê e grava `~/.setupvibe/service.db` do usuário que roda o command. Rode com o mesmo usuário do serviço. Não abre o socket do Docker.
+
+#### Recusas e exit codes
+
+Fonte sem histórico configurado: `NOT_FOUND` (6). `kind` inválido ou argumento ausente: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130). Como não fala com a Engine, não sai com `NETWORK_OR_API` (5) nem com `PERMISSION` (7) pelo acesso ao Docker.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Desligar não apaga nada. Para religar, use `enable`; o período desligado pode aparecer como lacuna se a Engine já descartou as linhas.
+
+#### Exemplos
+
+```bash
+{{bin}} docker logs history disable container web-1 --dry-run   # plano sem gravar
+```
+
+```bash
+{{bin}} docker logs history disable container web-1 --yes --json   # desliga e responde em JSON
+```
+
+```bash
+{{bin}} docker logs history disable service app_web --yes   # desliga a fonte do serviço
+```
+
+```bash
+{{bin}} docker logs history disable service app_web   # pergunta antes (terminal interativo)
+```
+
+```bash
+{{bin}} docker logs history disable service app_worker --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} docker logs history read`
+
+Lê as linhas guardadas de uma fonte, da mais antiga para a mais nova, com filtro de período, texto e saída, em páginas.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker logs history read <kind> <ref> [--from <time>] [--to <time>] [--day <YYYY-MM-DD>] [--query <text>] [--stream <stream>] [--limit <lines>] [--cursor <cursor>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kind` | – | `container`, `service` | – | sim | R, O, L, S | Tipo da fonte. |
+| `ref` | – | texto | – | sim | R, O, L, S | Nome ou ID do container, ou nome do serviço do Swarm. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from` `<time>` | – | texto | início do histórico | não | R, O, L, S | Início do período: ISO 8601, segundos Unix ou duração para trás (`1h`, `2d`). |
+| `--to` `<time>` | – | texto | agora | não | R, O, L, S | Fim do período, nas mesmas formas de `--from`. |
+| `--day` `<YYYY-MM-DD>` | – | texto | – | não | R, O, L, S | Um dia inteiro em UTC. |
+| `--query` `<text>` | `-q` | texto | – | não | R, O, L, S | Texto procurado na linha ou no nome da tarefa, sem diferença de maiúsculas. |
+| `--stream` `<stream>` | – | `stdout`, `stderr`, `tty` | todas | não | R, O, L, S | Só esta saída. |
+| `--limit` `<lines>` | `-n` | inteiro | `200` | não | R, O, L, S | Linhas por página, de 1 a 5000. |
+| `--cursor` `<cursor>` | – | texto | – | não | R, O, L, S | Cursor `next_cursor` da página anterior. |
+
+#### Saída
+
+Em texto, uma linha por entrada com horário, saída e, em serviços do Swarm, tarefa e nó; as lacunas do período vêm antes, com `! Gap recorded`, e a última linha traz `Next page: --cursor` e o cursor quando há mais. Sem linhas, `No saved log lines match this filter.`. Com `--json`, `data` traz `entries` (`ts`, `stream`, `line` e, em serviços, `task`, `task_id` e `node`), `next_cursor` (`null` na última página), `gaps`, `corrupt_lines` e `sensitive_data_warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê `service.db` e os arquivos do histórico.
+
+#### Permissões
+
+Lê `~/.setupvibe/service.db` e `~/.setupvibe/docker-logs/` do usuário que roda o command. Rode com o mesmo usuário do serviço. O acesso ao Docker das configurações do serviço precisa estar ligado, como nos logs ao vivo.
+
+#### Recusas e exit codes
+
+Fonte sem histórico configurado: `NOT_FOUND` (6). Horário, dia, saída, `--limit` fora de 1 a 5000, período invertido, cursor adulterado ou `kind` inválido: `USAGE` (2). Acesso ao Docker desligado: `PERMISSION` (7). Esta leitura não abre o socket, então não sai com `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O dia de `--day` e o nome de cada arquivo são em UTC: no Brasil, a noite de um dia cai no arquivo do dia seguinte. Uma linha quebrada no arquivo é pulada e contada em `corrupt_lines`. O cursor vale para o mesmo filtro.
+
+#### Exemplos
+
+```bash
+{{bin}} docker logs history read service app_web --day 2026-12-28 --stream stderr   # erros de um dia em UTC
+```
+
+```bash
+{{bin}} docker logs history read service app_web --query timeout --limit 50 --json   # 50 linhas com o texto, em JSON
+```
+
+```bash
+{{bin}} docker logs history read container web-1 --from 2h   # as últimas duas horas
+```
+
+```bash
+{{bin}} docker logs history read container web-1 --from 2026-12-27T10:00:00Z --to 2026-12-27T12:00:00Z   # um período exato
+```
+
+```bash
+{{bin}} docker logs history read service app_web --cursor eyJ0cyI6MX0 --json   # a próxima página
+```
+
+### `{{bin}} docker logs history export`
+
+Exporta como texto simples as linhas guardadas que passam no filtro, sem paginação.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker logs history export <kind> <ref> [--from <time>] [--to <time>] [--day <YYYY-MM-DD>] [--query <text>] [--stream <stream>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kind` | – | `container`, `service` | – | sim | R, O, L, S | Tipo da fonte. |
+| `ref` | – | texto | – | sim | R, O, L, S | Nome ou ID do container, ou nome do serviço do Swarm. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from` `<time>` | – | texto | início do histórico | não | R, O, L, S | Início do período: ISO 8601, segundos Unix ou duração para trás (`1h`, `2d`). |
+| `--to` `<time>` | – | texto | agora | não | R, O, L, S | Fim do período, nas mesmas formas de `--from`. |
+| `--day` `<YYYY-MM-DD>` | – | texto | – | não | R, O, L, S | Um dia inteiro em UTC. |
+| `--query` `<text>` | `-q` | texto | – | não | R, O, L, S | Texto procurado na linha ou no nome da tarefa, sem diferença de maiúsculas. |
+| `--stream` `<stream>` | – | `stdout`, `stderr`, `tty` | todas | não | R, O, L, S | Só esta saída. |
+
+#### Saída
+
+Em texto, uma linha por entrada com horário, saída entre colchetes, tarefa e nó entre colchetes nos serviços do Swarm e a linha do log; vazio quando nada passa no filtro. Com `--json`, `data` traz `kind`, `source_key`, `lines`, `count` e `corrupt_lines`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê. Para gravar um arquivo, redirecione a saída.
+
+#### Permissões
+
+Lê `~/.setupvibe/service.db` e `~/.setupvibe/docker-logs/` do usuário que roda o command. Rode com o mesmo usuário do serviço. O acesso ao Docker das configurações do serviço precisa estar ligado, como nos logs ao vivo.
+
+#### Recusas e exit codes
+
+Fonte sem histórico configurado: `NOT_FOUND` (6). Horário, dia, saída, período invertido ou `kind` inválido: `USAGE` (2). Acesso ao Docker desligado: `PERMISSION` (7). Esta leitura não abre o socket, então não sai com `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O arquivo exportado leva os mesmos dados sensíveis do log. Guarde-o com permissão restrita e apague quando não precisar mais. O dia é em UTC.
+
+#### Exemplos
+
+```bash
+{{bin}} docker logs history export service app_web --day 2026-12-28   # um dia em UTC como texto
+```
+
+```bash
+{{bin}} docker logs history export service app_web --stream stderr --query timeout   # só erros com o texto
+```
+
+```bash
+{{bin}} docker logs history export container web-1 --from 1d > web-1.log   # último dia num arquivo
+```
+
+```bash
+{{bin}} docker logs history export container web-1 --json   # linhas em JSON
+```
+
+```bash
+{{bin}} docker logs history export service app_web --from 2026-12-27T00:00:00Z --to 2026-12-28T00:00:00Z   # um período em UTC
+```
+
+### `{{bin}} docker logs history clear`
+
+Apaga de vez os arquivos e os dados guardados de uma fonte. Não há como desfazer.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker logs history clear <kind> <ref> [--confirm-name <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kind` | – | `container`, `service` | – | sim | R, O, L, S | Tipo da fonte. |
+| `ref` | – | texto | – | sim | R, O, L, S | Nome ou ID do container, ou nome do serviço do Swarm. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<name>` | – | texto | – | sim | R, O, L, S | Nome exato da fonte (`source_key`). Obrigatória sem `--dry-run`; sem ela, nada é apagado. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Aceita e não muda nada: a confirmação é o nome em `--confirm-name`. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano com dias, linhas e tamanho que seriam apagados. |
+
+#### Saída
+
+Texto com `✓`, a fonte, os dias e o espaço removidos. Com `--json`, `data` traz `kind`, `source_key`, `removed_days`, `removed_bytes` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `kind`, `source_key`, `days_count`, `line_count`, `size_bytes` e `steps`.
+
+#### Efeitos persistentes
+
+Apaga os arquivos da fonte em `~/.setupvibe/docker-logs/` e os dados dela em `service.db`, e grava o registro da execução em `~/.setupvibe/logs/`. A fonte continua cadastrada; ligada, ela volta a guardar só linhas novas. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Lê e grava `~/.setupvibe/service.db` e `~/.setupvibe/docker-logs/` do usuário que roda o command. Rode com o mesmo usuário do serviço. Não abre o socket do Docker.
+
+#### Recusas e exit codes
+
+Sem `--confirm-name`, ou com um nome diferente da fonte: `USAGE` (2), sem apagar. Fonte sem histórico configurado: `NOT_FOUND` (6). `kind` inválido: `USAGE` (2). Caminho do histórico que não é arquivo comum ou é link simbólico: `USAGE` (2). Não pergunta, então não sai com `INTERRUPTED` (130). Como não fala com a Engine, não sai com `NETWORK_OR_API` (5) nem com `PERMISSION` (7) pelo acesso ao Docker.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Apagar é definitivo. Depois de apagar, uma coleta não traz de volta linhas antigas que a Engine ainda guarda. Uma coleta em andamento descarta o que leu.
+
+#### Exemplos
+
+```bash
+{{bin}} docker logs history clear service app_web --dry-run   # plano com dias e tamanho
+```
+
+```bash
+{{bin}} docker logs history clear service app_web --confirm-name app_web --json   # apaga e responde em JSON
+```
+
+```bash
+{{bin}} docker logs history clear container web-1 --confirm-name web-1   # apaga o histórico do container
+```
+
+```bash
+{{bin}} docker logs history clear container web-1 --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} docker logs history clear service app_worker --confirm-name app_worker --no-color   # apaga sem cores na saída
 ```
 
 ### `{{bin}} docker container`
@@ -7214,7 +7769,7 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ### `{{bin}} docker volume`
 
-Reúne a ação sobre um volume: `remove`.
+Reúne as ações sobre um volume: `show`, `create` e `remove`.
 
 #### Sintaxe
 
@@ -7347,9 +7902,146 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 {{bin}} docker volume remove pgdata --yes --dry-run --json   # plano em JSON
 ```
 
+### `{{bin}} docker volume show`
+
+Mostra um volume com driver, ponto de montagem, tamanho medido pelo serviço, etiquetas e os containers que o usam.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker volume show <name>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do volume. |
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, as linhas `Volume`, `Driver`, `Mountpoint`, `Size` (ou `measuring` antes da primeira medida), `Labels` e `Containers`. Com `--json`, `data` traz `name`, `driver`, `scope`, `mountpoint`, `size_bytes`, `labels`, `created_at` e `containers` (`name`).
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a Engine.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Volume inexistente: `NOT_FOUND` (6). Argumento ausente: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O tamanho vem da medida do serviço, feita a cada 10 minutos em `service.db`. Sem o serviço, aparece `measuring`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker volume show pgdata   # o volume e quem o usa
+```
+
+```bash
+{{bin}} docker volume show pgdata --json   # o volume em JSON
+```
+
+```bash
+{{bin}} docker volume show redis_data   # outro volume
+```
+
+```bash
+{{bin}} docker volume show pgdata --no-color   # texto sem cores
+```
+
+```bash
+{{bin}} docker volume show n8n_data --json   # volume do n8n em JSON
+```
+
+### `{{bin}} docker volume create`
+
+Cria um volume do Docker, com driver e etiquetas.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker volume create <name> [--driver <driver>] [--label <key=value>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do volume: letras, números, `_`, `.` e `-`, começando com letra ou número. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--driver` `<driver>` | `-d` | texto | `local` | não | R, O, L, S | Driver do volume. |
+| `--label` `<key=value>` | `-l` | texto | – | não | R, O, L, S | Etiqueta `chave=valor`. Pode repetir. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Texto com `✓`, o nome e o driver. Com `--json`, `data` traz `kind`, `action`, `name`, `driver`, `labels` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, o plano e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Nome inválido, volume que já existe ou etiqueta inválida: `USAGE` (2). `NOT_FOUND` (6) só aparece quando a Engine responde que o driver não existe. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Etiqueta com o prefixo `com.docker.` é recusada. O SetupVibe não cria pasta no disco: quem cria é o driver.
+
+#### Exemplos
+
+```bash
+{{bin}} docker volume create pgdata --label app=n8n --dry-run   # plano sem criar
+```
+
+```bash
+{{bin}} docker volume create pgdata --label app=n8n --yes --json   # cria e responde em JSON
+```
+
+```bash
+{{bin}} docker volume create redis_data --yes   # cria com o driver local
+```
+
+```bash
+{{bin}} docker volume create backups --label app=n8n --label env=staging --yes   # duas etiquetas
+```
+
+```bash
+{{bin}} docker volume create cache --driver local --dry-run --json   # plano em JSON
+```
+
 ### `{{bin}} docker network`
 
-Reúne a ação sobre uma rede: `remove`.
+Reúne as ações sobre uma rede: `show`, `create` e `remove`.
 
 #### Sintaxe
 
@@ -7480,6 +8172,1700 @@ Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reini
 
 ```bash
 {{bin}} docker network remove app-net --yes --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} docker network show`
+
+Mostra uma rede com driver, escopo, sub-redes, etiquetas, os containers ligados e os serviços do Swarm que a usam.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker network show <network>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `network` | – | texto | – | sim | R, O, L, S | Nome ou ID da rede. |
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, as linhas `Network` (com `[system]` nas redes do Docker: `ingress`, `bridge`, `host`, `none` e `docker_gwbridge`), `Driver`, `Flags`, `Subnets`, `Labels`, `Containers` e `Services`. Com `--json`, `data` traz `id`, `short_id`, `name`, `driver`, `scope`, `attachable`, `internal`, `system`, `subnets`, `labels`, `containers` e `services` (`name`, `stack`).
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a Engine.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Rede inexistente: `NOT_FOUND` (6). Argumento ausente: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os serviços só aparecem numa máquina manager do Swarm.
+
+#### Exemplos
+
+```bash
+{{bin}} docker network show app   # a rede e quem a usa
+```
+
+```bash
+{{bin}} docker network show app --json   # a rede em JSON
+```
+
+```bash
+{{bin}} docker network show ingress   # rede do sistema
+```
+
+```bash
+{{bin}} docker network show traefik_public --no-color   # texto sem cores
+```
+
+```bash
+{{bin}} docker network show 3f2a9c1b7d4e --json   # pela ID curta
+```
+
+### `{{bin}} docker network create`
+
+Cria uma rede `overlay` do Swarm ou uma rede `bridge` local.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker network create <name> [--driver <driver>] [--attachable] [--internal] [--subnet <cidr>] [--label <key=value>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome da rede: de 1 a 63 letras, números, `_`, `.` ou `-`, começando com letra ou número. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--driver` `<driver>` | `-d` | `overlay`, `bridge` | `overlay` | não | R, O, L, S | Driver da rede. `overlay` liga as máquinas do Swarm; `bridge` fica numa máquina só. |
+| `--attachable` | – | flag | `false` | não | R, O, L, S | Deixa containers avulsos entrarem na rede. Só com `overlay`. |
+| `--internal` | – | flag | `false` | não | R, O, L, S | Rede sem saída para fora. |
+| `--subnet` `<cidr>` | – | texto | escolhida pelo Docker | não | R, O, L, S | Sub-rede em CIDR, IPv4 ou IPv6. |
+| `--label` `<key=value>` | `-l` | texto | – | não | R, O, L, S | Etiqueta `chave=valor`. Pode repetir. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Texto com `✓`, o nome e a ID curta. Com `--json`, `data` traz `kind`, `action`, `id`, `name`, `driver`, `attachable`, `internal`, `subnet`, `labels` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, o plano e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado. A rede `overlay` precisa de uma máquina manager do Swarm.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). `overlay` fora do Swarm: `NETWORK_OR_API` (5). Nome inválido, rede que já existe, driver fora de `overlay` e `bridge`, `--attachable` com `bridge`, CIDR inválido, sub-rede que se sobrepõe a outra rede ou etiqueta inválida: `USAGE` (2), antes de chamar a Engine. `NOT_FOUND` (6) só aparece quando a Engine responde assim. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Etiqueta com o prefixo `com.docker.` é recusada. Uma rede `overlay` só funciona com as portas 7946 (TCP e UDP) e 4789 (UDP) abertas entre as máquinas.
+
+#### Exemplos
+
+```bash
+{{bin}} docker network create app --driver overlay --attachable --dry-run   # plano sem criar
+```
+
+```bash
+{{bin}} docker network create app --driver overlay --attachable --yes --json   # cria e responde em JSON
+```
+
+```bash
+{{bin}} docker network create backend --internal --yes   # rede overlay sem saída
+```
+
+```bash
+{{bin}} docker network create local_dev --driver bridge --subnet 192.0.2.0/24 --yes   # bridge com sub-rede
+```
+
+```bash
+{{bin}} docker network create app --label app=n8n --dry-run --json   # plano com etiqueta, em JSON
+```
+
+### `{{bin}} docker nodes`
+
+Lista os nós do Swarm com papel, disponibilidade, estado, versão da Engine, endereço e líder, e resume o quórum.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker nodes
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, uma tabela com ID curta, hostname (`*` nesta máquina), papel (`(leader)` no líder), disponibilidade, estado, versão da Engine e endereço. Com `--json`, `data` traz `available`, `swarm_state`, `managers`, `nodes` (`id`, `short_id`, `hostname`, `role`, `availability`, `state`, `engine_version`, `addr`, `leader`, `reachability`, `local`, `version`, `labels`) e `summary` (`total_nodes`, `active_nodes`, `managers`, `reachable_managers`, `quorum_needed`, `has_quorum`).
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a Engine.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Numa máquina worker ou fora do Swarm, sai com 0 e `data.available: false`, com `swarm_state` (`worker` ou `inactive`), `reason` e `managers`. A lista não sai com `NOT_FOUND` (6). Option desconhecida: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só um manager lê a lista. O quórum é a maioria dos managers: com 3 managers, 2 precisam responder.
+
+#### Exemplos
+
+```bash
+{{bin}} docker nodes   # nós e papéis
+```
+
+```bash
+{{bin}} docker nodes --json   # nós e quórum em JSON
+```
+
+```bash
+{{bin}} docker nodes --no-color   # texto sem cores
+```
+
+```bash
+{{bin}} docker nodes --json --no-color   # JSON para outro programa
+```
+
+```bash
+{{bin}} docker node --help   # ações sobre um nó
+```
+
+### `{{bin}} docker node`
+
+Reúne as ações sobre um nó do Swarm: `show`, `availability`, `promote`, `demote`, `label` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node <subcommand>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum. O primeiro argumento é o subcommand.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo em si não muda o Swarm. Esvaziar, rebaixar e remover pedem o hostname digitado em `--confirm-name`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node show web-2   # detalhe do nó
+```
+
+```bash
+{{bin}} docker node availability web-2 drain --dry-run   # plano para esvaziar
+```
+
+```bash
+{{bin}} docker node promote web-2 --dry-run   # plano para promover
+```
+
+```bash
+{{bin}} docker node label add web-2 zone=sp --dry-run   # plano da etiqueta
+```
+
+```bash
+{{bin}} docker node remove web-3 --dry-run   # plano para remover
+```
+
+### `{{bin}} docker node show`
+
+Mostra um nó com papel, disponibilidade, estado, endereço, versão, etiquetas, o quórum dos managers e as tarefas que rodam nele.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node show <node>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Hostname, ID inteira ou ID curta única do nó. |
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, as linhas `Node`, `Role`, `Availability`, `State`, `Engine`, `Address`, `Version`, `Managers` (alcançáveis, total e quórum), `Labels`, `Tasks` e a tabela das tarefas. Com `--json`, `data` traz `available`, `swarm_state`, `node`, `quorum` e `tasks` (`id`, `service_id`, `service`, `slot`, `replica`, `state`, `desired_state`, `image`, `updated_at`).
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a Engine.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Nó inexistente: `NOT_FOUND` (6). ID curta que serve para mais de um nó, ou argumento ausente: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+`Version` é o número que a Engine usa para recusar uma mudança feita sobre um nó que mudou depois do plano.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node show web-2   # detalhe pelo hostname
+```
+
+```bash
+{{bin}} docker node show web-2 --json   # detalhe em JSON
+```
+
+```bash
+{{bin}} docker node show jddfx5tpvsa5   # pela ID curta
+```
+
+```bash
+{{bin}} docker node show manager-1 --no-color   # texto sem cores
+```
+
+```bash
+{{bin}} docker node show worker-3 --json   # um worker em JSON
+```
+
+### `{{bin}} docker node availability`
+
+Troca a disponibilidade de um nó: `active` recebe tarefas, `pause` não recebe novas e mantém as que tem, `drain` esvazia o nó e move as tarefas para outros nós.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node availability <node> <availability> [--confirm-name <hostname>] [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Hostname, ID inteira ou ID curta única do nó. |
+| `availability` | – | `active`, `pause`, `drain` | – | sim | R, O, L, S | Disponibilidade nova. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<hostname>` | – | texto | – | não | R, O, L, S | Hostname exato do nó. Confirma a ação sem pergunta. |
+| `--node-version` `<index>` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma `active` e `pause` sem perguntar. `drain` pede `--confirm-name`. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com as tarefas que sairiam do nó e os avisos. |
+
+#### Saída
+
+Texto com `✓`, o nó e a disponibilidade nova. Com `--json`, `data` traz `kind`, `action`, `target`, `hostname`, `from`, `to`, `version` e `log`. Com `--dry-run`, `data` traz também `tasks_to_evict`, `warnings`, `requires_confirm_name` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Nó mudou depois do plano (`--node-version` velha): `NETWORK_OR_API` (5), sem mudar nada. Nó inexistente: `NOT_FOUND` (6). `drain` sem `--confirm-name` igual ao hostname, disponibilidade inválida ou `--node-version` que não é número: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Esvazie um nó antes de desligar a máquina, para os serviços não pararem. Com um único nó ativo, o plano avisa que os serviços ficarão sem lugar para rodar. Ao voltar para `active`, o Swarm não devolve as tarefas sozinho: elas mudam de lugar na próxima atualização do serviço.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node availability web-2 drain --dry-run   # tarefas que sairiam do nó
+```
+
+```bash
+{{bin}} docker node availability web-2 drain --confirm-name web-2   # esvazia com o nome digitado
+```
+
+```bash
+{{bin}} docker node availability web-2 active --yes   # volta a receber tarefas
+```
+
+```bash
+{{bin}} docker node availability web-2 pause --yes --json   # pausa e responde em JSON
+```
+
+```bash
+{{bin}} docker node availability web-2 drain --confirm-name web-2 --node-version 71351   # só se o nó não mudou desde o plano
+```
+
+### `{{bin}} docker node promote`
+
+Promove um worker a manager.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node promote <node> [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Hostname, ID inteira ou ID curta única do nó. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--node-version` `<index>` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com o quórum antes e depois e os avisos. |
+
+#### Saída
+
+Texto com `✓`, o nó e o papel novo. Com `--json`, `data` traz `kind`, `action`, `target`, `hostname`, `role`, `version` e `log`. Com `--dry-run`, `data` traz `from`, `to`, `quorum_before`, `quorum_after`, `warnings`, `requires_confirm_name` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Nó mudou depois do plano: `NETWORK_OR_API` (5). Nó inexistente: `NOT_FOUND` (6). Argumento ausente ou `--node-version` inválida: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Mantenha um número ímpar de managers (1, 3 ou 5). Com um número par, o plano avisa: 4 managers aguentam a falta de 1, como 3.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node promote web-2 --dry-run   # quórum antes e depois
+```
+
+```bash
+{{bin}} docker node promote web-2 --yes   # promove sem perguntar
+```
+
+```bash
+{{bin}} docker node promote web-2 --yes --json   # promove e responde em JSON
+```
+
+```bash
+{{bin}} docker node promote web-2   # pergunta antes (terminal interativo)
+```
+
+```bash
+{{bin}} docker node promote web-2 --node-version 71351 --yes   # só se o nó não mudou
+```
+
+### `{{bin}} docker node demote`
+
+Rebaixa um manager a worker. Recusa o último manager.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node demote <node> [--confirm-name <hostname>] [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Hostname, ID inteira ou ID curta única do nó. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<hostname>` | – | texto | – | não | R, O, L, S | Hostname exato do nó. Confirma a ação sem pergunta. |
+| `--node-version` `<index>` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Aceita e não muda nada: a confirmação é o hostname em `--confirm-name`. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com o quórum depois e os avisos. |
+
+#### Saída
+
+Texto com `✓`, o nó e o papel novo. Com `--json`, `data` traz `kind`, `action`, `target`, `hostname`, `role`, `version` e `log`. Com `--dry-run`, `data` traz `quorum_before`, `quorum_after`, `warnings`, `requires_confirm_name: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Nó mudou depois do plano: `NETWORK_OR_API` (5). Nó inexistente: `NOT_FOUND` (6). Último manager do Swarm, `--confirm-name` ausente ou diferente do hostname: `USAGE` (2). Não pergunta, então Ctrl+C antes do fim sai com `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O plano avisa quando o Swarm fica sem maioria de managers, quando sobra um número par e quando o nó é esta máquina, que deixa de ler nós, segredos e configs.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node demote web-2 --dry-run   # quórum depois e avisos
+```
+
+```bash
+{{bin}} docker node demote web-2 --confirm-name web-2   # rebaixa com o nome digitado
+```
+
+```bash
+{{bin}} docker node demote web-2 --confirm-name web-2 --json   # rebaixa e responde em JSON
+```
+
+```bash
+{{bin}} docker node demote manager-3 --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} docker node demote web-2 --confirm-name web-2 --node-version 71351   # só se o nó não mudou
+```
+
+### `{{bin}} docker node label`
+
+Reúne as etiquetas de um nó do Swarm: `add` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node label <subcommand>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum. O primeiro argumento é o subcommand.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma etiqueta é um par `chave=valor` que um serviço usa nas regras de colocação (`node.labels.zone == sp`). O prefixo `com.docker.` é do Docker e é recusado.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node label add web-2 zone=sp --dry-run   # plano de pôr a etiqueta
+```
+
+```bash
+{{bin}} docker node label add web-2 zone=sp --yes   # põe a etiqueta
+```
+
+```bash
+{{bin}} docker node label remove web-2 zone --dry-run   # plano de tirar a etiqueta
+```
+
+```bash
+{{bin}} docker node label remove web-2 zone --yes   # tira a etiqueta
+```
+
+```bash
+{{bin}} docker node label --help   # ajuda do grupo
+```
+
+### `{{bin}} docker node label add`
+
+Põe ou troca uma etiqueta num nó do Swarm.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node label add <node> <pair> [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Hostname, ID inteira ou ID curta única do nó. |
+| `pair` | – | texto | – | sim | R, O, L, S | Etiqueta `chave=valor`. Chave de até 128 caracteres; valor de até 256, sem quebra de linha. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--node-version` `<index>` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Texto com `✓` e a etiqueta (com o valor anterior, quando havia). Com `--json`, `data` traz `kind`, `action`, `target`, `hostname`, `key`, `changed`, `labels`, `version` e `log`. Com `--dry-run`, `data` traz `before`, `after`, `changed` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Nó mudou depois do plano: `NETWORK_OR_API` (5). Nó inexistente: `NOT_FOUND` (6). Par sem `=`, chave inválida, prefixo `com.docker.` ou valor longo: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Etiqueta com o mesmo valor não muda nada e não pergunta.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node label add web-2 zone=sp --yes   # põe a etiqueta
+```
+
+```bash
+{{bin}} docker node label add web-2 zone=sp --dry-run   # plano com antes e depois
+```
+
+```bash
+{{bin}} docker node label add web-2 disk=ssd --yes --json   # responde em JSON
+```
+
+```bash
+{{bin}} docker node label add worker-3 role=db   # pergunta antes (terminal interativo)
+```
+
+```bash
+{{bin}} docker node label add web-2 zone=rj --node-version 71351 --yes   # só se o nó não mudou
+```
+
+### `{{bin}} docker node label remove`
+
+Tira uma etiqueta de um nó do Swarm.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node label remove <node> <key> [--node-version <index>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Hostname, ID inteira ou ID curta única do nó. |
+| `key` | – | texto | – | sim | R, O, L, S | Chave da etiqueta. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--node-version` `<index>` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do nó vista no plano. Se o nó mudou depois, a Engine recusa e nada muda. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Texto com `✓` e a chave tirada. Chave que não existe: uma linha `•` dizendo que não há o que mudar. Com `--json`, `data` traz `kind`, `action`, `target`, `hostname`, `key`, `changed`, `labels`, `version` e `log`. Com `--dry-run`, `data` traz `before`, `after`, `changed` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Nó mudou depois do plano: `NETWORK_OR_API` (5). Nó inexistente: `NOT_FOUND` (6). Chave inválida ou com o prefixo `com.docker.`: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um serviço que exige a etiqueta deixa de ter lugar neste nó na próxima atualização.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node label remove web-2 zone --yes   # tira a etiqueta
+```
+
+```bash
+{{bin}} docker node label remove web-2 zone --dry-run   # plano sem mudar
+```
+
+```bash
+{{bin}} docker node label remove web-2 disk --yes --json   # responde em JSON
+```
+
+```bash
+{{bin}} docker node label remove worker-3 role   # pergunta antes (terminal interativo)
+```
+
+```bash
+{{bin}} docker node label remove web-2 zone --node-version 71351 --yes   # só se o nó não mudou
+```
+
+### `{{bin}} docker node remove`
+
+Tira do Swarm um worker que está desligado (`down`), sem forçar.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker node remove <node> [--confirm-name <hostname>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Hostname, ID inteira ou ID curta única do nó. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-name` `<hostname>` | – | texto | – | sim | R, O, L, S | Hostname exato do nó. Obrigatória sem `--dry-run`; sem ela, nada é removido. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano, com as tarefas que ainda aparecem no nó. |
+
+#### Saída
+
+Texto com `✓` e o nó removido. Com `--json`, `data` traz `kind`, `action`, `target`, `hostname` e `log`. Com `--dry-run`, `data` traz `tasks_count`, `warnings`, `requires_confirm_name: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Nó inexistente: `NOT_FOUND` (6). Nó manager (rebaixe antes), nó que não está `down`, `--confirm-name` ausente ou diferente do hostname: `USAGE` (2). Não pergunta, então Ctrl+C antes do fim sai com `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca usa `force`. Desligue a máquina ou rode `docker swarm leave` nela antes. Para voltar, a máquina entra de novo pelo `swarm join`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker node remove web-3 --dry-run   # plano sem remover
+```
+
+```bash
+{{bin}} docker node remove web-3 --confirm-name web-3   # remove com o nome digitado
+```
+
+```bash
+{{bin}} docker node remove web-3 --confirm-name web-3 --json   # remove e responde em JSON
+```
+
+```bash
+{{bin}} docker node remove worker-4 --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} docker node remove jddfx5tpvsa5 --dry-run   # pela ID curta
+```
+
+### `{{bin}} docker swarm`
+
+Reúne a entrada de máquinas no cluster: `join` explica como uma máquina entra e `rotate` troca o token de entrada.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker swarm <subcommand>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum. O primeiro argumento é o subcommand.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O token de entrada só aparece no terminal de um manager, com `join --reveal`. Nenhuma outra saída mostra o token: nem o JSON, nem a web, nem o MCP.
+
+#### Exemplos
+
+```bash
+{{bin}} docker swarm join worker   # passos para um worker entrar
+```
+
+```bash
+{{bin}} docker swarm join manager --json   # passos para um manager, em JSON
+```
+
+```bash
+{{bin}} docker swarm join worker --reveal   # mostra o comando com o token
+```
+
+```bash
+{{bin}} docker swarm rotate worker --dry-run   # plano para trocar o token
+```
+
+```bash
+{{bin}} docker swarm rotate manager --yes   # troca o token de manager
+```
+
+### `{{bin}} docker swarm join`
+
+Explica como uma máquina entra no Swarm: o endereço do manager, as portas e os passos. Com `--reveal`, mostra o comando com o token.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker swarm join <role> [--reveal]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `role` | – | `worker`, `manager` | – | sim | R, O, L, S | Papel da máquina nova. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | não | R, O, L, S | Imprime o comando `docker swarm join` com o token. Só num terminal interativo e nunca com `--json`. |
+
+#### Saída
+
+Sem `--reveal`, as linhas `Role`, `Manager` (endereço e porta TCP), `Reveal` (o command que mostra o token) e os passos numerados, sem o token. Com `--json`, `data` traz `available`, `swarm_state`, `managers`, `role`, `manager_addr`, `port`, `steps`, `reveal_command` e `warnings`, nunca o token. Com `--reveal`, uma linha só: o comando `docker swarm join --token` com o token e o endereço do manager na porta 2377.
+
+#### Efeitos persistentes
+
+Nenhum sem `--reveal`. Com `--reveal`, grava no registro de `~/.setupvibe/logs/` que o token de um papel foi mostrado, sem o token.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Numa máquina worker ou fora do Swarm, sai com 0 e `data.available: false`, com `swarm_state` (`worker` ou `inactive`), `reason` e `managers`. `--reveal` com `--json`, `--reveal` fora de um terminal interativo, papel fora de `worker` e `manager` ou argumento ausente: `USAGE` (2). A explicação não sai com `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O token é uma senha do cluster: quem tem o token de manager pode virar manager. Copie o comando direto para a máquina nova e não o cole em chat, chamado ou arquivo. A máquina nova precisa alcançar a porta TCP 2377 do manager, e as máquinas do Swarm precisam das portas 7946 (TCP e UDP) e 4789 (UDP) entre si.
+
+#### Exemplos
+
+```bash
+{{bin}} docker swarm join worker --json   # passos sem o token, em JSON
+```
+
+```bash
+{{bin}} docker swarm join worker --reveal   # comando com o token, no terminal
+```
+
+```bash
+{{bin}} docker swarm join manager   # passos e aviso de quórum
+```
+
+```bash
+{{bin}} docker swarm join manager --reveal   # token de manager, no terminal
+```
+
+```bash
+{{bin}} docker swarm join worker --no-color   # endereço, portas e passos sem cores
+```
+
+### `{{bin}} docker swarm rotate`
+
+Troca o token de entrada de `worker` ou de `manager` sem imprimir o token novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker swarm rotate <role> [--swarm-version <index>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `role` | – | `worker`, `manager` | – | sim | R, O, L, S | Papel do token trocado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--swarm-version` `<index>` | – | inteiro | versão lida no plano | não | R, O, L, S | Versão do Swarm vista no plano. Se o Swarm mudou depois, a Engine recusa. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Texto com `✓` e o command que mostra o token novo num terminal. Com `--json`, `data` traz `kind`, `action`, `role`, `rotated: true`, `version` e `log`. Com `--dry-run`, `data` traz `version`, `warnings` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado. O token antigo deixa de valer na hora.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Swarm mudou depois do plano: `NETWORK_OR_API` (5). Papel inválido, argumento ausente ou `--swarm-version` que não é número: `USAGE` (2). `NOT_FOUND` (6) não se aplica. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Troque o token quando ele pode ter vazado. Uma entrada em andamento com o token antigo é recusada; as máquinas que já entraram continuam no cluster.
+
+#### Exemplos
+
+```bash
+{{bin}} docker swarm rotate worker --dry-run   # plano sem trocar
+```
+
+```bash
+{{bin}} docker swarm rotate worker --yes   # troca o token de worker
+```
+
+```bash
+{{bin}} docker swarm rotate manager --yes --json   # troca e responde em JSON
+```
+
+```bash
+{{bin}} docker swarm rotate manager   # pergunta antes (terminal interativo)
+```
+
+```bash
+{{bin}} docker swarm rotate worker --swarm-version 42 --yes   # só se o Swarm não mudou
+```
+
+### `{{bin}} docker secrets`
+
+Lista os segredos do Swarm com data e quantos serviços usam cada um. Nunca mostra o valor.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker secrets
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, uma tabela com ID curta, nome, serviços, criação e atualização, e o aviso `Docker never returns the value of a secret.`. Com `--json`, `data` traz `available`, `swarm_state`, `managers`, `secrets` (`id`, `short_id`, `name`, `labels`, `created_at`, `updated_at`, `version`, `services_count`) e `notice`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a Engine.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Numa máquina worker ou fora do Swarm, sai com 0 e `data.available: false`, com `swarm_state` (`worker` ou `inactive`), `reason` e `managers`. A lista não sai com `NOT_FOUND` (6). Option desconhecida: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O Docker guarda o valor cifrado e nunca o devolve. O SetupVibe também não.
+
+#### Exemplos
+
+```bash
+{{bin}} docker secrets   # segredos sem valor
+```
+
+```bash
+{{bin}} docker secrets --json   # lista em JSON
+```
+
+```bash
+{{bin}} docker secrets --no-color   # texto sem cores
+```
+
+```bash
+{{bin}} docker secrets --json --no-color   # JSON para outro programa
+```
+
+```bash
+{{bin}} docker secret --help   # ações sobre um segredo
+```
+
+### `{{bin}} docker secret`
+
+Reúne as ações sobre um segredo do Swarm: `show`, `create` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker secret <subcommand>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum. O primeiro argumento é o subcommand.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O valor de um segredo nunca volta. Um segredo em uso não muda: para trocar, crie outro com nome novo, atualize o serviço para usar o novo e remova o antigo.
+
+#### Exemplos
+
+```bash
+{{bin}} docker secret show db_password   # quem usa o segredo
+```
+
+```bash
+{{bin}} docker secret create db_password_v2 --file - --dry-run   # plano lendo da entrada padrão
+```
+
+```bash
+{{bin}} docker secret create db_password --file ./senha.txt --yes   # cria de um arquivo
+```
+
+```bash
+{{bin}} docker secret remove db_password --dry-run   # plano para remover
+```
+
+```bash
+{{bin}} docker secret --help   # ajuda do grupo
+```
+
+### `{{bin}} docker secret show`
+
+Mostra um segredo com datas, etiquetas e os serviços que o usam, com o caminho dentro do container. Nunca o valor.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker secret show <secret>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `secret` | – | texto | – | sim | R, O, L, S | Nome, ID inteira ou ID curta única do segredo. |
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, as linhas `Secret`, `Created`, `Updated`, `Labels`, `Services` (serviço e destino) e o aviso de que o Docker nunca devolve o valor. Com `--json`, `data` traz `available`, `swarm_state`, `secret` (sem valor), `services` (`id`, `name`, `stack`, `target`) e `notice`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a Engine.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Segredo inexistente: `NOT_FOUND` (6). ID curta que serve para mais de um, ou argumento ausente: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não há como ler o valor pelo SetupVibe, nem pela web, nem pelo MCP.
+
+#### Exemplos
+
+```bash
+{{bin}} docker secret show db_password --json   # metadados em JSON
+```
+
+```bash
+{{bin}} docker secret show db_password   # datas e serviços
+```
+
+```bash
+{{bin}} docker secret show n8n_encryption_key   # outro segredo
+```
+
+```bash
+{{bin}} docker secret show 7c1e2d3f4a5b --json   # pela ID curta
+```
+
+```bash
+{{bin}} docker secret show db_password --no-color   # texto sem cores
+```
+
+### `{{bin}} docker secret create`
+
+Cria um segredo do Swarm a partir de um arquivo ou da entrada padrão. O valor vai direto para a Engine.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker secret create <name> [--file <path>] [--label <key=value>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome do segredo: de 1 a 64 letras, números, `_`, `.` ou `-`, começando e terminando com letra ou número. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` `<path>` | `-f` | texto | – | sim | R, O, L, S | Arquivo com o valor, ou `-` para ler da entrada padrão. Num terminal, `-` pede o valor sem mostrar. |
+| `--label` `<key=value>` | `-l` | texto | – | não | R, O, L, S | Etiqueta `chave=valor`. Pode repetir. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano com o tamanho em bytes, sem criar. |
+
+#### Saída
+
+Texto com `✓`, o nome e o tamanho em bytes. Com `--json`, `data` traz `kind`, `action`, `id`, `name`, `size_bytes` e `log`. Com `--dry-run`, `data` traz `name`, `size_bytes`, `labels`, `warnings` (quebra de linha no fim do valor) e `steps`. Nunca o valor.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado. O valor não vai para o registro, para `service.db` nem para a saída.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Arquivo inexistente: `NOT_FOUND` (6). Sem `--file`, nome inválido, segredo que já existe, valor vazio, valor acima de 500 KiB ou etiqueta inválida: `USAGE` (2). O nome e as etiquetas são conferidos antes de ler o valor. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um valor binário, como um certificado em DER, entra só pela linha de comando, com `--file`; a web aceita texto. A quebra de linha no fim do arquivo faz parte do valor, e o plano avisa. Um segredo não muda: para trocar, crie outro com nome novo.
+
+#### Exemplos
+
+```bash
+{{bin}} docker secret create db_password --file ./senha.txt --dry-run   # plano com o tamanho
+```
+
+```bash
+{{bin}} docker secret create db_password --file - --yes   # valor pela entrada padrão
+```
+
+```bash
+{{bin}} docker secret create tls_key --file ./server.der --label app=traefik --yes   # arquivo binário com etiqueta
+```
+
+```bash
+{{bin}} docker secret create db_password_v2 --file ./senha-nova.txt --yes --json   # segredo novo para a troca
+```
+
+```bash
+{{bin}} docker secret create db_password --file -   # pede o valor sem mostrar (terminal interativo)
+```
+
+### `{{bin}} docker secret remove`
+
+Remove um segredo que nenhum serviço usa.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker secret remove <secret> [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `secret` | – | texto | – | sim | R, O, L, S | Nome, ID inteira ou ID curta única do segredo. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Texto com `✓` e o nome. Com `--json`, `data` traz `kind`, `action`, `id`, `name` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `id`, `name` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Segredo inexistente: `NOT_FOUND` (6). Segredo em uso, com a lista dos serviços, ou argumento ausente: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O valor se perde e não há como recuperar. Tire o segredo dos serviços antes.
+
+#### Exemplos
+
+```bash
+{{bin}} docker secret remove db_password --yes   # remove sem perguntar
+```
+
+```bash
+{{bin}} docker secret remove db_password --dry-run   # plano sem remover
+```
+
+```bash
+{{bin}} docker secret remove db_password --yes --json   # responde em JSON
+```
+
+```bash
+{{bin}} docker secret remove db_password   # pergunta antes (terminal interativo)
+```
+
+```bash
+{{bin}} docker secret remove 7c1e2d3f4a5b --dry-run --json   # pela ID curta, em JSON
+```
+
+### `{{bin}} docker configs`
+
+Lista as configs do Swarm com tamanho e quantos serviços usam cada uma.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker configs
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Em texto, uma tabela com ID curta, nome, tamanho, serviços e criação. Com `--json`, `data` traz `available`, `swarm_state`, `managers` e `configs` (`id`, `short_id`, `name`, `labels`, `size_bytes`, `created_at`, `updated_at`, `version`, `services_count`).
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a Engine.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Numa máquina worker ou fora do Swarm, sai com 0 e `data.available: false`, com `swarm_state` (`worker` ou `inactive`), `reason` e `managers`. A lista não sai com `NOT_FOUND` (6). Option desconhecida: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma config não tem criptografia: guarde nela só o que pode ser lido por quem acessa o Swarm.
+
+#### Exemplos
+
+```bash
+{{bin}} docker configs   # configs e tamanhos
+```
+
+```bash
+{{bin}} docker configs --json   # lista em JSON
+```
+
+```bash
+{{bin}} docker configs --no-color   # texto sem cores
+```
+
+```bash
+{{bin}} docker configs --json --no-color   # JSON para outro programa
+```
+
+```bash
+{{bin}} docker config --help   # ações sobre uma config
+```
+
+### `{{bin}} docker config`
+
+Reúne as ações sobre uma config do Swarm: `show`, `create` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker config <subcommand>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum. O primeiro argumento é o subcommand.
+
+##### Opções
+
+Nenhuma. Valem as options globais.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma config guarda um arquivo de configuração para os serviços, sem criptografia. Para senha e chave, use um segredo.
+
+#### Exemplos
+
+```bash
+{{bin}} docker config show nginx_conf   # conteúdo e quem usa
+```
+
+```bash
+{{bin}} docker config create nginx_conf --file ./nginx.conf --dry-run   # plano para criar
+```
+
+```bash
+{{bin}} docker config create nginx_conf_v2 --file ./nginx.conf --yes   # cria a versão nova
+```
+
+```bash
+{{bin}} docker config remove nginx_conf --dry-run   # plano para remover
+```
+
+```bash
+{{bin}} docker config --help   # ajuda do grupo
+```
+
+### `{{bin}} docker config show`
+
+Mostra uma config com tamanho, data, etiquetas, os serviços que a usam e o conteúdo.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker config show <config> [--no-content]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `config` | – | texto | – | sim | R, O, L, S | Nome, ID inteira ou ID curta única da config. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--no-content` | – | flag | `false` | não | R, O, L, S | Mostra só os metadados, sem o conteúdo. |
+
+#### Saída
+
+Em texto, as linhas `Config`, `Size`, `Created`, `Labels` e `Services`; sem `--no-content`, o aviso de que a config não tem criptografia e o conteúdo depois de `---`, ou o rótulo do arquivo binário. Com `--json`, `data` traz `available`, `swarm_state`, `config`, `services`, `is_binary`, `content`, `content_omitted`, `binary_label` e `warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê a Engine.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Config inexistente: `NOT_FOUND` (6). ID curta que serve para mais de uma, ou argumento ausente: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O conteúdo pode ter dado sensível. Use `--no-content` quando a tela for compartilhada.
+
+#### Exemplos
+
+```bash
+{{bin}} docker config show nginx_conf   # metadados e conteúdo
+```
+
+```bash
+{{bin}} docker config show nginx_conf --no-content --json   # só metadados, em JSON
+```
+
+```bash
+{{bin}} docker config show nginx_conf --json   # com conteúdo, em JSON
+```
+
+```bash
+{{bin}} docker config show traefik_dynamic --no-content   # sem mostrar o conteúdo
+```
+
+```bash
+{{bin}} docker config show 9a8b7c6d5e4f --no-color   # pela ID curta, sem cores
+```
+
+### `{{bin}} docker config create`
+
+Cria uma config do Swarm a partir de um arquivo ou da entrada padrão.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker config create <name> [--file <path>] [--label <key=value>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome da config: de 1 a 64 letras, números, `_`, `.` ou `-`, começando e terminando com letra ou número. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--file` `<path>` | `-f` | texto | – | sim | R, O, L, S | Arquivo com o conteúdo, ou `-` para ler da entrada padrão. |
+| `--label` `<key=value>` | `-l` | texto | – | não | R, O, L, S | Etiqueta `chave=valor`. Pode repetir. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano com o tamanho em bytes, sem criar. |
+
+#### Saída
+
+Texto com `✓`, o nome e o tamanho em bytes. Com `--json`, `data` traz `kind`, `action`, `id`, `name`, `size_bytes` e `log`. Com `--dry-run`, `data` traz `name`, `size_bytes`, `labels`, `warnings` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado. O conteúdo não vai para o registro.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Arquivo inexistente: `NOT_FOUND` (6). Sem `--file`, nome inválido, config que já existe, conteúdo vazio, conteúdo acima de 500 KiB ou etiqueta inválida: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Configs não têm criptografia. Uma config não muda: para trocar, crie outra com nome novo, atualize o serviço e remova a antiga.
+
+#### Exemplos
+
+```bash
+{{bin}} docker config create nginx_conf --file ./nginx.conf --dry-run   # plano com o tamanho
+```
+
+```bash
+{{bin}} docker config create nginx_conf --file - --yes   # conteúdo pela entrada padrão
+```
+
+```bash
+{{bin}} docker config create nginx_conf_v2 --file ./nginx.conf --label app=web --yes   # versão nova com etiqueta
+```
+
+```bash
+{{bin}} docker config create traefik_dynamic --file ./dynamic.yml --yes --json   # cria e responde em JSON
+```
+
+```bash
+{{bin}} docker config create nginx_conf --file ./nginx.conf   # pergunta antes (terminal interativo)
+```
+
+### `{{bin}} docker config remove`
+
+Remove uma config que nenhum serviço usa.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker config remove <config> [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `config` | – | texto | – | sim | R, O, L, S | Nome, ID inteira ou ID curta única da config. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Confirma sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem mudar nada. |
+
+#### Saída
+
+Texto com `✓` e o nome. Com `--json`, `data` traz `kind`, `action`, `id`, `name` e `log`. Com `--dry-run`, `data` traz `dryRun: true`, `id`, `name` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`, numa máquina manager do Swarm. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket ausente, socket sem permissão ou Engine que não responde: `NETWORK_OR_API` (5), com a causa na mensagem. Erro devolvido pela Engine: `NETWORK_OR_API` (5). Fora de um manager do Swarm (máquina worker ou fora do Swarm): `NETWORK_OR_API` (5), com os endereços dos managers quando a máquina é worker. Config inexistente: `NOT_FOUND` (6). Config em uso, com a lista dos serviços, ou argumento ausente: `USAGE` (2). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Guarde uma cópia do arquivo antes, se precisar dele depois.
+
+#### Exemplos
+
+```bash
+{{bin}} docker config remove nginx_conf --yes   # remove sem perguntar
+```
+
+```bash
+{{bin}} docker config remove nginx_conf --dry-run   # plano sem remover
+```
+
+```bash
+{{bin}} docker config remove nginx_conf --yes --json   # responde em JSON
+```
+
+```bash
+{{bin}} docker config remove nginx_conf   # pergunta antes (terminal interativo)
+```
+
+```bash
+{{bin}} docker config remove 9a8b7c6d5e4f --dry-run --json   # pela ID curta, em JSON
 ```
 
 ### `{{bin}} proxmox`

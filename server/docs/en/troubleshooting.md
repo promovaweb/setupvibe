@@ -2818,3 +2818,48 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Audit VM.Audit Datastore.Aud
 ```
 
 **Exit code.** `5`.
+
+## Swarm that only answers on a manager
+
+**Symptom.** `docker nodes`, `docker secrets` or `docker configs` shows `available: false`, or `docker node show` exits with the message that the machine is not a manager.
+
+**Cause.** Only a Swarm manager reads and changes nodes, secrets and configs. On a worker or outside the Swarm, the lists come empty with the manager addresses, and the read of an item refuses.
+
+**Command.** Run the same command on one of the listed managers:
+
+```bash
+{{bin}} docker nodes --json
+```
+
+**Exit code.** `0` on the lists; `5` on the read of an item.
+
+## Join token that does not show
+
+**Symptom.** `docker swarm join worker --reveal` exits with a usage error, or the JSON does not carry the token.
+
+**Cause.** The token only shows in an interactive terminal, without `--json`. No other output shows the token: not the TUI, the web, the API or the MCP.
+
+**Command.** Open a terminal on the manager and run:
+
+```bash
+{{bin}} docker swarm join worker --reveal
+```
+
+If the token may have leaked, change it with `{{bin}} docker swarm rotate worker --yes`.
+
+**Exit code.** `2`.
+
+## Log history empty or with a gap
+
+**Symptom.** `docker logs history read` shows `No saved log lines match this filter.`, or `docker logs history show` lists a gap.
+
+**Cause.** The history only keeps lines from the moment the source was turned on, and only with the SetupVibe service running. When the Engine drops lines before the collection, for example with the service stopped, the period becomes a gap. The `--day` day is in UTC.
+
+**Command.** Check the source, the state of the service and the UTC day:
+
+```bash
+{{bin}} docker logs history show service app_web
+{{bin}} service status
+```
+
+**Exit code.** `0`; `6` when the source has no history.
