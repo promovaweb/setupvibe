@@ -80,7 +80,7 @@ async function operate(body: Record<string, unknown>): Promise<any> {
 }
 
 describe("AC-032 API: leituras", () => {
-  // SPECSFY: AC-032
+  // SPECSFY: SPEC-0118 US-009 FR-016 NFR-001 AC-032
   test("AC-032 rotas de leitura devolvem o mesmo JSON dos commands com --json, sem segredo", async () => {
     await start();
     const pairs: Array<[string, string[]]> = [
@@ -101,7 +101,7 @@ describe("AC-032 API: leituras", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-032
+  // SPECSFY: SPEC-0118 US-009 FR-016 NFR-001 AC-032
   test("AC-032 GET /api/v1/machines/:name/status devolve o último estado guardado e POST /api/v1/operations com machines status faz a leitura nova", async () => {
     await start();
     const before = await call("GET", "/api/v1/machines/web-1/status");
@@ -136,7 +136,7 @@ describe("AC-032 API: leituras", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-032
+  // SPECSFY: SPEC-0118 US-009 FR-016 NFR-001 AC-032
   test("AC-032 rotas validam nome e origem contra hífen, espaço, quebra de linha e caractere de controle", async () => {
     await start();
     for (const bad of ["-oProxyCommand=x", "bad name", "bad\nname", "bad\u0007name", "keys", "import", "new", "tailscale"]) {
@@ -158,7 +158,7 @@ describe("AC-032 API: leituras", () => {
     expect(badTag.status).toBe(400);
   });
 
-  // SPECSFY: AC-032
+  // SPECSFY: SPEC-0118 US-009 FR-016 NFR-001 AC-032
   test("AC-032 executor real com bun main.ts responde GET /api/v1/machines em HTTP real", async () => {
     await start({ executor: "real", seed: false });
     const reply = await call("GET", "/api/v1/machines");
@@ -168,7 +168,7 @@ describe("AC-032 API: leituras", () => {
 });
 
 describe("AC-030 Vínculos com os outros módulos", () => {
-  // SPECSFY: AC-030
+  // SPECSFY: SPEC-0118 US-008 FR-014 FR-016 FR-018 FR-019 AC-030
   test("AC-030 detalhe traz vínculos com Swarm, Ansible, Proxmox e Tailscale com destino na web", async () => {
     await start();
     const reply = await call("GET", "/api/v1/machines/web-1");
@@ -186,7 +186,7 @@ describe("AC-030 Vínculos com os outros módulos", () => {
 });
 
 describe("AC-029 sudo com senha pela web e catálogo", () => {
-  // SPECSFY: AC-029
+  // SPECSFY: SPEC-0118 US-007 FR-013 FR-016 FR-017 AC-029
   test("AC-029 máquina que pede senha do sudo é recusada com o command da CLI e as outras seguem", async () => {
     await start();
     const op = await operate({ command: ["machines", "tailscale", "install"], args: ["web-1", "web-sudo"] });
@@ -202,7 +202,7 @@ describe("AC-029 sudo com senha pela web e catálogo", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-029
+  // SPECSFY: SPEC-0118 US-007 FR-013 FR-016 FR-017 AC-029
   test("AC-029 catálogo recusa --sudo-stdin e qualquer opção de senha ou chave privada para machines", async () => {
     await start();
     for (const option of ["sudo-stdin", "password-stdin", "password", "sudo-password", "passphrase", "private-key", "reveal"]) {
@@ -221,7 +221,7 @@ describe("AC-029 sudo com senha pela web e catálogo", () => {
 });
 
 describe("AC-033 API: operações e recusas", () => {
-  // SPECSFY: AC-033
+  // SPECSFY: SPEC-0118 US-009 FR-016 NFR-003 AC-033
   test("AC-033 operações permitidas passam com plano e confirmação, remove exige confirm-name e trust exige fingerprint", async () => {
     await start();
     // add & edit
@@ -279,7 +279,7 @@ describe("AC-033 API: operações e recusas", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-033
+  // SPECSFY: SPEC-0118 US-009 FR-016 NFR-003 AC-033
   test("AC-033 machines keys create é recusado com a indicação da CLI e entradas perigosas são bloqueadas", async () => {
     await start();
     const keyCreate = await plan({ command: ["machines", "keys", "create"], args: ["deploy"] });
@@ -307,7 +307,7 @@ describe("AC-033 API: operações e recusas", () => {
     expect(SSH_PASSWORD_SENTINEL.length).toBeGreaterThan(0);
   });
 
-  // SPECSFY: AC-033
+  // SPECSFY: SPEC-0118 US-009 FR-016 NFR-003 AC-033
   test("AC-033 as rotas novas estão no OpenAPI sob a tag machines", async () => {
     await start({ seed: false });
     const doc = (await call("GET", "/api/v1/openapi.json")).json;
@@ -320,7 +320,7 @@ describe("AC-033 API: operações e recusas", () => {
 });
 
 describe("AC-042 Edições sem o módulo", () => {
-  // SPECSFY: AC-042
+  // SPECSFY: SPEC-0118 US-009 FR-016 FR-019 FR-020 NFR-006 AC-042
   test("AC-042 commands e rotas de machines existem só nas quatro edições; nas outras a rota responde 404", async () => {
     for (const edition of SERVICE_EDITIONS) {
       expect(commandShape(edition, ["machines", "list"]), edition).toBeDefined();

@@ -34,7 +34,7 @@ esac`);
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-// SPECSFY: SPEC-0118 AC-023
+// SPECSFY: SPEC-0118 US-006 FR-011 NFR-001 NFR-002 AC-023
 // bash reads a piped script line by line and dash by blocks, as the network delivers them: both leave the rest on stdin.
 test.each([["dash", false], ["dash", true], ["bash", false], ["bash", true]] as const)("AC-023 programs that read stdin do not swallow the script nor the key (%s, client installed: %p)", async (shell, installed) => {
   const path = Bun.which(shell);
@@ -60,7 +60,7 @@ test.each([["dash", false], ["dash", true], ["bash", false], ["bash", true]] as 
   expect(calls.includes("apt-get")).toBe(!installed);
 });
 
-// SPECSFY: SPEC-0118 AC-023
+// SPECSFY: SPEC-0118 US-006 FR-011 NFR-001 NFR-002 AC-023
 test("AC-023 a session that drops while the script is being sent runs nothing", async () => {
   const script = buildInstallScript({ system: "debian", codename: "trixie", repo: tailscaleRepository(), key: KEY, upArgv: ["tailscale", "up", "--auth-key=file:/dev/stdin", "--advertise-tags=tag:setupvibe", "--timeout=30s"] });
   const proc = Bun.spawn([Bun.which("sh")!, "-s"], { stdin: new TextEncoder().encode(script.slice(0, script.indexOf("SV:up_rc"))), stdout: "pipe", stderr: "ignore", env: { PATH: join(dir, "bin") } });

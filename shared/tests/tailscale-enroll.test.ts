@@ -151,7 +151,7 @@ const ups = () => execCalls.filter((c) => c.argv.includes("up"));
 const outside = (r: { data: unknown; text: string; message: string; out: string[] }) => [JSON.stringify(r.data ?? null), r.text, r.message, ...r.out, JSON.stringify(execCalls.map((c) => ({ argv: c.argv, env: c.env }))), JSON.stringify(process.env)].join("\n");
 
 describe("AC-013 entrar com a credencial", () => {
-  // SPECSFY: AC-013
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-001 AC-013
   test("AC-013 --dry-run mostra a rede, a etiqueta, uso único, pré-aprovada e 15 minutos, sem criar chave", async () => {
     const r = await run(["enroll"], { "dry-run": true });
     expect(r.code).toBe(0);
@@ -160,7 +160,7 @@ describe("AC-013 entrar com a credencial", () => {
     expect(ups().length).toBe(0);
   });
 
-  // SPECSFY: AC-013
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-001 AC-013
   test("AC-013 --yes cria a chave pela API e entrega ao tailscale up só pelo stdin", async () => {
     const r = await run(["enroll"], { yes: true });
     expect(r.code).toBe(0);
@@ -176,7 +176,7 @@ describe("AC-013 entrar com a credencial", () => {
     expect(r.data).toMatchObject({ keyId: "kENTRY0117CNTRL", state: "Running" });
   });
 
-  // SPECSFY: AC-013
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-001 AC-013
   test("AC-013 se o tailscale up falha a chave é apagada e o resultado traz só o ID", async () => {
     upCode = 1;
     const r = await run(["enroll"], { yes: true });
@@ -187,7 +187,7 @@ describe("AC-013 entrar com a credencial", () => {
     expect(r.message).not.toContain("EntryKeyProbeValue");
   });
 
-  // SPECSFY: AC-013
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-001 AC-013
   test("AC-013 a falha ao apagar a chave é avisada com o ID, nunca com o valor", async () => {
     upCode = 1;
     use(routes({ "DELETE /api/v2/tailnet/-/keys/kENTRY0117CNTRL": { status: 500, body: { message: `cannot delete ${ENTRY_KEY}` } } }));
@@ -201,7 +201,7 @@ describe("AC-013 entrar com a credencial", () => {
 });
 
 describe("AC-014 máquina já conectada", () => {
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 Running na mesma rede: já está na rede, sem API nem cliente", async () => {
     status = local("Running");
     const r = await run(["enroll"], { yes: true });
@@ -211,7 +211,7 @@ describe("AC-014 máquina já conectada", () => {
     expect(ups().length).toBe(0);
   });
 
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 outra rede, ou a mesma sem etiqueta com --tag, recusa sem --confirm-disconnect", async () => {
     for (const [state, options] of [[local("Running", "tail9999.ts.net"), {}], [local("Running"), { tag: true }]] as const) {
       status = state;
@@ -224,7 +224,7 @@ describe("AC-014 máquina já conectada", () => {
     expect(ups().length).toBe(0);
   });
 
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 com --confirm-disconnect o cliente recebe também --force-reauth", async () => {
     status = local("Running", "tail9999.ts.net");
     const r = await run(["enroll"], { yes: true, "confirm-disconnect": true });
@@ -235,14 +235,14 @@ describe("AC-014 máquina já conectada", () => {
 });
 
 describe("AC-015 login por QR continua", () => {
-  // SPECSFY: AC-015
+  // SPECSFY: SPEC-0117 US-004 FR-006 FR-012 FR-013 FR-014 AC-015
   test("AC-015 tailscale login segue sem a credencial e com as mesmas opções", () => {
     const login = find(["login"]);
     expect(login?.options?.map((o) => o.name)).toEqual(["--url-only"]);
     expect(String(login?.description)).toMatch(/QR/);
   });
 
-  // SPECSFY: AC-015
+  // SPECSFY: SPEC-0117 US-004 FR-006 FR-012 FR-013 FR-014 AC-015
   test("AC-015 o plano de entrada explica a diferença entre a conta e a credencial", async () => {
     const r = await run(["enroll"], { "dry-run": true });
     const explain = String(r.data?.explanation ?? "");
@@ -252,7 +252,7 @@ describe("AC-015 login por QR continua", () => {
     expect(explain).toContain("tailscale login");
   });
 
-  // SPECSFY: AC-015
+  // SPECSFY: SPEC-0117 US-004 FR-006 FR-012 FR-013 FR-014 AC-015
   test("AC-015 o --help de enroll cita o login por QR para o notebook pessoal", () => {
     const enroll = find(["enroll"]);
     expect(enroll).toBeDefined();
@@ -262,7 +262,7 @@ describe("AC-015 login por QR continua", () => {
 });
 
 describe("AC-016 chave para servidor novo", () => {
-  // SPECSFY: AC-016
+  // SPECSFY: SPEC-0117 US-005 FR-007 NFR-001 AC-016
   test("AC-016 sem --reveal e sem --dry-run recusa com USAGE, explica e não cria chave", async () => {
     const r = await run(["key", "create"], { yes: true });
     expect(r.code).toBe(2);
@@ -271,7 +271,7 @@ describe("AC-016 chave para servidor novo", () => {
     expect(keyPosts().length).toBe(0);
   });
 
-  // SPECSFY: AC-016
+  // SPECSFY: SPEC-0117 US-005 FR-007 NFR-001 AC-016
   test("AC-016 --reveal --yes num terminal cria uso único, pré-aprovada, com etiqueta, 1 hora", async () => {
     if (network.tailscaleNetworkDeps) network.tailscaleNetworkDeps.stdoutIsTTY = () => true;
     const r = await run(["key", "create"], { yes: true, reveal: true }, true, false);
@@ -286,7 +286,7 @@ describe("AC-016 chave para servidor novo", () => {
     expect(keyPosts().length).toBe(1);
   });
 
-  // SPECSFY: AC-016
+  // SPECSFY: SPEC-0117 US-005 FR-007 NFR-001 AC-016
   test("AC-016 --reveal num terminal sem --json mostra a chave uma vez com o aviso", async () => {
     if (network.tailscaleNetworkDeps) network.tailscaleNetworkDeps.stdoutIsTTY = () => true;
     const r = await run(["key", "create"], { yes: true, reveal: true }, true, false);
@@ -297,7 +297,7 @@ describe("AC-016 chave para servidor novo", () => {
     expect(JSON.stringify(r.data)).not.toContain(ENTRY_KEY);
   });
 
-  // SPECSFY: AC-016
+  // SPECSFY: SPEC-0117 US-005 FR-007 NFR-001 AC-016
   test("AC-016 --reveal com --json ou fora de terminal é recusado e nenhuma chave fica", async () => {
     for (const [interactive, json, tty] of [[true, true, true], [true, false, false], [false, false, true]] as const) {
       if (network.tailscaleNetworkDeps) network.tailscaleNetworkDeps.stdoutIsTTY = () => tty;
@@ -310,7 +310,7 @@ describe("AC-016 chave para servidor novo", () => {
 });
 
 describe("AC-017 contrato com a spec 0118", () => {
-  // SPECSFY: AC-017
+  // SPECSFY: SPEC-0117 US-005 FR-007 FR-008 NFR-002 AC-017
   test("AC-017 createEntryKey devolve ID, chave e vencimento só em memória", async () => {
     expect(typeof keys.createEntryKey).toBe("function");
     const client = api.createApiClient({ kind: "oauth", clientId: CLIENT_ID, clientSecret: CLIENT_SECRET });
@@ -320,7 +320,7 @@ describe("AC-017 contrato com a spec 0118", () => {
     expect(JSON.parse(keyPosts()[0]!.body!).description).toBeDefined();
   });
 
-  // SPECSFY: AC-017
+  // SPECSFY: SPEC-0117 US-005 FR-007 FR-008 NFR-002 AC-017
   test("AC-017 listDevices devolve as máquinas com os campos de devices --json", async () => {
     const devices = await import("../tailscale/devices.ts").catch(() => ({}) as Record<string, any>);
     expect(typeof (devices as any).listDevices).toBe("function");
@@ -329,7 +329,7 @@ describe("AC-017 contrato com a spec 0118", () => {
     expect(list[0]).toMatchObject({ id: "nOTHER", name: "relay-01", self: false });
   });
 
-  // SPECSFY: AC-017
+  // SPECSFY: SPEC-0117 US-005 FR-007 FR-008 NFR-002 AC-017
   test("AC-017 as duas funções usam o transporte e o relógio injetados", async () => {
     let fetched = 0;
     const client = api.createApiClient({ kind: "oauth", clientId: CLIENT_ID, clientSecret: CLIENT_SECRET }, { fetch: async (u: string, i: any) => { fetched++; return fake.fetch(u, i); }, now: () => NOW + 1000, sleep: async () => {} });
@@ -341,7 +341,7 @@ describe("AC-017 contrato com a spec 0118", () => {
 });
 
 describe("AC-018 chave fora das outras superfícies", () => {
-  // SPECSFY: AC-018
+  // SPECSFY: SPEC-0117 US-005 FR-007 FR-010 FR-011 NFR-001 AC-018
   test("AC-018 sem --reveal nenhuma chave é criada e a recusa cita o command da CLI", async () => {
     const r = await run(["key", "create"], { yes: true }, false, false);
     expect(r.code).toBe(2);
@@ -350,7 +350,7 @@ describe("AC-018 chave fora das outras superfícies", () => {
     expect(keyPosts().length).toBe(0);
   });
 
-  // SPECSFY: AC-018
+  // SPECSFY: SPEC-0117 US-005 FR-007 FR-010 FR-011 NFR-001 AC-018
   test("AC-018 key create --dry-run não cria chave e mostra o command para gerar", async () => {
     const r = await run(["key", "create"], { "dry-run": true });
     expect(r.code).toBe(0);
@@ -358,7 +358,7 @@ describe("AC-018 chave fora das outras superfícies", () => {
     expect(String(r.data?.command ?? "")).toContain("tailscale key create --reveal");
   });
 
-  // SPECSFY: AC-018
+  // SPECSFY: SPEC-0117 US-005 FR-007 FR-010 FR-011 NFR-001 AC-018
   test("AC-018 key create sem --yes fora de terminal recusa sem criar", async () => {
     const r = await run(["key", "create"]);
     expect(r.code).toBe(2);
@@ -369,7 +369,7 @@ describe("AC-018 chave fora das outras superfícies", () => {
 describe("TB1b: configurações próprias repetidas no tailscale up", () => {
   const custom = () => ({ ...DEFAULT_PREFS, RunSSH: true, RouteAll: true, CorpDNS: false, AdvertiseRoutes: ["10.0.0.0/24", "0.0.0.0/0", "::/0"], Hostname: "vps-x", OperatorUser: "ana", ExitNodeAllowLANAccess: true });
 
-  // SPECSFY: AC-013
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-001 AC-013
   test("AC-013 em Stopped as preferências que não são padrão vão no argv do tailscale up", async () => {
     status = local("Stopped");
     prefs = custom();
@@ -385,7 +385,7 @@ describe("TB1b: configurações próprias repetidas no tailscale up", () => {
     expect(plan.data.argv).toContain("--ssh");
   });
 
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 na reentrada as preferências também são lidas, e as padrão não aparecem", async () => {
     status = local("Running", "tail9999.ts.net");
     const r = await run(["enroll"], { yes: true, "confirm-disconnect": true });
@@ -396,7 +396,7 @@ describe("TB1b: configurações próprias repetidas no tailscale up", () => {
     expect(argv.some((a) => /^--(ssh|accept-routes|accept-dns|hostname|operator)/.test(a))).toBe(false);
   });
 
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 sem ler as preferências em Stopped nada é criado nem mudado", async () => {
     status = local("Stopped");
     prefs = undefined;
@@ -407,7 +407,7 @@ describe("TB1b: configurações próprias repetidas no tailscale up", () => {
     expect(ups().length).toBe(0);
   });
 
-  // SPECSFY: AC-013
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-001 AC-013
   test("AC-013 a recusa de flags não repetidas sai explicada em português, nada mudou e a chave é apagada", async () => {
     status = local("Stopped");
     upCode = 1;
@@ -424,7 +424,7 @@ describe("TB1b: configurações próprias repetidas no tailscale up", () => {
 describe("TB1b: enroll --after destacado", () => {
   const JOB = (after: number, argv: string[] = ["tailscale", "up", "--auth-key=file:/dev/stdin", "--advertise-tags=tag:setupvibe", "--timeout=30s"]) => JSON.stringify({ keyId: "kENTRY0117CNTRL", key: ENTRY_KEY, argv, after });
 
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 --after cria a chave, passa só pelo stdin do processo destacado e responde na hora", async () => {
     status = local("Running", "tail9999.ts.net");
     const spawned: Array<{ argv: string[]; input: string }> = [];
@@ -443,7 +443,7 @@ describe("TB1b: enroll --after destacado", () => {
     expect(keyPosts().length).toBe(before);
   });
 
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 a chave chega inteira ao processo destacado mesmo quando o command sai em seguida", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sv-detach-"));
     try {
@@ -463,7 +463,7 @@ process.exit(0);`);
     }
   }, 20_000);
 
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 --after apaga a chave quando o processo destacado não inicia", async () => {
     status = local("Running", "tail9999.ts.net");
     if (network.tailscaleNetworkDeps) network.tailscaleNetworkDeps.spawnDetached = async () => { throw new Error(`ENOENT ${ENTRY_KEY}`); };
@@ -473,7 +473,7 @@ process.exit(0);`);
     expect(outside(r)).not.toContain(ENTRY_KEY);
   });
 
-  // SPECSFY: AC-014
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-003 AC-014
   test("AC-014 o processo destacado espera, roda o up e grava o registro sem segredo", async () => {
     status = local("Stopped");
     let waited = 0;
@@ -488,7 +488,7 @@ process.exit(0);`);
     expect(JSON.parse(record)).toMatchObject({ ok: true, keyId: "kENTRY0117CNTRL", state: "Running" });
   });
 
-  // SPECSFY: AC-013
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-001 AC-013
   test("AC-013 no processo destacado a falha apaga a chave e o registro diz por quê, sem o valor", async () => {
     status = local("Stopped");
     upCode = 1;
@@ -501,7 +501,7 @@ process.exit(0);`);
     expect(JSON.parse(record)).toMatchObject({ ok: false, keyId: "kENTRY0117CNTRL", keyDeleted: true });
   });
 
-  // SPECSFY: AC-013
+  // SPECSFY: SPEC-0117 US-004 FR-006 NFR-001 AC-013
   test("AC-013 o processo destacado recusa argv que não seja o tailscale up da entrada", async () => {
     if (network.tailscaleNetworkDeps) network.tailscaleNetworkDeps.readStdin = async () => JOB(1, ["sh", "-c", "id"]);
     execCalls = [];

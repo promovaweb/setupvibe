@@ -121,7 +121,7 @@ async function run(path: string[], options: Options = {}, args: string[] = []) {
 const changes = () => fake.calls.filter((c) => c.method !== "GET" && !c.path.endsWith("/oauth/token"));
 
 describe("AC-019 máquinas da rede", () => {
-  // SPECSFY: AC-019
+  // SPECSFY: SPEC-0117 US-006 FR-008 NFR-004 AC-019
   test("AC-019 devices --json traz cada máquina com os campos e esta máquina marcada", async () => {
     const r = await run(["devices"]);
     expect(r.code).toBe(0);
@@ -135,7 +135,7 @@ describe("AC-019 máquinas da rede", () => {
     expect(r.text).toMatch(/conectada agora/);
   });
 
-  // SPECSFY: AC-019
+  // SPECSFY: SPEC-0117 US-006 FR-008 NFR-004 AC-019
   test("AC-019 device show traz endereços, sistema e versão do cliente; nome de terceiro sai sem sequência de controle", async () => {
     const r = await run(["device", "show"], {}, ["web-2"]);
     expect(r.code).toBe(0);
@@ -147,7 +147,7 @@ describe("AC-019 máquinas da rede", () => {
     expect((await run(["devices"])).text).not.toMatch(/[\u0000-\u0008\u000b-\u001f\u007f]/);
   });
 
-  // SPECSFY: AC-019
+  // SPECSFY: SPEC-0117 US-006 FR-008 NFR-004 AC-019
   test("AC-019 sem credencial ou sem permissão sai com 0, available false e o motivo com a permissão", async () => {
     use(routes({ "GET /api/v2/tailnet/-/devices": { status: 403, body: { message: "forbidden" } } }));
     const forbidden = await run(["devices"]);
@@ -163,7 +163,7 @@ describe("AC-019 máquinas da rede", () => {
 });
 
 describe("AC-020 aprovar e vencimento", () => {
-  // SPECSFY: AC-020
+  // SPECSFY: SPEC-0117 US-006 FR-009 NFR-003 AC-020
   test("AC-020 approve envia POST /api/v2/device/<id>/authorized com aprovação verdadeira", async () => {
     const r = await run(["device", "approve"], { yes: true }, ["web-2"]);
     expect(r.code).toBe(0);
@@ -171,7 +171,7 @@ describe("AC-020 aprovar e vencimento", () => {
     expect(JSON.parse(changes()[0]!.body!)).toEqual({ authorized: true });
   });
 
-  // SPECSFY: AC-020
+  // SPECSFY: SPEC-0117 US-006 FR-009 NFR-003 AC-020
   test("AC-020 expiry off envia o vencimento desligado e o plano avisa que não pedirá novo login", async () => {
     const plan = await run(["device", "expiry"], { "dry-run": true }, ["web-2", "off"]);
     expect(plan.code).toBe(0);
@@ -184,7 +184,7 @@ describe("AC-020 aprovar e vencimento", () => {
     expect((await run(["device", "expiry"], { yes: true }, ["web-2", "maybe"])).code).toBe(2);
   });
 
-  // SPECSFY: AC-020
+  // SPECSFY: SPEC-0117 US-006 FR-009 NFR-003 AC-020
   test("AC-020 já no estado pedido: o plano diz que nada muda e nada é enviado", async () => {
     const approved = await run(["device", "approve"], { yes: true }, ["vps-01"]);
     expect(approved.code).toBe(0);
@@ -198,7 +198,7 @@ describe("AC-020 aprovar e vencimento", () => {
 });
 
 describe("AC-021 remover máquina", () => {
-  // SPECSFY: AC-021
+  // SPECSFY: SPEC-0117 US-006 FR-009 NFR-003 AC-021
   test("AC-021 remove --yes sem o nome recusa e pede --confirm-name web-2", async () => {
     const r = await run(["device", "remove"], { yes: true }, ["web-2"]);
     expect(r.code).toBe(2);
@@ -206,7 +206,7 @@ describe("AC-021 remover máquina", () => {
     expect(changes().length).toBe(0);
   });
 
-  // SPECSFY: AC-021
+  // SPECSFY: SPEC-0117 US-006 FR-009 NFR-003 AC-021
   test("AC-021 com o nome certo envia DELETE e avisa que precisa de nova entrada", async () => {
     const r = await run(["device", "remove"], { yes: true, "confirm-name": "web-2" }, ["web-2"]);
     expect(r.code).toBe(0);
@@ -214,7 +214,7 @@ describe("AC-021 remover máquina", () => {
     expect(r.text).toMatch(/nova entrada/);
   });
 
-  // SPECSFY: AC-021
+  // SPECSFY: SPEC-0117 US-006 FR-009 NFR-003 AC-021
   test("AC-021 esta máquina é sempre recusada e indica tailscale logout; ID com caractere especial vai codificado", async () => {
     const r = await run(["device", "remove"], { yes: true, "confirm-name": "vps-01" }, ["vps-01"]);
     expect(r.code).not.toBe(0);

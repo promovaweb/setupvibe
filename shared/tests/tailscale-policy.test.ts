@@ -129,7 +129,7 @@ async function run(path: string[], options: Options = {}) {
 const writes = () => fake.calls.filter((c) => c.method === "POST" && c.path === "/api/v2/tailnet/-/acl");
 
 describe("AC-010 plano da etiqueta", () => {
-  // SPECSFY: AC-010
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-003 AC-010
   test("AC-010 --dry-run mostra a diferença só com a linha nova dentro de tagOwners", async () => {
     use(base(POLICY));
     const r = await run(["network", "prepare"], { "dry-run": true });
@@ -143,7 +143,7 @@ describe("AC-010 plano da etiqueta", () => {
     expect(writes().length).toBe(0);
   });
 
-  // SPECSFY: AC-010
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-003 AC-010
   test("AC-010 o plano valida a política nova pela API antes de pedir confirmação", async () => {
     use(base(POLICY));
     const r = await run(["network", "prepare"], { "dry-run": true });
@@ -158,7 +158,7 @@ describe("AC-010 plano da etiqueta", () => {
     expect(writes().length).toBe(0);
   });
 
-  // SPECSFY: AC-010
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-003 AC-010
   test("AC-010 com a etiqueta já em tagOwners, em qualquer caixa, nada muda e nada é gravado", async () => {
     for (const text of [POLICY.replace('"tag:ci": [],', '"tag:ci": [],\n    "tag:setupvibe": [],'), POLICY.replace('"tag:ci"', '"Tag:SetupVibe"')]) {
       use(base(text));
@@ -172,7 +172,7 @@ describe("AC-010 plano da etiqueta", () => {
 });
 
 describe("AC-011 gravação sobre a versão lida", () => {
-  // SPECSFY: AC-011
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-003 NFR-002 AC-011
   test("AC-011 --yes grava com If-Match do ETag lido e o tipo HuJSON", async () => {
     use(base(POLICY));
     const r = await run(["network", "prepare"], { yes: true });
@@ -183,7 +183,7 @@ describe("AC-011 gravação sobre a versão lida", () => {
     expect(r.data).toMatchObject({ changed: true, written: true });
   });
 
-  // SPECSFY: AC-011
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-003 NFR-002 AC-011
   test("AC-011 um 412 diz que a política mudou, não tenta de novo e relê para explicar", async () => {
     use(base(POLICY, ETAG, { "POST /api/v2/tailnet/-/acl": { status: 412, body: { message: "precondition failed" } } }));
     const r = await run(["network", "prepare"], { yes: true });
@@ -193,7 +193,7 @@ describe("AC-011 gravação sobre a versão lida", () => {
     expect(fake.calls.filter((c) => c.method === "GET" && c.path === "/api/v2/tailnet/-/acl").length).toBe(2);
   });
 
-  // SPECSFY: AC-011
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-003 NFR-002 AC-011
   test("AC-011 sem ETag na leitura nada é gravado e o trecho para colar aparece", async () => {
     use(base(POLICY, ""));
     const r = await run(["network", "prepare"], { yes: true });
@@ -202,7 +202,7 @@ describe("AC-011 gravação sobre a versão lida", () => {
     expect(r.data?.written ?? false).toBe(false);
   });
 
-  // SPECSFY: AC-011
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-003 NFR-002 AC-011
   test("AC-011 sem --yes fora de um terminal, nada é gravado", async () => {
     use(base(POLICY));
     const r = await run(["network", "prepare"]);
@@ -215,7 +215,7 @@ describe("AC-011 gravação sobre a versão lida", () => {
 describe("AC-012 HuJSON preservado", () => {
   const parse = (text: string) => policy.parseHujson(text);
 
-  // SPECSFY: AC-012
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-004 AC-012
   test("AC-012 comentários e vírgulas finais ficam byte a byte, só com a linha nova", () => {
     expect(typeof policy.planTagEdit).toBe("function");
     const plan = policy.planTagEdit(POLICY);
@@ -230,7 +230,7 @@ describe("AC-012 HuJSON preservado", () => {
     expect(parse(plan.text)).toEqual({ ...before, tagOwners: { ...before.tagOwners, "tag:setupvibe": [] } });
   });
 
-  // SPECSFY: AC-012
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-004 AC-012
   test("AC-012 sem tagOwners, o bloco entra logo depois da primeira chave; vazio também recebe a etiqueta", () => {
     const without = `{\n\t// hosts\n\t"hosts": {"db": "100.64.0.9"},\n}\n`;
     const plan = policy.planTagEdit(without);
@@ -247,7 +247,7 @@ describe("AC-012 HuJSON preservado", () => {
     }
   });
 
-  // SPECSFY: AC-012
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-004 AC-012
   test("AC-012 tagOwners duas vezes, que não é objeto ou política que não abre: não grava e explica com o trecho", async () => {
     for (const text of [`{"tagOwners": {}, "tagowners": {}}`, `{"tagOwners": []}`, `["not", "an", "object"]`, `{"tagOwners": {`, "x".repeat(1024 * 1024 + 1)]) {
       const plan = policy.planTagEdit(text);
@@ -262,7 +262,7 @@ describe("AC-012 HuJSON preservado", () => {
     expect(String(r.data?.snippet ?? "") + r.message).toContain('"tag:setupvibe": []');
   });
 
-  // SPECSFY: AC-012
+  // SPECSFY: SPEC-0117 US-003 FR-005 NFR-004 AC-012
   test("AC-012 texto que parece comentário dentro de string não confunde a leitura", () => {
     const text = `{\n  "tagOwners": {\n    "tag:web": ["// not a comment", "/* nor this */"],\n  },\n}\n`;
     const plan = policy.planTagEdit(text);

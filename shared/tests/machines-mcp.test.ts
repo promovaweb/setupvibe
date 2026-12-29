@@ -130,7 +130,7 @@ async function names(registrar: Registrar): Promise<string[]> {
 }
 
 describe("AC-034 MCP: lê e instala o Tailscale", () => {
-  // SPECSFY: AC-034
+  // SPECSFY: SPEC-0118 US-009 FR-017 NFR-006 AC-034
   test("AC-034 tool machines lê lista, detalhe, chaves públicas sem caminho de privada e último estado", async () => {
     const client = await stdio();
     const list = await call(client, "machines", { resource: "list" });
@@ -162,7 +162,7 @@ describe("AC-034 MCP: lê e instala o Tailscale", () => {
     expect(leaked(answers.join("\n"))).toBeUndefined();
   });
 
-  // SPECSFY: AC-034
+  // SPECSFY: SPEC-0118 US-009 FR-017 NFR-006 AC-034
   test("AC-034 machines_action status lê de novo sem confirmação e tailscale-install exige confirm: true", async () => {
     const client = await stdio();
     // status runs immediately without confirm
@@ -186,7 +186,7 @@ describe("AC-034 MCP: lê e instala o Tailscale", () => {
     expect(leaked(answers.join("\n"))).toBeUndefined();
   });
 
-  // SPECSFY: AC-034
+  // SPECSFY: SPEC-0118 US-009 FR-017 NFR-006 AC-034
   test("AC-034 as duas tools funcionam por stdio e por HTTP no serviço real", async () => {
     for (const edition of SERVICE) {
       const plain = await names(buildServer({ defaultEdition: edition }));
@@ -213,7 +213,7 @@ describe("AC-034 MCP: lê e instala o Tailscale", () => {
 });
 
 describe("AC-029 MCP: sudo com senha recusado", () => {
-  // SPECSFY: AC-029
+  // SPECSFY: SPEC-0118 US-007 FR-013 FR-016 FR-017 AC-029
   test("AC-029 machines_action devolve máquina com sudo recusada com o command da CLI e não aceita senha", async () => {
     const client = await stdio();
     const res = await call(client, "machines_action", { action: "tailscale-install", names: ["web-1", "web-sudo"], confirm: true });
@@ -235,7 +235,7 @@ describe("AC-029 MCP: sudo com senha recusado", () => {
 });
 
 describe("AC-035 MCP: o que não existe", () => {
-  // SPECSFY: AC-035
+  // SPECSFY: SPEC-0118 US-009 FR-017 NFR-003 AC-035
   test("AC-035 nenhum campo aceita senha, chave ou comando livre, e só existem status e tailscale-install", async () => {
     const client = await stdio();
     const { tools } = await client.listTools();
@@ -260,7 +260,7 @@ describe("AC-035 MCP: o que não existe", () => {
     }
   });
 
-  // SPECSFY: AC-035
+  // SPECSFY: SPEC-0118 US-009 FR-017 NFR-003 AC-035
   test("AC-035 identidade desconhecida e identidade trocada são recusadas no MCP sem alterar known_hosts", async () => {
     const client = await stdio();
     const khBefore = readFileSync(lab!.knownHosts, "utf8");
@@ -277,7 +277,7 @@ describe("AC-035 MCP: o que não existe", () => {
     expect(readFileSync(lab!.knownHosts, "utf8")).toBe(khBefore);
   });
 
-  // SPECSFY: AC-035
+  // SPECSFY: SPEC-0118 US-009 FR-017 NFR-003 AC-035
   test("AC-035 a paridade declara todas as ausências no MCP como exceções de DEC-008/DEC-009 e registra as teclas de DEC-010", () => {
     for (const edition of SERVICE) {
       const surfaces = (parity as Row).machinesSurfaces?.(edition) as Array<{ command: string; surfaces: Row }> | undefined;
@@ -312,7 +312,7 @@ describe("AC-035 MCP: o que não existe", () => {
 });
 
 describe("AC-042 Edições sem o módulo no MCP", () => {
-  // SPECSFY: AC-042
+  // SPECSFY: SPEC-0118 US-009 FR-016 FR-019 FR-020 NFR-006 AC-042
   test("AC-042 as quatro edições registram machines e machines_action, e macOS, Windows e WSL não", async () => {
     for (const edition of SERVICE) {
       const registered = await names(buildServer({ defaultEdition: edition }));

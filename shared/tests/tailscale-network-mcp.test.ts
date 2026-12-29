@@ -124,7 +124,7 @@ async function names(registrar: Registrar): Promise<string[]> {
 }
 
 describe("AC-024 MCP: lê e aprova", () => {
-  // SPECSFY: AC-024
+  // SPECSFY: SPEC-0117 US-007 FR-011 NFR-001 AC-024
   test("AC-024 tailscale_network devolve o mesmo que os commands, sem o valor", async () => {
     const client = await stdio();
     const pairs: Array<[Row, string[]]> = [
@@ -146,7 +146,7 @@ describe("AC-024 MCP: lê e aprova", () => {
     expect(leaked(answers.join("\n"))).toBeUndefined();
   });
 
-  // SPECSFY: AC-024
+  // SPECSFY: SPEC-0117 US-007 FR-011 NFR-001 AC-024
   test("AC-024 aprovar sem confirm devolve o plano e nada é enviado; com confirm: true a máquina é aprovada", async () => {
     const client = await stdio();
     const planned = await call(client, "tailscale_network_action", { action: "approve", device: "web-2" });
@@ -165,7 +165,7 @@ describe("AC-024 MCP: lê e aprova", () => {
     expect((await call(client, "tailscale_network_action", { action: "approve", device: "--yes" })).isError).toBe(true);
   });
 
-  // SPECSFY: AC-024
+  // SPECSFY: SPEC-0117 US-007 FR-011 NFR-001 AC-024
   test("AC-024 as duas tools existem por stdio e por HTTP nas quatro edições, e o HTTP responde o mesmo", async () => {
     for (const edition of SERVICE) {
       const plain = await names(buildServer({ defaultEdition: edition }));
@@ -189,7 +189,7 @@ describe("AC-024 MCP: lê e aprova", () => {
 });
 
 describe("AC-025 MCP: o que não existe", () => {
-  // SPECSFY: AC-025
+  // SPECSFY: SPEC-0117 US-007 FR-011 NFR-005 AC-025
   test("AC-025 nenhuma tool recebe nem devolve credencial ou chave", async () => {
     const client = await stdio();
     const { tools } = await client.listTools();
@@ -212,7 +212,7 @@ describe("AC-025 MCP: o que não existe", () => {
     expect(leaked(answers.join("\n"))).toBeUndefined();
   });
 
-  // SPECSFY: AC-025
+  // SPECSFY: SPEC-0117 US-007 FR-011 NFR-005 AC-025
   test("AC-025 o MCP não grava a política, não entra, não remove máquina, não muda o vencimento e não remove a credencial", async () => {
     const client = await stdio();
     const { tools } = await client.listTools();
@@ -230,7 +230,7 @@ describe("AC-025 MCP: o que não existe", () => {
     expect(lab!.runs.some((r) => r.argv.includes("enroll") || r.argv.includes("remove") || r.argv.includes("expiry") || (r.argv.includes("prepare") && !r.argv.includes("--dry-run")))).toBe(false);
   });
 
-  // SPECSFY: AC-025
+  // SPECSFY: SPEC-0117 US-007 FR-011 NFR-005 AC-025
   test("AC-025 a paridade lista as ações fora do MCP como exceções de DEC-009, com o motivo", () => {
     const surfaces = (parity as Row).tailscaleNetworkSurfaces?.("linux") as Array<{ command: string; surfaces: Row }> | undefined;
     expect(surfaces?.map((s) => s.command).sort()).toEqual([...COMMANDS].sort());
@@ -246,13 +246,13 @@ describe("AC-025 MCP: o que não existe", () => {
 });
 
 describe("AC-032 Edições sem o módulo completo", () => {
-  // SPECSFY: AC-032
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-014 NFR-005 AC-032
   test("AC-032 os commands novos existem nas quatro edições e não em macOS, Windows e WSL", () => {
     for (const edition of SERVICE) for (const name of COMMANDS) expect(commandShape(edition, ["tailscale", ...name.split(" ")]), `${edition} ${name}`).toBeDefined();
     for (const edition of WITHOUT) for (const name of COMMANDS) expect(commandShape(edition, ["tailscale", ...name.split(" ")]), `${edition} ${name}`).toBeUndefined();
   });
 
-  // SPECSFY: AC-032
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-014 NFR-005 AC-032
   test("AC-032 as rotas e as tools novas não existem em macOS, Windows e WSL, e a leitura do módulo segue", async () => {
     const paths = (edition: EditionId) => editionRoutes(edition).map((r) => `${r.method} ${r.path}`);
     for (const edition of SERVICE) {
@@ -266,7 +266,7 @@ describe("AC-032 Edições sem o módulo completo", () => {
     expect(paths("macos")).toContain("GET /api/v1/tailscale");
   });
 
-  // SPECSFY: AC-032
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-014 NFR-005 AC-032
   test("AC-032 a paridade cobre cada command novo com a rota, a tool e a tecla, nas quatro edições", () => {
     for (const edition of SERVICE) {
       const surfaces = (parity as Row).tailscaleNetworkSurfaces(edition) as Array<{ command: string; surfaces: Row }>;

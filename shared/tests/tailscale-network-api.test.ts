@@ -76,7 +76,7 @@ async function operate(body: Record<string, unknown>): Promise<any> {
 }
 
 describe("AC-022 API: leituras e rota da credencial", () => {
-  // SPECSFY: AC-022
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-004 NFR-001 AC-022
   test("AC-022 as leituras respondem o mesmo que os commands com --json, sem o valor", async () => {
     await start();
     const pairs: Array<[string, string[]]> = [
@@ -105,7 +105,7 @@ describe("AC-022 API: leituras e rota da credencial", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-022
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-004 NFR-001 AC-022
   test("AC-022 sem credencial as leituras saem com 200, available false e o motivo", async () => {
     await start({ connected: false });
     const network = await call("GET", "/api/v1/tailscale/network");
@@ -116,7 +116,7 @@ describe("AC-022 API: leituras e rota da credencial", () => {
     expect(lab!.calls).toEqual([]);
   });
 
-  // SPECSFY: AC-022
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-004 NFR-001 AC-022
   test("AC-022 a sessão manda a credencial: o valor vai só ao stdin do executor e a resposta traz os metadados", async () => {
     await start({ connected: false });
     const reply = await call("POST", "/api/v1/tailscale/credential", { body: { kind: "oauth", clientId: CLIENT_ID, secret: CLIENT_SECRET } });
@@ -137,7 +137,7 @@ describe("AC-022 API: leituras e rota da credencial", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-022
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-004 NFR-001 AC-022
   test("AC-022 um valor com aspas ou uma letra só recusa a credencial sem quebrar a resposta", async () => {
     await start();
     for (const secret of ['"', "e", 'tskey-"x\\y']) {
@@ -147,7 +147,7 @@ describe("AC-022 API: leituras e rota da credencial", () => {
     }
   });
 
-  // SPECSFY: AC-022
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-004 NFR-001 AC-022
   test("AC-022 com a chave da API a rota responde session_required e nada é lido nem gravado", async () => {
     await start({ connected: false });
     const reply = await call("POST", "/api/v1/tailscale/credential", { auth: "key", body: { kind: "oauth", clientId: CLIENT_ID, secret: CLIENT_SECRET } });
@@ -158,7 +158,7 @@ describe("AC-022 API: leituras e rota da credencial", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-022
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-004 NFR-001 AC-022
   test("AC-022 um corpo inválido é recusado pelo campo, sem repetir o valor e sem chamar o command", async () => {
     await start({ connected: false });
     const cases: Array<[Record<string, unknown>, string]> = [
@@ -179,7 +179,7 @@ describe("AC-022 API: leituras e rota da credencial", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-022
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-004 NFR-001 AC-022
   test("AC-022 uma credencial recusada pelo Tailscale não é guardada e o erro não traz o valor", async () => {
     await start({ connected: false });
     lab!.use({ "POST /api/v2/oauth/token": { status: 401, body: { message: `invalid client ${CLIENT_SECRET}` } } });
@@ -190,7 +190,7 @@ describe("AC-022 API: leituras e rota da credencial", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-022
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-004 NFR-001 AC-022
   test("AC-022 pelo executor real, o valor chega ao stdin do binário e a recusa antes da rede não o repete", async () => {
     await start({ connected: false, executor: "real" });
     const token = "tskey-api-kREAL0117-SecretProbeValue0117lot2";
@@ -205,7 +205,7 @@ describe("AC-022 API: leituras e rota da credencial", () => {
 });
 
 describe("AC-023 API: operações e recusas", () => {
-  // SPECSFY: AC-023
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-003 FR-009 NFR-003 AC-023
   test("AC-023 aprovar, vencimento da chave e remover máquina passam pelas operações com plano e confirmação", async () => {
     await start();
     const approved = await operate({ command: ["tailscale", "device", "approve"], args: ["web-2"] });
@@ -229,7 +229,7 @@ describe("AC-023 API: operações e recusas", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-023
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-003 FR-009 NFR-003 AC-023
   test("AC-023 preparar a rede e remover a credencial são operações, e a remoção pede o nome da rede", async () => {
     await start();
     const prepared = await operate({ command: ["tailscale", "network", "prepare"] });
@@ -245,7 +245,7 @@ describe("AC-023 API: operações e recusas", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-023
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-003 FR-009 NFR-003 AC-023
   test("AC-023 entrar com a credencial roda com --after: a resposta sai antes e o resultado vem do registro", async () => {
     await start();
     lab!.status = LOCAL_LOGGED_OUT;
@@ -268,7 +268,7 @@ describe("AC-023 API: operações e recusas", () => {
     noLeak();
   });
 
-  // SPECSFY: AC-023 AC-018
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-003 FR-009 NFR-003 US-005 FR-007 FR-011 NFR-001 AC-023 AC-018
   test("AC-023 credential connect é recusada com a rota própria e key create com a CLI", async () => {
     await start();
     const connect = await plan({ command: ["tailscale", "credential", "connect"] });
@@ -285,7 +285,7 @@ describe("AC-023 API: operações e recusas", () => {
     expect(lab!.changes()).toEqual([]);
   });
 
-  // SPECSFY: AC-023
+  // SPECSFY: SPEC-0117 US-007 FR-010 FR-003 FR-009 NFR-003 AC-023
   test("AC-023 as rotas novas estão no OpenAPI com o acesso de cada uma", async () => {
     await start({ connected: false });
     const doc = (await call("GET", "/api/v1/openapi.json")).json;

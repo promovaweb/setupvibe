@@ -162,7 +162,7 @@ const connectOauth = async (options: Options = {}, scope = "all") => {
 };
 
 describe("AC-001 passo a passo e formato", () => {
-  // SPECSFY: AC-001
+  // SPECSFY: SPEC-0117 US-001 FR-001 NFR-004 AC-001
   test("AC-001 num terminal sem credencial mostra os passos, o link, recomenda o OAuth com all e pede o valor oculto", async () => {
     useApi(oauthRoutes());
     const labels: string[] = [];
@@ -179,14 +179,14 @@ describe("AC-001 passo a passo e formato", () => {
     expectClean(surfaces(r));
   });
 
-  // SPECSFY: AC-001
+  // SPECSFY: SPEC-0117 US-001 FR-001 NFR-004 AC-001
   test("AC-001 duas linhas são um cliente OAuth e uma linha é um token de API que pede --expires", () => {
     expect(typeof cred.parseCredentialInput).toBe("function");
     expect(cred.parseCredentialInput(`${CLIENT_ID}\n${CLIENT_SECRET}\n`)).toEqual({ kind: "oauth", clientId: CLIENT_ID, clientSecret: CLIENT_SECRET });
     expect(cred.parseCredentialInput(`${API_TOKEN}\n`)).toEqual({ kind: "api-token", token: API_TOKEN });
   });
 
-  // SPECSFY: AC-001
+  // SPECSFY: SPEC-0117 US-001 FR-001 NFR-004 AC-001
   test("AC-001 token de API sem --expires recusa com a data esperada, antes da rede", async () => {
     const fake = useApi(oauthRoutes());
     stdin(`${API_TOKEN}\n`);
@@ -196,7 +196,7 @@ describe("AC-001 passo a passo e formato", () => {
     expect(fake.calls.length).toBe(0);
   });
 
-  // SPECSFY: AC-001
+  // SPECSFY: SPEC-0117 US-001 FR-001 NFR-004 AC-001
   test("AC-001 formato desconhecido sai com 2, diz o formato e não chama a rede", async () => {
     const fake = useApi(oauthRoutes());
     const bad = ["", "\n", "a\nb\nc\n", "has space\nsecret", "id\u0007\nsecret", "x".repeat(513), `${CLIENT_SECRET}\n${CLIENT_ID}`];
@@ -212,7 +212,7 @@ describe("AC-001 passo a passo e formato", () => {
 });
 
 describe("AC-002 teste antes de guardar", () => {
-  // SPECSFY: AC-002
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-002 AC-002
   test("AC-002 troca o OAuth, lê as máquinas com o token e só então grava", async () => {
     const { fake, r } = await connectOauth();
     expect(r.code).toBe(0);
@@ -225,7 +225,7 @@ describe("AC-002 teste antes de guardar", () => {
     expect(existsSync(join(home, "tailscale-credential.json"))).toBe(true);
   });
 
-  // SPECSFY: AC-002
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-002 AC-002
   test("AC-002 --dry-run mostra a rede e as permissões sem mudar o cofre", async () => {
     const { r } = await connectOauth({ "dry-run": true });
     expect(r.code).toBe(0);
@@ -235,7 +235,7 @@ describe("AC-002 teste antes de guardar", () => {
     expect(existsSync(join(home, "tailscale-credential.json"))).toBe(false);
   });
 
-  // SPECSFY: AC-002
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-002 AC-002
   test("AC-002 o transporte vai só a api.tailscale.com, com prazo e sem seguir redirecionamento", async () => {
     const { fake } = await connectOauth({ "dry-run": true });
     expect(fake.calls.length).toBeGreaterThan(0);
@@ -247,7 +247,7 @@ describe("AC-002 teste antes de guardar", () => {
     expect(execCalls.filter((c) => !c.argv.includes("status")).length).toBe(0);
   });
 
-  // SPECSFY: AC-002
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-002 AC-002
   test("AC-002 um redirecionamento não é seguido e a credencial não vai a outro endereço", async () => {
     const fake = useApi({ ...oauthRoutes(), "GET /api/v2/tailnet/-/devices": { status: 302, headers: { location: "https://evil.example.com/steal" } } });
     stdin(`${CLIENT_ID}\n${CLIENT_SECRET}\n`);
@@ -261,7 +261,7 @@ describe("AC-002 teste antes de guardar", () => {
 describe("AC-003 token de API e vencimento", () => {
   const tokenRoutes = (extra: Record<string, Route> = {}): Record<string, Route> => ({ "GET /api/v2/tailnet/-/devices": { body: DEVICES }, ...extra });
 
-  // SPECSFY: AC-003
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-004 AC-003
   test("AC-003 token com --expires é guardado com o vencimento e todas as permissões", async () => {
     const fake = useApi(tokenRoutes());
     stdin(`${API_TOKEN}\n`);
@@ -273,7 +273,7 @@ describe("AC-003 token de API e vencimento", () => {
     expectClean(surfaces(r, fake));
   });
 
-  // SPECSFY: AC-003
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-004 AC-003
   test("AC-003 vencimento no passado ou a mais de 90 dias é recusado antes da rede", async () => {
     const fake = useApi(tokenRoutes());
     for (const expires of ["2026-12-01", "2027-06-30", "01/02/2027", "amanhã"]) {
@@ -285,7 +285,7 @@ describe("AC-003 token de API e vencimento", () => {
     expect(fake.calls.length).toBe(0);
   });
 
-  // SPECSFY: AC-003
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-004 AC-003
   test("AC-003 o vencimento lido da API vale e o informado diferente gera aviso", async () => {
     useApi(tokenRoutes({ "GET /api/v2/tailnet/-/keys/kTOKEN0117CNTRL": { body: { id: "kTOKEN0117CNTRL", expires: "2027-01-20T00:00:00Z" } } }));
     stdin(`${API_TOKEN}\n`);
@@ -297,7 +297,7 @@ describe("AC-003 token de API e vencimento", () => {
 });
 
 describe("AC-004 credencial recusada", () => {
-  // SPECSFY: AC-004
+  // SPECSFY: SPEC-0117 US-001 FR-001 NFR-004 AC-004
   test("AC-004 401 na troca ou na leitura sai com o código de credencial e o cofre não muda", async () => {
     for (const routes of [
       { "POST /api/v2/oauth/token": { status: 401, body: { message: `invalid client ${CLIENT_SECRET}` } } },
@@ -313,7 +313,7 @@ describe("AC-004 credencial recusada", () => {
     }
   });
 
-  // SPECSFY: AC-004
+  // SPECSFY: SPEC-0117 US-001 FR-001 NFR-004 AC-004
   test("AC-004 sem rede ou por tempo sai com o código de rede e cita api.tailscale.com", async () => {
     for (const failure of [new Error("ECONNREFUSED"), Object.assign(new Error("timed out"), { name: "TimeoutError" })]) {
       if (api.tailscaleApiDeps) api.tailscaleApiDeps.fetch = async () => { throw failure; };
@@ -325,7 +325,7 @@ describe("AC-004 credencial recusada", () => {
     }
   });
 
-  // SPECSFY: AC-004
+  // SPECSFY: SPEC-0117 US-001 FR-001 NFR-004 AC-004
   test("AC-004 o erro do servidor sai com tskey-•••• e sem o valor colado", async () => {
     useApi({ ...oauthRoutes(), "GET /api/v2/tailnet/-/devices": { status: 500, body: { message: `boom ${CLIENT_SECRET} ${CLIENT_ID} tskey-auth-kOTHER-abc` } } });
     stdin(`${CLIENT_ID}\n${CLIENT_SECRET}\n`);
@@ -339,14 +339,14 @@ describe("AC-004 credencial recusada", () => {
 });
 
 describe("AC-005 permissões pelo nome", () => {
-  // SPECSFY: AC-005
+  // SPECSFY: SPEC-0117 US-001 FR-002 NFR-004 AC-005
   test("AC-005 o escopo all libera tudo o que o SetupVibe usa", async () => {
     const { r } = await connectOauth({ "dry-run": true }, "all");
     expect((r.data.scopes as Array<{ status: string }>).every((s) => s.status === "granted")).toBe(true);
     expect(r.text).toMatch(/tudo/i);
   });
 
-  // SPECSFY: AC-005
+  // SPECSFY: SPEC-0117 US-001 FR-002 NFR-004 AC-005
   test("AC-005 sem auth_keys a saída nomeia a permissão e o que deixa de funcionar", async () => {
     const { r } = await connectOauth({ "dry-run": true }, "devices:core policy_file");
     const keys = (r.data.scopes as Array<{ name: string; status: string; enables: string }>).find((s) => s.name === "auth_keys");
@@ -355,7 +355,7 @@ describe("AC-005 permissões pelo nome", () => {
     expect(r.text).toMatch(/servidor novo/);
   });
 
-  // SPECSFY: AC-005
+  // SPECSFY: SPEC-0117 US-001 FR-002 NFR-004 AC-005
   test("AC-005 sem scope na troca, as leituras testadas ficam liberadas e as escritas não conferidas", async () => {
     const { r } = await connectOauth({ "dry-run": true }, "");
     const by = (name: string) => (r.data.scopes as Array<{ name: string; status: string }>).find((s) => s.name === name)?.status;
@@ -366,7 +366,7 @@ describe("AC-005 permissões pelo nome", () => {
 });
 
 describe("AC-006 credencial guardada", () => {
-  // SPECSFY: AC-006
+  // SPECSFY: SPEC-0117 US-001 FR-002 NFR-001 AC-006
   test("AC-006 show --json traz tipo, rede, permissões, datas e nenhum valor", async () => {
     await connectOauth();
     const r = await run(["credential", "show"]);
@@ -377,7 +377,7 @@ describe("AC-006 credencial guardada", () => {
     expect(JSON.stringify(r.data)).not.toContain(CLIENT_ID);
   });
 
-  // SPECSFY: AC-006
+  // SPECSFY: SPEC-0117 US-001 FR-002 NFR-001 AC-006
   test("AC-006 token que vence em 10 dias traz expiresSoon e a data", async () => {
     useApi({ "GET /api/v2/tailnet/-/devices": { body: DEVICES } });
     stdin(`${API_TOKEN}\n`);
@@ -387,7 +387,7 @@ describe("AC-006 credencial guardada", () => {
     expect(r.text).toContain("2027-01-08");
   });
 
-  // SPECSFY: AC-006
+  // SPECSFY: SPEC-0117 US-001 FR-002 NFR-001 AC-006
   test("AC-006 sem credencial sai com 0, configured false e o command para conectar", async () => {
     const r = await run(["credential", "show"]);
     expect(r.code).toBe(0);
@@ -397,7 +397,7 @@ describe("AC-006 credencial guardada", () => {
 });
 
 describe("AC-007 entrada só por stdin ou campo oculto", () => {
-  // SPECSFY: AC-007
+  // SPECSFY: SPEC-0117 US-002 FR-004 NFR-001 AC-007
   test("AC-007 connect não tem opção que receba o valor e recusa um valor posicional", async () => {
     const command = find(["credential", "connect"]);
     expect(command).toBeDefined();
@@ -413,7 +413,7 @@ describe("AC-007 entrada só por stdin ou campo oculto", () => {
     expectClean(r.message);
   });
 
-  // SPECSFY: AC-007
+  // SPECSFY: SPEC-0117 US-002 FR-004 NFR-001 AC-007
   test("AC-007 o ambiente não é lido", async () => {
     const fake = useApi(oauthRoutes());
     process.env.TS_API_KEY = API_TOKEN;
@@ -431,7 +431,7 @@ describe("AC-007 entrada só por stdin ou campo oculto", () => {
     }
   });
 
-  // SPECSFY: AC-007
+  // SPECSFY: SPEC-0117 US-002 FR-004 NFR-001 AC-007
   test("AC-007 num terminal o valor vem do campo oculto e não aparece na tela", async () => {
     useApi(oauthRoutes());
     let call = 0;
@@ -448,7 +448,7 @@ describe("AC-007 entrada só por stdin ou campo oculto", () => {
 });
 
 describe("AC-008 cofre", () => {
-  // SPECSFY: AC-008
+  // SPECSFY: SPEC-0117 US-002 FR-004 NFR-001 NFR-002 AC-008
   test("AC-008 os nomes do cofre e os metadados 0600 sem valor", async () => {
     await connectOauth();
     const vault = await import("../core/config/credentials.ts");
@@ -465,7 +465,7 @@ describe("AC-008 cofre", () => {
     expect(vault.listCredentials()).toEqual(["tailscale.api_token"]);
   });
 
-  // SPECSFY: AC-008
+  // SPECSFY: SPEC-0117 US-002 FR-004 NFR-001 NFR-002 AC-008
   test("AC-008 o token de 1 hora fica só em memória e é reaproveitado; um 401 pede um novo uma vez, sem laço", async () => {
     expect(typeof api.createApiClient).toBe("function");
     let deviceHits = 0;
@@ -489,7 +489,7 @@ describe("AC-008 cofre", () => {
     expect(homeFiles()).not.toContain(ACCESS_TOKEN);
   });
 
-  // SPECSFY: AC-008
+  // SPECSFY: SPEC-0117 US-002 FR-004 NFR-001 NFR-002 AC-008
   test("AC-008 varredura: o valor de prova não aparece em nenhuma saída nem arquivo", async () => {
     const { fake, r } = await connectOauth();
     expect(r.code).toBe(0);
@@ -500,7 +500,7 @@ describe("AC-008 cofre", () => {
 });
 
 describe("AC-009 remover a credencial", () => {
-  // SPECSFY: AC-009
+  // SPECSFY: SPEC-0117 US-002 FR-003 NFR-003 AC-009
   test("AC-009 --yes sozinho é recusado e pede --confirm-name com a rede", async () => {
     await connectOauth();
     const r = await run(["credential", "remove"], { yes: true });
@@ -509,7 +509,7 @@ describe("AC-009 remover a credencial", () => {
     expect(existsSync(join(home, "tailscale-credential.json"))).toBe(true);
   });
 
-  // SPECSFY: AC-009
+  // SPECSFY: SPEC-0117 US-002 FR-003 NFR-003 AC-009
   test("AC-009 com o nome certo tira os nomes do cofre, os metadados e lembra de revogar", async () => {
     await connectOauth();
     const r = await run(["credential", "remove"], { "confirm-name": "tail1234.ts.net", yes: true });
@@ -521,7 +521,7 @@ describe("AC-009 remover a credencial", () => {
     expect(r.text).toMatch(/revog/i);
   });
 
-  // SPECSFY: AC-009
+  // SPECSFY: SPEC-0117 US-002 FR-003 NFR-003 AC-009
   test("AC-009 a saída diz que as máquinas da rede seguem conectadas, e o nome errado é recusado", async () => {
     await connectOauth();
     const wrong = await run(["credential", "remove"], { "confirm-name": "other.ts.net", yes: true });
@@ -533,7 +533,7 @@ describe("AC-009 remover a credencial", () => {
 });
 
 describe("TB1b: links e data do token de API", () => {
-  // SPECSFY: AC-001
+  // SPECSFY: SPEC-0117 US-001 FR-001 NFR-004 AC-001
   test("AC-001 os passos citam a página de credenciais para o OAuth e a de chaves para o token", async () => {
     useApi(oauthRoutes());
     Object.assign(network.tailscaleNetworkDeps, { readHidden: async (label: string) => (/segredo/i.test(label) ? CLIENT_SECRET : CLIENT_ID) });
@@ -543,7 +543,7 @@ describe("TB1b: links e data do token de API", () => {
     expect(shown).toContain("https://console.tailscale.com/admin/settings/keys");
   });
 
-  // SPECSFY: AC-003
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-004 AC-003
   test("AC-003 no terminal o token sem --expires pergunta a data, com o formato à vista, antes do teste", async () => {
     const asked: string[] = [];
     const answers = ["amanhã", "2027-02-01"];
@@ -559,7 +559,7 @@ describe("TB1b: links e data do token de API", () => {
     expect(r.data).toMatchObject({ kind: "api-token", expiresAt: "2027-02-01" });
   });
 
-  // SPECSFY: AC-003
+  // SPECSFY: SPEC-0117 US-001 FR-001 FR-002 NFR-004 AC-003
   test("AC-003 fora do terminal o token sem --expires continua recusado, sem pergunta", async () => {
     let asked = 0;
     useApi({ "GET /api/v2/tailnet/-/devices": { body: DEVICES } });
@@ -571,7 +571,7 @@ describe("TB1b: links e data do token de API", () => {
     expect(asked).toBe(0);
   });
 
-  // SPECSFY: AC-006
+  // SPECSFY: SPEC-0117 US-001 FR-002 NFR-001 AC-006
   test("AC-006 o vencimento próximo do token aponta a página de chaves", async () => {
     useApi({ "GET /api/v2/tailnet/-/devices": { body: DEVICES } });
     stdin(`${API_TOKEN}\n`);
