@@ -1,0 +1,20 @@
+ ╭─   infra · Galaxy ────────────────────────────────────────────────────────╮
+ │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  │
+ │ ◉ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                              │
+ │ [i] instalar  [a] atualizar versões                                        │
+ │                                                                            │
+ │   ! O projeto pede 2, e falta instalar 1. Tecle i para instalar.          █│
+ │                                                                           █│
+ │   Falta instalar · 1                                                      █│
+ │ ▌ nada.falta         coleção                                       ✗ falta█│
+ │       Tipo              coleção                                           █│
+ │       Versão            Não instalada                                     █│
+ │       Pedida            A mais nova                                       █│
+ │       Origem            Ansible Galaxy                                    █│
+ │       Vai para          ~/.ansible/collections/ansible_collections        █│
+ │                                                                           █│
+ │                                                                            │
+ │   O projeto pede · 1                                                       │
+ │   ansible.posix      2.1.0                                     ✓ instalada │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯

@@ -1,5 +1,6 @@
  ╭─   infra · Chaves ────────────────────────────────────────────────────────╮
  │ ○ Máquinas  ○ Segredos  ◉ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  │
+ │ ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                              │
  │ [s] exportar cópia  [t] trocar chave  [r] cadastrar chave                  │
  │ [i] importar cópia  [d] remover chave                                      │
  │                                                                            │
@@ -13,7 +14,6 @@
  │                                                                            │
  │       ! Sem uma cópia, perder esta máquina é perder os segredos. Tecle s   │
  │       para exportar.                                                       │
- │                                                                            │
  │                                                                            │
  │                                                                            │
  │                                                                            │

@@ -1,0 +1,56 @@
+ ╭─   Projetos · 1 ────────────────────────────────╮  ╭─   infra · Galaxy ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ▌ infra                          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  ◉ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                     │
+ │ ▌ ~/infra · producao                             │  │ [i] instalar  [a] atualizar versões                                                                                                          │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   ! O projeto pede 2, e falta instalar 1. Tecle i para instalar.         Detalhes                                                            │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   Falta instalar · 1                                                     Tipo              coleção                                           │
+ │                                                  │  │ ▌ nada.falta         coleção                                  ✗ falta    Versão            Não instalada                                     │
+ │                                                  │  │                                                                          Pedida            A mais nova                                       │
+ │                                                  │  │   O projeto pede · 1                                                     Origem            Ansible Galaxy                                    │
+ │                                                  │  │   ansible.posix      2.1.0                                ✓ instalada    Vai para          ~/.ansible/collections/ansible_collections        │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   Outras instaladas · 1                                                                                                                      │
+ │                                                  │  │   nginx              role                                · código seu                                                                        │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   Vieram com o Ansible · 1                                                                                                                   │
+ │                                                  │  │   community.general  12.0.0                              · do sistema                                                                        │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                                                                                              │
+ ╰──────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,56 @@
+ ╭─   Projetos · 1 ────────────────────────────────╮  ╭─   infra · Modelos ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ▌ infra                          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  ○ Galaxy  ○ Módulos  ○ Conferência  ◉ Modelos                     │
+ │ ▌ ~/infra · producao                             │  │ Ambiente  ◉ producao                                                                                                                         │
+ │                                                  │  │ [Enter] detalhes  [a] aplicar                                                                                                                │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   Playbooks prontos para tarefas comuns. Aplicar só grava os arquivo…    Detalhes                                                           █│
+ │                                                  │  │                                                                                                                                             █│
+ │                                                  │  │ ▌ Preparar uma VPS nova                               ! muda o acesso    Atualiza o sistema, cria o administrador, liga firewall, fail2ban  █│
+ │                                                  │  │   Servidor com Docker                                     docker-host    e atualizações automáticas, ajusta fuso e swap e fecha a senha e o █│
+ │                                                  │  │   Publicar uma aplicação com Compose                      compose-app    root depois de provar o acesso novo.                               █│
+ │                                                  │  │   Backup para fora do servidor                         backup-offsite                                                                       █│
+ │                                                  │  │   Atualizar os servidores                               system-update    ! Muda quem pode entrar no servidor. Leia os avisos antes de       █│
+ │                                                  │  │   Acesso da equipe                                    ! muda o acesso    executar.                                                          █│
+ │                                                  │  │   Conferência geral                                      server-check                                                                       █│
+ │                                                  │  │                                                                          ! No fim, ninguém entra com senha nem como root. Se a chave não    █│
+ │                                                  │  │                                                                          funcionar, ele para antes de fechar, e a entrada antiga continua   █│
+ │                                                  │  │                                                                          valendo.                                                           █│
+ │                                                  │  │                                                                          ! A simulação não conecta com o usuário novo, por isso não prova o █│
+ │                                                  │  │                                                                          acesso novo.                                                       █│
+ │                                                  │  │                                                                          ! Ao terminar, troque o usuário da máquina no inventário para o    █│
+ │                                                  │  │                                                                          administrador com ansible host set. Entrar como root não funciona  █│
+ │                                                  │  │                                                                          mais.                                                              █│
+ │                                                  │  │                                                                          ! O firewall fecha todas as portas, menos a da conexão SSH em uso  █│
+ │                                                  │  │                                                                          e as da lista.                                                     █│
+ │                                                  │  │                                                                          ! Sem os dois segredos da senha do sudo, o administrador vira root █│
+ │                                                  │  │                                                                          sem senha. Com eles, aponte ansible_become_password no inventário  █│
+ │                                                  │  │                                                                          para vault_admin_password antes de executar de novo.               █│
+ │                                                  │  │                                                                          ! A porta do SSH não muda. O fail2ban nunca bloqueia o endereço de █│
+ │                                                  │  │                                                                          onde você conecta.                                                 █│
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                          Sistemas          debian, ubuntu                                    │
+ │                                                  │  │                                                                          Coleções          ansible.posix >=2.1.0,<3.0.0, community.general   │
+ │                                                  │  │                                                                                            >=11.2.1,<14.0.0                                  │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │                                                                          Variáveis · 6                                                       │
+ │                                                  │  │                                                                          Administrador  admin_user                                           │
+ │                                                  │  │                                                                            Conta que administra o servidor daqui em diante. Letras           │
+ │                                                  │  │                                                                            minúsculas, números, hífen e sublinhado, até 32, menos root.      │
+ │                                                  │  │                                                                            Padrão: deploy                                                    │
+ │                                                  │  │                                                                          Chave pública  admin_public_key                         obrigatória │
+ │                                                  │  │                                                                            Chave pública do administrador: a linha inteira do arquivo .pub.  │
+ │                                                  │  │                                                                          Portas abertas  extra_tcp_ports                                     │
+ │                                                  │  │                                                                            Portas abertas para todos, além da do SSH. Portas de 1 a 65535.   │
+ │                                                  │  │                                                                            Padrão: 80, 443                                                   │
+ │                                                  │  │                                                                          Fuso horário  timezone                                              │
+ │                                                  │  │                                                                            Fuso horário do servidor. Um nome como America/Sao_Paulo.         │
+ │                                                  │  │                                                                            Padrão: America/Sao_Paulo                                         │
+ │                                                  │  │                                                                          Swap (MB)  swap_size_mb                                             │
+ │                                                  │  │                                                                            Tamanho do arquivo de swap em MB. Zero não cria, e o swap que já  │
+ │                                                  │  │                                                                            existe fica. Zero ou mais, em MB.                                 │
+ │                                                  │  │                                                                            Padrão: 2048                                                      │
+ │                                                  │  │                                                                          Reinício automático  auto_reboot                                    │
+ │                                                  │  │                                                                            Reiniciar às quatro da manhã quando uma atualização automática    │
+ │                                                  │  │                                                                            pedir.                                                            │
+ │                                                  │  │                                                                            Padrão: Não                                                       │
+ ╰──────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

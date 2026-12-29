@@ -1,5 +1,6 @@
  ╭─   infra · Histórico ─────────────────────────────────────────────────────────────────────────╮
- │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ◉ Histórico                      │
+ │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ◉ Histórico  ○ Galaxy  ○ Módulos │
+ │ ○ Conferência  ○ Modelos                                                                       │
  │ [Enter] detalhes  [r] repetir falhas                                                           │
  │                                                                                                │
  │ ▌ playbooks/site.yml                                                           ! Falha parcial█│
@@ -19,8 +20,7 @@
  │       web-01      ✓ ok                                                 ok=2 changed=0 failed=0█│
  │                                                                                               █│
  │       Eventos · 3                                                                             █│
- │       ▶ Deploy app                                                                            █│
- │       → Restart nginx                                                                         █│
+ │       ▶ Deploy app                                                                             │
+ │       → Restart nginx                                                                          │
  │         ✗ web-02  falhou  Unit nginx.service failed                                            │
- │                                                                                                │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

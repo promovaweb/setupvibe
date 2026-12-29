@@ -1,5 +1,5 @@
  ╭─   Projetos · 1 ────────────────────────────────╮  ╭─   infra · Histórico ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
- │ ▌ infra                          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ◉ Histórico                                                                    │
+ │ ▌ infra                          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ◉ Histórico  ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                     │
  │ ▌ ~/infra · producao                             │  │ [Enter] detalhes  [r] repetir falhas                                                                                                         │
  │                                                  │  │                                                                                                                                              │
  │                                                  │  │ ▌ playbooks/site.yml                                  ! Falha parcial    Detalhes                                                            │

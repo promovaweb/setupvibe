@@ -22,7 +22,7 @@ import { spyOn } from "bun:test";
 import { createHash } from "node:crypto";
 import { hostname, userInfo } from "node:os";
 import { join } from "node:path";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isEdition, type EditionId } from "../shared/core/app/edition.ts";
 import type { Inventory } from "../shared/inventory.ts";
 import { prepareMachine } from "./screenshot-fixtures.ts";
@@ -68,9 +68,9 @@ function guard(where: string, text: string) {
   for (const bad of ["[object Object]", "undefined", "NaN"]) if (text.includes(bad)) throw new Error(`${where}: the frame shows ${bad}.\n${text}`);
 }
 
-async function capture(cols: number, rows: number, script: (ui: Driver) => Promise<void>) {
+async function capture(cols: number, rows: number, script: (ui: Driver) => Promise<void>, initialTab?: string) {
   const setup = await createTestRenderer({ width: cols, height: rows });
-  const closed = mountTui(setup.renderer, {});
+  const closed = mountTui(setup.renderer, initialTab ? { initialTab } : {});
   // The frame can only be read after its output ends; on a loaded machine that comes later than renderOnce.
   const render = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(2); await setup.renderOnce(); } await setup.renderer.idle(); };
   const ui: Driver = {
@@ -131,7 +131,7 @@ function screenTitle(screen: string, state: string): string {
     overview: ["Início", "Home"], picker: ["Escolha de edição", "Edition picker"], inventory: ["Inventário", "Inventory"],
     user: ["Usuários", "Users"], doctor: ["Doctor", "Doctor"], logs: ["Logs", "Logs"], tailscale: ["Tailscale", "Tailscale"],
     machine: ["Máquina", "Machine"], about: ["Sobre", "About"], wsl: ["WSL", "WSL"], qemu: ["QEMU", "QEMU"],
-    docker: ["Docker", "Docker"], migrate: ["Migração", "Migration"],
+    docker: ["Docker", "Docker"], migrate: ["Migração", "Migration"], ansible: ["Ansible", "Ansible"],
   };
   const states: Record<string, [string, string]> = {
     help: ["ajuda", "help"], filter: ["filtro", "filter"], plan: ["plano", "plan"], confirm: ["confirmação", "confirmation"],
@@ -139,6 +139,7 @@ function screenTitle(screen: string, state: string): string {
     actions: ["ações", "actions"], details: ["ficha", "details"], create: ["criar", "create"], shell: ["shell", "shell"],
     security: ["segurança", "security"], marked: ["marcado", "marked"], narrow: ["80×24", "80×24"],
     off: ["acesso desligado", "access off"], bundles: ["pacotes", "bundles"],
+    galaxy: ["Galaxy", "Galaxy"], modules: ["módulos", "modules"], lint: ["conferência", "check"], fix: ["correção", "correction"], templates: ["modelos", "templates"],
   };
   const name = names[screen]?.[en ? 1 : 0] ?? screen;
   const extra = states[state]?.[en ? 1 : 0];
@@ -412,6 +413,91 @@ async function migrateFlow(ui: Driver) {
   }
 }
 
+/**
+ * Ansible (spec 0113): Galaxy, modules, check, correction and templates, over
+ * the project of the test lab in a folder of its own. No program of Ansible
+ * runs: the answers are the recorded ones of the tests.
+ */
+async function ansibleFlow() {
+  const { Lab, fixture } = await import("../shared/tests/fixtures/ansible/harness.ts");
+  const { ansibleTuiDeps } = await import("../shared/tui/ansible-data.ts");
+  const { showTemplate } = await import("../shared/ansible/templates.ts");
+  const { homedir } = await import("../shared/system/home.ts");
+  const home = join(folder!, "ansible-home");
+  mkdirSync(home, { recursive: true });
+  const lab = new Lab(home);
+  // The paths of the frames start at the home folder of the lab, so they are the same in every run.
+  const mocked = homedir as unknown as ReturnType<typeof spyOn>;
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  const before = homedir();
+  try {
+    mocked.mockReturnValue(lab.home as never);
+    process.env.HOME = process.env.USERPROFILE = lab.home;
+    await lab.registered();
+    lab.write("infra/requirements.yml", "collections:\n  - name: ansible.posix\n    version: 2.1.0\n  - community.docker\n");
+    lab.write("infra/playbooks/a.yml", "- name: Web\n  hosts: all\n  tasks:\n    - name: Update\n      ansible.builtin.apt:\n        update_cache: yes\n");
+    lab.write("infra/playbooks/b.yml", "- name: Containers\n  hosts: all\n  tasks: []\n");
+    const root = ".ansible/collections/ansible_collections";
+    lab.write(`${root}/ansible/posix/MANIFEST.json`, JSON.stringify({ collection_info: { namespace: "ansible", name: "posix", version: "2.1.0" } }));
+    lab.write(`${root}/ansible.posix-2.1.0.info/GALAXY.yml`, "name: ansible.posix\nserver: https://galaxy.ansible.com/api/\nversion: 2.1.0\n");
+    const base = lab.deps({ now: () => new Date("2026-06-15T10:15:00.000Z"), env: { HOME: lab.home, PATH: "/usr/bin" } });
+    Object.assign(ansibleTuiDeps, base, {
+      exec: async (call: Parameters<NonNullable<typeof base.exec>>[0]) => {
+        const said = (stdout: string, code = 0) => ({ code, stdout, stderr: "" });
+        const program = call.argv[0]!.split("/").at(-1);
+        const last = call.argv.at(-1)!;
+        if (program === "git") return said("", 1);
+        if (program === "ansible-galaxy") return said(call.argv[1] === "collection" ? JSON.stringify({ [lab.path(root)]: { "ansible.posix": { version: "2.1.0" } } }) : `# ${lab.path("infra/roles")}\n`);
+        if (program === "ansible-doc") {
+          if (!call.argv.includes("--list") && !call.argv.includes("-l")) return said(fixture("doc-user.json"));
+          return said(last.startsWith("ansible.builtin") ? fixture("doc-list-builtin.json") : last.startsWith("ansible.posix") ? fixture("doc-list-posix.json") : "{}");
+        }
+        if (program === "ansible-lint") {
+          const file = join(call.cwd, "playbooks/a.yml");
+          if (call.argv.some(one => one.startsWith("--fix"))) writeFileSync(file, readFileSync(file, "utf8").replace(": yes", ": true"));
+          return readFileSync(file, "utf8").includes(": yes") ? said(fixture("lint-findings.json").replaceAll("nada.falta", "community.docker"), 2) : said(fixture("lint-clean.json"));
+        }
+        return base.exec!(call);
+      },
+    });
+    await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
+      const part = async (which: "galaxy" | "modules" | "lint" | "templates") => {
+        for (let i = 0; i < 10 && !ui.frame().includes(`◉ ${tr(`ans.t.part.${which}`)}`); i++) await ui.key("ARROW_RIGHT");
+        await ui.wait(frame => frame.includes(`◉ ${tr(`ans.t.part.${which}`)}`) && !frame.includes(tr("ans.t.reading")), `the part ${which}`);
+      };
+      await ui.wait(frame => frame.includes("infra"), "the projects");
+      await ui.key("RETURN");
+      await part("galaxy");
+      ui.save("ansible-galaxy", "ansible", "galaxy", "community.docker");
+      await part("modules");
+      await ui.key("/");
+      await ui.type("user");
+      await ui.key("RETURN");
+      await ui.wait(frame => /▌ ansible\.builtin\.user/.test(frame), "the module that was searched");
+      await ui.key("RETURN");
+      await ui.wait(frame => frame.includes(tr("ans.t.mo.required")), "the documentation of the module");
+      ui.save("ansible-modulos", "ansible", "modules", "ansible.builtin.user");
+      await part("lint");
+      await ui.key("v");
+      await ui.wait(frame => frame.includes("name[missing]"), "the check");
+      ui.save("ansible-conferencia", "ansible", "lint", "name[missing]");
+      await ui.key("f");
+      await ui.key("RETURN");
+      await ui.wait(frame => frame.includes(tr("ans.t.planHead")), "the plan of the correction");
+      ui.save("ansible-correcao", "ansible", "fix", "update_cache");
+      await ui.key("ESCAPE");
+      await part("templates");
+      await ui.wait(frame => frame.includes(showTemplate("vps-setup").title[lang]), "the templates");
+      ui.save("ansible-modelos", "ansible", "templates", showTemplate("vps-setup").title[lang]);
+    }, "ansible");
+  } finally {
+    for (const name of Object.keys(ansibleTuiDeps)) delete (ansibleTuiDeps as Record<string, unknown>)[name];
+    lab.close();
+    mocked.mockReturnValue(before as never);
+    Object.assign(process.env, saved);
+  }
+}
+
 await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   ui.save("inicio", "overview", "main", "oficina-" + id);
   await ui.key("?");
@@ -437,6 +523,8 @@ await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   if (has("docker")) await dockerFlow(ui);
   if (capabilities.includes("migrate")) await migrateFlow(ui);
 });
+// Ansible does not run on Windows, so the WSL edition has no frames of its tools.
+if (id !== "wsl" && availableScreens().some(screen => screen.id === "ansible")) await ansibleFlow();
 // The narrowest reference size, kept for the Linux guide.
 if (id === "linux") await capture(80, 24, async ui => {
   await open(ui, "logs");

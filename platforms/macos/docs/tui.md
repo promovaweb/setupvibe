@@ -98,24 +98,24 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 | Ansible | `↑` `↓`, `j` `k` | escolhe o projeto, a máquina, o grupo, o segredo ou o ambiente |
-| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta; em **Playbooks** e **Histórico**, lê os detalhes do item escolhido |
-| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves**, **Diagnóstico**, **Playbooks** e **Histórico** |
-| Ansible | `n` | nos projetos, registra uma pasta; em **Máquinas**, cria uma máquina; em **Segredos**, cria um segredo |
-| Ansible | `i` | nos projetos, cria um projeto; em **Chaves**, importa uma cópia da chave |
+| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta; em **Playbooks** e **Histórico**, lê os detalhes do item escolhido; em **Módulos** e **Modelos**, abre ou fecha os detalhes |
+| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves**, **Diagnóstico**, **Playbooks**, **Histórico**, **Galaxy**, **Módulos**, **Conferência** e **Modelos** |
+| Ansible | `n` | nos projetos, registra uma pasta; em **Máquinas**, cria uma máquina; em **Segredos**, cria um segredo; em **Módulos**, vai para a próxima página |
+| Ansible | `i` | nos projetos, cria um projeto; em **Chaves**, importa uma cópia da chave; em **Galaxy**, instala o que falta |
 | Ansible | `e` | nos projetos, aponta a pasta nova quando a antiga sumiu; em **Máquinas**, edita; em **Segredos**, troca o valor |
-| Ansible | `d` | tira o projeto da lista ou remove a máquina, o grupo, o segredo ou a chave |
-| Ansible | `g` | em **Máquinas**, cria um grupo; em **Segredos** e em **Chaves**, gera um valor aleatório |
-| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma; em **Playbooks**, `v` confere a sintaxe |
+| Ansible | `d` | tira o projeto da lista ou remove a máquina, o grupo, o segredo ou a chave; em **Galaxy**, remove a role ou coleção escolhida |
+| Ansible | `g` | em **Máquinas**, cria um grupo; em **Segredos** e em **Chaves**, gera um valor aleatório; em **Conferência** e depois de aplicar um modelo, abre o **Galaxy** quando faltam coleções |
+| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma; em **Playbooks**, `v` confere a sintaxe; em **Conferência**, `v` confere o projeto; no plano e no resultado de um modelo, `x` abre **Segredos** |
 | Ansible | `t` | em **Máquinas**, testa a conexão do que está escolhido; em **Chaves**, troca a chave ou termina uma troca |
-| Ansible | `f` | em **Máquinas**, lê o sistema, a memória, os discos e os endereços da máquina |
-| Ansible | `p` | em **Segredos**, cifra um valor aberto encontrado nos arquivos |
-| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia; em **Playbooks**, `s` simula e `r` executa; em **Histórico**, `r` repete nas máquinas que falharam |
-| Ansible | `a`, `c` | em **Playbooks**, `a` abre o comando avulso; durante uma execução ao vivo, `c` pede confirmação para cancelar |
-| Ansible | `o` | em **Máquinas**, **Segredos** e **Playbooks**, troca de ambiente |
-| Ansible | `/` | filtra projetos, máquinas, segredos, playbooks ou execuções; `Enter` aplica e `Esc` limpa |
+| Ansible | `f` | em **Máquinas**, lê o sistema, a memória, os discos e os endereços da máquina; em **Conferência**, corrige as regras que você marcar |
+| Ansible | `p` | em **Segredos**, cifra um valor aberto encontrado nos arquivos; em **Módulos**, volta uma página |
+| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia; em **Playbooks**, `s` simula e `r` executa; em **Histórico**, `r` repete nas máquinas que falharam; depois de aplicar um modelo, `s` simula o playbook criado |
+| Ansible | `a`, `c` | em **Playbooks**, `a` abre o comando avulso; em **Galaxy**, `a` atualiza; em **Modelos**, `a` aplica; durante uma execução ao vivo, uma instalação ou uma correção, `c` pede confirmação para cancelar |
+| Ansible | `o` | em **Máquinas**, **Segredos**, **Playbooks** e **Modelos**, troca de ambiente |
+| Ansible | `/` | filtra projetos, máquinas, segredos, playbooks, execuções, roles e coleções, módulos, achados ou modelos; `Enter` aplica e `Esc` limpa |
 | Ansible | `u` | lê de novo |
 | Ansible | `PgUp` `PgDn` | rolam o painel ou o plano |
-| Ansible | `Esc` | volta à lista de projetos; no plano, cancela |
+| Ansible | `Esc` | volta à lista de projetos; no plano e durante uma conferência, cancela |
 
 ![Ajuda do Inventário da edição macOS, com as teclas da tela](../../../docs/images/tui/macos-ajuda.png)
 
@@ -194,14 +194,22 @@ permitidas; `Esc` ou `Backspace` voltam à lista no mesmo item.
 
 ![Sobre na edição macOS: versão, executável e créditos](../../../docs/images/tui/macos-sobre.png)
 
-**Ansible.** Abra o cartão 8 ou execute `{{bin}} tui --tab ansible`. O módulo cuida dos projetos Ansible registrados nesta edição: máquinas, segredos cifrados, chaves e diagnóstico. Quem nunca usou o Ansible encontra os termos e um exemplo completo na página de conceito Ansible.
+**Ansible.** Abra o cartão 8 ou execute `{{bin}} tui --tab ansible`. O módulo cuida dos projetos Ansible registrados nesta edição: máquinas, segredos cifrados, chaves, diagnóstico, playbooks, histórico, Galaxy, módulos, conferência e modelos. Quem nunca usou o Ansible encontra os termos e um exemplo completo na página de conceito Ansible.
 
-A primeira tela lista os projetos, com a pasta, os ambientes e o estado da chave. `n` registra uma pasta que já existe e `i` cria um projeto novo. `Enter` abre o projeto em quatro partes, trocadas com `←` e `→`:
+A primeira tela lista os projetos, com a pasta, os ambientes e o estado da chave. `n` registra uma pasta que já existe e `i` cria um projeto novo. `Enter` abre o projeto em dez partes, trocadas com `←` e `→`:
 
 - **Máquinas**: os grupos e as máquinas do ambiente. A máquina escolhida mostra o endereço, os grupos e cada variável com o arquivo de onde vem.
 - **Segredos**: os nomes, onde cada um é usado e em qual ambiente falta. Os valores abertos nos arquivos aparecem com o motivo, e `p` cifra o escolhido.
 - **Chaves**: se a chave de cada ambiente abre os arquivos e quando foi feita a última cópia.
 - **Diagnóstico**: o que falta para o projeto funcionar, com a solução de cada ponto.
+- **Playbooks**: os playbooks do projeto, com alvo e última execução; `Enter` mostra tarefas, tags, máquinas alcançadas e avisos. `v` confere sintaxe, `s` simula, `r` executa e `a` roda comando avulso, sempre com formulário (ambiente visível e demais opções em **Mais opções**), plano e confirmação. Durante a execução ao vivo, o painel mostra a tarefa atual, a barra de progresso e o estado de cada máquina; `c` cancela com confirmação e `q` avisa antes de sair.
+- **Histórico**: as execuções gravadas, com estado, autor e duração; `Enter` abre o resultado por máquina, os eventos e as diferenças, e `r` repete nas máquinas que falharam.
+- **Galaxy**: as roles e coleções que o projeto pede no `requirements.yml`, com o que falta primeiro. `i` instala o que falta, `a` atualiza e `d` remove a escolhida. O plano mostra a origem e a pasta de cada uma antes de confirmar. Quando a internet falha, a tela diz que o problema é de rede.
+- **Módulos**: os módulos do Ansible e das coleções instaladas, em páginas (`n` e `p`). `/` procura em todos, e `Enter` abre ou fecha as opções, os valores aceitos, o padrão e os exemplos. A lista abre com o que já foi lido e se completa sozinha.
+- **Conferência**: `v` procura erros nos playbooks, nas roles e nas variáveis com o `ansible-lint`, sem mudar nada, e mostra os totais por gravidade e os achados de cada arquivo. `f` corrige as regras que você marcar: antes de gravar, o plano mostra a diferença, o que sobra e os arquivos que ficam de fora. Sem o `ansible-lint`, a tela mostra o comando que o instala.
+- **Modelos**: playbooks prontos para tarefas comuns. `Enter` mostra os avisos, as variáveis, os segredos e as tarefas, e `a` abre o formulário. Escolha o grupo de máquinas, preencha os campos e confira cada arquivo no plano. Se faltar um segredo, `x` abre a parte **Segredos**; um segredo ou uma chave privada digitados num campo são recusados. Depois de gravar, `s` abre a simulação do playbook criado e `g` abre o Galaxy quando faltam coleções.
+
+A conferência e os planos demorados param com `Esc`. Ao instalar, atualizar ou corrigir, `c` pede confirmação e cancela. A tela só volta, ou fecha com `q`, depois que o programa termina.
 
 Toda mudança mostra antes o plano, com a diferença em cada arquivo. A mesma tecla que abriu a ação confirma, as setas rolam e qualquer outra tecla cancela. O teste de conexão mostra o resultado de cada máquina, com o motivo da falha e o que fazer. Depois de gerar ou trocar uma chave, `s` exporta a cópia.
 

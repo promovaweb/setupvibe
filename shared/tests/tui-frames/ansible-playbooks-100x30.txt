@@ -1,5 +1,6 @@
  ╭─   infra · Playbooks ─────────────────────────────────────────────────────────────────────────╮
- │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ◉ Playbooks  ○ Histórico                      │
+ │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ◉ Playbooks  ○ Histórico  ○ Galaxy  ○ Módulos │
+ │ ○ Conferência  ○ Modelos                                                                       │
  │ Ambiente  ◉ producao                                                                           │
  │ [Enter] detalhes  [v] sintaxe  [s] simular  [r] executar  [a] avulso                           │
  │                                                                                                │
@@ -16,7 +17,6 @@
  │        1. Install nginx                                                          packages, web │
  │        2. Deploy config                                                                 config │
  │        3. Check database                                                                    db │
- │                                                                                                │
  │                                                                                                │
  │                                                                                                │
  │                                                                                                │

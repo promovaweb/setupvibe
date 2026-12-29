@@ -196,24 +196,24 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | Proxmox | `Tab` in the removal plan | turns the cleanup of backup jobs, replication and loose disks on or off |
 | Proxmox | `u` | reads the servers again; the module also reads them every 15 seconds |
 | Ansible | `↑` `↓`, `j` `k` | chooses the project, the machine, the group, the secret or the environment |
-| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing; in **Playbooks** and **History**, loads the details of the selected item |
-| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys**, **Diagnosis**, **Playbooks** and **History** |
-| Ansible | `n` | on projects, registers a folder; in **Machines**, creates a machine; in **Secrets**, creates a secret |
-| Ansible | `i` | on projects, creates a project; in **Keys**, imports a copy of the key |
+| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing; in **Playbooks** and **History**, loads the details of the selected item; in **Modules** and **Templates**, opens or closes the details |
+| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys**, **Diagnosis**, **Playbooks**, **History**, **Galaxy**, **Modules**, **Check** and **Templates** |
+| Ansible | `n` | on projects, registers a folder; in **Machines**, creates a machine; in **Secrets**, creates a secret; in **Modules**, goes to the next page |
+| Ansible | `i` | on projects, creates a project; in **Keys**, imports a copy of the key; in **Galaxy**, installs what is missing |
 | Ansible | `e` | on projects, points to the new folder when the old one is gone; in **Machines**, edits; in **Secrets**, changes the value |
-| Ansible | `d` | takes the project out of the list or removes the machine, the group, the secret or the key |
-| Ansible | `g` | in **Machines**, creates a group; in **Secrets** and **Keys**, generates a random value |
-| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out; in **Playbooks**, `v` checks syntax |
+| Ansible | `d` | takes the project out of the list or removes the machine, the group, the secret or the key; in **Galaxy**, removes the chosen role or collection |
+| Ansible | `g` | in **Machines**, creates a group; in **Secrets** and **Keys**, generates a random value; in **Check** and after applying a template, opens **Galaxy** when collections are missing |
+| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out; in **Playbooks**, `v` checks syntax; in **Check**, `v` checks the project; in the plan and in the result of a template, `x` opens **Secrets** |
 | Ansible | `t` | in **Machines**, tests the connection of what is chosen; in **Keys**, changes the key or finishes a change |
-| Ansible | `f` | in **Machines**, reads the system, the memory, the disks and the addresses of the machine |
-| Ansible | `p` | in **Secrets**, encrypts an open value found in the files |
-| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy; in **Playbooks**, `s` simulates and `r` runs; in **History**, `r` retries failed machines |
-| Ansible | `a`, `c` | in **Playbooks**, `a` opens the ad-hoc command form; during a live execution, `c` asks for confirmation to cancel |
-| Ansible | `o` | in **Machines**, **Secrets** and **Playbooks**, changes the environment |
-| Ansible | `/` | filters projects, machines, secrets, playbooks or executions; `Enter` applies and `Esc` clears |
+| Ansible | `f` | in **Machines**, reads the system, the memory, the disks and the addresses of the machine; in **Check**, corrects the rules you mark |
+| Ansible | `p` | in **Secrets**, encrypts an open value found in the files; in **Modules**, goes back one page |
+| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy; in **Playbooks**, `s` simulates and `r` runs; in **History**, `r` retries failed machines; after applying a template, `s` simulates the new playbook |
+| Ansible | `a`, `c` | in **Playbooks**, `a` opens the ad-hoc command form; in **Galaxy**, `a` upgrades; in **Templates**, `a` applies; during a live execution, an installation or a correction, `c` asks for confirmation to cancel |
+| Ansible | `o` | in **Machines**, **Secrets**, **Playbooks** and **Templates**, changes the environment |
+| Ansible | `/` | filters projects, machines, secrets, playbooks, executions, roles and collections, modules, findings or templates; `Enter` applies and `Esc` clears |
 | Ansible | `u` | reads again |
 | Ansible | `PgUp` `PgDn` | scroll the panel or the plan |
-| Ansible | `Esc` | goes back to the list of projects; in the plan, cancels |
+| Ansible | `Esc` | goes back to the list of projects; in the plan and during a check, cancels |
 | Docker | `Tab` | switches the collection: containers, services, stacks, networks, volumes and images |
 | Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
 | Docker | `Enter` | in the Stacks collection, opens the stack detail (services, networks, configs, secrets and source file) |
@@ -441,9 +441,9 @@ A failing server shows the cause and what to do, and the others stay visible. Th
 
 ### Ansible
 
-Open card **Ansible** or run `{{bin}} tui --tab ansible`. The module takes care of the Ansible projects registered in this edition: machines, encrypted secrets, keys and diagnosis. If you never used Ansible, the Ansible concept page has the terms and a full example.
+Open card **Ansible** or run `{{bin}} tui --tab ansible`. The module takes care of the Ansible projects registered in this edition: machines, encrypted secrets, keys, diagnosis, playbooks, history, Galaxy, modules, check and templates. If you never used Ansible, the Ansible concept page has the terms and a full example.
 
-The first screen lists the projects, with the folder, the environments and the state of the key. `n` registers a folder that already exists and `i` creates a new project. `Enter` opens the project in six parts, changed with `←` and `→`:
+The first screen lists the projects, with the folder, the environments and the state of the key. `n` registers a folder that already exists and `i` creates a new project. `Enter` opens the project in ten parts, changed with `←` and `→`:
 
 - **Machines**: the groups and the machines of the environment. The chosen machine shows the address, the groups and each variable with the file it comes from.
 - **Secrets**: the names, where each one is used and which environment does not have it. The open values in the files appear with the reason, and `p` encrypts the chosen one.
@@ -451,6 +451,12 @@ The first screen lists the projects, with the folder, the environments and the s
 - **Diagnosis**: what is missing for the project to work, with the solution of each point.
 - **Playbooks**: the playbooks of the project, with target and last run; `Enter` loads tasks, tags, reached machines and warnings. `v` checks syntax, `s` simulates, `r` runs and `a` opens an ad-hoc command, each with form (environment visible and extra options under **More options**), plan and confirmation. During live execution, the panel shows the current task, progress bar and per-machine state; `c` cancels with confirmation and `q` warns before quitting.
 - **History**: recorded executions, with status, actor and duration; `Enter` opens per-machine results, events and diffs, and `r` retries failed machines.
+- **Galaxy**: the roles and collections the project asks for in `requirements.yml`, with what is missing first. `i` installs what is missing, `a` upgrades and `d` removes the chosen one. The plan shows the origin and the folder of each one before you confirm. When the internet fails, the screen says the problem is the network.
+- **Modules**: the modules of Ansible and of the installed collections, in pages (`n` and `p`). `/` searches all of them, and `Enter` opens or closes the options, the accepted values, the default and the examples. The list opens with what was already read and completes by itself.
+- **Check**: `v` looks for errors in the playbooks, the roles and the variables with `ansible-lint`, without changing anything, and shows the totals by severity and the findings of each file. `f` corrects the rules you mark: before writing, the plan shows the difference, what remains and the files that are left out. Without `ansible-lint`, the screen shows the command that installs it.
+- **Templates**: ready playbooks for common tasks. `Enter` shows the warnings, the variables, the secrets and the tasks, and `a` opens the form. Choose the group of machines, fill in the fields and check each file in the plan. If a secret is missing, `x` opens the **Secrets** part; a secret or a private key typed in a field is refused. After writing, `s` opens the simulation of the new playbook and `g` opens Galaxy when collections are missing.
+
+The check and the plans that take long stop with `Esc`. When installing, upgrading or correcting, `c` asks for confirmation and cancels. The screen only comes back, or closes with `q`, after the program ends.
 
 Every change shows the plan first, with the difference in each file. The same key that opened the action confirms it, the arrows scroll and any other key cancels. The connection test shows the result of each machine, with the reason of the failure and what to do. After generating or changing a key, `s` exports the copy.
 

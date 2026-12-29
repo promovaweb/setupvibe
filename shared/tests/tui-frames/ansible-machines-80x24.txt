@@ -1,5 +1,6 @@
  ╭─   infra · Máquinas ──────────────────────────────────────────────────────╮
  │ ◉ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  │
+ │ ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                              │
  │ Ambiente  ○ homologacao  ◉ producao                                        │
  │ [n] nova máquina  [g] novo grupo  [v] variável  [e] editar  [d] remover    │
  │ [x] tirar variável  [t] testar conexão  [f] informações                    │
@@ -13,8 +14,7 @@
  │       ansible_host       10.0.0.11                             hosts.yml:8█│
  │       ansible_port       2222                                 hosts.yml:10█│
  │       ansible_user       deploy                                hosts.yml:9█│
- │       api_token          segredo                 group_vars/web/vars.yml:1█│
+ │       api_token          segredo                 group_vars/web/vars.yml:1 │
  │       copy_open          segredo                 group_vars/all/vars.yml:4 │
  │       db_password        {{ vault_db_password }} group_vars/all/vars.yml:3 │
- │       http_port          80                      group_vars/all/vars.yml:2 │
  ╰────────────────────────────────────────────────────────────────────────────╯

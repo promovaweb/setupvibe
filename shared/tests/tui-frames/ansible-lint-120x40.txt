@@ -1,0 +1,36 @@
+ ╭─   Projetos · 1 ────────────────╮  ╭─   infra · Conferência ─────────────────────────────────────────────────────╮
+ │ ▌ infra          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico    │
+ │ ▌ ~/infra · producao             │  │ ○ Galaxy  ○ Módulos  ◉ Conferência  ○ Modelos                                │
+ │                                  │  │ [v] conferir de novo  [f] corrigir  [g] abrir Galaxy                         │
+ │                                  │  │                                                                              │
+ │                                  │  │   Erros: 3 · avisos: 0 · notas: 0         Perfil basic (padrão do SetupVibe) │
+ │                                  │  │   Com correção automática: 1. Tecle f para ver a diferença.                  │
+ │                                  │  │   ! Coleções que faltam: nada.falta. Sem elas, os módulos aparecem como      │
+ │                                  │  │   desconhecidos. Tecle g para abrir o Galaxy.                                │
+ │                                  │  │                                                                              │
+ │                                  │  │   playbooks/a.yml                                                          2 │
+ │                                  │  │ ▌ 8    name[missing]                                                  ✗ erro │
+ │                                  │  │       Task/Handler: command uptime                                           │
+ │                                  │  │                                                                              │
+ │                                  │  │       Regra             name[missing]                                        │
+ │                                  │  │       Arquivo           playbooks/a.yml:8                                    │
+ │                                  │  │       Correção          À mão, no arquivo                                    │
+ │                                  │  │       Página            https://docs.ansible.com/projects/lint/rules/name/   │
+ │                                  │  │                                                                              │
+ │                                  │  │   9    yaml[truthy]                                                   ✗ erro │
+ │                                  │  │                                                                              │
+ │                                  │  │   playbooks/b.yml                                                          1 │
+ │                                  │  │   4    syntax-check[unknown-module]                                   ✗ erro │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ │                                  │  │                                                                              │
+ ╰──────────────────────────────────╯  ╰──────────────────────────────────────────────────────────────────────────────╯

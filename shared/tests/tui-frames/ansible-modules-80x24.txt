@@ -1,0 +1,20 @@
+ ╭─   infra · Módulos ───────────────────────────────────────────────────────╮
+ │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  │
+ │ ○ Galaxy  ◉ Módulos  ○ Conferência  ○ Modelos                              │
+ │ [Enter] documentação  [n] próxima página                                   │
+ │                                                                            │
+ │                                                                           █│
+ │ ▌ ansible.builtin.add_host           Add a host (and alternatively a grou… │
+ │       ansible.builtin.add_host                                             │
+ │       Manage user accounts                                                 │
+ │                                                                            │
+ │       Manage user accounts and user attributes.                            │
+ │       For Windows targets, use the ansible.windows.win_user module         │
+ │       instead.                                                             │
+ │                                                                            │
+ │       Opções · 40                                                          │
+ │       name  str                                                obrigatória │
+ │         Name of the user to create, remove or modify.                      │
+ │         Também: user                                                       │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯

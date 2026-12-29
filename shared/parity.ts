@@ -135,11 +135,11 @@ export const ANSIBLE_SURFACES: readonly AnsibleSurface[] = Object.freeze([
   // Spec 0113: the API and the MCP come first; the screens of the TUI and of the web are of the same spec.
   { command: "galaxy list", label: "roles and collections", web: `${ANSIBLE_READ}/:project/galaxy`, mcp: "ansible_projects galaxy", changes: false },
   { command: "galaxy install", label: "install what is asked", key: "i", web: "operation", mcp: "ansible_action galaxy install", required: YES },
-  { command: "galaxy upgrade", label: "upgrade what is asked", key: "u", web: "operation", mcp: "ansible_action galaxy upgrade", required: YES },
+  { command: "galaxy upgrade", label: "upgrade what is asked", key: "a", web: "operation", mcp: "ansible_action galaxy upgrade", required: YES },
   { command: "galaxy remove", label: "remove role or collection", key: "d", web: "operation", mcp: "ansible_action galaxy remove", required: YES },
   { command: "module list", label: "modules", web: `${ANSIBLE_READ}/:project/modules`, mcp: "ansible_projects modules", changes: false },
   { command: "module show", label: "one module", key: "enter", web: `${ANSIBLE_READ}/:project/module`, mcp: "ansible_projects module", changes: false },
-  { command: "lint run", label: "check project", key: "l", web: "operation", mcp: "ansible_action lint run", changes: false },
+  { command: "lint run", label: "check project", key: "v", web: "operation", mcp: "ansible_action lint run", changes: false },
   { command: "lint fix", label: "correct project", key: "f", web: "operation", mcp: "ansible_action lint fix", required: YES },
   { command: "template list", label: "templates", web: `${ANSIBLE_READ}/:project/templates`, mcp: "ansible_projects templates", changes: false },
   { command: "template show", label: "one template", key: "enter", web: `${ANSIBLE_READ}/:project/template`, mcp: "ansible_projects template", changes: false },

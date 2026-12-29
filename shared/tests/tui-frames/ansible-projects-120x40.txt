@@ -1,11 +1,12 @@
  ╭─   Projetos · 1 ────────────────╮  ╭─   infra · Máquinas ────────────────────────────────────────────────────────╮
  │ [n] registrar pasta              │  │ ◉ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico    │
- │ [i] criar projeto                │  │ Ambiente  ◉ homologacao  ○ producao                                          │
- │ [d] tirar da lista               │  │                                                                              │
- │                                  │  │ ▌ Todas as máquinas · 4                                                      │
- │ ▌ infra          ✓ Chave confere │  │       Variáveis · 0                                                          │
- │ ▌ ~/infra                        │  │       Nenhuma variável aqui.                                                 │
- │ ▌ homologacao, producao          │  │                                                                              │
+ │ [i] criar projeto                │  │ ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                                │
+ │ [d] tirar da lista               │  │ Ambiente  ◉ homologacao  ○ producao                                          │
+ │                                  │  │                                                                              │
+ │ ▌ infra          ✓ Chave confere │  │ ▌ Todas as máquinas · 4                                                      │
+ │ ▌ ~/infra                        │  │       Variáveis · 0                                                          │
+ │ ▌ homologacao, producao          │  │       Nenhuma variável aqui.                                                 │
+ │                                  │  │                                                                              │
  │                                  │  │   prod · 4                                                                   │
  │                                  │  │     db · 1                                                                   │
  │                                  │  │       db-01                                                                  │
@@ -13,7 +14,6 @@
  │                                  │  │       web-01                                                                 │
  │                                  │  │       web-02                                                                 │
  │                                  │  │       web-09                                                                 │
- │                                  │  │                                                                              │
  │                                  │  │                                                                              │
  │                                  │  │                                                                              │
  │                                  │  │                                                                              │

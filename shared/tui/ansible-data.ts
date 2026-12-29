@@ -34,16 +34,28 @@ export interface Failure {
   /** `reason` of the refusal, or the name of the exit code (`credentials`, `usage`). */
   kind: string;
   message: string;
-  /** How to install Ansible, when that is what is missing. */
+  /** How to install what is missing: `program`, which is Ansible or its lint. */
   install?: string;
+  program?: string;
+  /** Field that was refused. */
+  field?: string;
+  /** What an installation that failed had already brought, and what it did not. */
+  added?: string[];
+  missing?: string[];
+}
+
+/** A command that ended with an error and still has something to show. */
+export class CommandFailure extends Error {
+  constructor(readonly failure: Failure) { super(failure.message); }
 }
 
 export function failureOf(e: unknown): Failure {
+  if (e instanceof CommandFailure) return { ...e.failure, message: clean(e.failure.message) };
   const message = clean(e instanceof Error ? e.message : String(e));
   if (!(e instanceof AppError)) return { kind: "other", message };
-  const { reason, install } = (e.details ?? {}) as { reason?: unknown; install?: unknown };
-  if (typeof install === "string") return { kind: "missing", message, install };
-  return { kind: typeof reason === "string" ? reason : exitCodeName(e.code).toLowerCase(), message };
+  const { reason, install, program, field } = (e.details ?? {}) as { reason?: unknown; install?: unknown; program?: unknown; field?: unknown };
+  if (typeof install === "string") return { kind: "missing", message, install, ...(typeof program === "string" ? { program } : {}) };
+  return { kind: typeof reason === "string" ? reason : exitCodeName(e.code).toLowerCase(), message, ...(typeof field === "string" ? { field } : {}) };
 }
 
 /** A path as a person writes it: the home folder is `~`. */
@@ -147,6 +159,16 @@ export async function readMachines(project: string, environment: string): Promis
     own: Object.fromEntries([...["all", ...places.groups].map((name) => [`group:${name}`, open("group", name)]), ...places.hosts.map((name) => [`host:${name}`, open("host", name)])]),
     direct: Object.fromEntries(inventory.hosts.map(({ name }) => [name, [...files.groups].filter(([group, node]) => group !== "all" && group !== "ungrouped" && node.hosts.has(name)).map(([group]) => group)])),
   };
+}
+
+/** Groups and machines a playbook can be for. Ansible is asked only when a script or an encrypted file has them. */
+export async function readPlaces(project: string, environment: string): Promise<Places> {
+  const at = target(project, environment);
+  const files = new EnvironmentFiles(at.project, at.environment);
+  if (!files.sources.some((one) => one.format === "dynamic" || one.format === "encrypted")) return placesOf(files);
+  const { inventory } = await readInventory(at.project, at.environment, ansibleTuiDeps);
+  const names = (groups: EnvironmentInventory["groups"]): string[] => groups.flatMap((one) => [one.name, ...names(one.children)]);
+  return { groups: [...new Set(names(inventory.groups))].filter((name) => name !== "all" && name !== "ungrouped"), hosts: inventory.hosts.map((one) => one.name) };
 }
 
 export interface SecretsRead extends SecretList {

@@ -1,6 +1,6 @@
 /**
  * What the Ansible screen says (spec 0109, FR-011): the lines of the list of
- * projects, of the four parts of a project, of a plan and of a result, in the
+ * projects, of the first four parts of a project, of a plan and of a result, in the
  * language of the TUI. Every state has a symbol, a color and a word. No value
  * of a secret gets here: the reads bring the mask in its place.
  */
@@ -17,7 +17,7 @@ import { adhocPlanLines, executionResultLines, isAdhocPlanData, isExecutionDoneD
 import { hasText, tr, type TextKey } from "./i18n.ts";
 import { clean } from "./virtual-details.ts";
 
-export const PARTS = ["machines", "secrets", "keys", "doctor", "playbooks", "history"] as const;
+export const PARTS = ["machines", "secrets", "keys", "doctor", "playbooks", "history", "galaxy", "modules", "lint", "templates"] as const;
 export type Part = (typeof PARTS)[number];
 
 /** A list and what explains the chosen item, side by side or one inside the other. */
@@ -311,7 +311,7 @@ export function doctorPart(checks: readonly DoctorCheck[], width: number): PartV
 /* ------------------------------------------------------- Plans and results */
 
 interface PlanFile { path: string; action: string; diff?: string; content?: string; encrypted?: boolean }
-interface PlanData { files?: Array<PlanFile | string>; notes?: string[]; changed?: boolean; encryptedFiles?: number; skipped?: string[]; resumes?: boolean; from?: { project: string; environment: string }; keysKept?: string[]; warning?: string | null; backup?: string | null; path?: string }
+interface PlanData { unchanged?: boolean; files?: Array<PlanFile | string>; notes?: string[]; changed?: boolean; encryptedFiles?: number; skipped?: string[]; resumes?: boolean; from?: { project: string; environment: string }; keysKept?: string[]; warning?: string | null; backup?: string | null; path?: string }
 
 const NOTES: ReadonlyArray<readonly [RegExp, TextKey]> = [
   [/^(\S+) stays: delete it if nothing else uses it\.$/, "ans.t.m.stays"],
@@ -332,8 +332,8 @@ export function noteText(note: string): string {
 
 /** True when there is nothing to write. */
 export const isNoop = (job: Job, data: unknown): boolean => {
-  const { files, changed } = (data ?? {}) as PlanData;
-  return changed === false || (["host", "group", "var"].includes(job.request.path[0]!) && files?.length === 0);
+  const { files, changed, unchanged } = (data ?? {}) as PlanData;
+  return changed === false || unchanged === true || (["host", "group", "var"].includes(job.request.path[0]!) && files?.length === 0);
 };
 
 function diffLines(diff: string, width: number): Line[] {
@@ -343,7 +343,8 @@ function diffLines(diff: string, width: number): Line[] {
   });
 }
 
-function fileLines(files: PlanData["files"], width: number): Line[] {
+/** Each file of a plan, with what is done to it and the difference. */
+export function fileLines(files: PlanData["files"], width: number): Line[] {
   return (files ?? []).flatMap((one): Line[] => {
     if (typeof one === "string") return [line(span("~ ", "warn"), span(cutStart(one, width - 2)))];
     const action = hasText(`ans.t.file.${one.action}`) ? tr(`ans.t.file.${one.action}` as TextKey) : one.action;
@@ -396,12 +397,15 @@ export function resultLines(job: Job, data: unknown, width: number): Line[] {
 /** Why something did not happen and the way out. */
 export function failureLines(failure: Failure, width: number, hint?: string): Line[] {
   if (failure.kind === "missing") {
-    return [...paragraph(`✗ ${tr("ans.t.missing")}`, width, "error"), BLANK, ...paragraph(tr("ans.t.missingBody"), width), ...paragraph(failure.install ?? "", width, "accent"), ...(hint ? [BLANK, ...paragraph(hint, width, "dim")] : [])];
+    const lint = failure.program === "ansible-lint";
+    return [...paragraph(`✗ ${tr(lint ? "ans.t.li.missing" : "ans.t.missing")}`, width, "error"), BLANK, ...paragraph(tr(lint ? "ans.t.li.missingBody" : "ans.t.missingBody"), width), ...paragraph(failure.install ?? "", width, "accent"), ...(hint ? [BLANK, ...paragraph(hint, width, "dim")] : [])];
   }
   const key = `ans.t.e.${failure.kind}`;
   return [
     ...paragraph(`✗ ${hasText(key) ? tr(key) : tr("ans.t.failed")}`, width, "error"),
-    ...(hasText(key) && ["changed", "wrong-phrase", "short-phrase", "folder-gone"].includes(failure.kind) ? [] : [BLANK, ...paragraph(failure.message, width, hasText(key) ? "dim" : "text")]),
+    ...(hasText(key) && ["changed", "wrong-phrase", "short-phrase", "folder-gone", "cancelled", "interrupted"].includes(failure.kind) ? [] : [BLANK, ...paragraph(failure.message, width, hasText(key) ? "dim" : "text")]),
+    ...(failure.added?.length ? [BLANK, ...paragraph(tr("ans.t.g.before", { names: failure.added.join(", ") }), width)] : []),
+    ...(failure.missing?.length ? [BLANK, ...paragraph(tr("ans.t.g.stillMissing", { names: failure.missing.join(", ") }), width)] : []),
     ...(hint ? [BLANK, ...paragraph(hint, width, "dim")] : []),
   ];
 }

@@ -1,0 +1,56 @@
+ ╭─   Projetos · 1 ────────────────────────────────╮  ╭─   infra · Módulos ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ▌ infra                          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  ○ Galaxy  ◉ Módulos  ○ Conferência  ○ Modelos                     │
+ │ ▌ ~/infra · producao                             │  │ [Enter] documentação  [n] próxima página                                                                                                     │
+ │                                                  │  │                                                                                                                                              │
+ │                                                  │  │   Página 1 de 2 · 98 módulos                                         █   Detalhes                                                           █│
+ │                                                  │  │                                                                      █                                                                      █│
+ │                                                  │  │ ▌ ansible.builtin.add_host           Add a host (and alternatively a…█   ansible.builtin.add_host                                           █│
+ │                                                  │  │   ansible.builtin.apt                Manages apt-packages            █   Manage user accounts                                               █│
+ │                                                  │  │   ansible.builtin.apt_key            Add or remove an apt key        █                                                                      █│
+ │                                                  │  │   ansible.builtin.apt_repository     Add and remove APT repositories █   Manage user accounts and user attributes.                          █│
+ │                                                  │  │   ansible.builtin.assemble           Assemble configuration files fr…█   For Windows targets, use the ansible.windows.win_user module       █│
+ │                                                  │  │   ansible.builtin.assert             Asserts given expressions are t…█   instead.                                                           █│
+ │                                                  │  │   ansible.builtin.async_status       Obtain status of asynchronous t…█                                                                       │
+ │                                                  │  │   ansible.builtin.blockinfile        Insert/update/remove a text blo…█   Opções · 40                                                         │
+ │                                                  │  │   ansible.builtin.command            Execute commands on targets     █   name  str                                               obrigatória │
+ │                                                  │  │   ansible.builtin.copy               Copy files to remote locations  █     Name of the user to create, remove or modify.                     │
+ │                                                  │  │   ansible.builtin.cron               Manage cron.d and crontab entri…█     Também: user                                                      │
+ │                                                  │  │   ansible.builtin.deb822_repository  Add and remove deb822 formatted…█                                                                       │
+ │                                                  │  │   ansible.builtin.debconf            Configure a .deb package        █   append  bool                                                        │
+ │                                                  │  │   ansible.builtin.debug              Print statements during executi…█     If true, add the user to the groups specified in groups.          │
+ │                                                  │  │   ansible.builtin.dnf                Manages packages with the dnf p…█     If false, user will only be added to the groups specified in      │
+ │                                                  │  │   ansible.builtin.dnf5               Manages packages with the dnf5 …█     groups, removing them from all other groups.                      │
+ │                                                  │  │   ansible.builtin.dpkg_selections    Dpkg package selection selectio…█     Padrão: false                                                     │
+ │                                                  │  │   ansible.builtin.expect             Executes a command and responds…█                                                                       │
+ │                                                  │  │   ansible.builtin.fail               Fail with custom message        █   authorization  str                                                  │
+ │                                                  │  │   ansible.builtin.fetch              Fetch files from remote nodes   █     Sets the authorization of the user.                               │
+ │                                                  │  │   ansible.builtin.file               Manage files and file properties█     Can set multiple authorizations using comma separation.           │
+ │                                                  │  │   ansible.builtin.find               Return a list of files based on…█     To delete all authorizations, use authorization=''.               │
+ │                                                  │  │   ansible.builtin.gather_facts       Gathers facts about remote hosts█     Currently supported on Illumos/Solaris. Does nothing when used    │
+ │                                                  │  │   ansible.builtin.get_url            Downloads files from HTTP, HTTP…█     with other platforms.                                             │
+ │                                                  │  │   ansible.builtin.getent             A wrapper to the unix getent ut…█                                                                       │
+ │                                                  │  │   ansible.builtin.git                Deploy software (or files) from…█   comment  str                                                        │
+ │                                                  │  │   ansible.builtin.group              Add or remove groups            █     Optionally sets the description (aka GECOS) of user account.      │
+ │                                                  │  │   ansible.builtin.group_by           Create Ansible groups based on …█     On macOS, this defaults to the name option.                       │
+ │                                                  │  │   ansible.builtin.hostname           Manage hostname                 █                                                                       │
+ │                                                  │  │   ansible.builtin.import_playbook    Import a playbook               █   create_home  bool                                                   │
+ │                                                  │  │   ansible.builtin.import_role        Import a role into a play       █     Unless set to false, a home directory will be made for the user   │
+ │                                                  │  │   ansible.builtin.import_tasks       Import a task list              █     when the account is created or if the home directory does not     │
+ │                                                  │  │   ansible.builtin.include_role       Load and execute a role         █     exist.                                                            │
+ │                                                  │  │   ansible.builtin.include_tasks      Dynamically include a task list █     Changed from createhome to create_home in Ansible 2.5.            │
+ │                                                  │  │   ansible.builtin.include_vars       Load variables from files, dyna…█     Padrão: true                                                      │
+ │                                                  │  │   ansible.builtin.iptables           Modify iptables rules           █     Também: createhome                                                │
+ │                                                  │  │   ansible.builtin.known_hosts        Add or remove a host from the k…█                                                                       │
+ │                                                  │  │   ansible.builtin.lineinfile         Manage lines in text files      █   expires  float                                                      │
+ │                                                  │  │   ansible.builtin.meta               Execute Ansible 'actions'       █     An expiry time for the user in epoch, it will be ignored on       │
+ │                                                  │  │   ansible.builtin.mount_facts        Retrieve mount information      █     platforms that do not support this.                               │
+ │                                                  │  │   ansible.builtin.package            Generic OS package manager      █     Currently supported on GNU/Linux, FreeBSD, and DragonFlyBSD.      │
+ │                                                  │  │   ansible.builtin.package_facts      Package information as facts    █     Since Ansible 2.6 you can remove the expiry time by specifying a  │
+ │                                                  │  │   ansible.builtin.pause              Pause playbook execution        █     negative value. Currently supported on GNU/Linux and FreeBSD.     │
+ │                                                  │  │   ansible.builtin.ping               Try to connect to host, verify …█                                                                       │
+ │                                                  │  │   ansible.builtin.pip                Manages Python library dependen…█   force  bool                                                         │
+ │                                                  │  │   ansible.builtin.raw                Executes a low-down and dirty c…█     This only affects state=absent, it forces removal of the user     │
+ │                                                  │  │   ansible.builtin.reboot             Reboot a machine                █     and associated directories on supported platforms.                │
+ │                                                  │  │   ansible.builtin.replace            Replace all instances of a part…█     The behavior is the same as userdel --force, check the man page   │
+ │                                                  │  │   ansible.builtin.rpm_key            Adds or removes a gpg key from …      for userdel on your system for details and support.               │
+ ╰──────────────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

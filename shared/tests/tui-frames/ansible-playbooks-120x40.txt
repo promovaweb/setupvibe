@@ -1,6 +1,7 @@
  ╭─   Projetos · 1 ────────────────╮  ╭─   infra · Playbooks ───────────────────────────────────────────────────────╮
  │ ▌ infra          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ◉ Playbooks  ○ Histórico    │
- │ ▌ ~/infra · producao             │  │ Ambiente  ◉ producao                                                         │
+ │ ▌ ~/infra · producao             │  │ ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                                │
+ │                                  │  │ Ambiente  ◉ producao                                                         │
  │                                  │  │ [Enter] detalhes  [v] sintaxe  [s] simular  [r] executar  [a] avulso         │
  │                                  │  │                                                                              │
  │                                  │  │ ▌ playbooks/site.yml                                         ! Falha parcial │
@@ -16,7 +17,6 @@
  │                                  │  │        1. Install nginx                                        packages, web │
  │                                  │  │        2. Deploy config                                               config │
  │                                  │  │        3. Check database                                                  db │
- │                                  │  │                                                                              │
  │                                  │  │                                                                              │
  │                                  │  │                                                                              │
  │                                  │  │                                                                              │

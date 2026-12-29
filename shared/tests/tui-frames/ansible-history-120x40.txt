@@ -1,6 +1,7 @@
  ╭─   Projetos · 1 ────────────────╮  ╭─   infra · Histórico ───────────────────────────────────────────────────────╮
  │ ▌ infra          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ◉ Histórico    │
- │ ▌ ~/infra · producao             │  │ [Enter] detalhes  [r] repetir falhas                                         │
+ │ ▌ ~/infra · producao             │  │ ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                                │
+ │                                  │  │ [Enter] detalhes  [r] repetir falhas                                         │
  │                                  │  │                                                                              │
  │                                  │  │ ▌ playbooks/site.yml                                         ! Falha parcial │
  │                                  │  │ ▌ run-fail-02 · execução · producao · tui · 8s                               │
@@ -25,7 +26,6 @@
  │                                  │  │                                                                              │
  │                                  │  │   playbooks/site.yml                                             ✓ Concluída │
  │                                  │  │   run-ok-01 · execução · producao · tui · 12s                                │
- │                                  │  │                                                                              │
  │                                  │  │                                                                              │
  │                                  │  │                                                                              │
  │                                  │  │                                                                              │

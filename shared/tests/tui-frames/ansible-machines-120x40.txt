@@ -1,7 +1,8 @@
  ╭─   Projetos · 1 ────────────────╮  ╭─   infra · Máquinas ────────────────────────────────────────────────────────╮
  │ ▌ infra          ✓ Chave confere │  │ ◉ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico    │
- │ ▌ ~/infra                        │  │ Ambiente  ○ homologacao  ◉ producao                                          │
- │ ▌ homologacao, producao          │  │ [n] nova máquina  [g] novo grupo  [v] variável  [e] editar  [d] remover      │
+ │ ▌ ~/infra                        │  │ ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                                │
+ │ ▌ homologacao, producao          │  │ Ambiente  ○ homologacao  ◉ producao                                          │
+ │                                  │  │ [n] nova máquina  [g] novo grupo  [v] variável  [e] editar  [d] remover      │
  │                                  │  │ [x] tirar variável  [t] testar conexão  [f] informações  [o] trocar ambiente │
  │                                  │  │                                                                              │
  │                                  │  │   Todas as máquinas · 3                                                      │
@@ -27,7 +28,6 @@
  │                                  │  │       vault_db_password  segredo                  group_vars/all/vault.yml:1 │
  │                                  │  │                                                                              │
  │                                  │  │       web-02                                                                 │
- │                                  │  │                                                                              │
  │                                  │  │                                                                              │
  │                                  │  │                                                                              │
  │                                  │  │                                                                              │

@@ -1,5 +1,5 @@
  ╭─   Projetos · 1 ────────────────────────────────╮  ╭─   infra · Máquinas ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
- │ [n] registrar pasta  [i] criar projeto           │  │ ◉ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico                                                                    │
+ │ [n] registrar pasta  [i] criar projeto           │  │ ◉ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                     │
  │ [d] tirar da lista                               │  │ Ambiente  ◉ homologacao  ○ producao                                                                                                          │
  │                                                  │  │                                                                                                                                              │
  │ ▌ infra                          ✓ Chave confere │  │ ▌ Todas as máquinas · 4                                                  Detalhes                                                            │

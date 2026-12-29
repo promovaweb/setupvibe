@@ -1,5 +1,5 @@
  ╭─   Projetos · 1 ────────────────────────────────╮  ╭─   infra · Playbooks ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
- │ ▌ infra                          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ◉ Playbooks  ○ Histórico                                                                    │
+ │ ▌ infra                          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ◉ Playbooks  ○ Histórico  ○ Galaxy  ○ Módulos  ○ Conferência  ○ Modelos                     │
  │ ▌ ~/infra · producao                             │  │ Ambiente  ◉ producao                                                                                                                         │
  │                                                  │  │ [Enter] detalhes  [v] sintaxe  [s] simular  [r] executar  [a] avulso                                                                         │
  │                                                  │  │                                                                                                                                              │

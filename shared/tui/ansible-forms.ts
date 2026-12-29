@@ -15,7 +15,7 @@ import { looksSecret } from "../ansible/run.ts";
 import { DEFAULT_LENGTH, type SecretRow } from "../ansible/secrets.ts";
 import { MIN_PHRASE, type KeyRow } from "../ansible/keys.ts";
 import type { InventoryHostDetail, InventoryVariable } from "../ansible/inventory.ts";
-import { ansibleTuiDeps, type CommandRequest, type MachinesRead, type Places } from "./ansible-data.ts";
+import { ansibleTuiDeps, type CommandRequest, type Failure, type MachinesRead, type Places } from "./ansible-data.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import type { FormField, FormItem, FormLook, FormProblem, FormValues } from "./proxmox-form.ts";
 
@@ -45,6 +45,15 @@ export interface Job {
   localPlan?: boolean;
   /** True when the command streams live execution events and supports cancellation. */
   streaming?: boolean;
+  /** True when it only reads: it runs at once, without a plan. */
+  direct?: boolean;
+  /** What the screen says while the plan is made and while it runs, when the usual words do not fit. */
+  planning?: string;
+  working?: string;
+  /** What is asked before cancelling it, or said after cancelling one that only reads. Only a job with it can be cancelled. */
+  cancel?: string;
+  /** A refusal of the command in the language of the screen. */
+  explain?: (failure: Failure) => string | undefined;
 }
 
 /** A form ready to open: what it shows, and what it does with the answer. */

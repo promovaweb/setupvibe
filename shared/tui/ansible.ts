@@ -1,6 +1,7 @@
 /**
- * Ansible screen of the TUI (spec 0109, FR-011): the projects of this machine
- * and, in the chosen one, machines, secrets, keys and diagnosis.
+ * Ansible screen of the TUI (specs 0109, 0110 and 0113, FR-011): the projects of
+ * this machine and, in the chosen one, machines, secrets, keys, diagnosis,
+ * playbooks, history, Galaxy, modules, check and templates.
  *
  *   ╭ Projects · 2 ─────────╮╭ infra · Machines ─────────────────────╮
  *   │▌ infra   ✓ opens      ││ ◉ Machines  ○ Secrets  ○ Keys         │
@@ -13,23 +14,30 @@
  * that opened the plan confirms it and any other leaves it. What is typed in
  * a hidden field stays in the job only until the command takes it, and is
  * wiped when the plan is left, when something fails and when the screen
- * closes.
+ * closes. What takes long can be cancelled, and the screen waits for the
+ * program to end before it says so or closes.
  */
 import { BoxRenderable, TextRenderable } from "@opentui/core";
+import type { GalaxyList, GalaxyOutcome } from "../ansible/galaxy.ts";
+import type { LintResult } from "../ansible/lint.ts";
+import type { ModuleDetail, ModulePage } from "../ansible/modules.ts";
+import type { TemplateDetail, TemplatePlan, TemplateSummary } from "../ansible/templates.ts";
 import type { DoctorCheck, HostFacts, PingResult } from "../ansible/connect.ts";
 import type { AnsibleRunRecord, AnsibleRunSummary } from "../ansible/history.ts";
 import type { Result } from "../core/cli/registry.ts";
 import { panel } from "../core/tui/components.ts";
 import type { Screen, ScreenContext, ScreenKey } from "../core/tui/screen.ts";
 import type { Theme } from "../core/tui/theme.ts";
-import { failureOf, keyNeed, keyOf, readChecks, readHistory, readMachines, readPlaybookDetail, readPlaybooks, readProjects, readRunDetail, readSecrets, runAnsibleCommand, shortPath, type Failure, type MachinesRead, type PlaybooksRead, type ProjectView, type SecretsRead } from "./ansible-data.ts";
+import { CommandFailure, failureOf, keyNeed, keyOf, readChecks, readHistory, readMachines, readPlaces, readPlaybookDetail, readPlaybooks, readProjects, readRunDetail, readSecrets, runAnsibleCommand, shortPath, type Failure, type MachinesRead, type PlaybooksRead, type ProjectView, type SecretsRead } from "./ansible-data.ts";
 import { adhocForm, groupForm, groupRemoveJob, hostForm, hostRemoveJob, keyConfirmForm, keyExportForm, keyGenerateJob, keyImportForm, keySetForm, playbookRetryForm, playbookRunForm, playbookSyntaxForm, projectAddForm, projectInitForm, projectRemoveJob, protectJob, secretForm, secretRemoval, variableForm, variableRemoveForm, type At, type Form, type Job, type Scope } from "./ansible-forms.ts";
 import { BLANK, cut, line, lineWindow, paragraph, span, type Line, type Window } from "./ansible-lines.ts";
 import { doctorPart, failureLines, findingItem, groupOf, isNoop, itemsOf, keyCheck, keysPart, machineOf, machinesPart, PARTS, planLines, projectLines, resultLines, secretItem, secretsPart, type Check, type Part, type PartView } from "./ansible-panels.ts";
 import { applyStdoutLine, createLiveRun, historyPart, isExecutionDoneData, isSyntaxResultData, liveRunLines, playbookFileOf, playbooksPart, runIdOf, runStatusDisplay, type LiveRun, type PlaybookDetailEntry } from "./ansible-run.ts";
+import { asksGalaxy, findGalaxy, galaxyPart, isTemplateJob, lintPart, missingSecrets, moduleOf, modulesPart, needsCollections, pagesOf, removable, templateOf, templatesPart, toolPlanLines, toolResultLines, type Detail, type LintRead } from "./ansible-tools.ts";
+import { galaxyJob, galaxyRemoveJob, lintFixForm, lintJob, templateForm } from "./ansible-tools-forms.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { icon } from "./icons.ts";
-import { proxmoxForm } from "./proxmox-form.ts";
+import { proxmoxForm, type FormValues } from "./proxmox-form.ts";
 
 /** From this width on, the list of projects stays beside the project. */
 const WIDE = 110;
@@ -37,15 +45,26 @@ const WIDE = 110;
 const SPLIT = 100;
 /** Time the cursor rests on a project before it is read. */
 const REST_MS = 150;
+/** Time between two looks at the modules while collections are still being read. */
+const POLL_MS = 400;
+/** Parts that are read with the environment of the project; the others are of the project itself. */
+const OF_ENVIRONMENT: readonly Part[] = ["machines", "secrets", "keys"];
+/** Parts where the environment changes what is seen or done. */
+const WITH_ENVIRONMENT: readonly Part[] = ["machines", "secrets", "playbooks", "templates"];
+/** Parts that open without any environment. */
+const WITHOUT_ONE: readonly Part[] = ["doctor", "history", "galaxy", "modules", "lint", "templates"];
 
+/** A program at work: with a controller it can be cancelled, and `donePromise` ends after it did. */
+interface Work { job: Job; live?: LiveRun; controller?: AbortController; confirm?: "cancel" | "quit"; cancelling?: boolean; donePromise?: Promise<void>; startedAt: number }
 type Phase =
   | { kind: "idle" }
-  | { kind: "planning"; job: Job }
-  | { kind: "running"; job: Job; live?: LiveRun; controller?: AbortController; confirm?: "cancel" | "quit"; cancelling?: boolean; donePromise?: Promise<void> }
+  | ({ kind: "planning" } & Work)
+  | ({ kind: "running" } & Work)
   | { kind: "plan" | "done"; job: Job; data: unknown }
   | { kind: "failed"; job: Job; failure: Failure };
 
-interface Entry { loading: boolean; data?: unknown; failure?: Failure }
+/** `asked` is the search and the page of a reading of the modules. */
+interface Entry { loading: boolean; data?: unknown; failure?: Failure; asked?: string }
 interface Tested { checks: Map<string, Check>; facts: Map<string, HostFacts | "reading">; identity: string[] }
 interface Action { key: string; label: string; run: () => void }
 
@@ -78,6 +97,13 @@ export function createAnsibleScreen(): Screen {
   const playbookDetails = new Map<string, PlaybookDetailEntry>();
   const runDetails = new Map<string, AnsibleRunRecord>();
   const tests = new Map<string, Tested>();
+  const details = new Map<string, Detail<unknown>>();
+  /** Details that were read and closed again, which leaves the list whole on a narrow screen. */
+  const folded = new Set<string>();
+  /** Last check of each project. */
+  const checks = new Map<string, LintRead>();
+  let modulePage = 1;
+  let pollTimer: ReturnType<typeof setTimeout> | undefined;
 
   const view = () => views?.find((one) => one.project.name === project);
   const environment = (): string | undefined => {
@@ -105,17 +131,21 @@ export function createAnsibleScreen(): Screen {
     if (!views?.some((one) => one.project.name === project)) { project = views?.[0]?.project.name; level = "projects"; }
   }
 
-  const readKey = (which = part) => (which === "doctor" || which === "playbooks" || which === "history" ? `${project}||${which}` : `${here()}|${which}`);
+  const readKey = (which = part) => (!OF_ENVIRONMENT.includes(which) ? `${project}||${which}` : `${here()}|${which}`);
   const entry = <T,>(which = part) => reads.get(readKey(which)) as (Omit<Entry, "data"> & { data?: T }) | undefined;
 
   /** Reads the open part once; `again` reads it even when it is already here. */
   function load(again = false) {
-    if (!visible || part === "keys" || !project || !view()?.exists || (!["doctor", "playbooks", "history"].includes(part) && !environment())) return;
+    if (!visible || part === "keys" || part === "lint" || !project || !view()?.exists || (OF_ENVIRONMENT.includes(part) && !environment())) return;
     const key = readKey();
     const before = reads.get(key);
-    if (before?.loading || (before && !again)) return;
+    const asked = part === "modules" ? JSON.stringify([filter, modulePage]) : undefined;
+    if (before && before.asked === asked && (before.loading || !again)) return;
+    if (pollTimer) clearTimeout(pollTimer);
     const [name, env, which] = [project, environment()!, part];
-    const now: Entry = { loading: true, data: before?.data };
+    const now: Entry = { loading: true, data: before?.data, asked };
+    const [search, page] = [filter, String(modulePage)];
+    const answer = (path: string[], options: Record<string, string | boolean> = {}) => runAnsibleCommand({ path, args: [], options }).then((result) => result.data);
     reads.set(key, now);
     // The first frame says that it is reading before the files are opened.
     void Bun.sleep(0).then((): Promise<unknown> => (
@@ -123,10 +153,42 @@ export function createAnsibleScreen(): Screen {
         : which === "secrets" ? readSecrets(name, env)
           : which === "playbooks" ? Promise.resolve(readPlaybooks(name))
             : which === "history" ? Promise.resolve(readHistory(name))
-              : readChecks(name)
+              : which === "galaxy" ? answer(["galaxy", "list"], { project: name })
+                // With what was already read: the rest comes in the next looks, and the screen never waits for all of it.
+                : which === "modules" ? answer(["module", "list"], { project: name, page, partial: true, ...(search ? { search } : {}) })
+                  : which === "templates" ? answer(["template", "list"])
+                    : readChecks(name)
     ))
       .then((data) => { now.data = data; }, (e: unknown) => { now.failure = failureOf(e); now.data = undefined; })
-      .finally(() => { now.loading = false; if (reads.get(key) === now) redraw(); });
+      .finally(() => {
+        now.loading = false;
+        if (reads.get(key) !== now) return;
+        if (which === "modules" && (now.data as ModulePage | undefined)?.loading) pollTimer = setTimeout(() => { if (part === "modules" && reads.get(key) === now) load(true); }, POLL_MS);
+        redraw();
+      });
+  }
+
+  /** Details of the modules or of the templates, by their names. */
+  const detailsOf = <T,>(kind: "module" | "template") => new Map([...details].filter(([key]) => !folded.has(key) && key.startsWith(`${project}|${kind}|`)).map(([key, value]) => [key.slice(`${project}|${kind}|`.length), value as Detail<T>]));
+  /** Enter opens the detail, and closes it when it is open. */
+  function toggleDetail(kind: "module" | "template", name: string) {
+    const key = `${project}|${kind}|${name}`;
+    if (details.get(key)?.data && !folded.delete(key)) folded.add(key);
+    void loadDetail(kind, name);
+    redraw();
+  }
+  /** Reads the documentation of a module, or a template, once. */
+  function loadDetail(kind: "module" | "template", name: string): Promise<unknown> {
+    const key = `${project}|${kind}|${name}`;
+    const before = details.get(key);
+    if (before?.loading || before?.data) return Promise.resolve(before.data);
+    const now: Detail<unknown> = { loading: true };
+    details.set(key, now);
+    redraw();
+    return runAnsibleCommand({ path: [kind, "show"], args: [name], options: kind === "module" ? { project: project! } : {} })
+      .then(({ data }) => { now.data = kind === "template" ? (data as { template: TemplateDetail }).template : data; }, (err: unknown) => { now.failure = failureOf(err); })
+      .finally(() => { now.loading = false; if (details.get(key) === now) redraw(); })
+      .then(() => now.data);
   }
 
   const detailKey = (file: string) => `${project}|${environment() ?? ""}|${file}`;
@@ -161,6 +223,8 @@ export function createAnsibleScreen(): Screen {
     reads.clear();
     playbookDetails.clear();
     runDetails.clear();
+    details.clear();
+    folded.clear();
     readList();
     load();
     redraw();
@@ -171,7 +235,7 @@ export function createAnsibleScreen(): Screen {
     const moved = project !== name;
     project = name;
     if (moved) chosen.clear();
-    if (enter) { level = "project"; filter = ""; load(); }
+    if (enter) { level = "project"; filter = ""; modulePage = 1; load(); }
     else timer = setTimeout(() => { load(); redraw(); }, REST_MS);
     paint();
   }
@@ -179,8 +243,15 @@ export function createAnsibleScreen(): Screen {
     level = "project";
     part = next;
     filter = "";
+    modulePage = 1;
     load();
     paint();
+  }
+  /** The search of the modules runs in the command, over all the pages. */
+  function searched() {
+    if (part !== "modules" || level !== "project") return;
+    modulePage = 1;
+    load();
   }
   function useEnvironment(name: string) {
     environments.set(project!, name);
@@ -192,10 +263,12 @@ export function createAnsibleScreen(): Screen {
   /* --------------------------------------------------------------- Changes */
 
   const stopLiveTimer = () => { if (liveTimer) { clearInterval(liveTimer); liveTimer = undefined; } };
+  const tick = () => { stopLiveTimer(); liveTimer = setInterval(() => redraw(), 1000); liveTimer.unref?.(); };
   const wipe = (job: Job) => { job.secret = undefined; };
   function setPhase(next: Phase) {
-    if (next.kind !== "running") stopLiveTimer();
+    stopLiveTimer();
     phase = next;
+    if ((next.kind === "planning" || next.kind === "running") && next.controller) tick();
     redraw();
   }
   function leave(message?: string) {
@@ -208,21 +281,52 @@ export function createAnsibleScreen(): Screen {
   }
   const outcome = (result: Result, structured = false) => {
     if (structured && (isExecutionDoneData(result.data) || isSyntaxResultData(result.data))) return result.data;
+    const { failure, added, missing } = (result.data ?? {}) as Partial<GalaxyOutcome>;
+    if (result.code && failure) throw new CommandFailure({ kind: failure.reason, message: failure.message, added: added?.map((one) => `${one.name}${one.version ? ` ${one.version}` : ""}`), missing });
     if (result.code) throw Object.assign(new Error(typeof result.text === "string" ? result.text : result.text()));
     return result.data;
   };
 
+  const failed = (job: Job, e: unknown): Phase => {
+    const failure = failureOf(e);
+    return { kind: "failed", job, failure: { ...failure, message: job.explain?.(failure) ?? failure.message } };
+  };
+
+  /** A check: nothing changes, so it has no plan, and what it found stays in its part. */
+  function run(job: Job) {
+    const name = project!;
+    const controller = new AbortController();
+    const now: Extract<Phase, { kind: "running" }> = { kind: "running", job, controller, startedAt: Date.now() };
+    setPhase(now);
+    now.donePromise = runAnsibleCommand(job.request, undefined, { signal: controller.signal }).then(outcome).then(
+      (data) => { checks.set(name, { data: data as LintResult }); chosen.delete("lint"); },
+      (e: unknown) => { if (controller.signal.aborted) notice = job.cancel; else checks.set(name, { failure: failureOf(e) }); },
+    ).then(() => setPhase({ kind: "idle" }));
+  }
+
   function start(job: Job) {
     const mine = ++turn;
     notice = undefined;
+    if (job.direct) return run(job);
     if (job.localPlan) {
       setPhase({ kind: "plan", job, data: {} });
       return;
     }
-    setPhase({ kind: "planning", job });
-    runAnsibleCommand({ ...job.request, options: { ...job.request.options, "dry-run": true } }, job.secret).then((r) => outcome(r)).then(
-      (data) => { if (mine === turn) { if (isNoop(job, data)) wipe(job); setPhase({ kind: "plan", job, data }); } },
-      (e: unknown) => { wipe(job); if (mine === turn) setPhase({ kind: "failed", job, failure: failureOf(e) }); },
+    const controller = job.cancel ? new AbortController() : undefined;
+    const now: Extract<Phase, { kind: "planning" }> = { kind: "planning", job, controller, startedAt: Date.now() };
+    setPhase(now);
+    now.donePromise = runAnsibleCommand({ ...job.request, options: { ...job.request.options, "dry-run": true } }, job.secret, controller && { signal: controller.signal }).then((r) => outcome(r)).then(
+      (data) => {
+        if (mine !== turn) return;
+        if (controller?.signal.aborted) return leave(tr("ans.t.cancelled"));
+        if (isNoop(job, data)) wipe(job);
+        setPhase({ kind: "plan", job, data });
+      },
+      (e: unknown) => {
+        wipe(job);
+        if (mine !== turn) return;
+        if (controller?.signal.aborted) leave(tr("ans.t.cancelled")); else setPhase(failed(job, e));
+      },
     );
   }
 
@@ -234,14 +338,9 @@ export function createAnsibleScreen(): Screen {
     wipe(job);
     const streaming = Boolean(job.streaming);
     const live = streaming ? createLiveRun(job.title, data) : undefined;
-    const controller = streaming ? new AbortController() : undefined;
-    const runningPhase: Extract<Phase, { kind: "running" }> = { kind: "running", job, live, controller };
+    const controller = streaming || job.cancel ? new AbortController() : undefined;
+    const runningPhase: Extract<Phase, { kind: "running" }> = { kind: "running", job, live, controller, startedAt: Date.now() };
     setPhase(runningPhase);
-    if (streaming) {
-      stopLiveTimer();
-      liveTimer = setInterval(() => redraw(), 1000);
-      liveTimer.unref?.();
-    }
     const donePromise = runAnsibleCommand(
       { path, args, options: { ...options, ...(typeof digest === "string" ? { expect: digest } : {}), ...(WITHOUT_YES.has(path.join(" ")) ? {} : { yes: true }) } },
       secret,
@@ -253,22 +352,33 @@ export function createAnsibleScreen(): Screen {
             redraw();
           }
         },
-      } : undefined,
+      } : controller && { signal: controller.signal },
     ).then((r) => outcome(r, streaming || job.localPlan)).then(
       (done) => {
         const { choose } = job;
         if (choose) chosen.set(choose.startsWith("env:") ? "keys" : choose.startsWith("secret:") ? "secrets" : "machines", choose);
         stopLiveTimer();
+        // The files changed: what the last check found may not be there any more.
+        if (!streaming) checks.delete(project!);
         phase = { kind: "done", job, data: done };
         refresh();
       },
       (e: unknown) => {
         stopLiveTimer();
-        phase = { kind: "failed", job, failure: failureOf(e) };
+        phase = failed(job, e);
         refresh();
       },
     );
     runningPhase.donePromise = donePromise;
+  }
+
+  /** Ends the program and waits for it: the answer of the command brings the screen back, or closes it. */
+  function stop(now: Work, quit = false) {
+    now.confirm = undefined;
+    now.cancelling = true;
+    redraw();
+    now.controller?.abort();
+    if (quit) void now.donePromise?.finally(() => context?.quit());
   }
 
   /** Reads the plan again, or goes back to the form when something has to be typed. */
@@ -295,6 +405,19 @@ export function createAnsibleScreen(): Screen {
       redraw();
     });
   }
+  /** Opens the form of a template, which needs its variables and the groups of the environment. */
+  function openTemplate(id: string) {
+    const where = at();
+    const kept: FormValues = {};
+    const mine = turn;
+    const job: Job = { title: tr("ans.t.te.a.apply", { name: id }), key: "a", body: [], done: "", request: { path: ["template", "apply"], args: [id], options: {} }, again: () => openTemplate(id) };
+    void Promise.all([loadDetail("template", id), readPlaces(where.project, where.environment)]).then(
+      ([template, places]) => { if (template && visible && mine === turn && phase.kind === "idle" && part === "templates") openForm(() => templateForm(where, template as TemplateDetail, places, kept)); },
+      (e: unknown) => { if (visible && mine === turn && phase.kind === "idle") setPhase(failed(job, e)); },
+    );
+  }
+  /** Goes from a plan or a result to another part. */
+  const goTo = (next: Part) => { leave(); show(next); };
   const openExport = () => openForm(() => keyExportForm(at(), (form) => openForm(() => form)));
 
   /** Tests the machines of the chosen item, or reads one of them. Nothing changes in them. */
@@ -345,8 +468,9 @@ export function createAnsibleScreen(): Screen {
     if (!now) return { lines: [] };
     if (!now.exists) return { lines: [...paragraph(`✗ ${tr("ans.t.gone")}`, width, "error"), BLANK, ...paragraph(tr("ans.t.goneBody", { path: shortPath(now.project.path) }), width)] };
     if (now.failure) return { lines: failureLines(now.failure, width, tr("ans.t.retry")) };
-    if (!["doctor", "playbooks", "history"].includes(part) && !now.environments.length) return { lines: [...paragraph(`! ${tr("ans.t.noEnvironment")}`, width, "warn"), BLANK, ...paragraph(tr("ans.t.noEnvironmentBody"), width), ...paragraph("inventory/producao/hosts.yml", width, "accent")] };
+    if (OF_ENVIRONMENT.includes(part) && !now.environments.length) return { lines: [...paragraph(`! ${tr("ans.t.noEnvironment")}`, width, "warn"), BLANK, ...paragraph(tr("ans.t.noEnvironmentBody"), width), ...paragraph("inventory/producao/hosts.yml", width, "accent")] };
     if (part === "keys") return keysPart(now, width);
+    if (part === "lint") return lintPart(checks.get(project!), filter, width);
     const read = entry();
     if (read?.failure) return { lines: failureLines(read.failure, width, tr("ans.t.retry")) };
     if (!read?.data) return { lines: [line(span(tr("ans.t.reading"), "warn"))] };
@@ -361,6 +485,9 @@ export function createAnsibleScreen(): Screen {
       return playbooksPart(read.data as PlaybooksRead, envDetails, filter, width, (f, room) => failureLines(f, room));
     }
     if (part === "history") return historyPart(read.data as AnsibleRunSummary[], runDetails, filter, width);
+    if (part === "galaxy") return galaxyPart(read.data as GalaxyList, filter, width);
+    if (part === "modules") return modulesPart(read.data as ModulePage, detailsOf<ModuleDetail>("module"), filter, width);
+    if (part === "templates") return templatesPart((read.data as { templates: TemplateSummary[] }).templates, detailsOf<TemplateDetail>("template"), filter, width);
     return doctorPart(read.data as DoctorCheck[], width);
   }
 
@@ -406,12 +533,12 @@ export function createAnsibleScreen(): Screen {
       ];
     }
     const env = environment();
-    if (env === undefined && part !== "history" && part !== "doctor") return [];
+    if (env === undefined && !WITHOUT_ONE.includes(part)) return [];
     const item = selected();
     const row = env !== undefined ? keyOf(now, env) : undefined;
     const need = keyNeed(row);
     const envNames = now.environments.map((one) => one.name);
-    const other = now.environments.length > 1 && part !== "keys" && part !== "doctor" && part !== "history" && env !== undefined
+    const other = now.environments.length > 1 && WITH_ENVIRONMENT.includes(part) && env !== undefined
       ? [act("o", "ans.t.k.environment", () => { useEnvironment(envNames[(envNames.indexOf(env) + 1) % envNames.length]!); })] : [];
     if (part === "machines") {
       const data = entry<MachinesRead>()?.data;
@@ -501,6 +628,42 @@ export function createAnsibleScreen(): Screen {
         }))] : []),
       ];
     }
+    if (part === "galaxy") {
+      const data = entry<GalaxyList>()?.data;
+      if (!data) return [];
+      const one = findGalaxy(data, item);
+      return [
+        ...(asksGalaxy(data) ? [act("i", "ans.t.g.k.install", () => start(galaxyJob(project!, "install"))), act("a", "ans.t.g.k.upgrade", () => start(galaxyJob(project!, "upgrade")))] : []),
+        ...(removable(one) ? [act("d", "ans.t.k.remove", () => start(galaxyRemoveJob(project!, one)))] : []),
+      ];
+    }
+    if (part === "modules") {
+      const data = entry<ModulePage>()?.data;
+      if (!data) return [];
+      const name = moduleOf(item);
+      const turnTo = (step: number) => { modulePage = data.page + step; chosen.delete("modules"); load(); redraw(); };
+      return [
+        ...(name ? [act("return", "ans.t.mo.k.show", () => toggleDetail("module", name))] : []),
+        ...(data.page < pagesOf(data) ? [act("n", "ans.t.mo.k.next", () => turnTo(1))] : []),
+        ...(data.page > 1 ? [act("p", "ans.t.mo.k.previous", () => turnTo(-1))] : []),
+      ];
+    }
+    if (part === "lint") {
+      const report = checks.get(project!)?.data;
+      return [
+        act("v", report ? "ans.t.li.k.again" : "ans.t.li.k.run", () => start(lintJob(project!))),
+        ...(report?.totals.fixable ? [act("f", "ans.t.li.k.fix", () => openForm(() => lintFixForm(project!, report)))] : []),
+        ...(report?.missingCollections.length ? [act("g", "ans.t.te.k.galaxy", () => show("galaxy"))] : []),
+      ];
+    }
+    if (part === "templates") {
+      const id = templateOf(item);
+      return [
+        ...(id ? [act("return", "ans.t.k.details", () => toggleDetail("template", id))] : []),
+        ...(id && env !== undefined ? [act("a", "ans.t.te.k.apply", () => openTemplate(id))] : []),
+        ...other,
+      ];
+    }
     const check = entry<DoctorCheck[]>()?.data?.find((one) => one.id === item);
     const target = check && keyCheck(check);
     return target ? [act("return", "ans.t.k.solve", () => { environments.set(project!, target); show("keys"); })] : [];
@@ -509,18 +672,20 @@ export function createAnsibleScreen(): Screen {
   /** What the keys do while a plan, a run or a result is on the screen. */
   function phaseActions(): Action[] {
     const now = phase;
-    if (now.kind === "plan") return isNoop(now.job, now.data) ? [{ key: "return", label: tr("ans.t.k.back"), run: () => leave() }] : [{ key: now.job.key, label: tr("ans.t.confirm"), run: () => confirm(now.job, now.data) }, { key: "escape", label: tr("ans.t.cancel"), run: () => leave(tr("ans.t.cancelled")) }];
-    if (now.kind === "running" && now.live) {
+    if (now.kind === "plan") return isNoop(now.job, now.data) ? [{ key: "return", label: tr("ans.t.k.back"), run: () => leave() }] : [{ key: now.job.key, label: tr("ans.t.confirm"), run: () => confirm(now.job, now.data) }, ...(isTemplateJob(now.job) && missingSecrets(now.data as TemplatePlan).length ? [{ key: "x", label: tr("ans.t.te.k.secrets"), run: () => goTo("secrets") }] : []), { key: "escape", label: tr("ans.t.cancel"), run: () => leave(tr("ans.t.cancelled")) }];
+    if ((now.kind === "planning" || now.kind === "running") && now.controller) {
       if (now.cancelling) return [];
+      // Nothing changed yet, so there is nothing to ask.
+      if (now.kind === "planning" || now.job.direct) return [{ key: "escape", label: tr("ans.t.cancel"), run: () => stop(now) }];
       if (now.confirm === "cancel") {
         return [
-          { key: "c", label: tr("ans.t.k.cancelConfirm"), run: () => { now.confirm = undefined; now.cancelling = true; redraw(); now.controller?.abort(); } },
+          { key: "c", label: tr("ans.t.k.cancelConfirm"), run: () => stop(now) },
           { key: "escape", label: tr("ans.t.k.keepRunning"), run: () => { now.confirm = undefined; redraw(); } },
         ];
       }
       if (now.confirm === "quit") {
         return [
-          { key: "q", label: tr("ans.t.k.quitConfirm"), run: () => { now.confirm = undefined; now.cancelling = true; redraw(); now.controller?.abort(); void now.donePromise?.finally(() => context?.quit()); } },
+          { key: "q", label: tr("ans.t.k.quitConfirm"), run: () => stop(now, true) },
           { key: "escape", label: tr("ans.t.k.stay"), run: () => { now.confirm = undefined; redraw(); } },
         ];
       }
@@ -529,7 +694,17 @@ export function createAnsibleScreen(): Screen {
     if (now.kind === "done") {
       const retryRun = isExecutionDoneData(now.data) && now.data.kind !== "adhoc" && now.data.failedHosts.length > 0
         ? readRunDetail(now.data.id) : null;
+      const applied = isTemplateJob(now.job) ? (now.data as TemplatePlan) : undefined;
+      const simulate = (plan: TemplatePlan) => {
+        environments.set(project!, plan.environment);
+        chosen.set("playbooks", `pb:${plan.file}`);
+        goTo("playbooks");
+        openForm(() => playbookRunForm(project!, view()?.environments.map((one) => one.name) ?? [], plan.environment, plan.file, "simulate"));
+      };
       return [
+        ...(applied ? [{ key: "s", label: tr("ans.t.k.simulate"), run: () => simulate(applied) }] : []),
+        ...(applied && missingSecrets(applied).length ? [{ key: "x", label: tr("ans.t.te.k.secrets"), run: () => goTo("secrets") }] : []),
+        ...(applied && needsCollections(applied) ? [{ key: "g", label: tr("ans.t.te.k.galaxy"), run: () => goTo("galaxy") }] : []),
         { key: "return", label: tr("ans.t.k.back"), run: () => leave() },
         ...(retryRun ? [{ key: "r", label: tr("ans.t.k.retry"), run: () => { leave(); openForm(() => playbookRetryForm(retryRun)); } }] : []),
         ...(now.job.copyOf ? [{ key: "s", label: tr("ans.t.k.export"), run: () => { environments.set(project!, now.job.copyOf!); leave(); openExport(); } }] : []),
@@ -541,6 +716,8 @@ export function createAnsibleScreen(): Screen {
 
   /* ---------------------------------------------------------------- Screen */
 
+  /** Whether the open part has a list to filter. */
+  const searches = () => part !== "keys" && part !== "doctor" && (part !== "lint" || Boolean(checks.get(project ?? "")?.data));
   const NAMES: Record<string, string> = { return: "Enter", escape: "Esc" };
   const hint = ({ key, label, run: _run }: Action): ScreenKey => ({ key: NAMES[key] ?? key, action: label, press: key });
 
@@ -554,7 +731,7 @@ export function createAnsibleScreen(): Screen {
       return [
         ...actions().map(hint),
         ...(level === "projects" ? (views?.length ? [{ key: "Enter", action: tr("ans.t.k.open"), press: "return" }] : []) : [{ key: "←→", action: tr("ans.t.k.part") }]),
-        ...(views?.length && part !== "keys" && part !== "doctor" ? [{ key: "/", action: tr("ans.t.k.filter"), press: "/" }] : []),
+        ...(views?.length && (level === "projects" || searches()) ? [{ key: "/", action: tr("ans.t.k.filter"), press: "/" }] : []),
         { key: "u", action: tr("key.refresh"), press: "u" },
       ];
     },
@@ -651,18 +828,22 @@ export function createAnsibleScreen(): Screen {
             mark(main, true, `${icon("ansible")}  ${word} · ${job.title}`, mainWidth, tone);
             chips(mainStrip, mainWidth - 4, [buttons(phaseActions())]);
             detail.box.visible = false;
-            const liveBanner = kind === "running"
-              ? phase.cancelling ? { tone: "warn" as const, text: tr("ans.t.run.cancelling") }
-                : phase.confirm === "cancel" ? { tone: "warn" as const, text: tr("ans.t.run.cancelConfirm") }
-                  : phase.confirm === "quit" ? { tone: "warn" as const, text: tr("ans.t.run.quitConfirm") }
-                    : undefined
-              : undefined;
+            const work = phase.kind === "planning" || phase.kind === "running" ? phase : undefined;
+            const said = work?.cancelling ? tr(work.live ? "ans.t.run.cancelling" : "ans.t.cancelling")
+              : work?.confirm === "cancel" ? (work.live ? tr("ans.t.run.cancelConfirm") : `${job.cancel} ${tr("ans.t.cancelKeys")}`)
+                : work?.confirm === "quit" ? tr(work.live ? "ans.t.run.quitConfirm" : "ans.t.quitConfirm") : undefined;
+            const liveBanner = said === undefined ? undefined : { tone: "warn" as const, text: said };
+            const wait = (one: Work): Line[] => [
+              ...(said === undefined ? [] : [...paragraph(`! ${said}`, width, "warn"), BLANK]),
+              ...paragraph((kind === "planning" ? job.planning : job.working) ?? tr(kind === "planning" ? "ans.t.planning" : "ans.t.working"), width, "warn"),
+              ...(one.controller ? [line(span(tr("ans.t.elapsed", { n: Math.max(0, Math.floor((Date.now() - one.startedAt) / 1000)) }), "dim"))] : []),
+            ];
             items.set(
-              phase.kind === "plan" ? planLines(job, phase.data, width)
-                : phase.kind === "done" ? resultLines(job, phase.data, width)
+              phase.kind === "plan" ? toolPlanLines(job, phase.data, width) ?? planLines(job, phase.data, width)
+                : phase.kind === "done" ? toolResultLines(job, phase.data, width) ?? resultLines(job, phase.data, width)
                   : phase.kind === "failed" ? failureLines(phase.failure, width)
                     : phase.kind === "running" && phase.live ? liveRunLines(phase.live, width, liveBanner)
-                      : [line(span(tr(kind === "planning" ? "ans.t.planning" : "ans.t.working"), "warn"))],
+                      : wait(phase as Work),
             );
           } else {
             const names = view()?.environments.map((one) => one.name) ?? [];
@@ -676,7 +857,7 @@ export function createAnsibleScreen(): Screen {
             // The keys may have changed with the choice, so the strip comes after the list.
             chips(mainStrip, mainWidth - 4, view()?.exists ? [
               PARTS.map((one) => ({ text: `${one === part ? "◉" : "○"} ${tr(`ans.t.part.${one}`)}`, tone: one === part ? theme.accent : theme.text, click: () => show(one) })),
-              names.length && part !== "keys" && part !== "doctor" && part !== "history" ? [{ text: tr("ans.t.environment"), tone: theme.textDim }, ...names.map((name) => ({ text: `${name === env ? "◉" : "○"} ${name}`, tone: name === env ? theme.accent : theme.text, click: () => useEnvironment(name) }))] : [],
+              names.length && WITH_ENVIRONMENT.includes(part) ? [{ text: tr("ans.t.environment"), tone: theme.textDim }, ...names.map((name) => ({ text: `${name === env ? "◉" : "○"} ${name}`, tone: name === env ? theme.accent : theme.text, click: () => useEnvironment(name) }))] : [],
               onList ? [] : buttons(actions()),
             ] : [onList ? [] : buttons(actions())]);
             if (!("list" in now)) items.set([...say, ...now.lines]);
@@ -702,17 +883,19 @@ export function createAnsibleScreen(): Screen {
     },
     onEnter: () => {
       visible = true;
+      if (phase.kind === "running" && phase.controller) tick();
       refresh();
     },
     onLeave: () => {
       visible = false;
       if (timer) clearTimeout(timer);
+      if (pollTimer) clearTimeout(pollTimer);
       stopLiveTimer();
       dialog?.close();
-      // If the TUI itself is shutting down while a live run is active, cancel it so no Ansible stays orphan.
-      if (phase.kind === "running" && phase.live && context?.renderer.isDestroyed) {
+      // A plan is left with the screen. What is running is cancelled only when the TUI itself closes, so no Ansible stays orphan.
+      if ((phase.kind === "planning" || (phase.kind === "running" && context?.renderer.isDestroyed)) && phase.controller) {
         phase.cancelling = true;
-        phase.controller?.abort();
+        phase.controller.abort();
       }
       // A change that is running goes on when switching tabs; a plan and what was typed for it do not.
       if (phase.kind !== "running" && "job" in phase) { wipe(phase.job); turn++; }
@@ -727,9 +910,10 @@ export function createAnsibleScreen(): Screen {
       if (key === "pageup" || key === "pagedown") { scroll(key === "pageup" ? -1 : 1); return true; }
       if (phase.kind !== "idle") {
         if (key === "up" || key === "down") { scroll(key); return true; }
-        // Quitting during a live execution warns before closing.
-        if (phase.kind === "running" && phase.live && key === "q" && phase.confirm !== "quit") {
-          if (!phase.cancelling) { phase.confirm = "quit"; redraw(); }
+        // Quitting waits for the program, and warns first when something may already have changed.
+        if ((phase.kind === "planning" || phase.kind === "running") && phase.controller && key === "q" && phase.confirm !== "quit") {
+          if (phase.cancelling) return true;
+          if (phase.kind === "planning" || phase.job.direct) stop(phase, true); else { phase.confirm = "quit"; redraw(); }
           return true;
         }
         const now = phaseActions();
@@ -742,6 +926,7 @@ export function createAnsibleScreen(): Screen {
         else if (key === "backspace") filter = [...filter].slice(0, -1).join("");
         else if (key === "space") filter += " ";
         else if ([...key].length === 1) filter += key;
+        searched();
         paint();
         return true;
       }
@@ -750,10 +935,10 @@ export function createAnsibleScreen(): Screen {
       const handled = (() => {
         if (key === "up" || key === "k") move(-1);
         else if (key === "down" || key === "j") move(1);
-        else if ((key === "escape" || key === "backspace") && filter) filter = "";
+        else if ((key === "escape" || key === "backspace") && filter) { filter = ""; searched(); }
         else if ((key === "escape" || key === "backspace") && level === "project") level = "projects";
-        else if (key === "u") { refresh(); return true; }
-        else if (key === "/" && views?.length && (level === "projects" || part === "machines" || part === "secrets" || part === "playbooks" || part === "history")) { filter = ""; filtering = true; }
+        else if (key === "u") { checks.delete(project ?? ""); refresh(); return true; }
+        else if (key === "/" && views?.length && (level === "projects" || searches())) { filter = ""; filtering = true; searched(); }
         else {
           const action = actions().find((one) => one.key === key);
           if (action) { action.run(); return true; }

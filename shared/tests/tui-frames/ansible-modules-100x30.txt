@@ -1,0 +1,26 @@
+ ╭─   infra · Módulos ───────────────────────────────────────────────────────────────────────────╮
+ │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  ○ Galaxy  ◉ Módulos │
+ │ ○ Conferência  ○ Modelos                                                                       │
+ │ [Enter] documentação  [n] próxima página                                                       │
+ │                                                                                                │
+ │                                                                                               █│
+ │ ▌ ansible.builtin.add_host           Add a host (and alternatively a group) to the ansible-pl… │
+ │       ansible.builtin.add_host                                                                 │
+ │       Manage user accounts                                                                     │
+ │                                                                                                │
+ │       Manage user accounts and user attributes.                                                │
+ │       For Windows targets, use the ansible.windows.win_user module instead.                    │
+ │                                                                                                │
+ │       Opções · 40                                                                              │
+ │       name  str                                                                    obrigatória │
+ │         Name of the user to create, remove or modify.                                          │
+ │         Também: user                                                                           │
+ │                                                                                                │
+ │       append  bool                                                                             │
+ │         If true, add the user to the groups specified in groups.                               │
+ │         If false, user will only be added to the groups specified in groups, removing them     │
+ │         from all other groups.                                                                 │
+ │         Padrão: false                                                                          │
+ │                                                                                                │
+ │       authorization  str                                                                       │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

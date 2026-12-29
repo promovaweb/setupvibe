@@ -1,0 +1,26 @@
+ ╭─   infra · Modelos ───────────────────────────────────────────────────────────────────────────╮
+ │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  ○ Galaxy  ○ Módulos │
+ │ ○ Conferência  ◉ Modelos                                                                       │
+ │ Ambiente  ◉ producao                                                                           │
+ │ [Enter] detalhes  [a] aplicar                                                                  │
+ │                                                                                                │
+ │                                                                                               █│
+ │ ▌ Preparar uma VPS nova                                                        ! muda o acesso█│
+ │       Atualiza o sistema, cria o administrador, liga firewall, fail2ban e atualizações        █│
+ │       automáticas, ajusta fuso e swap e fecha a senha e o root depois de provar o acesso novo.█│
+ │                                                                                                │
+ │       ! Muda quem pode entrar no servidor. Leia os avisos antes de executar.                   │
+ │                                                                                                │
+ │       ! No fim, ninguém entra com senha nem como root. Se a chave não funcionar, ele para      │
+ │       antes de fechar, e a entrada antiga continua valendo.                                    │
+ │       ! A simulação não conecta com o usuário novo, por isso não prova o acesso novo.          │
+ │       ! Ao terminar, troque o usuário da máquina no inventário para o administrador com        │
+ │       ansible host set. Entrar como root não funciona mais.                                    │
+ │       ! O firewall fecha todas as portas, menos a da conexão SSH em uso e as da lista.         │
+ │       ! Sem os dois segredos da senha do sudo, o administrador vira root sem senha. Com eles,  │
+ │       aponte ansible_become_password no inventário para vault_admin_password antes de executar │
+ │       de novo.                                                                                 │
+ │       ! A porta do SSH não muda. O fail2ban nunca bloqueia o endereço de onde você conecta.    │
+ │                                                                                                │
+ │       Sistemas          debian, ubuntu                                                         │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
