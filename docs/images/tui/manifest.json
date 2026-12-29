@@ -20,6 +20,56 @@
     "hash": "c190d46eac0fe4ed6b31690c66dc8ed0263d9d0a51c08cac26ce14da12d9b565"
   },
   {
+    "file": "en/linux-ansible-conferencia.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "11502118d755042b1ff76c2d50fcd033b688431e9b8987c44e3732ef5c8ab92c"
+  },
+  {
+    "file": "en/linux-ansible-correcao.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "97c8fa286c0cc92b47a6b2977f4e601aedbabfca0d717d17a9760add3557f76a"
+  },
+  {
+    "file": "en/linux-ansible-galaxy.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7835ce6960ba6151b398dacbc63d321f10d5ce913d7f5d73775dfde8c8e785e3"
+  },
+  {
+    "file": "en/linux-ansible-modelos.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0700d3a14f25844c341abfd6301712a67e817d48700b10b59fe1320b9c9ef45c"
+  },
+  {
+    "file": "en/linux-ansible-modulos.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "477caeafcc68c0675d62e0da2855d0ca1a7790a94441f80e11f18ad110b5a2df"
+  },
+  {
     "file": "en/linux-criar-usuario.png",
     "edition": "linux",
     "screen": "user",
@@ -280,6 +330,56 @@
     "hash": "bf08151568daaa1cd9d13bb218f7454103096e2979ae972b7259ca230d67560e"
   },
   {
+    "file": "en/macos-ansible-conferencia.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0a2a7d3d1f4ae64d30038c16e5386c8fe82030f34aa442e61756a49880f45794"
+  },
+  {
+    "file": "en/macos-ansible-correcao.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ef73989f23da980dc64ea1741d8be2e128d805cacad1c8c4db1be4e37db27672"
+  },
+  {
+    "file": "en/macos-ansible-galaxy.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "69d5f443ce5abec53156965ff9e7181939309ef58c32a3fbd919af5e12610db7"
+  },
+  {
+    "file": "en/macos-ansible-modelos.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "566711716a9787d671a85546b7373ce9e718f5735242d4faf982fcdb20942ea1"
+  },
+  {
+    "file": "en/macos-ansible-modulos.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7388c31d70ba7e0b7f3536df2e16698f2b5c9afb59ca213faf1857b787954886"
+  },
+  {
     "file": "en/macos-criar-usuario.png",
     "edition": "macos",
     "screen": "user",
@@ -498,6 +598,56 @@
     "cols": 100,
     "rows": 30,
     "hash": "2a720b83b8937b4a2b33b730176ba01d9623e54fb869adbf2a23bf0e803aa945"
+  },
+  {
+    "file": "en/omarchy-ansible-conferencia.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "624c4f8d282c4570e3649437f9d004f2f0f41624b3940da53deb695cd477a155"
+  },
+  {
+    "file": "en/omarchy-ansible-correcao.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "dade6985c7b7edba5e9f4074b196684bf5df8c81d8e6dc15ca0096593585804a"
+  },
+  {
+    "file": "en/omarchy-ansible-galaxy.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fd07a450cc5a8f80b9086a1f9085558d476fe69e4e49f7d2f27ccaa46f10f209"
+  },
+  {
+    "file": "en/omarchy-ansible-modelos.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "946d8d0972eb6bf6268b7d10dc2ea6fddd71734b704ba18f5bbf837dfc1db1e4"
+  },
+  {
+    "file": "en/omarchy-ansible-modulos.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "67485a7234526c2565faa4ea81caeba9493b36d58a327cf85d8e9a885092f14f"
   },
   {
     "file": "en/omarchy-criar-usuario.png",
@@ -840,6 +990,56 @@
     "hash": "38ff3d2a985fb0e8e5ad07fbb61c652aff465ab622c873a866e4e5c0d18552b0"
   },
   {
+    "file": "en/remote-ansible-conferencia.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "dbfc1ace0855a5481aa1472fffd11a9aaf6c99d1247e16bb22d1a9700d45795f"
+  },
+  {
+    "file": "en/remote-ansible-correcao.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e676980e168456659052efd05ebb25e9263bda28e8dff7f294d507b72483547b"
+  },
+  {
+    "file": "en/remote-ansible-galaxy.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "58e0908fd6ac37c52f5cf97adac0c4b89ec6da84c7d57f8fa5dcf076b19b7beb"
+  },
+  {
+    "file": "en/remote-ansible-modelos.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "447bed4ce16c174d9cc4e1c9459a9926a47ae5723f99b36d8a643921ad56f1f7"
+  },
+  {
+    "file": "en/remote-ansible-modulos.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7232919deb8696d309add60300535e2c22880383faa279dcf872936b3c1b0361"
+  },
+  {
     "file": "en/remote-criar-usuario.png",
     "edition": "remote",
     "screen": "user",
@@ -1088,6 +1288,56 @@
     "cols": 100,
     "rows": 30,
     "hash": "334e0b82bb4afb5e1688fd3dfa0953c0138639a41faef01a010718b1bdd387dd"
+  },
+  {
+    "file": "en/server-ansible-conferencia.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "bd613db05f1f2e7292c4a7528263516684a253b1806a5bb2d216ee69380e7310"
+  },
+  {
+    "file": "en/server-ansible-correcao.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c3cac19443aae16a1b5fea95b425a8290985e49d9c8a4db3a73210318947a930"
+  },
+  {
+    "file": "en/server-ansible-galaxy.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "86e9d636cca2f033ea6da0d495b053fafb1f6e9fd22a6a2639218c9d1a70c570"
+  },
+  {
+    "file": "en/server-ansible-modelos.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "bcae7888d43e857f854f8c3b4ee879125bcc2dbe29a8a0b9a510a7dfb09de8a7"
+  },
+  {
+    "file": "en/server-ansible-modulos.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1d43a679c53c511040715422dca9c08bea2932d04ad0e6fa5259aab6ee0bdf0a"
   },
   {
     "file": "en/server-criar-usuario.png",
@@ -1830,6 +2080,56 @@
     "hash": "08f1becd7a0d17107639bc7ff0ab89adcdf59eed2aa9d9dce15844f1512311d9"
   },
   {
+    "file": "linux-ansible-conferencia.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d940e5e09c6284b42ee58f80f9becb12ff0ef33c30d8b8e50c00cce46fbb5775"
+  },
+  {
+    "file": "linux-ansible-correcao.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "237489ab8883740c147f6eaec62d74bd801ac89dbbf3836c555d8151e6ffa67e"
+  },
+  {
+    "file": "linux-ansible-galaxy.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "051b2ade32bf194cbe52060b53364265a6f594401b384e000531e28eb93e7151"
+  },
+  {
+    "file": "linux-ansible-modelos.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "273a3668d75c3360c3df18e3fc919b02f07339ea4f4d1a87785d1044ce4f1c4c"
+  },
+  {
+    "file": "linux-ansible-modulos.png",
+    "edition": "linux",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9e92ac12c670cec6cb35765600efd22e5918f5ae1b8fb74ad88cc40d26c625bd"
+  },
+  {
     "file": "linux-criar-usuario.png",
     "edition": "linux",
     "screen": "user",
@@ -2090,6 +2390,56 @@
     "hash": "f47cb28c952358dcaf8fa01f6880c119e423e78e2ad53d4030a5635ae3a195a5"
   },
   {
+    "file": "macos-ansible-conferencia.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "afd55faff59a8fe82a4a6ecce8ef6440f135755a438835a827b0ef090e7bbb4d"
+  },
+  {
+    "file": "macos-ansible-correcao.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "58636f3054683b867604a299fc7c35ab017a70f0c90667d34f3b990beac947e7"
+  },
+  {
+    "file": "macos-ansible-galaxy.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d5ea772e4ec9709a4e1f7b5f4c209cf2b7c5990125f1745fe5ae6fb2b7f45a7a"
+  },
+  {
+    "file": "macos-ansible-modelos.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "29e33670c9969e79803eb9d3d0c956e3738f0c4b575e5afa8682820feabc0814"
+  },
+  {
+    "file": "macos-ansible-modulos.png",
+    "edition": "macos",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5e32864f64285c31beefef7821937a3142a17af667fddd0c8ae0893c4387f2d9"
+  },
+  {
     "file": "macos-criar-usuario.png",
     "edition": "macos",
     "screen": "user",
@@ -2308,6 +2658,56 @@
     "cols": 100,
     "rows": 30,
     "hash": "db7502e496b469844c98e2286ff6940e45bfae2be6b266002c5ab7d747ddc334"
+  },
+  {
+    "file": "omarchy-ansible-conferencia.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ab7a33d9a318b31f8bd274e2a2d8e01501e3fad0144e27be30e5921626223857"
+  },
+  {
+    "file": "omarchy-ansible-correcao.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "02d466e7a9abed8f2d7b1ccb884c1bca14766d7b0f0a025d5710f100c50d6a40"
+  },
+  {
+    "file": "omarchy-ansible-galaxy.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "71e3ed840306adf5b878be1d1be347f55766ef422fd227904df05e19343e3f8d"
+  },
+  {
+    "file": "omarchy-ansible-modelos.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4e658e8cb344317bc59c57ca2024d8dedfd19a3a4a798946e53a3d9222fc4783"
+  },
+  {
+    "file": "omarchy-ansible-modulos.png",
+    "edition": "omarchy",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d34eaf72ec10990464fbf273c7de8287e00fe3e7fea89c6de587662359077878"
   },
   {
     "file": "omarchy-criar-usuario.png",
@@ -2650,6 +3050,56 @@
     "hash": "938d63ddb06bc8f0cc6ac688b54ba341079c312174e7accf8029e199bfd7217d"
   },
   {
+    "file": "remote-ansible-conferencia.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "19eb4972991f623c42623b472158c16dd96b7059c604405684d8b739f80ef67b"
+  },
+  {
+    "file": "remote-ansible-correcao.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0cfb3ff21f13231c2345bd7ac24c076d716e134002f13e23a26ad056c2f7d59a"
+  },
+  {
+    "file": "remote-ansible-galaxy.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "04aae9585a67bc16452a9c4ed1c624f573f14d4ff8c04f387d7c6eb9416ba484"
+  },
+  {
+    "file": "remote-ansible-modelos.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0b05e1c0c2164d44b47ff4a5d14af8eb2e3db27a67fcc2549f1ee215c134bd01"
+  },
+  {
+    "file": "remote-ansible-modulos.png",
+    "edition": "remote",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "297aadab0bf82f44303815ffd1ddda77429901b82ee3e8c256e42d67cd1dd795"
+  },
+  {
     "file": "remote-criar-usuario.png",
     "edition": "remote",
     "screen": "user",
@@ -2898,6 +3348,56 @@
     "cols": 100,
     "rows": 30,
     "hash": "4e9c62a194310472d77a6efc6534de639ecffa754e824de1ceb143ab3b378941"
+  },
+  {
+    "file": "server-ansible-conferencia.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "lint",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3f0f96437cea52d80b6492be4c129b309e30b6c5ab861568ba60aaf4fa55d07e"
+  },
+  {
+    "file": "server-ansible-correcao.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "fix",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3d4918d705247661bf0c18262cb320734d5d8856175e5c564d4949d296ac1733"
+  },
+  {
+    "file": "server-ansible-galaxy.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "galaxy",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "aed878713ff05488ea61ad748f8862965acde4f91564690723e594f51ed70caa"
+  },
+  {
+    "file": "server-ansible-modelos.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "templates",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6e4c666aeb39dc3f751e46ef604096d89bd2fccc0c9d167c59ea606953b6b7c6"
+  },
+  {
+    "file": "server-ansible-modulos.png",
+    "edition": "server",
+    "screen": "ansible",
+    "state": "modules",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a26e4bd6e99661274256e523192962f885b7f514ca2b885fc16cb1805b4e93e0"
   },
   {
     "file": "server-criar-usuario.png",
