@@ -113,6 +113,15 @@ const DockerCreatePage = onDemand(() => import("../modules/docker/CreatePage.tsx
 const DockerSecretPage = onDemand(() => import("../modules/docker/SecretPage.tsx").then((module) => ({ default: module.SecretPage })));
 const DockerConfigPage = onDemand(() => import("../modules/docker/ConfigPage.tsx").then((module) => ({ default: module.ConfigPage })));
 
+// Tailscale single-credential pages (spec 0117) load on demand to keep the first bundle compact.
+const TailscaleCredentialConnectPage = onDemand(() => import("../modules/tailscale/CredentialConnectPage.tsx").then((module) => ({ default: module.CredentialConnectPage })));
+const TailscaleCredentialRemovePage = onDemand(() => import("../modules/tailscale/CredentialRemovePage.tsx").then((module) => ({ default: module.CredentialRemovePage })));
+const TailscaleNetworkDevicePage = onDemand(() => import("../modules/tailscale/NetworkDevicePage.tsx").then((module) => ({ default: module.NetworkDevicePage })));
+const TailscaleNetworkDeviceRemovePage = onDemand(() => import("../modules/tailscale/NetworkDeviceRemovePage.tsx").then((module) => ({ default: module.NetworkDeviceRemovePage })));
+const TailscaleNetworkPreparePage = onDemand(() => import("../modules/tailscale/NetworkPreparePage.tsx").then((module) => ({ default: module.NetworkPreparePage })));
+const TailscaleNetworkKeyPage = onDemand(() => import("../modules/tailscale/NetworkKeyPage.tsx").then((module) => ({ default: module.NetworkKeyPage })));
+const TailscaleEnrollPage = onDemand(() => import("../modules/tailscale/EnrollPage.tsx").then((module) => ({ default: module.EnrollPage })));
+
 /** Page of each module (spec 0034, spec 0111); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [
   ["/inventory", ofEdition("inventory", InventoryPage)],
@@ -128,7 +137,14 @@ const MODULE_ROUTES = [
   ["/doctor/:tab?", ofEdition("doctor", DoctorPage)],
   ["/logs/:run", ofEdition("logs", LogRunPage)],
   ["/logs", ofEdition("logs", LogsPage)],
-  // Tailscale item detail pages precede the view route (spec 0111).
+  // Tailscale single-credential and item detail pages precede the view route (spec 0111, spec 0117).
+  ["/tailscale/credential/connect", ofEdition("tailscale", TailscaleCredentialConnectPage)],
+  ["/tailscale/credential/remove", ofEdition("tailscale", TailscaleCredentialRemovePage)],
+  ["/tailscale/network/devices/:id/remove", ofEdition("tailscale", TailscaleNetworkDeviceRemovePage)],
+  ["/tailscale/network/devices/:id", ofEdition("tailscale", TailscaleNetworkDevicePage)],
+  ["/tailscale/network/prepare", ofEdition("tailscale", TailscaleNetworkPreparePage)],
+  ["/tailscale/network/key", ofEdition("tailscale", TailscaleNetworkKeyPage)],
+  ["/tailscale/enroll", ofEdition("tailscale", TailscaleEnrollPage)],
   ["/tailscale/peers/:peer", ofEdition("tailscale", TailscalePeerPage)],
   ["/tailscale/services/:service", ofEdition("tailscale", TailscaleServicePage)],
   ["/tailscale/:view?", ofEdition("tailscale", TailscalePage)],

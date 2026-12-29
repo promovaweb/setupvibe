@@ -52,6 +52,7 @@ import type {
   ProxmoxInterfaceData, ProxmoxNetworkData,
   ProxmoxStoragesData, ProxmoxStorageUse,
   TailscaleData, TailscalePanel, TailscalePrefs,
+  TailscaleCredentialData, TailscaleCredentialConnectResult, TailscaleNetworkData, TailscaleNetworkDeviceData, TailscaleNetworkPolicyData, TailscaleNetworkKeyData, TailscaleEnrollRecordData,
   UsersData,
 } from "../src/lib/types.ts";
 
@@ -141,6 +142,20 @@ export interface World {
   tailscalePrefs?: TailscalePrefs;
   /** Answer of GET /api/v1/tailscale/panel (spec 0054). */
   tailscalePanel?: TailscalePanel;
+  /** Answer of GET /api/v1/tailscale/credential (spec 0117). */
+  tailscaleCredential?: TailscaleCredentialData | { status: number; code: string; message?: string };
+  /** Answer of POST /api/v1/tailscale/credential (spec 0117). */
+  onConnectTailscaleCredential?: (body: any) => { status: number; data?: TailscaleCredentialConnectResult; code?: string; message?: string; details?: Record<string, unknown> };
+  /** Answer of GET /api/v1/tailscale/network (spec 0117). */
+  tailscaleNetwork?: TailscaleNetworkData | { status: number; code: string; message?: string };
+  /** Answer of GET /api/v1/tailscale/network/devices/:id (spec 0117). */
+  tailscaleNetworkDevices?: Record<string, TailscaleNetworkDeviceData | { status: number; code: string; message?: string }>;
+  /** Answer of GET /api/v1/tailscale/network/policy (spec 0117). */
+  tailscaleNetworkPolicy?: TailscaleNetworkPolicyData | { status: number; code: string; message?: string };
+  /** Answer of GET /api/v1/tailscale/network/key (spec 0117). */
+  tailscaleNetworkKey?: TailscaleNetworkKeyData | { status: number; code: string; message?: string };
+  /** Answer of GET /api/v1/tailscale/enroll (spec 0117). */
+  tailscaleEnrollRecord?: TailscaleEnrollRecordData | { status: number; code: string; message?: string };
   netcheck?: NetcheckResult;
   machine?: MachineData;
   qemu?: QemuData;
@@ -516,6 +531,36 @@ function answer(w: World, call: Call): Response {
       return w.tailscalePrefs ? ok(w.tailscalePrefs) : fail(503, "generic_error");
     case "GET /api/v1/tailscale/panel":
       return w.tailscalePanel ? ok(w.tailscalePanel) : fail(503, "generic_error");
+    case "GET /api/v1/tailscale/credential": {
+      const value = w.tailscaleCredential;
+      if (!value) return ok({ configured: false, next: "setupvibe server tailscale credential connect" });
+      return "status" in value ? fail(value.status, value.code, {}, value.message ? { message: value.message } : undefined) : ok(value);
+    }
+    case "POST /api/v1/tailscale/credential": {
+      const answered = w.onConnectTailscaleCredential?.(call.body) ?? { status: 503, code: "generic_error" };
+      if (answered.code) return json(answered.status, { ok: false, error: { code: answered.code, message: answered.message ?? answered.code, ...(answered.details ? { details: answered.details } : {}) } });
+      return ok(answered.data, answered.status);
+    }
+    case "GET /api/v1/tailscale/network": {
+      const value = w.tailscaleNetwork;
+      if (!value) return fail(503, "generic_error");
+      return "status" in value ? json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code } }) : ok(value);
+    }
+    case "GET /api/v1/tailscale/network/policy": {
+      const value = w.tailscaleNetworkPolicy;
+      if (!value) return fail(503, "generic_error");
+      return typeof value.status === "number" ? json(value.status, { ok: false, error: { code: (value as { code: string }).code, message: (value as { message?: string }).message ?? (value as { code: string }).code } }) : ok(value);
+    }
+    case "GET /api/v1/tailscale/network/key": {
+      const value = w.tailscaleNetworkKey;
+      if (!value) return fail(503, "generic_error");
+      return "status" in value ? json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code } }) : ok(value);
+    }
+    case "GET /api/v1/tailscale/enroll": {
+      const value = w.tailscaleEnrollRecord;
+      if (!value) return ok({ available: false, reason: "Nenhum registro de entrada encontrado." });
+      return "status" in value ? json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code } }) : ok(value);
+    }
     case "GET /api/v1/tailscale/netcheck":
       return w.netcheck ? ok(w.netcheck) : fail(503, "generic_error");
     case "GET /api/v1/machine":
@@ -535,6 +580,22 @@ function answer(w: World, call: Call): Response {
       return ok({ id: "op-1", status: "running" }, 202);
     case "GET /api/v1/operations/op-1":
       return ok({ id: "op-1", status: "succeeded", result: { edition: w.defaultEdition } });
+  }
+  if (call.method === "GET" && call.path.startsWith("/api/v1/tailscale/network/devices/")) {
+    const id = decodeURIComponent(call.path.slice("/api/v1/tailscale/network/devices/".length));
+    const explicit = w.tailscaleNetworkDevices?.[id];
+    if (explicit) {
+      return "status" in explicit
+        ? json(explicit.status, { ok: false, error: { code: explicit.code, message: explicit.message ?? explicit.code } })
+        : ok(explicit);
+    }
+    const net = w.tailscaleNetwork;
+    if (net && !("status" in net) && net.available) {
+      const found = (net.devices ?? []).find((d) => d.id === id || d.name === id);
+      if (found) return ok({ available: true, tailnet: net.tailnet, device: found });
+      return json(404, { ok: false, error: { code: "not_found", message: `Machine ${id} not found.` } });
+    }
+    return fail(404, "not_found");
   }
   if (call.method === "PATCH" && call.path.startsWith("/api/v1/proxmox/connections/")) {
     const answered = w.onEditProxmox?.(decodeURIComponent(call.path.slice("/api/v1/proxmox/connections/".length)), call.body) ?? { status: 500, code: "generic_error" };

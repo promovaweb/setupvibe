@@ -42,7 +42,7 @@ import { dateTime } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { TailscalePeer } from "../../lib/types.ts";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { TAILSCALE_MANAGERS, viewIdOf } from "../../app/modules.ts";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { NetcheckPanel } from "./NetcheckPanel.tsx";
@@ -50,6 +50,9 @@ import { FunnelView } from "./FunnelView.tsx";
 import { PanelView } from "./PanelView.tsx";
 import { ServicesView } from "./ServicesView.tsx";
 import { SettingsView } from "./SettingsView.tsx";
+import { CredentialView } from "./CredentialView.tsx";
+import { NetworkView } from "./NetworkView.tsx";
+import "./network-messages.ts";
 
 /** Same pace as the Tailscale screen of the TUI. */
 export const REFRESH_MS = 15_000;
@@ -214,6 +217,14 @@ export function TailscalePage() {
                 {t("ts.login")}
               </Button>
             ) : null}
+            {manager && view === "main" ? (
+              <Button variant="outline" asChild>
+                <Link href="/tailscale/enroll">
+                  <LogIn size={16} aria-hidden="true" />
+                  {t("tsn.enroll.action")}
+                </Link>
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -268,6 +279,10 @@ export function TailscalePage() {
           <PanelView onAsk={setAsk} turn={turn} />
         ) : view === "settings" ? (
           <SettingsView onAsk={setAsk} turn={turn} />
+        ) : view === "credential" && manager ? (
+          <CredentialView />
+        ) : view === "network" && manager ? (
+          <NetworkView />
         ) : view === "peers" ? (
           <>
             {peers.length ? (
@@ -370,6 +385,13 @@ export function TailscalePage() {
                     <div className="flex flex-col gap-2 pt-4">
                       <p className="text-ink-2">{t("ts.startHint")}</p>
                       <CopyCommand command="sudo tailscale up" />
+                    </div>
+                  ) : null}
+                  {manager ? (
+                    <div className="mt-4 flex flex-col gap-1.5 border-t border-rule pt-4 text-sm text-ink-2">
+                      <p className="font-medium text-ink">{t("tsn.enroll.compareTitle")}</p>
+                      <p>{t("tsn.enroll.compareQr")}</p>
+                      <p>{t("tsn.enroll.compareCred")}</p>
                     </div>
                   ) : null}
                 </div>

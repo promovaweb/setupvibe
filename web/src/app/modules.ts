@@ -15,10 +15,24 @@ import { conceptIcon } from "../lib/icons.ts";
 import { keyForIndex } from "../lib/shortcuts.ts";
 import type { ModuleEntry } from "../lib/types.ts";
 
-// Labels of the Docker views added by specs 0114 and 0115, next to the views, so every screen that draws the sidebar (the app and the mockup) has them.
+// Labels of the Docker views added by specs 0114 and 0115 and Tailscale views added by spec 0117, next to the views, so every screen that draws the sidebar (the app and the mockup) has them.
 addWebMessages({
-  "pt-BR": { "dk.nodes": "Nós", "dk.secrets": "Segredos", "dk.configs": "Configs", "dk.logHistory": "Histórico de logs" },
-  en: { "dk.nodes": "Nodes", "dk.secrets": "Secrets", "dk.configs": "Configs", "dk.logHistory": "Log history" },
+  "pt-BR": {
+    "dk.nodes": "Nós",
+    "dk.secrets": "Segredos",
+    "dk.configs": "Configs",
+    "dk.logHistory": "Histórico de logs",
+    "view.tailscale.credential": "Credencial",
+    "view.tailscale.network": "Rede",
+  },
+  en: {
+    "dk.nodes": "Nodes",
+    "dk.secrets": "Secrets",
+    "dk.configs": "Configs",
+    "dk.logHistory": "Log history",
+    "view.tailscale.credential": "Credential",
+    "view.tailscale.network": "Network",
+  },
 });
 
 export interface NavItem {
@@ -63,13 +77,15 @@ const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string
     ["peers", "view.tailscale.peers", "peers"],
     ["check", "view.tailscale.check", "health"],
   ],
-  // Spec 0049: the editions that manage Tailscale add Services, Funnel and Settings, in the order of the TUI.
+  // Spec 0049: the editions that manage Tailscale add Services, Funnel and Settings, in the order of the TUI; spec 0117 adds Credential and Network after Settings.
   "tailscale-manager": [
     ["", "view.tailscale.self", "self"],
     ["services", "view.tailscale.services", "services"],
     ["funnel", "view.tailscale.funnel", "funnel"],
     ["panel", "view.tailscale.panel", "panel"],
     ["settings", "view.tailscale.settings", "settings"],
+    ["credential", "view.tailscale.credential", "key"],
+    ["network", "view.tailscale.network", "network"],
     ["peers", "view.tailscale.peers", "peers"],
     ["check", "view.tailscale.check", "health"],
   ],

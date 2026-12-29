@@ -601,6 +601,136 @@ export interface TailscalePrefs {
   operator?: string;
 }
 
+/** Permission state of the stored Tailscale credential (spec 0117, FR-002). */
+export type TailscaleScopeStatus = "granted" | "missing" | "unchecked";
+
+export interface TailscaleScope {
+  name: string;
+  status: TailscaleScopeStatus;
+  enables: string;
+}
+
+export type TailscaleCredentialKind = "oauth" | "api-token";
+
+/** Answer of `GET /api/v1/tailscale/credential` (spec 0117, FR-010). */
+export interface TailscaleCredentialData {
+  configured: boolean;
+  kind?: TailscaleCredentialKind;
+  tailnet?: string;
+  scopes?: TailscaleScope[];
+  savedAt?: string;
+  checkedAt?: string;
+  expiresAt?: string;
+  expiresSoon?: boolean;
+  expired?: boolean;
+  page?: string;
+  next?: string;
+}
+
+/** Body of `POST /api/v1/tailscale/credential` (spec 0117, FR-010). */
+export interface TailscaleCredentialConnectRequest {
+  kind: TailscaleCredentialKind;
+  clientId?: string;
+  secret: string;
+  expires?: string;
+  replace?: boolean;
+  dryRun?: boolean;
+}
+
+/** Answer of `POST /api/v1/tailscale/credential` (spec 0117, FR-010). */
+export interface TailscaleCredentialConnectResult {
+  kind: TailscaleCredentialKind;
+  tailnet: string;
+  tailnetKnown: boolean;
+  scopes: TailscaleScope[];
+  devices: number;
+  expiresAt?: string;
+  warnings: string[];
+  saved: boolean;
+  dryRun: boolean;
+}
+
+/** One machine of the tailnet read through the Tailscale API (spec 0117, FR-008). */
+export interface TailscaleNetworkDevice {
+  id: string;
+  name: string;
+  tags: string[];
+  user: string;
+  lastSeen: string | null;
+  connected: boolean;
+  keyExpiry: string | null;
+  keyExpiryDisabled: boolean;
+  updateAvailable: boolean;
+  authorized: boolean;
+  addresses: string[];
+  os: string;
+  clientVersion: string;
+  self: boolean;
+}
+
+export interface TailscaleNetworkSummary {
+  total: number;
+  approved: number;
+  waiting: number;
+  expiringSoon: number;
+}
+
+/** Answer of `GET /api/v1/tailscale/network` (spec 0117, FR-010). */
+export interface TailscaleNetworkData {
+  available: boolean;
+  reason?: string;
+  scope?: string;
+  tailnet?: string;
+  devices?: TailscaleNetworkDevice[];
+  summary?: TailscaleNetworkSummary;
+}
+
+/** Answer of `GET /api/v1/tailscale/network/devices/:id` (spec 0117, FR-010). */
+export interface TailscaleNetworkDeviceData {
+  available: boolean;
+  reason?: string;
+  scope?: string;
+  tailnet?: string;
+  device?: TailscaleNetworkDevice;
+}
+
+/** Answer of `GET /api/v1/tailscale/network/policy` (spec 0117, FR-010). */
+export interface TailscaleNetworkPolicyData {
+  tailnet: string;
+  tag: string;
+  status: string;
+  changed: boolean;
+  diff?: string;
+  snippet: string;
+  reason?: string;
+  validation?: { ok: boolean; message?: string };
+  written: boolean;
+  dryRun?: boolean;
+  steps?: PlanStep[];
+}
+
+/** Answer of `GET /api/v1/tailscale/network/key` (spec 0117, FR-010). */
+export interface TailscaleNetworkKeyData {
+  dryRun: boolean;
+  key: { reusable: boolean; preauthorized: boolean; ephemeral: boolean; tags: string[] };
+  expirySeconds: number;
+  command: string;
+  steps: PlanStep[];
+}
+
+/** Answer of `GET /api/v1/tailscale/enroll` (spec 0117, FR-010). */
+export interface TailscaleEnrollRecordData {
+  available: boolean;
+  reason?: string;
+  ok?: boolean;
+  at?: string | null;
+  keyId?: string | null;
+  state?: string | null;
+  keyDeleted?: boolean | null;
+  message?: string | null;
+  next?: string | null;
+}
+
 export interface NetcheckResult {
   udp: boolean;
   ipv4: boolean;

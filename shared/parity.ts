@@ -948,7 +948,7 @@ export function tailscaleNetworkSurfaces(edition: EditionId): Array<{ command: s
     surfaces: {
       cli: { at: `tailscale ${command}` },
       tui: { at: `tailscale ${VIEW_NAME[view]}${key ? ` [${key}]` : ""}`, ...(terminalOnly ? { reason: "DEC-008: the TUI shows the command to copy, never the key." } : {}) },
-      web: terminalOnly ? { at: web, reason: "DEC-008: the web shows the command to copy, never the key." } : { at: web === "operation" ? `operation tailscale ${command}` : web, owner: "SPEC-0117" },
+      web: terminalOnly ? { at: web, reason: "DEC-008: the web shows the command to copy, never the key." } : { at: web === "operation" ? `operation tailscale ${command}` : web },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

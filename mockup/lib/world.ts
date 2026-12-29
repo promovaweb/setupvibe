@@ -33,7 +33,12 @@ import type {
   SettingsView,
   StatsItems,
   SystemInfo,
+  TailscaleCredentialData,
   TailscaleData,
+  TailscaleEnrollRecordData,
+  TailscaleNetworkData,
+  TailscaleNetworkKeyData,
+  TailscaleNetworkPolicyData,
   TailscalePanel,
   TailscalePrefs,
   UsersData,
@@ -82,6 +87,11 @@ export interface MockupWorldData {
   tailscale: TailscaleData | null;
   tailscalePrefs: TailscalePrefs | null;
   tailscalePanel: TailscalePanel | null;
+  tailscaleCredential?: TailscaleCredentialData | null;
+  tailscaleNetwork?: TailscaleNetworkData | null;
+  tailscaleNetworkPolicy?: TailscaleNetworkPolicyData | null;
+  tailscaleNetworkKey?: TailscaleNetworkKeyData | null;
+  tailscaleEnrollRecord?: TailscaleEnrollRecordData | null;
   netcheck: NetcheckResult | null;
   machine: MachineData | null;
   qemu: QemuData | null;

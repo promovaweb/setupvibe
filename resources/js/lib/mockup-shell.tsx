@@ -250,6 +250,18 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       return w.tailscalePrefs ? ok(w.tailscalePrefs) : fail(503, "generic_error");
     case "GET /api/v1/tailscale/panel":
       return w.tailscalePanel ? ok(w.tailscalePanel) : fail(503, "generic_error");
+    case "GET /api/v1/tailscale/credential":
+      return w.tailscaleCredential !== undefined ? (w.tailscaleCredential ? ok(w.tailscaleCredential) : fail(503, "generic_error")) : ok({ configured: false });
+    case "POST /api/v1/tailscale/credential":
+      return ok({ kind: body.kind ?? "oauth", tailnet: "exemplo.ts.net", tailnetKnown: true, scopes: [], devices: 2, warnings: [], saved: !body.dryRun, dryRun: Boolean(body.dryRun) }, body.dryRun ? 200 : 201);
+    case "GET /api/v1/tailscale/network":
+      return w.tailscaleNetwork ? ok(w.tailscaleNetwork) : fail(503, "generic_error");
+    case "GET /api/v1/tailscale/network/policy":
+      return w.tailscaleNetworkPolicy ? ok(w.tailscaleNetworkPolicy) : fail(503, "generic_error");
+    case "GET /api/v1/tailscale/network/key":
+      return w.tailscaleNetworkKey ? ok(w.tailscaleNetworkKey) : fail(503, "generic_error");
+    case "GET /api/v1/tailscale/enroll":
+      return w.tailscaleEnrollRecord ? ok(w.tailscaleEnrollRecord) : ok({ available: false });
     case "GET /api/v1/tailscale/netcheck":
       return w.netcheck ? ok(w.netcheck) : fail(503, "generic_error");
     case "GET /api/v1/machine":
@@ -427,6 +439,15 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
   if (method === "GET" && pathname.startsWith("/api/v1/operations/") && activeAnsible && ranAnsible) {
     return ok({ id: "op-mockup-1", events: [], ...ansibleOutcome(activeAnsible, ranAnsible.command, ranAnsible.args, ranAnsible.options) });
   }
+  if (method === "GET" && pathname.startsWith("/api/v1/tailscale/network/devices/")) {
+    const id = decodeURIComponent(pathname.slice("/api/v1/tailscale/network/devices/".length));
+    const net = w.tailscaleNetwork;
+    if (!net) return fail(503, "generic_error");
+    if (!net.available) return ok({ available: false, reason: net.reason, scope: net.scope });
+    const device = (net.devices ?? []).find((d) => d.id === id || d.name === id);
+    return device ? ok({ available: true, tailnet: net.tailnet, device }) : fail(404, "not_found");
+  }
+
   if (method === "GET" && pathname.startsWith("/api/v1/operations/")) {
     return ok({
       id: decodeURIComponent(pathname.slice("/api/v1/operations/".length)),

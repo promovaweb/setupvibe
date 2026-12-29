@@ -53,6 +53,14 @@ import type {
   LogsData,
   MachineData,
   NetcheckResult,
+  TailscaleCredentialConnectRequest,
+  TailscaleCredentialConnectResult,
+  TailscaleCredentialData,
+  TailscaleEnrollRecordData,
+  TailscaleNetworkData,
+  TailscaleNetworkDeviceData,
+  TailscaleNetworkKeyData,
+  TailscaleNetworkPolicyData,
   TailscalePanel, TailscalePrefs,
   OperationRequest,
   RepeatableRequest,
@@ -282,6 +290,22 @@ export const api = {
   tailscalePrefs: () => request<TailscalePrefs>("GET", "/tailscale/prefs"),
   /** The Panel in the tailnet (spec 0054). */
   tailscalePanel: () => request<TailscalePanel>("GET", "/tailscale/panel"),
+  /** Stored Tailscale credential metadata without its value (spec 0117). */
+  tailscaleCredential: () => request<TailscaleCredentialData>("GET", "/tailscale/credential"),
+  /** Tests and saves a Tailscale credential; the value goes only in this POST body (spec 0117). */
+  connectTailscaleCredential: (body: TailscaleCredentialConnectRequest) =>
+    request<TailscaleCredentialConnectResult>("POST", "/tailscale/credential", { body }),
+  /** Machines of the tailnet read through the Tailscale API (spec 0117). */
+  tailscaleNetwork: () => request<TailscaleNetworkData>("GET", "/tailscale/network"),
+  /** One machine of the tailnet read through the Tailscale API (spec 0117). */
+  tailscaleNetworkDevice: (id: string) =>
+    request<TailscaleNetworkDeviceData>("GET", `/tailscale/network/devices/${encodeURIComponent(id)}`),
+  /** Plan and HuJSON diff of `tailscale network prepare` (spec 0117). */
+  tailscaleNetworkPolicy: () => request<TailscaleNetworkPolicyData>("GET", "/tailscale/network/policy"),
+  /** Plan and CLI command of an entry key for a new server; no key is returned (spec 0117). */
+  tailscaleNetworkKey: () => request<TailscaleNetworkKeyData>("GET", "/tailscale/network/key"),
+  /** Result of the background `tailscale enroll --after` run, without the key (spec 0117). */
+  tailscaleEnrollRecord: () => request<TailscaleEnrollRecordData>("GET", "/tailscale/enroll"),
   machine: () => request<MachineData>("GET", "/machine"),
   qemu: () => request<QemuData>("GET", "/qemu"),
   /** Every Proxmox connection with its nodes, guests and storage (spec 0090); one that fails carries its own error. */

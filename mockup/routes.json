@@ -400,6 +400,78 @@
       ]
     },
     {
+      "path": "/tailscale/credential",
+      "page": "tailscale-credential",
+      "data": "tailscale.credential",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/tailscale/credential/connect",
+      "page": "tailscale-credential-connect",
+      "data": "tailscale.credentialConnect",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/tailscale/credential/remove",
+      "page": "tailscale-credential-remove",
+      "data": "tailscale.credentialRemove",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/tailscale/network",
+      "page": "tailscale-network",
+      "data": "tailscale.network",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/tailscale/network/devices/:id",
+      "page": "tailscale-network-device",
+      "data": "tailscale.networkDevice",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/tailscale/network/devices/:id/remove",
+      "page": "tailscale-network-device-remove",
+      "data": "tailscale.networkDeviceRemove",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/tailscale/network/prepare",
+      "page": "tailscale-network-prepare",
+      "data": "tailscale.networkPrepare",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/tailscale/network/key",
+      "page": "tailscale-network-key",
+      "data": "tailscale.networkKey",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/tailscale/enroll",
+      "page": "tailscale-enroll",
+      "data": "tailscale.enroll",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/users",
       "page": "users",
       "data": "users.index",
