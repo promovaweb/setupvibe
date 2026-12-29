@@ -3,7 +3,7 @@
  */
 import { afterEach, expect, test } from "bun:test";
 import { act, fireEvent, mount, reset, waitFor, within, world } from "../harness.tsx";
-import { docker } from "./fixtures.ts";
+import { CONTAINER_ID, docker } from "./fixtures.ts";
 
 class FakeEventSource {
   static instances: FakeEventSource[] = [];
@@ -56,19 +56,19 @@ afterEach(() => {
 test("AC-001/AC-002: /docker/logs/service/:ref streams lines, highlights stderr, supports pause/filter/tail/clear and breadcrumb", async () => {
   installFakeEventSource();
   const w = world({ dockerEnabled: true, docker: docker() });
-  const ui = mount("/docker/logs/service/svc-1?name=app_web", w);
+  const ui = mount("/docker/logs/service/svc1", w);
 
-  await ui.findByRole("heading", { name: "Logs de app_web" });
+  await ui.findByRole("heading", { name: "Logs de api" });
   const logRegion = ui.getByRole("log", { name: "Fluxo de logs" });
   expect(logRegion.getAttribute("aria-live")).toBe("off");
 
   // Breadcrumb has valid links and aria-current="page".
   const currentCrumb = document.querySelector('main nav li[aria-current="page"]');
-  expect(currentCrumb?.textContent).toContain("Logs de app_web");
+  expect(currentCrumb?.textContent).toContain("Logs de api");
 
   expect(FakeEventSource.instances).toHaveLength(1);
   const es = FakeEventSource.instances[0]!;
-  expect(es.url).toBe("/api/v1/docker/logs/stream?kind=service&ref=svc-1&tail=200&timestamps=true");
+  expect(es.url).toBe("/api/v1/docker/logs/stream?kind=service&ref=svc1&tail=200&timestamps=true");
 
   act(() => {
     es.emit("open");
@@ -124,7 +124,7 @@ test("AC-001/AC-002: /docker/logs/service/:ref streams lines, highlights stderr,
 test("AC-003: with Docker access off, /docker/logs shows permission state and never opens EventSource", async () => {
   installFakeEventSource();
   const w = world({ dockerEnabled: false, docker: docker() });
-  const ui = mount("/docker/logs/container/c1?name=web-1", w);
+  const ui = mount(`/docker/logs/container/${encodeURIComponent(CONTAINER_ID)}`, w);
 
   await ui.findByText("O acesso ao Docker está desligado.");
   expect(ui.getByRole("link", { name: "Abrir Configurações" }).getAttribute("href")).toBe("/settings#acessos");
@@ -135,7 +135,7 @@ test("AC-003: with Docker access off, /docker/logs shows permission state and ne
 test("AC-013: LogStream caps stored lines at 5000, dropping the oldest", async () => {
   installFakeEventSource();
   const w = world({ dockerEnabled: true, docker: docker() });
-  const ui = mount("/docker/logs/container/c1?name=web-1", w);
+  const ui = mount(`/docker/logs/container/${encodeURIComponent(CONTAINER_ID)}`, w);
 
   await ui.findByRole("heading", { name: "Logs de web-1" });
   const es = FakeEventSource.instances[0]!;

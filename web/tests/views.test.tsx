@@ -396,13 +396,15 @@ test("AC-020: no table has more than six data columns", async () => {
 });
 
 // SPECSFY: SPEC-0046 AC-021 US-003 FR-009 FR-008
-test("AC-021: Docker shows ID, status and creation in the detail of the row", async () => {
+test("AC-021: Docker shows ID, status and creation in the detail page", async () => {
   const ui = mount("/docker", rich());
   const grid = await ui.findByRole("grid", { name: "Containers" });
   for (const name of ["ID", "Situação", "Criação"]) expect(dataHeaders(grid)).not.toContain(name);
   fireEvent.click(within(grid).getByText("web-1"));
-  await waitFor(() => expect(new URLSearchParams(location.search).get("row")).toBeTruthy());
-  const detail = within(await ui.findByRole("complementary", { name: "web-1" }));
+  await ui.findByRole("heading", { level: 1, name: "web-1" });
+  expect(location.pathname).toMatch(/^\/docker\/containers\//);
+  expect(location.search).toBe("");
+  const detail = within(await ui.findByRole("region", { name: "Detalhes" }));
   for (const label of ["ID", "Situação", "Criação"]) detail.getByText(label);
   detail.getByText("Up 3 hours");
 });
@@ -414,27 +416,28 @@ test("AC-022: every datum the width hides is in the detail of the row", async ()
     expect({ file, roomy: /roomy:/.test(source) }).toEqual({ file, roomy: false });
     // A column hidden by width needs a detail view in the same module (side panel or dedicated full page since spec 0111).
     const module = sources().filter((other) => other.startsWith(file.slice(0, file.lastIndexOf("/") + 1))).map(read).join("\n");
-    if (/wide: true/.test(source)) expect({ file, detail: /<(RowDetail|DetailPanel|ItemDetail|AccountDetail)\b|\b(ToolPage|UserDetailPage|QemuVmPage|TailscalePeerPage|TailscaleServicePage|LogRunPage)\b/.test(module) }).toEqual({ file, detail: true });
+    if (/wide: true/.test(source)) expect({ file, detail: /<(RowDetail|DetailPanel|ItemDetail|AccountDetail)\b|\b(ToolPage|UserDetailPage|QemuVmPage|TailscalePeerPage|TailscaleServicePage|LogRunPage|DockerResourcePage)\b/.test(module) }).toEqual({ file, detail: true });
   }
   const ui = mount("/docker/volumes", rich());
   const grid = await ui.findByRole("grid", { name: "Volumes" });
   fireEvent.click(within(grid).getByText("pgdata"));
-  const detail = within(await ui.findByRole("complementary", { name: "pgdata" }));
+  await ui.findByRole("heading", { level: 1, name: "pgdata" });
+  const detail = within(await ui.findByRole("region", { name: "Detalhes" }));
   for (const label of ["Driver", "Montagem", "Medido em"]) detail.getByText(label);
 });
 
 // SPECSFY: SPEC-0046 AC-023 US-003 FR-009 NFR-002 NFR-001
-test("AC-023: the detail of the row works by keyboard and slides", async () => {
-  expect(read("lib/location.ts")).toMatch(/DETAIL = \[[^\]]*"row"/);
+test("AC-023: the detail of the row works by keyboard and navigates cleanly", async () => {
   const ui = mount("/docker/volumes", rich());
   const grid = await ui.findByRole("grid", { name: "Volumes" });
   const row = grid.querySelector("tr[data-row]") as HTMLElement;
   row.focus();
   fireEvent.keyDown(row, { key: "Enter" });
-  await waitFor(() => expect(new URLSearchParams(location.search).get("row")).toBe("pgdata"));
-  await ui.findByRole("complementary", { name: "pgdata" });
-  press("Escape");
-  await waitFor(() => expect(new URLSearchParams(location.search).get("row")).toBeNull());
+  await ui.findByRole("heading", { level: 1, name: "pgdata" });
+  expect(location.pathname).toBe("/docker/volumes/pgdata");
+  expect(location.search).toBe("");
+  fireEvent.click(ui.getByRole("link", { name: /Voltar/ }));
+  await ui.findByRole("grid", { name: "Volumes" });
   expect(location.pathname).toBe("/docker/volumes");
 });
 
@@ -453,12 +456,12 @@ test("AC-024: tailnet machines show the system and the last contact in the detai
 });
 
 // SPECSFY: SPEC-0046 AC-025 US-004 FR-010
-test("AC-025: the old Docker address redirects", async () => {
+test("AC-025: the legacy Docker address strips the query string and opens the path", async () => {
   const before = history.length;
   const ui = mount("/docker?tab=images", rich());
-  await waitFor(() => expect(location.pathname).toBe("/docker/images"));
+  await waitFor(() => expect(location.pathname).toBe("/docker"));
   expect(location.search).toBe("");
-  await ui.findByRole("grid", { name: "Imagens" });
+  await ui.findByRole("grid", { name: "Containers" });
   expect(history.length).toBe(before);
 });
 
@@ -552,10 +555,9 @@ test("AC-032: the stamp and the interface documents record the structure", () =>
 // SPECSFY: SPEC-0046 AC-033 US-004 NFR-005 FR-010
 test("AC-033: the guide and the captures show the new routes", () => {
   const chapter = readRoot(CHAPTER);
-  for (const text of ["/machine/cpu", "/docker/images", "/docker?tab="]) expect(chapter).toContain(text);
+  for (const text of ["/machine/cpu", "/docker/images", "/docker/stacks/sources", "/docker/stacks/:name/map"]) expect(chapter).toContain(text);
   expect(chapter.toLowerCase()).toMatch(/submenu/);
   expect(chapter.toLowerCase()).toMatch(/abas/);
-  expect(chapter).toMatch(/\/docker\?tab=[^\n]*redireciona|redireciona[^\n]*\/docker\?tab=/);
   const images = [...chapter.matchAll(/\]\((\.\.\/images\/web\/[^)]+\.png)\)/g)].map((match) => match[1]!);
   expect(images.length).toBeGreaterThan(0);
   for (const image of images) expect({ image, exists: existsSync(join(ROOT, "docs/user", image)) }).toEqual({ image, exists: true });

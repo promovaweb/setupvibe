@@ -7,7 +7,7 @@
  * - Edit stack: loads the registered source file from `GET /stacks/:name/source`,
  *   tracks `baseSha256` and sends it on `PUT /stacks/:name/file`.
  * - Unmanaged or missing source file: refuses editing and offers a direct link
- *   to select the source file (`/docker/stacks/fontes?stack=<name>`).
+ *   to select the source file (`/docker/stacks/:name/source/select`).
  * - HTTP 409 conflict: displays the external-change warning with actions to
  *   reload the file from disk or copy the user's current text.
  */
@@ -28,7 +28,7 @@ import {
   Settings,
   TriangleAlert,
 } from "lucide-react";
-import { Link, useLocation, useRoute } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { CodeEditor } from "../../components/data/code-editor.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -39,6 +39,8 @@ import { Field, Input } from "../../components/ui/field.tsx";
 import { ErrorNote, Panel, Skeleton } from "../../components/ui/misc.tsx";
 import { api, ApiError } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { decodeSegment } from "../../lib/url.ts";
+import { stackHref } from "./routes.ts";
 import { StackDeployDialog } from "./stack-dialogs.tsx";
 
 const STACK_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,62}$/;
@@ -111,11 +113,11 @@ export function StackEditorPage({
 }: StackEditorPageProps = {}) {
   const { t } = useI18n();
   const { session } = useApp();
-  const [matchedEdit, editParams] = useRoute<{ name: string }>("/docker/stacks/:name/edit");
-  const [, navigate] = useLocation();
+  const params = useParams<{ name?: string }>();
+  const [path, navigate] = useLocation();
 
-  const isEdit = mode ? mode === "edit" : matchedEdit;
-  const routeName = stackName ?? (isEdit ? decodeURIComponent(editParams?.name ?? "") : "");
+  const isEdit = mode ? mode === "edit" : path.endsWith("/edit");
+  const routeName = stackName ?? (isEdit ? decodeSegment(params.name) : "");
   const enabled = session?.dockerEnabled ?? false;
   const isStatic = staticState !== undefined || staticYaml !== undefined;
 
@@ -146,8 +148,8 @@ export function StackEditorPage({
 
   const dirty = yaml !== savedYaml || (!isEdit && name.trim().length > 0 && savedYaml === NEW_STACK_TEMPLATE && yaml !== NEW_STACK_TEMPLATE);
   const effectiveName = isEdit ? routeName : name.trim();
-  const backHref = isEdit && routeName ? `/docker/stacks/${encodeURIComponent(routeName)}` : "/docker/stacks";
-  const selectSourceHref = `/docker/stacks/fontes?stack=${encodeURIComponent(routeName)}`;
+  const backHref = isEdit && routeName ? stackHref(routeName) : "/docker/stacks";
+  const selectSourceHref = stackHref(routeName, "source/select");
 
   useEffect(() => {
     if (isStatic || !isEdit) return;
@@ -511,7 +513,7 @@ export function StackEditorPage({
           onClose={(changed) => {
             const target = deployTarget;
             setDeployTarget(undefined);
-            if (changed) navigate(`/docker/stacks/${encodeURIComponent(target)}`);
+            if (changed) navigate(stackHref(target));
           }}
         />
       ) : null}

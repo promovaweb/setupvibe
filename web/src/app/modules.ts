@@ -109,6 +109,9 @@ export function viewsOf(id: string, route: string, edition?: string): NavView[] 
 /** The view of a path inside an item: the exact route of a child, a subpage under it, or the first view. */
 export function viewForPath(item: NavItem | undefined, path: string): NavView | undefined {
   if (!item?.views) return undefined;
+  if (item.id === "docker" && path.startsWith("/docker/logs/service/")) {
+    return item.views.find((view) => view.id === "services") ?? item.views[0];
+  }
   return item.views.find((view) => view.route === path || (view.id !== "main" && path.startsWith(`${view.route}/`))) ?? item.views[0];
 }
 

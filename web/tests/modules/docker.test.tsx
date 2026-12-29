@@ -13,18 +13,20 @@ test("AC-022: five collections, one tab each, with the tab in the address", asyn
   const { REFRESH_MS } = await import("../../src/modules/docker/DockerPage.tsx");
   expect(REFRESH_MS).toBe(5000);
   const w = world({ dockerEnabled: true, docker: docker() });
-  // A link of before spec 0046 lands on the address of the view, replacing the entry.
-  const ui = mount("/docker?tab=containers", w);
+  const ui = mount("/docker", w);
   const containers = await ui.findByRole("grid", { name: "Containers" });
-  await waitFor(() => expect(location.pathname + location.search).toBe("/docker"));
-  // Six data columns at most (spec 0046): ID, situation and creation live in the detail of the row.
+  expect(location.pathname + location.search).toBe("/docker");
+  // Six data columns at most (spec 0046): ID, situation and creation live in the detail page.
   expect(headers(containers)).toEqual(["Nome", "Imagem", "Estado", "Portas", "CPU", "Memória"]);
   const web = within(containers).getByText("web-1").closest("tr")!;
   for (const text of ["nginx:1.27", "running", "8080→80/tcp", "1,5%", "64,0 MB"]) within(web).getByText(text);
   // The table scrolls inside its own box.
   expect(containers.parentElement!.className).toContain("overflow-x-auto");
   fireEvent.click(within(web).getByRole("link", { name: "web-1" }));
-  const detail = within(await ui.findByRole("complementary", { name: "web-1" }));
+  await ui.findByRole("heading", { level: 1, name: "web-1" });
+  expect(location.pathname).toBe(`/docker/containers/${encodeURIComponent(CONTAINER_ID)}`);
+  expect(location.search).toBe("");
+  const detail = within(await ui.findByRole("region", { name: "Detalhes" }));
   for (const text of [CONTAINER_ID.slice(0, 12), "Up 3 hours"]) detail.getByText(text);
   detail.getByText("Criação");
 
@@ -52,7 +54,7 @@ test("AC-023: stopping a container runs the docker command and shows the new sta
   const w = world({ dockerEnabled: true, docker: docker() });
   w.ops.steps = [{ id: "docker-container-stop", description: "Stop container web-1 (3f9a1c7e5b2d)" }];
   w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { kind: "container", action: "stop", name: "web-1", state: "exited" } } };
-  const ui = mount("/docker?tab=containers", w);
+  const ui = mount("/docker", w);
   const grid = within(await ui.findByRole("grid", { name: "Containers" }));
   fireEvent.click(grid.getByRole("button", { name: "Ações de web-1" }));
   fireEvent.click(within(await ui.findByRole("menu", { name: "Ações de web-1" })).getByRole("menuitem", { name: "Parar" }));
@@ -69,7 +71,7 @@ test("AC-023: removing an image in use shows the error of the Engine and forces 
   const w = world({ dockerEnabled: true, docker: docker() });
   w.ops.steps = [{ id: "docker-image-remove", description: "Remove image nginx:1.27" }];
   w.ops.outcome = { status: "failed", exit_code: 5, result: { ok: false, error: { code: 5, name: "NETWORK_OR_API", message: "imagem em uso por web-1" } } };
-  const ui = mount("/docker?tab=images", w);
+  const ui = mount("/docker/images", w);
   const grid = within(await ui.findByRole("grid", { name: "Imagens" }));
   fireEvent.click(grid.getByRole("button", { name: "Ações de nginx:1.27" }));
   fireEvent.click(within(await ui.findByRole("menu", { name: "Ações de nginx:1.27" })).getByRole("menuitem", { name: "Remover" }));

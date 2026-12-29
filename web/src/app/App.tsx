@@ -79,8 +79,9 @@ const AnsibleProjectPage = onDemand(() => import("../modules/ansible/ProjectPage
 const QemuPage = onDemand(() => import("../modules/qemu/QemuPage.tsx").then((module) => ({ default: module.QemuPage })));
 const QemuVmPage = onDemand(() => import("../modules/qemu/QemuVmPage.tsx").then((module) => ({ default: module.QemuVmPage })));
 
-// The map of a stack is one screen behind the stack itself: out of the first load as well.
+// The map of a stack and Docker resource detail pages load on demand (spec 0111).
 const StackMapPage = onDemand(() => import("../modules/docker/StackMapPage.tsx").then((module) => ({ default: module.StackMapPage })));
+const DockerResourcePage = onDemand(() => import("../modules/docker/DockerResourcePage.tsx").then((module) => ({ default: module.DockerResourcePage })));
 
 /** Page of each module (spec 0034, spec 0111); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [
@@ -115,11 +116,25 @@ const MODULE_ROUTES = [
   ["/ansible", ofAnsible(AnsiblePage)],
   ["/ansible/:project", ofAnsible(AnsibleProjectPage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],
-  ["/docker/stacks/fontes", ofEdition("docker", StackSourcesPage)],
+  ["/docker/stacks/sources", ofEdition("docker", StackSourcesPage)],
   ["/docker/stacks/new", ofEdition("docker", StackEditorPage)],
-  ["/docker/stacks/:name/mapa", ofEdition("docker", StackMapPage)],
+  // Non-colliding stack item routes allow stacks named "new", "sources" or "item" (spec 0111).
+  ["/docker/stacks/item/:name/source/select", ofEdition("docker", StackSourcesPage)],
+  ["/docker/stacks/item/:name/source", ofEdition("docker", StacksPage)],
+  ["/docker/stacks/item/:name/map", ofEdition("docker", StackMapPage)],
+  ["/docker/stacks/item/:name/edit", ofEdition("docker", StackEditorPage)],
+  ["/docker/stacks/item/:name", ofEdition("docker", StacksPage)],
+  ["/docker/stacks/:name/source/select", ofEdition("docker", StackSourcesPage)],
+  ["/docker/stacks/:name/source", ofEdition("docker", StacksPage)],
+  ["/docker/stacks/:name/map", ofEdition("docker", StackMapPage)],
   ["/docker/stacks/:name/edit", ofEdition("docker", StackEditorPage)],
   ["/docker/stacks/:name", ofEdition("docker", StacksPage)],
+  // Full-page Docker resource detail routes (spec 0111).
+  ["/docker/containers/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/services/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/networks/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/volumes/:id", ofEdition("docker", DockerResourcePage)],
+  ["/docker/images/:id", ofEdition("docker", DockerResourcePage)],
   ["/docker/:view?", ofEdition("docker", DockerPage)],
 ] as const;
 

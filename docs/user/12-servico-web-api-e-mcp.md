@@ -351,7 +351,7 @@ compartilhar:
 | Módulo | Visões e endereços |
 | --- | --- |
 | Sistema | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
-| Docker | Containers (`/docker`), Serviços (`/docker/services`), Stacks (`/docker/stacks`, `/docker/stacks/fontes`, `/docker/stacks/:name`, `/docker/stacks/:name/mapa`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`), Volumes (`/docker/volumes`), Imagens (`/docker/images`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
+| Docker | Containers (`/docker`, detalhe em `/docker/containers/:id`), Serviços (`/docker/services`, detalhe em `/docker/services/:id`), Stacks (`/docker/stacks`, `/docker/stacks/sources`, `/docker/stacks/:name`, `/docker/stacks/:name/source`, `/docker/stacks/:name/source/select`, `/docker/stacks/:name/map`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`, detalhe em `/docker/networks/:id`), Volumes (`/docker/volumes`, detalhe em `/docker/volumes/:id`), Imagens (`/docker/images`, detalhe em `/docker/images/:id`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
 | Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`, detalhe em `/tailscale/services/<service>`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`, detalhe em `/tailscale/peers/<peer>`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`), Edição (`/settings/edition`) e Aparência (`/settings/appearance`) |
 
@@ -403,15 +403,16 @@ já atende outro destino abre o alerta Substituir, que nomeia esse destino.
 
 ![Visão Configurações do Tailscale com os interruptores do nó e o campo do exit node](../images/web/tailscale-configuracoes.png)
 
-As tabelas mostram até seis colunas. Clicar numa linha abre o detalhe ao
-lado, com todos os dados dela, inclusive os que não cabem na tabela, como o
-ID e a criação de um container do Docker.
+As tabelas mostram até seis colunas. Clicar numa linha abre a página de
+detalhe do item (como `/docker/containers/:id` para containers, ou
+`/docker/volumes/:id` para volumes), com todos os dados dela, inclusive os que
+não cabem na tabela, como o ID e a criação de um container do Docker.
 
-Um link salvo antes desta organização continua valendo e a web o leva ao
-endereço novo: `/docker?tab=images` redireciona para `/docker/images`,
-`/settings#segredos` vai para `/settings/secrets`, `/settings#edicao` vai
-para `/settings/edition` e `/settings#aparencia` vai para
-`/settings/appearance`.
+Um endereço antigo com parâmetro (`?`) perde a query string ao abrir, mantendo
+o caminho limpo (spec 0111). As âncoras antigas das Configurações continuam
+funcionando: `/settings#segredos` vai para `/settings/secrets`,
+`/settings#edicao` vai para `/settings/edition` e `/settings#aparencia` vai
+para `/settings/appearance`.
 
 Ao trocar de módulo, a barra lateral e o topo ficam parados e só o conteúdo
 muda. Números, anéis e gráficos acompanham cada leitura. Com a opção de
@@ -437,7 +438,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
 | Proxmox | `/proxmox` | `8` | Proxmox | conecta servidores Proxmox VE, vê nós, VMs, containers LXC e armazenamento, mostra o uso ao longo do tempo e a previsão de quando um armazenamento enche, abre a página de cada máquina (`/proxmox/:connection/guests/:vmid`) e a de cada nó (`/proxmox/:connection/node/:node`), baixa, envia e apaga ISOs, templates e imagens de disco, cria modelos, VMs e containers, cuida dos arquivos de cloud-init, muda recursos, discos, mídia de CD, ordem de boot, cloud-init e placas de rede, controla a energia, cria snapshots, faz, agenda e restaura backups, clona, migra, remove, leva ao console, cuida da rede dos nós, define os armazenamentos, mostra os discos físicos e cria pools sobre eles e cuida de usuários, papéis, tokens, permissões e do firewall |
-| Docker | `/docker` | `9` | Docker | lista containers, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/fontes`, mapa visual em `/docker/stacks/:name/mapa`, detalhe com abas Serviços, Mapa e Arquivo fonte, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em containers, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
+| Docker | `/docker` | `9` | Docker | lista containers, serviços, stacks do Swarm (com seleção de arquivos fonte em `/docker/stacks/sources` e `/docker/stacks/:name/source/select`, mapa visual em `/docker/stacks/:name/map`, detalhe com abas Serviços em `/docker/stacks/:name`, Mapa e Arquivo fonte em `/docker/stacks/:name/source`, editor com trava SHA-256, deploy e remoção), redes, volumes e imagens (cada recurso com página própria em `/docker/:view/:id`), abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em containers, serviços e stacks do Swarm; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `0` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
 | Migração | `/migrate` | `M` | Migração | aparece só enquanto há um SetupVibe 1 a migrar; mostra o que foi encontrado e roda o `migrate` |
@@ -1647,19 +1648,21 @@ e a lista de serviços oferece **Escalar**, **Reiniciar** e **Remover** pelo mes
 diálogo de operação (`POST /api/v1/operations`), recusando escalar serviço global
 e recusando remover sozinho um serviço que pertence a uma stack.
 
-Para stacks do Swarm, a coleção **Stacks** (`/docker/stacks` ou
-`/docker?collection=stacks`) lista stacks em execução e paradas registradas na
-tabela `managed_stacks` do `service.db`, sempre mostrando o arquivo fonte
-vinculado (ou `sem arquivo fonte`, em modo somente leitura). A tela **Selecionar
-stacks do servidor** (`/docker/stacks/fontes`, ou `f` na TUI) mostra os
-candidatos encontrados em `docker.stackSearchPaths` ordenados pela semelhança
-com os serviços em execução e grava a adoção ou liberação em `managed_stacks`
-via `POST /api/v1/operations` (`adopt stack` e `release stack`). O detalhe
-(`/docker/stacks/:name`) traz as abas **Serviços** (com link para logs ao vivo),
-**Mapa** (`/docker/stacks/:name/mapa`, ou `m` na TUI, mostrando serviços, redes,
-volumes, segredos, configs, portas e diferenças arquivo × Swarm) e **Arquivo
-fonte**, com caminho, SHA-256 curto e aviso quando o arquivo mudou desde o
-último deploy. O editor (`/docker/stacks/new` e `/docker/stacks/:name/edit`)
+Para stacks do Swarm, a coleção **Stacks** (`/docker/stacks`) lista stacks em
+execução e paradas registradas na tabela `managed_stacks` do `service.db`,
+sempre mostrando o arquivo fonte vinculado (ou `sem arquivo fonte`, em modo
+somente leitura). A tela **Selecionar stacks do servidor**
+(`/docker/stacks/sources`, ou `/docker/stacks/:name/source/select` com a stack
+escolhida, ou `f` na TUI) mostra os candidatos encontrados em
+`docker.stackSearchPaths` ordenados pela semelhança com os serviços em execução
+e grava a adoção ou liberação em `managed_stacks` via `POST /api/v1/operations`
+(`adopt stack` e `release stack`). O detalhe (`/docker/stacks/:name`) traz as
+abas **Serviços** (com link para logs ao vivo), **Mapa**
+(`/docker/stacks/:name/map`, ou `m` na TUI, mostrando serviços, redes, volumes,
+segredos, configs, portas e diferenças arquivo × Swarm) e **Arquivo fonte**
+(`/docker/stacks/:name/source`), com caminho, SHA-256 curto e aviso quando o
+arquivo mudou desde o último deploy. O editor (`/docker/stacks/new` e
+`/docker/stacks/:name/edit`)
 edita o próprio arquivo fonte no lugar, valida com `docker stack config` na
 pasta dele (resolvendo caminhos relativos, até 512 KiB, CLI `docker` 25+),
 envia `baseSha256` para bloquear conflitos (`409`, oferecendo **Recarregar o

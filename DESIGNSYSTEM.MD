@@ -456,8 +456,9 @@ desconhecido.
   na URL (sem query string, spec 0111), setas, Home e End e um traço que desliza
   até a aba escolhida.
 - Tabela com até seis colunas de dado, mais a de ações. O resto fica no
-  detalhe da linha (`RowDetail`, coluna `detail` do `DataGrid`); toda
-  coluna que a largura esconde aparece no detalhe.
+  detalhe da linha (página inteira do item em `/docker/:view/:id` e demais
+  módulos da spec 0111, ou `RowDetail` com a coluna `detail` do `DataGrid`);
+  toda coluna que a largura esconde aparece no detalhe.
 - O Painel mostra os módulos num bento assimétrico (`ModuleBento`): uma
   célula por módulo com ícone, tecla, estado e todos os fatos. A célula de
   2 × 2 é só do módulo com algo a resolver e uma lista que diga o quê

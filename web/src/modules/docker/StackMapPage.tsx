@@ -1,6 +1,6 @@
 /**
  * Visual topology map screen for a Docker Swarm stack
- * (`/docker/stacks/:name/mapa`, spec 0089, T027).
+ * (`/docker/stacks/:name/map`, spec 0089, T027; spec 0111).
  *
  * Renders the stack's layered SVG map (`StackGraph`), a responsive service
  * details panel (with image, replicas, connections and link to live logs at
@@ -20,7 +20,7 @@ import {
   TriangleAlert,
   Unplug,
 } from "lucide-react";
-import { Link, useRoute } from "wouter";
+import { Link, useParams } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { StackGraph } from "../../components/data/stack-graph.tsx";
@@ -38,6 +38,8 @@ import type {
   DockerStackGraphNode,
   DockerStackService,
 } from "../../lib/types.ts";
+import { decodeSegment } from "../../lib/url.ts";
+import { logsHref, stackHref } from "./routes.ts";
 
 export interface StackMapPageProps {
   /** Override stack name (used by mockup pages and tests). */
@@ -77,10 +79,10 @@ export function StackMapPage({
 }: StackMapPageProps = {}) {
   const { t } = useI18n();
   const { session } = useApp();
-  const [, params] = useRoute<{ name: string }>("/docker/stacks/:name/mapa");
+  const params = useParams<{ name?: string }>();
   const diffPanelId = useId();
 
-  const name = stackName ?? decodeURIComponent(params?.name ?? "");
+  const name = stackName ?? decodeSegment(params.name);
   const enabled = session?.dockerEnabled ?? false;
   const isStatic = staticState !== undefined || staticGraph !== undefined;
 
@@ -164,10 +166,10 @@ export function StackMapPage({
     [t],
   );
 
-  const detailHref = `/docker/stacks/${encodeURIComponent(name)}`;
-  const mapHref = `/docker/stacks/${encodeURIComponent(name)}/mapa`;
-  const sourceTabHref = `/docker/stacks/${encodeURIComponent(name)}?tab=source`;
-  const selectSourceHref = `/docker/stacks/fontes?stack=${encodeURIComponent(name)}`;
+  const detailHref = stackHref(name);
+  const mapHref = stackHref(name, "map");
+  const sourceTabHref = stackHref(name, "source");
+  const selectSourceHref = stackHref(name, "source/select");
 
   const breadcrumb = (
     <nav aria-label={t("top.breadcrumb")} className="text-sm text-ink-2">
@@ -462,7 +464,7 @@ export function StackMapPage({
               {selectedNode.kind === "service" && matchedService ? (
                 <div className="border-t border-rule pt-2">
                   <Link
-                    href={`/docker/logs/service/${encodeURIComponent(matchedService.id)}?name=${encodeURIComponent(matchedService.name)}`}
+                    href={logsHref("service", matchedService.id)}
                     data-hit
                     className={buttonVariants({ variant: "primary", className: "w-full justify-center no-underline" })}
                   >

@@ -243,7 +243,7 @@ test("AC-006: one focus, section titles alike and tabular figures", async () => 
 
 // SPECSFY: SPEC-0045 AC-007 US-001 FR-003 NFR-003
 test("AC-007: the table columns have a thought-out width at 1366 px", async () => {
-  const ui = mount("/docker?tab=images", world({ dockerEnabled: true, docker: docker() }));
+  const ui = mount("/docker/images", world({ dockerEnabled: true, docker: docker() }));
   const grid = await ui.findByRole("grid", { name: "Imagens" });
   const head = within(grid).getAllByRole("columnheader");
   const at = head.findIndex((cell) => /Criação|Criada/.test(cell.textContent ?? ""));

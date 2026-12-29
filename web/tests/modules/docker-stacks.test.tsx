@@ -26,12 +26,12 @@ const headers = (grid: HTMLElement) =>
 // SPECSFY: SPEC-0088 AC-001 US-001 FR-001
 test("T020: Stacks collection renders DataGrid with Select server stacks button, New stack button and row actions", async () => {
   const w = world({ dockerEnabled: true, docker: docker(), dockerStackDetails: stackDetails() });
-  const ui = mount("/docker?collection=stacks", w);
+  const ui = mount("/docker/stacks", w);
   const grid = await ui.findByRole("grid", { name: "Stacks" });
-  await waitFor(() => expect(location.pathname).toBe("/docker/stacks"));
+  expect(location.pathname).toBe("/docker/stacks");
 
   expect(headers(grid)).toEqual(["ID", "Estado", "Serviços", "Réplicas", "Origem", "Arquivo"]);
-  expect(ui.getByRole("link", { name: "Selecionar stacks do servidor" }).getAttribute("href")).toBe("/docker/stacks/fontes");
+  expect(ui.getByRole("link", { name: "Selecionar stacks do servidor" }).getAttribute("href")).toBe("/docker/stacks/sources");
   expect(ui.getByRole("link", { name: "Nova stack" }).getAttribute("href")).toBe("/docker/stacks/new");
 
   const n8nRow = within(grid).getByText("n8n-v3").closest("tr")!;
@@ -82,8 +82,8 @@ test("T028: stack detail shows tabs, source metadata, drift warning and read-onl
   let ui = mount("/docker/stacks/n8n-v3", world({ dockerEnabled: true, docker: docker(), dockerStackDetails: stackDetails(), dockerStackGraphs: stackGraphs() }));
   const grid = await ui.findByRole("grid", { name: "Serviços" });
   expect(headers(grid)).toEqual(["ID", "Nome", "Modo", "Réplicas", "Imagem", "Portas"]);
-  expect(ui.getByRole("link", { name: "Mapa" }).getAttribute("href")).toBe("/docker/stacks/n8n-v3/mapa");
-  expect(ui.getByRole("link", { name: "Selecionar stacks do servidor" }).getAttribute("href")).toBe("/docker/stacks/fontes");
+  expect(ui.getByRole("link", { name: "Mapa" }).getAttribute("href")).toBe("/docker/stacks/n8n-v3/map");
+  expect(ui.getByRole("link", { name: "Selecionar stacks do servidor" }).getAttribute("href")).toBe("/docker/stacks/sources");
   ui.getByText("/home/luizeof/stacks-internos/n8n-v3/n8n.yaml");
   ui.getByText("a1b2c3d4e5f6");
   expect(ui.getAllByText("Arquivo mudou desde o último deploy").length).toBeGreaterThanOrEqual(1);
@@ -100,7 +100,7 @@ test("T028: stack detail shows tabs, source metadata, drift warning and read-onl
   expect(deployBtn.disabled).toBe(true);
   expect(ui.queryByText(/Gerar YAML/i)).toBeNull();
   const selectLink = ui.getByRole("link", { name: "Selecionar arquivo fonte" });
-  expect(selectLink.getAttribute("href")).toBe("/docker/stacks/fontes?stack=redis");
+  expect(selectLink.getAttribute("href")).toBe("/docker/stacks/redis/source/select");
 });
 
 // SPECSFY: SPEC-0089 AC-001 AC-002 AC-003 AC-005 US-001 FR-001 FR-002 FR-003 FR-004
@@ -112,7 +112,7 @@ test("T024/T025/T026: StackSourcesPage toggles Manage Switch, picks candidate or
     dockerStackCandidates: stackCandidates(),
   });
 
-  const ui = mount("/docker/stacks/fontes", w);
+  const ui = mount("/docker/stacks/sources", w);
   const grid = await ui.findByRole("grid", { name: "Selecionar stacks do servidor" });
   expect(headers(grid)).toEqual(["ID", "Serviços", "Réplicas", "Situação", "Gerir"]);
 
@@ -200,7 +200,7 @@ test("T028: StackEditorPage loads from /source, sends baseSha256 and handles 409
   // Unmanaged stack refuses edit and links to selection.
   const unmanagedUi = mount("/docker/stacks/redis/edit", w);
   await unmanagedUi.findByText("Sem arquivo fonte");
-  expect(unmanagedUi.getByRole("link", { name: "Selecionar arquivo fonte" }).getAttribute("href")).toBe("/docker/stacks/fontes?stack=redis");
+  expect(unmanagedUi.getByRole("link", { name: "Selecionar arquivo fonte" }).getAttribute("href")).toBe("/docker/stacks/redis/source/select");
 });
 
 // SPECSFY: SPEC-0088 AC-008 AC-009 AC-010 US-003 FR-006 FR-007 NFR-001

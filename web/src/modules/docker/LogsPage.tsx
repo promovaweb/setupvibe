@@ -1,21 +1,24 @@
 /**
  * Live logs screen for a Docker container or Swarm service
- * (`/docker/logs/:kind/:ref`, spec 0087, T020).
+ * (`/docker/logs/:kind/:ref`, spec 0087, T020; spec 0111, AC-007).
  *
  * Uses `PageHeader`, breadcrumb (`SetupVibe › Docker › Logs de <name>`), and
- * `LogStream` wired to `GET /api/v1/docker/logs/stream`. When Docker access is
- * disabled in Settings, shows the permission state without opening a stream.
+ * `LogStream` wired to `GET /api/v1/docker/logs/stream`. The display name is
+ * resolved from Docker API reads (no `?name=` query parameter), including on
+ * direct visits. When Docker access is disabled in Settings, shows the
+ * permission state without opening a stream.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ScrollText } from "lucide-react";
-import { Link, useRoute, useSearch } from "wouter";
+import { Link, useParams } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { LogStream, type LogStreamProps } from "../../components/data/log-stream.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { buttonVariants } from "../../components/ui/button.tsx";
-import { API_PREFIX } from "../../lib/api.ts";
+import { api, API_PREFIX } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { decodeSegment } from "../../lib/url.ts";
 
 export interface DockerLogsPageProps {
   /** Override target kind (used by mockup pages and tests). */
@@ -31,16 +34,45 @@ export interface DockerLogsPageProps {
 export function DockerLogsPage({ kind: kindProp, refId: refProp, name: nameProp, streamProps }: DockerLogsPageProps = {}) {
   const { t } = useI18n();
   const { session } = useApp();
-  const [, params] = useRoute<{ kind: string; ref: string }>("/docker/logs/:kind/:ref");
-  const search = useSearch();
-  const searchParams = new URLSearchParams(search);
+  const params = useParams<{ kind?: string; ref?: string }>();
 
-  const rawKind = kindProp ?? params?.kind ?? "container";
+  const rawKind = kindProp ?? params.kind ?? "container";
   const kind: "container" | "service" = rawKind === "service" ? "service" : "container";
-  const ref = refProp ?? decodeURIComponent(params?.ref ?? "");
-  const name = nameProp ?? (searchParams.get("name") || ref);
+  const ref = refProp ?? decodeSegment(params.ref);
   const backHref = kind === "service" ? "/docker/services" : "/docker";
   const enabled = session?.dockerEnabled ?? false;
+
+  const [resolvedName, setResolvedName] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    setResolvedName(undefined);
+    if (nameProp || !enabled || !ref) return;
+    let stale = false;
+    if (kind === "service") {
+      api
+        .dockerServices()
+        .then((services) => {
+          if (stale) return;
+          const match = services.find((svc) => svc.id === ref || svc.name === ref);
+          if (match) setResolvedName(match.name);
+        })
+        .catch(() => {});
+    } else {
+      api
+        .dockerContainers()
+        .then((containers) => {
+          if (stale) return;
+          const match = containers.find((entry) => entry.id === ref || entry.short_id === ref || entry.name === ref);
+          if (match) setResolvedName(match.name);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      stale = true;
+    };
+  }, [enabled, kind, nameProp, ref]);
+
+  const name = nameProp ?? (resolvedName || ref);
 
   const [tail, setTail] = useState<number>(200);
   const streamUrl =

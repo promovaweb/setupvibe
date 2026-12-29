@@ -13,8 +13,8 @@ import { readHistoryState, subscribeHistoryState, writeHistoryState } from "./lo
 
 const SCREEN_KEY = "__sv_screen";
 
-/** Modules still migrating to path-only addresses in batches U2, U3 and U4 of spec 0111. */
-export const DEFERRED_QUERY_PREFIXES = ["/docker", "/proxmox", "/ansible"] as const;
+/** Modules still migrating to path-only addresses in batches U3 and U4 of spec 0111. */
+export const DEFERRED_QUERY_PREFIXES = ["/proxmox", "/ansible"] as const;
 
 /** True when `path` belongs to a module that still uses query parameters until U2-U4. */
 export function isDeferredQueryPath(path: string): boolean {

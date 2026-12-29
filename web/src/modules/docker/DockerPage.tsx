@@ -1,11 +1,11 @@
 /**
- * Docker of the web (spec 0034, US-008): containers, services, networks,
- * volumes and images, one view each, with its own address (`/docker`,
- * `/docker/services`... spec 0046, FR-001). The views are children of
- * Docker in the sidebar; an old link with `?tab=` is replaced by the new
- * address. Each view is one summary strip and one table of up to six data
- * columns; a click or `Enter` on a row opens its detail (`?row=<id>`),
- * with every column, the hidden ones included.
+ * Docker of the web (spec 0034, US-008; spec 0111): containers, services,
+ * stacks, networks, volumes and images, one view each, with its own address
+ * (`/docker`, `/docker/services`... spec 0046, FR-001). The views are children
+ * of Docker in the sidebar. Each view is one summary strip and one full-width
+ * table of up to six data columns; a click or `Enter` on a row opens its full
+ * detail page (`/docker/:view/:id` or `/docker/stacks/:name`), with every
+ * column, the hidden ones included.
  * The open collection is read again every 5 seconds. Start, stop, restart
  * and remove run the `docker` commands through the operation dialog; a
  * removal never forces, so the error of the Engine is what the person sees.
@@ -16,7 +16,7 @@
  *
  * Keys: `u` reads again; `[` and `]` (the shell) move between the collections.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Box, Boxes, Download, Ellipsis, ExternalLink, FolderSearch, Lock, Pencil, Play, Plus, RefreshCw, Rocket, RotateCw, Scaling, ScrollText, Settings, Square, Trash2, Unplug, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { viewIdOf } from "../../app/modules.ts";
@@ -28,7 +28,6 @@ import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote } from "../../components/state/RegionState.tsx";
 import { Button, buttonVariants } from "../../components/ui/button.tsx";
 import { DropdownMenu, ErrorNote, Panel, PanelHeader } from "../../components/ui/misc.tsx";
-import { RowDetail } from "../../components/data/RowDetail.tsx";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
@@ -36,13 +35,12 @@ import { ApiError } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { DockerService } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
 import { COLLECTIONS, isTab, type Tab, type Verb } from "./collections.tsx";
+import { collectionRoute, logsHref, resourceHref, stackHref } from "./routes.ts";
 import { ScaleDialog } from "./ScaleDialog.tsx";
 import { StackDeployDialog, StackRemoveDialog } from "./stack-dialogs.tsx";
 
-/** Address of a collection: the containers at `/docker`, the others below it. */
-export const collectionRoute = (tab: Tab) => (tab === "containers" ? "/docker" : `/docker/${tab}`);
+export { collectionRoute };
 
 /** Same pace as the Docker screen of the TUI. */
 export const REFRESH_MS = 5000;
@@ -64,16 +62,10 @@ type Reading = { tab?: Tab } & ({ state: "loading" } | { state: "ready"; rows: u
 export function DockerPage() {
   const { t, language } = useI18n();
   const { session } = useApp();
-  const url = useUrlState();
   const listId = useId();
   const [path, navigate] = useLocation();
   const view = viewIdOf(path, "/docker");
   const tab: Tab = isTab(view) ? view : "containers";
-  const old = url.get("tab") ?? url.get("collection");
-  // A link saved before spec 0046 (`?tab=`) or direct collection link (`?collection=stacks`) becomes the address of the view, replacing the entry.
-  useLayoutEffect(() => {
-    if (old !== null) navigate(isTab(old) ? collectionRoute(old) : "/docker", { replace: true });
-  }, [old, navigate]);
   const collection = COLLECTIONS[tab];
   const enabled = session?.dockerEnabled ?? false;
   const [held, setReading] = useState<Reading>({ state: "loading" });
@@ -128,22 +120,19 @@ export function DockerPage() {
   const columns = useMemo(() => collection.columns(t, language), [collection, t, language]);
   const rows = reading.state === "ready" ? reading.rows : [];
   const summary = rows.length ? collection.summary?.(rows, t, language) : undefined;
-  const open = rows.find((row) => collection.id(row) === url.get("row"));
-  const logsHref = (row: unknown) =>
-    `/docker/logs/${collection.kind}/${encodeURIComponent(collection.id(row))}?name=${encodeURIComponent(collection.name(row))}`;
 
   const act = (verb: Verb, row: unknown) => {
     const name = collection.name(row);
-    if (verb === "logs") {
-      navigate(logsHref(row));
+    if (verb === "logs" && (collection.kind === "container" || collection.kind === "service")) {
+      navigate(logsHref(collection.kind, collection.id(row)));
       return;
     }
     if (verb === "open") {
-      navigate(`/docker/stacks/${encodeURIComponent(name)}`);
+      navigate(stackHref(name));
       return;
     }
     if (verb === "edit") {
-      navigate(`/docker/stacks/${encodeURIComponent(name)}/edit`);
+      navigate(stackHref(name, "edit"));
       return;
     }
     if (verb === "deploy") {
@@ -181,7 +170,7 @@ export function DockerPage() {
           <div className="flex flex-wrap items-center gap-2">
             {tab === "stacks" ? (
               <>
-                <Link href="/docker/stacks/fontes" data-hit className={buttonVariants({ className: "no-underline" })}>
+                <Link href="/docker/stacks/sources" data-hit className={buttonVariants({ className: "no-underline" })}>
                   <FolderSearch size={16} aria-hidden="true" />
                   {t("dk.stack.selectSources")}
                 </Link>
@@ -255,9 +244,7 @@ export function DockerPage() {
           ) : reading.state === "error" ? (
             <ErrorNote message={t("dk.error")} hint={reading.message} retryLabel={t("app.retry")} onRetry={() => setTurn((value) => value + 1)} className="py-4" />
           ) : reading.rows.length ? (
-            <div style={enter(2)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
-              {/* The table lives in its card, under the title of the collection (spec 0045, FR-005). */}
-              <Panel aria-labelledby={listId} className="flex h-auto min-w-0 flex-1 flex-col">
+            <Panel aria-labelledby={listId} style={enter(2)} className="enter-rise flex h-auto min-w-0 flex-1 flex-col">
               <PanelHeader id={listId} title={t(`dk.${tab}`)} icon={collection.icon ?? Box} />
               <DataGrid
                 flush
@@ -265,49 +252,12 @@ export function DockerPage() {
                 columns={columns}
                 rows={reading.rows}
                 rowId={(row) => collection.id(row)}
-                activeId={tab !== "stacks" && open ? collection.id(open) : undefined}
-                href={(row) => (tab === "stacks" ? `/docker/stacks/${encodeURIComponent(collection.id(row))}` : url.href({ row: collection.id(row) }))}
+                href={(row) => (tab === "stacks" ? stackHref(collection.id(row)) : resourceHref(tab, collection.id(row)))}
                 link={columns.find((column) => column.grow)?.id}
                 actionsLabel={collection.kind ? t("mod.actions") : undefined}
                 actions={collection.kind ? (row) => <DropdownMenu label={t("mod.actionsOf", { name: collection.name(row) })} trigger={<Ellipsis size={16} aria-hidden="true" />} items={collection.verbs(row).map((verb: Verb) => ({ label: t(`dk.v.${verb}`), icon: VERB_ICONS[verb], onSelect: () => act(verb, row) }))} /> : undefined}
               />
-              </Panel>
-              {tab !== "stacks" && open ? (
-                <RowDetail
-                  title={collection.name(open)}
-                  row={open}
-                  columns={columns}
-                  closeHref={url.href({ row: null })}
-                  closeLabel={t("detail.close")}
-                  footer={
-                    tab === "containers" || tab === "services" ? (
-                      <div className="flex flex-wrap gap-2">
-                        <Link href={logsHref(open)} data-hit className={buttonVariants({ className: "no-underline" })}>
-                          <ScrollText size={16} aria-hidden="true" />
-                          {t("dk.v.logs")}
-                        </Link>
-                        {tab === "services" ? (
-                          <>
-                            <Button type="button" onClick={() => act("scale", open)}>
-                              <Scaling size={16} aria-hidden="true" />
-                              {t("dk.v.scale")}
-                            </Button>
-                            <Button type="button" onClick={() => act("restart", open)}>
-                              <RotateCw size={16} aria-hidden="true" />
-                              {t("dk.v.restart")}
-                            </Button>
-                            <Button type="button" variant="danger" onClick={() => act("remove", open)}>
-                              <Trash2 size={16} aria-hidden="true" />
-                              {t("dk.v.remove")}
-                            </Button>
-                          </>
-                        ) : null}
-                      </div>
-                    ) : undefined
-                  }
-                />
-              ) : null}
-            </div>
+            </Panel>
           ) : (
             <EmptyNote
               icon={collection.icon ?? Box}

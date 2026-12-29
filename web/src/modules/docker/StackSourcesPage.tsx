@@ -1,5 +1,6 @@
 /**
- * Server stack selection screen (`/docker/stacks/fontes`, spec 0089, T024–T026).
+ * Server stack selection screen (`/docker/stacks/sources` and
+ * `/docker/stacks/:name/source/select`, spec 0089, T024–T026; spec 0111).
  *
  * Lists running Swarm stacks and managed stacks in a full-width `DataGrid`
  * with ID, services, replicas, status and the Manage `Switch`. Turning Manage
@@ -27,7 +28,7 @@ import {
   Unlink,
   Unplug,
 } from "lucide-react";
-import { Link, useLocation, useSearch } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
@@ -48,6 +49,8 @@ import type {
   DockerStackCandidatesResult,
   OperationRequest,
 } from "../../lib/types.ts";
+import { decodeSegment } from "../../lib/url.ts";
+import { stackHref } from "./routes.ts";
 
 export interface StackSourcesPageProps {
   /** Static stacks list for mockup rendering and tests. */
@@ -109,8 +112,8 @@ export function StackSourcesPage({
   const { t } = useI18n();
   const { session } = useApp();
   const [, navigate] = useLocation();
-  const search = useSearch();
-  const preselect = new URLSearchParams(search).get("stack") ?? "";
+  const params = useParams<{ name?: string }>();
+  const preselect = decodeSegment(params.name);
   const listId = useId();
 
   const enabled = session?.dockerEnabled ?? false;
@@ -602,7 +605,7 @@ export function StackSourcesPage({
               columns={columns}
               rows={rows}
               rowId={(row) => row.name}
-              href={(row) => `/docker/stacks/${encodeURIComponent(row.name)}`}
+              href={(row) => stackHref(row.name)}
               link="id"
               actionsLabel={t("mod.actions")}
               actions={(row) =>

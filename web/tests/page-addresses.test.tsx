@@ -30,13 +30,11 @@ function walkTs(dir: string): string[] {
 
 /**
  * Modules still migrating in later batches of spec 0111:
- * - modules/docker/ (Lote U2)
  * - modules/proxmox/ (Lote U3)
  * - modules/ansible/ (Lote U4)
  * Plus the low-level URL/location adapters that support them until U4 finishes.
  */
 const DEFERRED_FILES = [
-  /^modules\/docker\//,
   /^modules\/proxmox\//,
   /^modules\/ansible\//,
   /^lib\/url\.ts$/,

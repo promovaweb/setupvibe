@@ -1,12 +1,12 @@
 /**
  * Docker Swarm stack visual topology map tests (spec 0089, T027):
- * - StackMapPage at `/docker/stacks/:name/mapa` with layered SVG (`StackGraph`).
+ * - StackMapPage at `/docker/stacks/:name/map` with layered SVG (`StackGraph`).
  * - Nodes (ports, services, networks, volumes, secrets, configs), edges,
  *   external dashed resources and file-vs-Swarm diff table.
  * - Keyboard focus + Enter/click on a service node opens the service panel
  *   with a direct link to `/docker/logs/service/:id`.
  * - Unmanaged stack renders Swarm-only map with "Sem arquivo fonte" banner and
- *   link to `/docker/stacks/fontes?stack=<name>`.
+ *   link to `/docker/stacks/:name/source/select`.
  */
 import { afterEach, expect, test } from "bun:test";
 import { fireEvent, mount, reset, within, world } from "../harness.tsx";
@@ -23,7 +23,7 @@ test("T027: StackMapPage renders layered SVG nodes, edges, external markers, dif
     dockerStackGraphs: stackGraphs(),
   });
 
-  const ui = mount("/docker/stacks/n8n-v3/mapa", w);
+  const ui = mount("/docker/stacks/n8n-v3/map", w);
   const svg = await ui.findByRole("img", { name: "Mapa da stack n8n-v3" });
 
   // Services, ports and resources rendered as focusable role="button" nodes.
@@ -54,7 +54,7 @@ test("T027: StackMapPage renders layered SVG nodes, edges, external markers, dif
   const panel = within(ui.getByTestId("stack-map-detail-panel"));
   panel.getByText("n8nio/n8n:1.80.0");
   const logsLink = panel.getByRole("link", { name: "Ver logs" });
-  expect(logsLink.getAttribute("href")).toBe("/docker/logs/service/svc_n8n_editor?name=n8n-v3_editor");
+  expect(logsLink.getAttribute("href")).toBe("/docker/logs/service/svc_n8n_editor");
 
   // Diff table below the map lists file-vs-Swarm differences.
   const diffGrid = ui.getByRole("grid", { name: "Diferenças entre arquivo e Swarm" });
@@ -72,10 +72,10 @@ test("T027: unmanaged stack map shows Swarm-only resources and banner linking to
     dockerStackGraphs: stackGraphs(),
   });
 
-  const ui = mount("/docker/stacks/redis/mapa", w);
+  const ui = mount("/docker/stacks/redis/map", w);
   await ui.findByRole("img", { name: "Mapa da stack redis" });
   ui.getByText("Sem arquivo fonte: o mapa mostra apenas os recursos em execução no Swarm.");
   const selectLinks = ui.getAllByRole("link", { name: "Selecionar arquivo fonte" });
-  expect(selectLinks[0]!.getAttribute("href")).toBe("/docker/stacks/fontes?stack=redis");
+  expect(selectLinks[0]!.getAttribute("href")).toBe("/docker/stacks/redis/source/select");
   ui.getByText("Nenhuma diferença entre o arquivo fonte e o Swarm.");
 });

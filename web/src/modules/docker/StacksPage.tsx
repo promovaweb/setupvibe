@@ -1,5 +1,6 @@
 /**
- * Detail screen for a Docker Swarm stack (`/docker/stacks/:name`, spec 0088 + 0089, T027/T028).
+ * Detail screen for a Docker Swarm stack (`/docker/stacks/:name` and
+ * `/docker/stacks/:name/source`, spec 0088 + 0089, T027/T028; spec 0111).
  *
  * Shows breadcrumb (`SetupVibe › Docker › Stacks › <name>`), `PageHeader` with
  * status, source origin and actions (Select server stacks, Edit, Deploy, Remove),
@@ -8,7 +9,7 @@
  * `DataGrid` linking to live logs (`/docker/logs/service/:id`), compact lists
  * for networks, configs and secrets, and read-only source YAML with Copy.
  * Unmanaged stacks remain read-only with disabled Edit/Deploy buttons and a
- * direct link to select the source file (`/docker/stacks/fontes?stack=<name>`).
+ * direct link to select the source file (`/docker/stacks/:name/source/select`).
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import {
@@ -30,7 +31,7 @@ import {
   TriangleAlert,
   Unplug,
 } from "lucide-react";
-import { Link, useLocation, useRoute, useSearch } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { CodeEditor } from "../../components/data/code-editor.tsx";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
@@ -43,6 +44,8 @@ import { api, ApiError } from "../../lib/api.ts";
 import { dateTime } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { DockerStackDetail, DockerStackService } from "../../lib/types.ts";
+import { decodeSegment } from "../../lib/url.ts";
+import { logsHref, stackHref } from "./routes.ts";
 import { StackDeployDialog, StackRemoveDialog } from "./stack-dialogs.tsx";
 
 export interface StacksPageProps {
@@ -75,14 +78,13 @@ function formatPorts(service: DockerStackService): string {
 export function StacksPage({ stackName, staticDetail, staticState, staticError }: StacksPageProps = {}) {
   const { t, language } = useI18n();
   const { session } = useApp();
-  const [, params] = useRoute<{ name: string }>("/docker/stacks/:name");
-  const [, navigate] = useLocation();
-  const search = useSearch();
-  const activeTab = new URLSearchParams(search).get("tab") === "source" ? "source" : "services";
+  const params = useParams<{ name?: string }>();
+  const [path, navigate] = useLocation();
+  const activeTab = path.endsWith("/source") ? "source" : "services";
   const servicesPanelId = useId();
   const yamlPanelId = useId();
 
-  const name = stackName ?? decodeURIComponent(params?.name ?? "");
+  const name = stackName ?? decodeSegment(params.name);
   const enabled = session?.dockerEnabled ?? false;
   const isStatic = staticState !== undefined || staticDetail !== undefined;
 
@@ -159,8 +161,7 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
     [t],
   );
 
-  const serviceLogsHref = (service: DockerStackService) =>
-    `/docker/logs/service/${encodeURIComponent(service.id)}?name=${encodeURIComponent(service.name)}`;
+  const serviceLogsHref = (service: DockerStackService) => logsHref("service", service.id);
 
   const copyYaml = async (yaml: string) => {
     try {
@@ -301,11 +302,11 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   const hasUsableSource = Boolean(detail.file && !sourceMissing);
   const disabledReason = sourceMissing ? t("dk.stack.disabledMissingSource") : t("dk.stack.disabledNoSource");
 
-  const detailHref = `/docker/stacks/${encodeURIComponent(detail.name)}`;
-  const mapHref = `/docker/stacks/${encodeURIComponent(detail.name)}/mapa`;
-  const sourceTabHref = `/docker/stacks/${encodeURIComponent(detail.name)}?tab=source`;
-  const editHref = `/docker/stacks/${encodeURIComponent(detail.name)}/edit`;
-  const selectSourceHref = `/docker/stacks/fontes?stack=${encodeURIComponent(detail.name)}`;
+  const detailHref = stackHref(detail.name);
+  const mapHref = stackHref(detail.name, "map");
+  const sourceTabHref = stackHref(detail.name, "source");
+  const editHref = stackHref(detail.name, "edit");
+  const selectSourceHref = stackHref(detail.name, "source/select");
 
   return (
     <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
@@ -333,7 +334,7 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
               <ArrowLeft size={16} aria-hidden="true" />
               {t("dk.stack.back")}
             </Link>
-            <Link href="/docker/stacks/fontes" data-hit className={buttonVariants({ className: "no-underline" })}>
+            <Link href="/docker/stacks/sources" data-hit className={buttonVariants({ className: "no-underline" })}>
               <FolderSearch size={16} aria-hidden="true" />
               {t("dk.stack.selectSources")}
             </Link>
