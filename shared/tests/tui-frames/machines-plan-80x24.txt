@@ -1,0 +1,21 @@
+────────────────────────────────────────────────────────────────────────────────
+  [  List ]    Keys
+  Answering ━━━━━━ 2/4 · ✗ No answer 1 · ○ No identity 1 · ● With Tailscale 1
+  ╭─   Install Tailscale ───────────────────────────────────────────────────╮
+  │ → Press t again to confirm; any other key cancels.                       │
+  │                                                                          │
+  │ Tailnet: example.com                                                     │
+  │ • app-4          install and join · Install from pkgs.tailscale.com.     │
+  │     through apt pkgs.tailscale.com · sudo without a password             │
+  │ ! db-2           left out · No answer in 15 s.                           │
+  │ • evil-3         install and join · Install from pkgs.tailscale.com.     │
+  │     through apt pkgs.tailscale.com · sudo asks for a password            │
+  │ ↷ web-1          already in the tailnet · Already in this tailnet.       │
+  │ No port, firewall or sshd_config changes.                                │
+  │ 4 machines: app-4, db-2, evil-3, web-1                                   │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  ╰──────────────────────────────────────────────────────────────────────────╯

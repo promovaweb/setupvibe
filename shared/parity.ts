@@ -968,7 +968,7 @@ export function machinesSurfaces(edition: EditionId): Array<{ command: string; s
     command,
     surfaces: {
       cli: { at: `machines ${command}` },
-      tui: { at: `machines ${MACHINE_VIEW_NAME[view]}${key ? ` [${key}]` : ""}`, owner: "SPEC-0118" },
+      tui: { at: `machines ${MACHINE_VIEW_NAME[view]}${key ? ` [${key}]` : ""}` },
       web: terminalOnly
         ? { reason: "DEC-009: the web shows the CLI command to copy because ssh-keygen asks for the passphrase in a terminal." }
         : { at: web === "operation" ? `operation machines ${command}` : web!, owner: "SPEC-0118" },

@@ -1,0 +1,27 @@
+────────────────────────────────────────────────────────────────────────────────────────────────────
+     List   [  Keys ]
+  ╭─   Keys · 2 ────────────────────────────────────────╮  ╭─   deploy ────────────────────────╮
+  │   NAME          TYPE      FINGERPRINT                │  │ Type        ED25519                │
+  │ ▌ deploy        ED25519   SHA256:deployKeyFi…        │  │ Fingerprint SHA256:                │
+  │   old           RSA       SHA256:oldKeyFinge…        │  │ deployKeyFingerprint00000000000000 │
+  │                                                      │  │ 00000000                           │
+  │                                                      │  │ Public      ~/.ssh/deploy.pub      │
+  │                                                      │  │ Comment     ana@principal          │
+  │                                                      │  │ Passphrase  yes                    │
+  │                                                      │  │ Agent       yes                    │
+  │                                                      │  │ Machines    web-1                  │
+  │                                                      │  │                                    │
+  │                                                      │  │ The private key never leaves this  │
+  │                                                      │  │ machine.                           │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  ╰──────────────────────────────────────────────────────╯  ╰────────────────────────────────────╯

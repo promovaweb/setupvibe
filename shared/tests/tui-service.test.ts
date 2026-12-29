@@ -106,8 +106,8 @@ describe("TUI Service module", () => {
       expect(ids.slice(-2)).toEqual(["docker", "service"]);
       expect(screenIds(id)).toEqual(ids);
     }
-    // Modules answer to 1 to 9 and the tenth to 0; Omarchy has twelve since Ansible (spec 0109), and the two newest have no key.
-    expect(withEdition("omarchy", () => availableScreens())).toHaveLength(12);
+    // Modules answer to 1 to 9 and the tenth to 0; Omarchy has thirteen since Machines (spec 0118), and the three newest have no key.
+    expect(withEdition("omarchy", () => availableScreens())).toHaveLength(13);
     for (const id of ["macos", "windows", "wsl"] as const) expect(screenIds(id)).not.toContain("service");
   });
 

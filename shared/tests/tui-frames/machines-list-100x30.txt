@@ -1,0 +1,27 @@
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  [  List ]    Keys
+  Answering ━━━━━━━━━━ 2/4  ·  ✗ No answer 1  ·  ○ No identity 1  ·  ● With Tailscale 1
+  ╭─   List · 4 ────────────────────────────────────────╮  ╭─   app-4 ─────────────────────────╮
+  │     NAME                  STATE                      │  │ Address    198.51.100.8:22         │
+  │ ▌ □ app-4                 ! identity changed         │  │ User       ops                     │
+  │   □ db-2                  ✗ no answer                │  │ State      ! identity changed      │
+  │   □ evil-3                ● answers                  │  │ Identity   ! changed               │
+  │   □ web-1                 ● answers                  │  │ SHA256:                            │
+  │                                                      │  │ Qm3vJ8kT0pX1yZ2aB4cD5eF6gH7iJ8kL9m │
+  │                                                      │  │ N0oP1qR2s                          │
+  │                                                      │  │ ! The SSH identity of app-4        │
+  │                                                      │  │ changed.                           │
+  │                                                      │  │ Read at    2026-12-28 09:30        │
+  │                                                      │  │                                    │
+  │                                                      │  │ Enter opens the detail with the    │
+  │                                                      │  │ links.                             │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  ╰──────────────────────────────────────────────────────╯  ╰────────────────────────────────────╯

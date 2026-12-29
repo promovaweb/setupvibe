@@ -1,0 +1,57 @@
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [  List ]    Keys
+  Answering ━━━━━━━━━━ 2/4  ·  ✗ No answer 1  ·  ○ No identity 1  ·  ● With Tailscale 1
+  ╭─   List · 4 · 4 marked ──────────────────────────────────────────────────────────────────────╮  ╭─   Install Tailscale ────────────────────────────────────────────────────────────────────────╮
+  │     NAME             STATE              ADDRESS         IDENTITY     SYSTEM                   │  │ → Press t again to confirm; any other key cancels.                                            │
+  │ ▌ ■ app-4            ! identity changed 198.51.100.8    ! changed    -                        │  │                                                                                               │
+  │   ■ db-2             ✗ no answer        203.0.113.20    ○ to confirm -                        │  │ Tailnet: example.com                                                                          │
+  │   ■ evil-3           ● answers          198.51.100.7    ✓ confirmed  evilRED-xxxxxxxxxxxx…    │  │ • app-4          install and join · Install from pkgs.tailscale.com.                          │
+  │   ■ web-1            ● answers          203.0.113.10    ✓ confirmed  Debian GNU/Linux 13 …    │  │     through apt pkgs.tailscale.com · sudo without a password                                  │
+  │                                                                                               │  │ ! db-2           left out · No answer in 15 s.                                                │
+  │                                                                                               │  │ • evil-3         install and join · Install from pkgs.tailscale.com.                          │
+  │                                                                                               │  │     through apt pkgs.tailscale.com · sudo asks for a password                                 │
+  │                                                                                               │  │ ↷ web-1          already in the tailnet · Already in this tailnet.                            │
+  │                                                                                               │  │ No port, firewall or sshd_config changes.                                                     │
+  │                                                                                               │  │ 4 machines: app-4, db-2, evil-3, web-1                                                        │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  ╰───────────────────────────────────────────────────────────────────────────────────────────────╯  ╰───────────────────────────────────────────────────────────────────────────────────────────────╯

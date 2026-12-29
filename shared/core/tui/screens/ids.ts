@@ -14,6 +14,7 @@
  * end with `service` (spec 0033), the four editions with the service. Every
  * edition but Windows adds `ansible` (spec 0109), after Proxmox. The WSL
  * edition keeps only the modules outside `WSL_HIDDEN_TABS` next to its WSL screen.
+ * The four editions with the service add `machines` (spec 0118), after Ansible.
  */
 import { currentEditionId, EDITION_CAPABILITIES, type EditionId } from "../../app/edition.ts";
 import { WSL_HIDDEN_TABS } from "../../config/settings.ts";
@@ -26,7 +27,7 @@ export const BASE_SCREEN_IDS: readonly string[] = Object.freeze(["inventory", "u
 /** Module ids of an edition, in the order of the TUI. */
 export function screenIds(id: EditionId = currentEditionId()): string[] {
   // parity.ts names the editions with the service without importing the service commands (no import cycle).
-  const withDocker = (list: string[]) => [...list, ...(EDITION_CAPABILITIES[id].includes("proxmox") ? ["proxmox"] : []), ...(EDITION_CAPABILITIES[id].includes("ansible") ? ["ansible"] : []), ...(hasDocker(id) ? ["docker"] : []), ...(PARITY_EDITIONS.includes(id) ? ["service"] : [])];
+  const withDocker = (list: string[]) => [...list, ...(EDITION_CAPABILITIES[id].includes("proxmox") ? ["proxmox"] : []), ...(EDITION_CAPABILITIES[id].includes("ansible") ? ["ansible"] : []), ...(PARITY_EDITIONS.includes(id) ? ["machines"] : []), ...(hasDocker(id) ? ["docker"] : []), ...(PARITY_EDITIONS.includes(id) ? ["service"] : [])];
   switch (id) {
     case "windows":
       return [...BASE_SCREEN_IDS, "wsl"];
@@ -41,10 +42,10 @@ export function screenIds(id: EditionId = currentEditionId()): string[] {
 
 /**
  * Modules that take a digit key, in order: 1 to 9 and 0 for the tenth. Past
- * ten the newest ones stay without a digit, first Ansible (spec 0109) and then
+ * ten the newest ones stay without a digit, first Machines (spec 0118), then Ansible (spec 0109) and then
  * Proxmox (spec 0090), so every other module keeps the key it had; the web
  * sidebar follows the same rule (web/src/app/modules.ts).
  */
 export function keyedModules<T extends { id: string }>(modules: readonly T[]): T[] {
-  return ["ansible", "proxmox"].reduce((left, id) => (left.length > 10 ? left.filter((module) => module.id !== id) : left), [...modules]);
+  return ["machines", "ansible", "proxmox"].reduce((left, id) => (left.length > 10 ? left.filter((module) => module.id !== id) : left), [...modules]);
 }

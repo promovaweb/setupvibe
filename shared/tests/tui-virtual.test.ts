@@ -265,10 +265,11 @@ test("the registry offers the screen per edition and shares the WSL manager", ()
   expect(withEdition("omarchy", availableScreens)[7]?.id).toBe("qemu");
   expect(withEdition("macos", availableScreens).map((s) => s.id).slice(6)).toEqual(["about", "ansible"]);
   // Remote, Linux and Server have Proxmox (spec 0090) as module 8, Docker (spec 0034) as module 9 and end with Service (spec 0033), opened with the key 0.
-  for (const id of ["remote", "linux", "server"] as const) expect(withEdition(id, availableScreens).map((s) => s.id).slice(-4)).toEqual(["proxmox", "ansible", "docker", "service"]);
-  for (const id of ["remote", "linux", "server"] as const) expect(withEdition(id, availableScreens)).toHaveLength(11);
-  // Omarchy has twelve: QEMU, Proxmox, Ansible (spec 0109), Docker and Service.
-  expect(withEdition("omarchy", availableScreens).map((s) => s.id).slice(-5)).toEqual(["qemu", "proxmox", "ansible", "docker", "service"]);
+  // Machines (spec 0118) follows Ansible in the four editions with the service.
+  for (const id of ["remote", "linux", "server"] as const) expect(withEdition(id, availableScreens).map((s) => s.id).slice(-5)).toEqual(["proxmox", "ansible", "machines", "docker", "service"]);
+  for (const id of ["remote", "linux", "server"] as const) expect(withEdition(id, availableScreens)).toHaveLength(12);
+  // Omarchy has thirteen: QEMU, Proxmox, Ansible (spec 0109), Machines (spec 0118), Docker and Service.
+  expect(withEdition("omarchy", availableScreens).map((s) => s.id).slice(-6)).toEqual(["qemu", "proxmox", "ansible", "machines", "docker", "service"]);
 });
 
 // SPECSFY: SPEC-0023 AC-011 US-004 FR-004
@@ -289,7 +290,7 @@ test("the Home grid puts the edition card in the first row and keeps the arrows 
   expect(grid[0]!.map((cell) => cell.id)).toEqual(["inventory", "doctor", "machine", "qemu"]);
   expect(grid[0]!.at(-1)!.grow).toBe(2);
   // Proxmox (spec 0090) opens the third row. The Service card (spec 0033) closes it on Omarchy and closes the first row where no edition card sits there.
-  expect(grid[2]!.map((cell) => cell.id)).toEqual(["proxmox", "ansible", "docker", "service"]);
+  expect(grid[2]!.map((cell) => cell.id)).toEqual(["proxmox", "ansible", "machines", "docker", "service"]);
   expect(moveInBento(0, 2, "right", grid)).toEqual([0, 3]);
   expect(moveInBento(0, 3, "right", grid)).toEqual([0, 3]);
   expect(moveInBento(0, 3, "down", grid)[0]).toBe(1);

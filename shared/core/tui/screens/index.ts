@@ -7,7 +7,8 @@
  * (virtual machines) on Omarchy, as the eighth module. Remote, Server, Linux
  * and Omarchy end with `proxmox` (spec 0090), `docker` (spec 0034) and
  * `service`, after About and QEMU. Every edition but Windows has `ansible`
- * (spec 0109), after Proxmox. The WSL edition keeps
+ * (spec 0109), after Proxmox, and the four with the service have `machines`
+ * (spec 0118) after Ansible. The WSL edition keeps
  * only Logs, Tailscale, Machine and About next to its WSL screen. The SetupVibe screens
  * live in shared/tui/; About comes from the core, with its title in the TUI
  * language.
@@ -18,6 +19,7 @@ import { doctorScreen, inventoryScreen, logsScreen, userScreen } from "../../../
 import { tailscaleScreen } from "../../../tui/tailscale.ts";
 import { dockerScreen } from "../../../tui/docker.ts";
 import { createAnsibleScreen } from "../../../tui/ansible.ts";
+import { createMachinesScreen } from "../../../tui/machines.ts";
 import { createProxmoxScreen } from "../../../tui/proxmox.ts";
 import { serviceScreen } from "../../../tui/service.ts";
 import { machineScreen } from "../../../tui/machine.ts";
@@ -37,13 +39,14 @@ const wsl = createVirtualScreen("wsl");
 const qemu = createVirtualScreen("qemu");
 const proxmox = createProxmoxScreen();
 const ansible = createAnsibleScreen();
+const machines = createMachinesScreen();
 
 /** Modules of the active edition. Windows and WSL manage the same distributions of the host. */
 export function availableScreens(): readonly Screen[] {
   // The ids and their order come from ids.ts, which the overview reads without the TUI.
   const ids = screenIds(edition().id);
   // A screen pushed into `screens` (tests register one this way) wins over the built-in one of the same id.
-  const byId = new Map<string, Screen>([wsl, qemu, proxmox, ansible, dockerScreen, serviceScreen, ...screens].map((screen) => [screen.id, screen]));
+  const byId = new Map<string, Screen>([wsl, qemu, proxmox, ansible, machines, dockerScreen, serviceScreen, ...screens].map((screen) => [screen.id, screen]));
   const list = ids.map((id) => byId.get(id)!);
   const extra = screens.filter((screen) => !BASE_SCREEN_IDS.includes(screen.id) && !ids.includes(screen.id));
   // Extra screens join right after the shared modules, as when `screens` was the list itself.

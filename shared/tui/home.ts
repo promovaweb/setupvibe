@@ -44,6 +44,7 @@ import { dockerSummary } from "./docker-summary.ts";
 import { connectionState, failureText, percentOf, readViews, totalsOf, type ConnectionView } from "./proxmox-data.ts";
 import { readProjects, type ProjectView } from "./ansible-data.ts";
 import { projectState } from "./ansible-panels.ts";
+import { machinesHomeSummary } from "./machines-data.ts";
 import { listVirtual, type Instance } from "./virtual.ts";
 import { clean, stateOf } from "./virtual-details.ts";
 import { checklistText } from "./screens.ts";
@@ -80,8 +81,11 @@ export function cardTitle(glyph: string, number: number | undefined, title: stri
   const full = `${head}${title} `;
   const room = width - 4;
   if (!width || full.length <= room) return full;
-  const rest = room - head.length - 1;
-  return rest >= 2 ? `${head}${title.slice(0, rest - 1)}… ` : ` ${number ?? glyph} `;
+  // A name that does not fit whole drops the icon first (spec 0118): the letters of the name say more than the glyph.
+  const bare = number === undefined ? " " : ` ${number} `;
+  if (`${bare}${title} `.length <= room) return `${bare}${title} `;
+  const rest = room - bare.length - 1;
+  return rest >= 2 ? `${bare}${title.slice(0, rest - 1)}… ` : ` ${number ?? glyph} `;
 }
 
 /** Grid of an edition: the `wsl` or `qemu` module joins the first row; cards of modules the edition lacks leave. */
@@ -96,10 +100,15 @@ export function bentoFor(modules: readonly Screen[]): Array<Array<{ id: string; 
   const proxmox = modules.some((screen) => screen.id === "proxmox");
   // Ansible (spec 0109) goes beside Proxmox; macOS and WSL, without the third row, have room for it in the first one.
   const ansible = modules.some((screen) => screen.id === "ansible") ? [{ id: "ansible", grow: 2 }] : [];
+  // Machines (spec 0118) follows Ansible in the third row of the editions with the service.
+  const machines = modules.some((screen) => screen.id === "machines") ? [{ id: "machines", grow: 2 }] : [];
   const first = [...BENTO[0]!, ...(virtual ? [{ id: virtual.id, grow: 2 }] : service ? [card] : []), ...(proxmox ? [] : ansible)];
   const last = [...(docker ? [{ id: "docker", grow: 2 }] : []), ...(service && virtual ? [card] : [])];
   // Proxmox (spec 0090) opens a third row with Docker and Service: six or seven cards in the second one would not fit 80 columns.
-  const grid = proxmox ? [first, [...BENTO[1]!], [{ id: "proxmox", grow: 2 }, ...ansible, ...last]] : virtual || docker || service || ansible.length ? [first, [...BENTO[1]!, ...last]] : BENTO;
+  // With five cards in the third row (Omarchy), the numbered ones, Docker and Service, get the room their titles need at 80 columns.
+  const third = [{ id: "proxmox", grow: 2 }, ...ansible, ...machines, ...last];
+  if (third.length > 4) for (const cell of third) if (cell.id === "docker" || cell.id === "service") cell.grow = 3;
+  const grid = proxmox ? [first, [...BENTO[1]!], third] : virtual || docker || service || ansible.length ? [first, [...BENTO[1]!, ...last]] : BENTO;
   const ids = new Set(modules.map((screen) => screen.id));
   if (grid.every((cells) => cells.every((cell) => ids.has(cell.id)))) return grid;
   return grid.map((cells) => cells.filter((cell) => ids.has(cell.id))).filter((cells) => cells.length);
@@ -217,6 +226,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       let readingProxmox = false;
       let ansibleViews: ProjectView[] | undefined;
       let ansibleError = false;
+      let machinesCache: { at: number; summary: ReturnType<typeof machinesHomeSummary> } | undefined;
       let tailnetLine = "";
       let tailscaleIp = "";
       let tailscaleOnline: string[] = [];
@@ -391,6 +401,18 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
             return [
               ...states.sort((a, b) => Number(a.tone === "ok") - Number(b.tone === "ok")).slice(0, 4).map((one) => t`${fg(theme[one.tone as "ok" | "warn" | "error"])(one.symbol)} ${strong(one.name)}${dim(` · ${one.word}`)}`),
               t`${dim(states.length === 1 ? tr("ans.t.home.one") : tr("ans.t.home.many", { n: states.length }))}`,
+            ];
+          })(),
+          // Machines card (spec 0118): the saved list only, read again every few seconds; the Home never opens SSH.
+          machines: (() => {
+            if (!numberOf("machines")) return [];
+            if (!machinesCache || Date.now() - machinesCache.at > 5000) machinesCache = { at: Date.now(), summary: machinesHomeSummary() };
+            const m = machinesCache.summary;
+            if (!m) return [t`${fg(theme.warn)(tr("mq.home.failed"))}`];
+            if (!m.total) return [t`${dim(tr("mq.home.empty"))}`];
+            return [
+              t`${fg(m.up === m.total ? theme.ok : theme.warn)("●")} ${strong(`${m.up}/${m.total}`)}${dim(` ${tr("mq.home.up")}`)}`,
+              ...(m.noIdentity ? [t`${fg(theme.warn)("○")} ${dim(tr("mq.home.noIdentity", { n: m.noIdentity }))}`] : []),
             ];
           })(),
           // Docker card: the access switch and the last counts the module read; the Home never opens the socket.
