@@ -210,6 +210,65 @@ const tailscaleNetworkActions = (): ParityAction[] => [
   read("result of the entry", undefined, `${TS_READ}/enroll`),
 ];
 
+/** Where a command of managed SSH machines is outside the CLI, or why it is not there (spec 0118, DEC-008 to DEC-010). */
+interface MachineSurface {
+  /** Words after `machines`. */
+  command: string;
+  label: string;
+  /** View of the Machines module of the TUI and the web: List or Keys. */
+  view: "list" | "keys";
+  /** Key of the TUI in that view (DEC-010). */
+  key?: string;
+  /** Route of the API, `operation` for the ones of the catalog, or null for terminal-only commands. */
+  web: string | null;
+  /** `<tool> <resource|action>`. */
+  mcp?: string;
+  /** Why the MCP does not have it (DEC-008 and DEC-009). */
+  mcpReason?: string;
+  required?: string[];
+  /** False when it only reads. */
+  changes?: boolean;
+  /** Only a terminal runs it: the web shows the command to copy (DEC-009). */
+  terminalOnly?: boolean;
+}
+
+const MACHINES_READ = "GET /api/v1/machines";
+const MACHINES_PERSON = "DEC-008: changing managed hosts, host trust, SSH keys or target addresses alters who connects where, so a person does it in the CLI, in the TUI or in the web interface.";
+
+/**
+ * Every command of managed SSH machines (spec 0118) and its place in the TUI,
+ * the web and the MCP. The Machines parity row and `machinesSurfaces` come
+ * from here.
+ */
+export const MACHINES_SURFACES: readonly MachineSurface[] = Object.freeze([
+  { command: "list", label: "machines", view: "list", web: MACHINES_READ, mcp: "machines list", changes: false },
+  { command: "show", label: "machine detail", view: "list", key: "enter", web: `${MACHINES_READ}/:name`, mcp: "machines show", changes: false },
+  { command: "add", label: "add machine", view: "list", key: "n", web: "operation", mcpReason: MACHINES_PERSON },
+  { command: "edit", label: "edit machine", view: "list", key: "e", web: "operation", mcpReason: MACHINES_PERSON },
+  { command: "remove", label: "remove machine", view: "list", key: "R", web: "operation", mcpReason: MACHINES_PERSON },
+  { command: "import", label: "import machines", view: "list", key: "i", web: "operation", mcpReason: MACHINES_PERSON, required: YES },
+  { command: "trust", label: "trust host identity", view: "list", key: "c", web: "operation", mcpReason: MACHINES_PERSON },
+  { command: "status", label: "read machine status", view: "list", key: "u", web: "operation", mcp: "machines_action status", changes: false },
+  { command: "keys list", label: "local SSH keys", view: "keys", web: `${MACHINES_READ}/keys`, mcp: "machines keys", changes: false },
+  { command: "keys create", label: "create SSH key", view: "keys", key: "n", web: null, mcpReason: "DEC-009: ssh-keygen asks for the passphrase in a terminal and never passes it through SetupVibe, so a new key is created only in the CLI or in the TUI.", terminalOnly: true },
+  { command: "keys install", label: "install SSH key", view: "list", key: "k", web: "operation", mcpReason: MACHINES_PERSON, required: YES },
+  { command: "keys remove", label: "remove SSH key", view: "keys", key: "X", web: "operation", mcpReason: MACHINES_PERSON },
+  { command: "tailscale install", label: "install Tailscale", view: "list", key: "t", web: "operation", mcp: "machines_action tailscale-install", required: YES },
+  { command: "tailscale use-address", label: "use tailnet address", view: "list", key: "w", web: "operation", mcpReason: MACHINES_PERSON, required: YES },
+]);
+
+/** The actions of the Machines module, from the table above. */
+const machinesActions = (): ParityAction[] => [
+  ...MACHINES_SURFACES.map(({ command, label, key, web, required, changes = true, terminalOnly }) => {
+    const path = ["machines", ...command.split(" ")];
+    if (web === null) return { label, ...(key ? { key } : {}), command: path, changes, terminalOnly: true };
+    if (web === "operation") return op(label, key, path, { changes, ...(required ? { required } : {}) });
+    return { label, ...(key ? { key } : {}), command: path, route: web, changes, ...(terminalOnly ? { terminalOnly } : {}) };
+  }),
+  read("last saved status", undefined, `${MACHINES_READ}/:name/status`),
+  read("import preview", undefined, `${MACHINES_READ}/import/:source`),
+];
+
 /** Where a command of the groups of Proxmox is outside the CLI, or why it is not there (spec 0108). */
 interface GroupSurface {
   /** Words after `proxmox`. */
@@ -742,6 +801,12 @@ const ROWS: readonly ParityRow[] = Object.freeze([
     actions: ansibleActions(),
   },
   {
+    // Spec 0118: managed SSH machines; web and TUI screens arrive in batches 4 and 5.
+    tui: "machines", kind: "module", web: "/machines", editions: ALL, owner: "SPEC-0118",
+    data: ["managed SSH machines with address, user, port, key, tags, origins, module links and last saved state", "local SSH keys with type, SHA256 fingerprint, comment, passphrase state, agent state and machines using each", "passive import previews from ssh-config, tailscale, swarm, ansible and proxmox", "confirmed host fingerprints and duplicate SSH identity warnings"],
+    actions: machinesActions(),
+  },
+  {
     tui: "service", kind: "module", web: "/settings", editions: ALL, owner: "SPEC-0033",
     data: ["state of the service", "URL", "API, Docker, key, MCP URL and color palette (/settings/appearance)"],
     actions: [
@@ -884,6 +949,29 @@ export function tailscaleNetworkSurfaces(edition: EditionId): Array<{ command: s
       cli: { at: `tailscale ${command}` },
       tui: { at: `tailscale ${VIEW_NAME[view]}${key ? ` [${key}]` : ""}`, owner: "SPEC-0117", ...(terminalOnly ? { reason: "DEC-008: the TUI shows the command to copy, never the key." } : {}) },
       web: terminalOnly ? { at: web, reason: "DEC-008: the web shows the command to copy, never the key." } : { at: web === "operation" ? `operation tailscale ${command}` : web, owner: "SPEC-0117" },
+      mcp: mcp ? { at: mcp } : { reason: mcpReason! },
+    },
+  }));
+}
+
+const MACHINE_VIEW_NAME: Record<MachineSurface["view"], string> = { list: "List", keys: "Keys" };
+
+/**
+ * Where each command of managed SSH machines is in the four surfaces of an
+ * edition (spec 0118, AC-035, AC-042 and NFR-006), with the reason of each
+ * absence in the MCP (DEC-008, DEC-009) and the TUI keys of DEC-010. Empty in
+ * the editions without the module.
+ */
+export function machinesSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
+  if (!PARITY_EDITIONS.includes(edition)) return [];
+  return MACHINES_SURFACES.map(({ command, view, key, web, mcp, mcpReason, terminalOnly }) => ({
+    command,
+    surfaces: {
+      cli: { at: `machines ${command}` },
+      tui: { at: `machines ${MACHINE_VIEW_NAME[view]}${key ? ` [${key}]` : ""}`, owner: "SPEC-0118" },
+      web: terminalOnly
+        ? { reason: "DEC-009: the web shows the CLI command to copy because ssh-keygen asks for the passphrase in a terminal." }
+        : { at: web === "operation" ? `operation machines ${command}` : web!, owner: "SPEC-0118" },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

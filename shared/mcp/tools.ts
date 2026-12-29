@@ -28,6 +28,7 @@
  * | proxmox_* | fifty-three tools over `proxmox` (specs 0090 to 0108), the same on stdio and HTTP |
  * | ansible_projects, ansible_action | `ansible` (spec 0109), the same on stdio and HTTP; no value of a secret nor key |
  * | tailscale_network, tailscale_network_action | the one Tailscale credential (spec 0117): reads without its value and the approval of a machine |
+ * | machines, machines_action | managed SSH machines (spec 0118): reads without private key paths, live status and Tailscale install |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -77,6 +78,7 @@ import { REVIOS_ID, REVIOS_URLS } from "../windows/revios.ts";
 export const REVIOS_MCP_REFUSAL = "revios is downloaded and opened only by the CLI or the TUI, after its warning and the typed REVIOS confirmation; the MCP only reads its state with windows_revios_status.";
 import { registerTailscaleManage } from "./tailscale-manage.ts";
 import { registerTailscaleNetwork } from "./tailscale-network.ts";
+import { registerMachinesTools } from "./machines.ts";
 import { registerDockerLogHistoryTools } from "./docker-log-history.ts";
 import { registerDockerSwarmTools } from "./docker-swarm.ts";
 import { managedRead } from "../tailscale/manage.ts";
@@ -317,6 +319,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   registerTailscaleManage({ server, catalog, defaultEdition }, runCli, mcpEdition);
   // Spec 0117: the reads of the one Tailscale credential and the approval of a machine.
   registerTailscaleNetwork({ server, catalog, defaultEdition }, runCli, mcpEdition);
+  // Spec 0118: managed SSH machines reads, live status and Tailscale install.
+  registerMachinesTools({ server, catalog, defaultEdition }, runCli, mcpEdition);
   // Spec 0114: the two tools of the Swarm resources, in the modes all and actions.
   registerDockerSwarmTools({ server, catalog, defaultEdition }, runCli, mcpEdition, options.docker ?? "all");
   // Spec 0115: the three tools of the local log history, in the modes all and actions.

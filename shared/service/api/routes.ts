@@ -34,6 +34,7 @@ import { ansibleRoutes } from "./routes/ansible.ts";
 import { dockerRoutes } from "./routes/docker.ts";
 import { proxmoxRoutes } from "./routes/proxmox.ts";
 import { tailscaleNetworkRoutes } from "./routes/tailscale.ts";
+import { machinesRoutes } from "./routes/machines.ts";
 import { migrationRoutes } from "./routes/migration.ts";
 import { modulesData, moduleRoutes } from "./routes/modules.ts";
 import { statsRoutes } from "./routes/stats.ts";
@@ -92,7 +93,7 @@ export function editionRoutes(edition: EditionId, hub: () => LiveHub = () => {
 
 /** Every declared route (before the edition filter). */
 export function apiRoutes(): ApiRoute[] {
-  return [...systemRoutes, ...moduleRoutes, ...migrationRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...proxmoxRoutes, ...ansibleRoutes, ...tailscaleNetworkRoutes, ...operationRoutes];
+  return [...systemRoutes, ...moduleRoutes, ...migrationRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...proxmoxRoutes, ...ansibleRoutes, ...tailscaleNetworkRoutes, ...machinesRoutes, ...operationRoutes];
 }
 
 export interface InstallApiOptions {

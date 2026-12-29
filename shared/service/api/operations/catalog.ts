@@ -162,7 +162,7 @@ export const TERMINAL_ONLY: readonly string[] = Object.freeze(["qemu vm console"
 export const FORBIDDEN_ROOTS: readonly string[] = Object.freeze(["tui", "mcp", "service", "completion", "credentials", "config"]);
 
 /** Options the API refuses: it sets them itself, or they read stdin or local files. */
-export const BLOCKED_OPTIONS: readonly string[] = Object.freeze(["--dry-run", "--json", "--password-stdin", "--stdin", "--config", "--ca-file", "--cache-dir", "--reveal"]);
+export const BLOCKED_OPTIONS: readonly string[] = Object.freeze(["--dry-run", "--json", "--password-stdin", "--sudo-stdin", "--stdin", "--config", "--ca-file", "--cache-dir", "--reveal"]);
 
 const ARGUMENT = /^[^\s-][^\s\0]{0,255}$/;
 const VALUE = /^[^\r\n\0]{1,1024}$/;
@@ -237,7 +237,7 @@ const GROUP_REPEATABLE: Readonly<Record<string, readonly string[]>> = Object.fre
 });
 
 /** Options that take a text or a list of texts; the command reads one value per line. */
-const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "ansible lint fix": ["--rule"], "ansible template apply": ["--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"], "docker network create": ["--label"], "docker volume create": ["--label"], ...GROUP_REPEATABLE });
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "ansible lint fix": ["--rule"], "ansible template apply": ["--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"], "docker network create": ["--label"], "docker volume create": ["--label"], "machines add": ["--tag"], "machines edit": ["--tag", "--untag"], "machines import": ["--address", "--rename"], ...GROUP_REPEATABLE });
 
 /**
  * Operations whose run acts on the guests its plan listed, and only on them
@@ -317,6 +317,44 @@ const TAILSCALE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   "tailscale credential connect": "An operation does not take the Tailscale credential, because operations are stored: send it to POST /api/v1/tailscale/credential, which takes a signed-in session.",
   "tailscale key create": "The API never creates an entry key, because its value would be in the answer and in the history of operations: run tailscale key create --reveal in a terminal of this machine. GET /api/v1/tailscale/network/key answers the plan and that command.",
 });
+
+/**
+ * Commands of managed SSH machines that stay in a terminal (spec 0118,
+ * FR-016, DEC-009): ssh-keygen asks for the passphrase directly in a terminal.
+ */
+const MACHINES_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+  "machines keys create": "The API never creates an SSH key, because the passphrase is asked by ssh-keygen in a terminal and never passes through SetupVibe: run machines keys create <name> in a terminal of this machine.",
+});
+const MACHINES_SECRET_OPTIONS: readonly string[] = Object.freeze(["--password", "--password-stdin", "--sudo-password", "--sudo-stdin", "--passphrase", "--passphrase-stdin", "--private-key", "--secret", "--reveal"]);
+const MACHINES_SAFE_TOKEN = /^[^\s\u0000-\u001f\u007f-][^\s\u0000-\u001f\u007f]{0,252}$/;
+const MACHINES_FINGERPRINT = /^SHA256:[A-Za-z0-9+/=]{16,128}$/;
+
+/** Validates machines operations: safe target tokens, typed confirmation and trust fingerprint (spec 0118, AC-029 and AC-033). */
+function checkMachinesOperation(key: string, args: string[], options: Record<string, string | true>, confirm: boolean): void {
+  for (let i = 0; i < args.length; i++) {
+    if (!MACHINES_SAFE_TOKEN.test(args[i]!)) {
+      throw apiError("invalid_argument", "Invalid machine argument: must not start with - or contain spaces or control characters.", { field: "args", index: i });
+    }
+  }
+  for (const field of ["--address", "--user"] as const) {
+    const raw = options[field];
+    if (typeof raw === "string" && (key === "machines add" || key === "machines edit") && !MACHINES_SAFE_TOKEN.test(raw)) {
+      throw apiError("invalid_argument", `Invalid ${field.slice(2)}: must not start with - or contain spaces or control characters.`, { field: "options", option: field });
+    }
+  }
+  if ((key === "machines remove" || key === "machines keys remove") && confirm && options["--confirm-name"] !== args[0]) {
+    throw apiError("invalid_argument", "Removing requires --confirm-name equal to the machine name.", { field: "options", option: "--confirm-name" });
+  }
+  if (key === "machines trust") {
+    const fp = options["--fingerprint"];
+    if (typeof fp === "string" && !MACHINES_FINGERPRINT.test(fp)) {
+      throw apiError("invalid_argument", "Invalid --fingerprint: expected SHA256:...", { field: "options", option: "--fingerprint" });
+    }
+    if ((confirm || options["--yes"] === true) && typeof fp !== "string") {
+      throw apiError("invalid_argument", "Confirming SSH host identity through the API requires --fingerprint matching the fingerprint shown in the plan.", { field: "options", option: "--fingerprint" });
+    }
+  }
+}
 
 /** Internal options of the Tailscale commands that a request never sends: the detached half of enroll --after reads its job from stdin. */
 const TAILSCALE_INTERNAL_OPTIONS: readonly string[] = Object.freeze(["--detached-run"]);
@@ -513,7 +551,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   if (path.join(" ") === TOKEN_CREATE && commandShape(edition, path)) {
     throw apiError("invalid_argument", "An operation does not create a token, because operations are stored and its secret would be too: send it to POST /api/v1/proxmox/:connection/access/tokens, which answers the secret once.", { field: "command" });
   }
-  const fileRoute = FILE_ROUTES[path.join(" ")] ?? ANSIBLE_ROUTES[path.join(" ")] ?? DOCKER_VALUE_ROUTES[path.join(" ")] ?? TAILSCALE_ROUTES[path.join(" ")];
+  const fileRoute = FILE_ROUTES[path.join(" ")] ?? ANSIBLE_ROUTES[path.join(" ")] ?? DOCKER_VALUE_ROUTES[path.join(" ")] ?? TAILSCALE_ROUTES[path.join(" ")] ?? MACHINES_ROUTES[path.join(" ")];
   if (fileRoute !== undefined && commandShape(edition, path)) throw apiError("invalid_argument", fileRoute, { field: "command" });
   if (FORBIDDEN_ROOTS.includes(path[0]!) || !webOperations(edition).some((a) => a.command!.join(" ") === path.join(" "))) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
@@ -544,6 +582,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     }
     if (path[0] === "ansible" && ANSIBLE_SECRET_OPTIONS.includes(option)) {
       throw apiError("invalid_argument", "An operation does not take a value, a key or a phrase, because operations are stored: each has a route of its own under /api/v1/ansible/projects.", { field: "options", option });
+    }
+    if (path[0] === "machines" && MACHINES_SECRET_OPTIONS.includes(option)) {
+      throw apiError("invalid_argument", "An operation for machines never accepts an SSH password, sudo password, private key or passphrase: run it in a terminal of this machine when a password is needed.", { field: "options", option });
     }
     if (VERSION_TIED[key] === option) {
       throw apiError("unknown_option", "The service sends the version read in the plan itself: plan the operation and run it with the plan_id.", { field: "options", option });
@@ -588,6 +629,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   const sorted = Object.fromEntries(Object.entries(options).sort(([a], [b]) => a.localeCompare(b)));
   const args = rawArgs as string[];
   if (path[0] === "ansible") checkAnsibleOperation(key, args, sorted, request.confirm === true);
+  if (path[0] === "machines") checkMachinesOperation(key, args, sorted, request.confirm === true);
   const oneOf = ONE_OF[key];
   if (oneOf && oneOf.filter((option) => sorted[option] !== undefined).length !== 1) {
     throw apiError("invalid_argument", oneOf.length === 1 ? `This operation needs the option ${oneOf[0]!.slice(2)}.` : `This operation takes one of the options ${oneOf.map((o) => o.slice(2)).join(" and ")}, and only one.`, { field: "options", option: oneOf[0] });
