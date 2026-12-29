@@ -709,7 +709,7 @@ describe("AC-029 states, keys and frames", () => {
     await h.part(0);
     const own = (screens as Screen[]).at(-1)!;
     for (const { key, action } of own.keys!) expect(h.bar()).toContain(action.slice(0, 6));
-    for (const at of [0, 1, 2, 3]) {
+    for (const at of [0, 1, 2, 3, 4, 5]) {
       const used = own.keys!.map((one) => one.key);
       for (const global of ["?", "q", "P", "E", "L", "T", "M", "c", ...Array.from({ length: 10 }, (_, i) => String(i))]) expect(used, `part ${at}`).not.toContain(global);
       expect(used.some((one) => /^[FKJ]$/.test(one))).toBe(false);

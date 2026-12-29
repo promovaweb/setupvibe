@@ -1,0 +1,26 @@
+ ╭─   infra · Histórico ─────────────────────────────────────────────────────────────────────────╮
+ │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ◉ Histórico                      │
+ │ [Enter] detalhes  [r] repetir falhas                                                           │
+ │                                                                                                │
+ │ ▌ playbooks/site.yml                                                           ! Falha parcial█│
+ │ ▌ run-fail-02 · execução · producao · tui · 8s                                                █│
+ │       Execução          run-fail-02 · ! Falha parcial                                         █│
+ │       Tipo              execução                                                              █│
+ │       Alvo              playbooks/site.yml                                                    █│
+ │       Ambiente          producao                                                              █│
+ │       Autor             tui                                                                   █│
+ │       Início            2026-12-28 11:55:00                                                   █│
+ │       Duração           8s                                                                    █│
+ │                                                                                               █│
+ │       Resultado por máquina · 2                                                               █│
+ │       web-02      ✗ falhou                                             ok=0 changed=0 failed=1█│
+ │         Tarefa atual: Restart nginx                                                           █│
+ │         Unit nginx.service failed                                                             █│
+ │       web-01      ✓ ok                                                 ok=2 changed=0 failed=0█│
+ │                                                                                               █│
+ │       Eventos · 3                                                                             █│
+ │       ▶ Deploy app                                                                            █│
+ │       → Restart nginx                                                                         █│
+ │         ✗ web-02  falhou  Unit nginx.service failed                                            │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -188,20 +188,21 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Proxmox | `Tab` in the removal plan | turns the cleanup of backup jobs, replication and loose disks on or off |
 | Proxmox | `u` | reads the servers again; the module also reads them every 15 seconds |
 | Ansible | `↑` `↓`, `j` `k` | chooses the project, the machine, the group, the secret or the environment |
-| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing |
-| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys** and **Diagnosis** |
+| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing; in **Playbooks** and **History**, loads the details of the selected item |
+| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys**, **Diagnosis**, **Playbooks** and **History** |
 | Ansible | `n` | on projects, registers a folder; in **Machines**, creates a machine; in **Secrets**, creates a secret |
 | Ansible | `i` | on projects, creates a project; in **Keys**, imports a copy of the key |
 | Ansible | `e` | on projects, points to the new folder when the old one is gone; in **Machines**, edits; in **Secrets**, changes the value |
 | Ansible | `d` | takes the project out of the list or removes the machine, the group, the secret or the key |
 | Ansible | `g` | in **Machines**, creates a group; in **Secrets** and **Keys**, generates a random value |
-| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out |
+| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out; in **Playbooks**, `v` checks syntax |
 | Ansible | `t` | in **Machines**, tests the connection of what is chosen; in **Keys**, changes the key or finishes a change |
 | Ansible | `f` | in **Machines**, reads the system, the memory, the disks and the addresses of the machine |
 | Ansible | `p` | in **Secrets**, encrypts an open value found in the files |
-| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy |
-| Ansible | `o` | in **Machines** and **Secrets**, changes the environment |
-| Ansible | `/` | filters projects, machines or secrets; `Enter` applies and `Esc` clears |
+| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy; in **Playbooks**, `s` simulates and `r` runs; in **History**, `r` retries failed machines |
+| Ansible | `a`, `c` | in **Playbooks**, `a` opens the ad-hoc command form; during a live execution, `c` asks for confirmation to cancel |
+| Ansible | `o` | in **Machines**, **Secrets** and **Playbooks**, changes the environment |
+| Ansible | `/` | filters projects, machines, secrets, playbooks or executions; `Enter` applies and `Esc` clears |
 | Ansible | `u` | reads again |
 | Ansible | `PgUp` `PgDn` | scroll the panel or the plan |
 | Ansible | `Esc` | goes back to the list of projects; in the plan, cancels |
@@ -436,12 +437,14 @@ A failing server shows the cause and what to do, and the others stay visible. Th
 
 Open card **Ansible** or run `{{bin}} tui --tab ansible`. The module takes care of the Ansible projects registered in this edition: machines, encrypted secrets, keys and diagnosis. If you never used Ansible, the Ansible concept page has the terms and a full example.
 
-The first screen lists the projects, with the folder, the environments and the state of the key. `n` registers a folder that already exists and `i` creates a new project. `Enter` opens the project in four parts, changed with `←` and `→`:
+The first screen lists the projects, with the folder, the environments and the state of the key. `n` registers a folder that already exists and `i` creates a new project. `Enter` opens the project in six parts, changed with `←` and `→`:
 
 - **Machines**: the groups and the machines of the environment. The chosen machine shows the address, the groups and each variable with the file it comes from.
 - **Secrets**: the names, where each one is used and which environment does not have it. The open values in the files appear with the reason, and `p` encrypts the chosen one.
 - **Keys**: whether the key of each environment opens the files and when the last copy was made.
 - **Diagnosis**: what is missing for the project to work, with the solution of each point.
+- **Playbooks**: the playbooks of the project, with target and last run; `Enter` loads tasks, tags, reached machines and warnings. `v` checks syntax, `s` simulates, `r` runs and `a` opens an ad-hoc command, each with form (environment visible and extra options under **More options**), plan and confirmation. During live execution, the panel shows the current task, progress bar and per-machine state; `c` cancels with confirmation and `q` warns before quitting.
+- **History**: recorded executions, with status, actor and duration; `Enter` opens per-machine results, events and diffs, and `r` retries failed machines.
 
 Every change shows the plan first, with the difference in each file. The same key that opened the action confirms it, the arrows scroll and any other key cancels. The connection test shows the result of each machine, with the reason of the failure and what to do. After generating or changing a key, `s` exports the copy.
 

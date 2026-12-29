@@ -1052,7 +1052,7 @@ async function runPlaybookExecution(ctx: Context, deps: PlaybookDeps, kind: "run
     if (refused) return refused;
   }
   const { log, onEvent } = attachEventStream(ctx, `playbook ${kind}`);
-  const exec = await executePlaybook(plan, { onEvent }, deps);
+  const exec = await executePlaybook(plan, { onEvent, signal: deps.signal }, deps);
   touchProject(project.name, deps);
   return {
     ...(exec.exitCode ? { code: exec.exitCode } : {}),
@@ -1071,7 +1071,7 @@ async function runPlaybookRetry(ctx: Context, deps: PlaybookDeps): Promise<Resul
   const refused = await confirmPlanOrRefuse(ctx, plan, planText, `Retry ${plan.file} on ${many(plan.hostCount, "machine")} in ${plan.environment}?`);
   if (refused) return refused;
   const { log, onEvent } = attachEventStream(ctx, "playbook retry");
-  const exec = await executePlaybook(plan, { onEvent }, deps);
+  const exec = await executePlaybook(plan, { onEvent, signal: deps.signal }, deps);
   return {
     ...(exec.exitCode ? { code: exec.exitCode } : {}),
     data: { id: exec.run.id, kind: exec.run.kind, status: exec.run.status, project: exec.run.project, environment: exec.run.environment, target: exec.run.target, parentRunId: exec.run.parentRunId, hosts: exec.hosts, failedHosts: exec.failedHosts, events: exec.run.events, eventsTruncated: exec.run.eventsTruncated, log: log.path },
@@ -1104,7 +1104,7 @@ async function runAdhocCommand(ctx: Context, deps: PlaybookDeps): Promise<Result
   const refused = await confirmPlanOrRefuse(ctx, plan, planText, `Run ${plan.module} on ${many(plan.hostCount, "machine")} in ${environment.name}?`);
   if (refused) return refused;
   const { log, onEvent } = attachEventStream(ctx, "adhoc");
-  const exec = await executeAdhoc(plan, { onEvent }, deps);
+  const exec = await executeAdhoc(plan, { onEvent, signal: deps.signal }, deps);
   touchProject(project.name, deps);
   return {
     ...(exec.exitCode ? { code: exec.exitCode } : {}),

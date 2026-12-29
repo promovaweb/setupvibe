@@ -1,5 +1,5 @@
  ╭─   infra · Chaves ────────────────────────────────────────────────────────╮
- │ ○ Máquinas  ○ Segredos  ◉ Chaves  ○ Diagnóstico                            │
+ │ ○ Máquinas  ○ Segredos  ◉ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  │
  │ [s] exportar cópia  [t] trocar chave  [r] cadastrar chave                  │
  │ [i] importar cópia  [d] remover chave                                      │
  │                                                                            │

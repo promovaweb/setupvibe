@@ -197,20 +197,21 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Proxmox | `Tab` no plano de remoção | liga ou desliga a limpeza de backups agendados, réplicas e discos soltos |
 | Proxmox | `u` | relê os servidores; o módulo também relê sozinho a cada 15 segundos |
 | Ansible | `↑` `↓`, `j` `k` | escolhe o projeto, a máquina, o grupo, o segredo ou o ambiente |
-| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta |
-| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves** e **Diagnóstico** |
+| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta; em **Playbooks** e **Histórico**, lê os detalhes do item escolhido |
+| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves**, **Diagnóstico**, **Playbooks** e **Histórico** |
 | Ansible | `n` | nos projetos, registra uma pasta; em **Máquinas**, cria uma máquina; em **Segredos**, cria um segredo |
 | Ansible | `i` | nos projetos, cria um projeto; em **Chaves**, importa uma cópia da chave |
 | Ansible | `e` | nos projetos, aponta a pasta nova quando a antiga sumiu; em **Máquinas**, edita; em **Segredos**, troca o valor |
 | Ansible | `d` | tira o projeto da lista ou remove a máquina, o grupo, o segredo ou a chave |
 | Ansible | `g` | em **Máquinas**, cria um grupo; em **Segredos** e em **Chaves**, gera um valor aleatório |
-| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma |
+| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma; em **Playbooks**, `v` confere a sintaxe |
 | Ansible | `t` | em **Máquinas**, testa a conexão do que está escolhido; em **Chaves**, troca a chave ou termina uma troca |
 | Ansible | `f` | em **Máquinas**, lê o sistema, a memória, os discos e os endereços da máquina |
 | Ansible | `p` | em **Segredos**, cifra um valor aberto encontrado nos arquivos |
-| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia |
-| Ansible | `o` | em **Máquinas** e em **Segredos**, troca de ambiente |
-| Ansible | `/` | filtra projetos, máquinas ou segredos; `Enter` aplica e `Esc` limpa |
+| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia; em **Playbooks**, `s` simula e `r` executa; em **Histórico**, `r` repete nas máquinas que falharam |
+| Ansible | `a`, `c` | em **Playbooks**, `a` abre o comando avulso; durante uma execução ao vivo, `c` pede confirmação para cancelar |
+| Ansible | `o` | em **Máquinas**, **Segredos** e **Playbooks**, troca de ambiente |
+| Ansible | `/` | filtra projetos, máquinas, segredos, playbooks ou execuções; `Enter` aplica e `Esc` limpa |
 | Ansible | `u` | lê de novo |
 | Ansible | `PgUp` `PgDn` | rolam o painel ou o plano |
 | Ansible | `Esc` | volta à lista de projetos; no plano, cancela |
@@ -441,12 +442,14 @@ Um servidor com falha mostra a causa e o que fazer, e os outros seguem visíveis
 
 Abra o cartão **Ansible** ou execute `{{bin}} tui --tab ansible`. O módulo cuida dos projetos Ansible registrados nesta edição: máquinas, segredos cifrados, chaves e diagnóstico. Quem nunca usou o Ansible encontra os termos e um exemplo completo na página de conceito Ansible.
 
-A primeira tela lista os projetos, com a pasta, os ambientes e o estado da chave. `n` registra uma pasta que já existe e `i` cria um projeto novo. `Enter` abre o projeto em quatro partes, trocadas com `←` e `→`:
+A primeira tela lista os projetos, com a pasta, os ambientes e o estado da chave. `n` registra uma pasta que já existe e `i` cria um projeto novo. `Enter` abre o projeto em seis partes, trocadas com `←` e `→`:
 
 - **Máquinas**: os grupos e as máquinas do ambiente. A máquina escolhida mostra o endereço, os grupos e cada variável com o arquivo de onde vem.
 - **Segredos**: os nomes, onde cada um é usado e em qual ambiente falta. Os valores abertos nos arquivos aparecem com o motivo, e `p` cifra o escolhido.
 - **Chaves**: se a chave de cada ambiente abre os arquivos e quando foi feita a última cópia.
 - **Diagnóstico**: o que falta para o projeto funcionar, com a solução de cada ponto.
+- **Playbooks**: os playbooks do projeto, com alvo e última execução; `Enter` mostra tarefas, tags, máquinas alcançadas e avisos. `v` confere sintaxe, `s` simula, `r` executa e `a` roda comando avulso, sempre com formulário (ambiente visível e demais opções em **Mais opções**), plano e confirmação. Durante a execução ao vivo, o painel mostra a tarefa atual, a barra de progresso e o estado de cada máquina; `c` cancela com confirmação e `q` avisa antes de sair.
+- **Histórico**: as execuções gravadas, com estado, autor e duração; `Enter` abre o resultado por máquina, os eventos e as diferenças, e `r` repete nas máquinas que falharam.
 
 Toda mudança mostra antes o plano, com a diferença em cada arquivo. A mesma tecla que abriu a ação confirma, as setas rolam e qualquer outra tecla cancela. O teste de conexão mostra o resultado de cada máquina, com o motivo da falha e o que fazer. Depois de gerar ou trocar uma chave, `s` exporta a cópia.
 

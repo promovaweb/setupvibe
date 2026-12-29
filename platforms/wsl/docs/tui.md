@@ -105,20 +105,21 @@ Com a ajuda aberta, só `?`, `esc` e `q` agem. Enquanto uma ação do WSL roda, 
 | WSL | `Esc`, `n`, `Backspace` | no plano, cancela |
 | WSL | `Enter`, `u`, `Esc` | no resultado, volta à lista |
 | Ansible | `↑` `↓`, `j` `k` | escolhe o projeto, a máquina, o grupo, o segredo ou o ambiente |
-| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta |
-| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves** e **Diagnóstico** |
+| Ansible | `Enter` | abre o projeto; em **Diagnóstico**, abre a chave que falta; em **Playbooks** e **Histórico**, lê os detalhes do item escolhido |
+| Ansible | `←` `→`, `h` `l` | trocam de parte: **Máquinas**, **Segredos**, **Chaves**, **Diagnóstico**, **Playbooks** e **Histórico** |
 | Ansible | `n` | nos projetos, registra uma pasta; em **Máquinas**, cria uma máquina; em **Segredos**, cria um segredo |
 | Ansible | `i` | nos projetos, cria um projeto; em **Chaves**, importa uma cópia da chave |
 | Ansible | `e` | nos projetos, aponta a pasta nova quando a antiga sumiu; em **Máquinas**, edita; em **Segredos**, troca o valor |
 | Ansible | `d` | tira o projeto da lista ou remove a máquina, o grupo, o segredo ou a chave |
 | Ansible | `g` | em **Máquinas**, cria um grupo; em **Segredos** e em **Chaves**, gera um valor aleatório |
-| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma |
+| Ansible | `v`, `x` | em **Máquinas**, `v` define uma variável e `x` tira uma; em **Playbooks**, `v` confere a sintaxe |
 | Ansible | `t` | em **Máquinas**, testa a conexão do que está escolhido; em **Chaves**, troca a chave ou termina uma troca |
 | Ansible | `f` | em **Máquinas**, lê o sistema, a memória, os discos e os endereços da máquina |
 | Ansible | `p` | em **Segredos**, cifra um valor aberto encontrado nos arquivos |
-| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia |
-| Ansible | `o` | em **Máquinas** e em **Segredos**, troca de ambiente |
-| Ansible | `/` | filtra projetos, máquinas ou segredos; `Enter` aplica e `Esc` limpa |
+| Ansible | `r`, `s` | em **Chaves**, `r` cadastra a chave que sua equipe já usa e `s` exporta uma cópia; em **Playbooks**, `s` simula e `r` executa; em **Histórico**, `r` repete nas máquinas que falharam |
+| Ansible | `a`, `c` | em **Playbooks**, `a` abre o comando avulso; durante uma execução ao vivo, `c` pede confirmação para cancelar |
+| Ansible | `o` | em **Máquinas**, **Segredos** e **Playbooks**, troca de ambiente |
+| Ansible | `/` | filtra projetos, máquinas, segredos, playbooks ou execuções; `Enter` aplica e `Esc` limpa |
 | Ansible | `u` | lê de novo |
 | Ansible | `PgUp` `PgDn` | rolam o painel ou o plano |
 | Ansible | `Esc` | volta à lista de projetos; no plano, cancela |

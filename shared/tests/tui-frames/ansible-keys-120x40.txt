@@ -1,5 +1,5 @@
  ╭─   Projetos · 1 ────────────────╮  ╭─   infra · Chaves ──────────────────────────────────────────────────────────╮
- │ ▌ infra          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ◉ Chaves  ○ Diagnóstico                              │
+ │ ▌ infra          ✓ Chave confere │  │ ○ Máquinas  ○ Segredos  ◉ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico    │
  │ ▌ ~/infra                        │  │ [s] exportar cópia  [t] trocar chave  [r] cadastrar chave                    │
  │ ▌ homologacao, producao          │  │ [i] importar cópia  [d] remover chave                                        │
  │                                  │  │                                                                              │

@@ -1,0 +1,26 @@
+ ╭─   infra · Playbooks ─────────────────────────────────────────────────────────────────────────╮
+ │ ○ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ◉ Playbooks  ○ Histórico                      │
+ │ Ambiente  ◉ producao                                                                           │
+ │ [Enter] detalhes  [v] sintaxe  [s] simular  [r] executar  [a] avulso                           │
+ │                                                                                                │
+ │ ▌ playbooks/site.yml                                                           ! Falha parcial │
+ │ ▌ all                                                                                          │
+ │       Arquivo           playbooks/site.yml                                                     │
+ │       Plays             all                                                                    │
+ │       Última execução   ! Falha parcial · tui · 8s                                             │
+ │                                                                                                │
+ │       Máquinas          web-01, web-02, db-01 (3)                                              │
+ │       Tags              config, db, packages, web                                              │
+ │                                                                                                │
+ │       Tarefas · 3                                                                              │
+ │        1. Install nginx                                                          packages, web │
+ │        2. Deploy config                                                                 config │
+ │        3. Check database                                                                    db │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

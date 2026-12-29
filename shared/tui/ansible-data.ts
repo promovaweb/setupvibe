@@ -11,10 +11,12 @@
  * tests. Nothing here draws.
  */
 import { diagnose, type DoctorCheck } from "../ansible/connect.ts";
+import { getRun, listRuns, type AnsibleRunRecord, type AnsibleRunSummary } from "../ansible/history.ts";
 import { EnvironmentFiles, readInventory, type EnvironmentInventory, type InventoryHostDetail, type InventoryVariable } from "../ansible/inventory.ts";
 import { listKeys, type KeyRow } from "../ansible/keys.ts";
+import { ACTOR_ENV_VARIABLE, listPlaybooks, showPlaybook, type PlaybookDeps, type PlaybookDetail, type PlaybookListItem } from "../ansible/playbooks.ts";
 import { listProjects, projectExists, readEnvironments, requireProject, resolveEnvironment, type AnsibleEnvironment, type AnsibleProject } from "../ansible/projects.ts";
-import { MASK, type AnsibleDeps } from "../ansible/run.ts";
+import { MASK } from "../ansible/run.ts";
 import { scanProject, type Finding } from "../ansible/scan.ts";
 import { listSecrets, type SecretList } from "../ansible/secrets.ts";
 import { createAnsibleCommand } from "../commands/ansible.ts";
@@ -26,7 +28,7 @@ import { homedir } from "../system/home.ts";
 import { clean } from "./virtual-details.ts";
 
 /** Way to the machine, replaceable in tests. */
-export const ansibleTuiDeps: AnsibleDeps = {};
+export const ansibleTuiDeps: PlaybookDeps = {};
 
 export interface Failure {
   /** `reason` of the refusal, or the name of the exit code (`credentials`, `usage`). */
@@ -168,15 +170,68 @@ export async function readChecks(project: string): Promise<DoctorCheck[]> {
   return (await diagnose(requireProject(project, ansibleTuiDeps), ansibleTuiDeps)).checks.sort((a, b) => rank[a.status] - rank[b.status]);
 }
 
+export interface PlaybooksRead {
+  playbooks: PlaybookListItem[];
+  /** Most recent run for each playbook file in this project. */
+  lastRuns: Record<string, AnsibleRunSummary>;
+}
+
+/** Playbooks of a project from its YAML files plus the latest recorded run of each. */
+export function readPlaybooks(project: string): PlaybooksRead {
+  const found = requireProject(project, ansibleTuiDeps);
+  const { playbooks } = listPlaybooks(found);
+  const lastRuns: Record<string, AnsibleRunSummary> = {};
+  for (const run of listRuns({ project, limit: 100 }, ansibleTuiDeps)) {
+    if (run.kind !== "adhoc" && !(run.target in lastRuns)) lastRuns[run.target] = run;
+  }
+  return { playbooks, lastRuns };
+}
+
+/** Detail of one playbook (tasks, tags, hosts, warnings) using Ansible without connecting. */
+export async function readPlaybookDetail(project: string, environment: string, file: string): Promise<PlaybookDetail> {
+  const at = target(project, environment);
+  return showPlaybook(at.project, at.environment, file, ansibleTuiDeps);
+}
+
+/** Recorded runs of a project, newest first. */
+export function readHistory(project: string): AnsibleRunSummary[] {
+  return listRuns({ project, limit: 50 }, ansibleTuiDeps);
+}
+
+/** Full detail (including masked events and diffs) of one recorded execution. */
+export function readRunDetail(id: string): AnsibleRunRecord | null {
+  return getRun(id, ansibleTuiDeps) ?? null;
+}
+
 /* ---------------------------------------------------------------- Commands */
 
 export interface CommandRequest { path: string[]; args: string[]; options: Options }
 
+export interface CommandHooks {
+  onStdout?: (line: string) => void;
+  /** Cancels only the execution that this command starts. */
+  signal?: AbortSignal;
+}
+
 /** Runs a command of `ansible` in this process. `secret` is what it reads from the standard input. */
-export async function runAnsibleCommand(request: CommandRequest, secret?: string): Promise<Result> {
-  let command: Command = createAnsibleCommand({ ...ansibleTuiDeps, readStdin: async () => secret ?? "" });
+export async function runAnsibleCommand(request: CommandRequest, secret?: string, hooks?: CommandHooks): Promise<Result> {
+  const deps: PlaybookDeps = {
+    ...ansibleTuiDeps,
+    ...(hooks?.signal ? { signal: hooks.signal } : {}),
+    env: { ...(ansibleTuiDeps.env ?? process.env), [ACTOR_ENV_VARIABLE]: "tui" },
+    readStdin: async () => secret ?? "",
+  };
+  let command: Command = createAnsibleCommand(deps);
   for (const name of request.path) command = command.subcommands!.find((one) => one.name === name)!;
-  return command.run!({ args: request.args, options: request.options, json: false, path: ["ansible", ...request.path], interactive: false, stdout: () => {}, stderr: () => {} });
+  return command.run!({
+    args: request.args,
+    options: request.options,
+    json: false,
+    path: ["ansible", ...request.path],
+    interactive: false,
+    stdout: (text) => { hooks?.onStdout?.(text); },
+    stderr: () => {},
+  });
 }
 
 /** A value as the shell takes it. */

@@ -1,5 +1,5 @@
  ╭─   infra · Máquinas ──────────────────────────────────────────────────────╮
- │ ◉ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico                            │
+ │ ◉ Máquinas  ○ Segredos  ○ Chaves  ○ Diagnóstico  ○ Playbooks  ○ Histórico  │
  │ Ambiente  ○ homologacao  ◉ producao                                        │
  │ [n] nova máquina  [g] novo grupo  [v] variável  [e] editar  [d] remover    │
  │ [x] tirar variável  [t] testar conexão  [f] informações                    │

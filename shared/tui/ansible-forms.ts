@@ -7,11 +7,15 @@
  * as soon as the command takes it, the plan is left or something fails.
  */
 import type { Finding } from "../ansible/scan.ts";
+import { holdsSecretInArgs, holdsSecretInVar } from "../ansible/guard.ts";
+import type { AnsibleRunSummary } from "../ansible/history.ts";
+import { DEFAULT_ADHOC_MODULE } from "../ansible/adhoc.ts";
+import { MAX_TIMEOUT_SECONDS } from "../ansible/playbooks.ts";
 import { looksSecret } from "../ansible/run.ts";
 import { DEFAULT_LENGTH, type SecretRow } from "../ansible/secrets.ts";
 import { MIN_PHRASE, type KeyRow } from "../ansible/keys.ts";
 import type { InventoryHostDetail, InventoryVariable } from "../ansible/inventory.ts";
-import type { CommandRequest, MachinesRead, Places } from "./ansible-data.ts";
+import { ansibleTuiDeps, type CommandRequest, type MachinesRead, type Places } from "./ansible-data.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import type { FormField, FormItem, FormLook, FormProblem, FormValues } from "./proxmox-form.ts";
 
@@ -37,6 +41,10 @@ export interface Job {
   copyOf?: string;
   /** Item to choose after it. */
   choose?: string;
+  /** True when the command has no `--dry-run` flag and the plan is shown locally before running. */
+  localPlan?: boolean;
+  /** True when the command streams live execution events and supports cancellation. */
+  streaming?: boolean;
 }
 
 /** A form ready to open: what it shows, and what it does with the answer. */
@@ -403,6 +411,179 @@ export function keyConfirmForm(at: At, what: "rotate" | "remove", row: KeyRow): 
         ...(what === "rotate" ? { copyOf: environment } : {}),
       })
       : problem("name", "ans.t.v.typeName", { name: environment })),
+  };
+}
+
+/* ----------------------------------------------------- Playbooks & Ad-hoc */
+
+const TARGET_PATTERN = /^[\w.*:,!&~[\]-]+$/;
+const MODULE_PATTERN = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
+const MORE_OPTIONS = () => [{ value: "no", label: tr("ans.t.no") }, { value: "yes", label: tr("ans.t.yes") }];
+const splitCsv = (value: string | undefined) => (value ?? "").split(",").map((one) => one.trim()).filter(Boolean);
+const validTimeout = (value: string | undefined) => !value || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_TIMEOUT_SECONDS);
+const envField = (environments: readonly string[]): FormField => ({
+  id: "env",
+  label: "ans.t.f.env",
+  help: help("ans.t.f.envHelp"),
+  options: () => environments.map((name) => ({ value: name, label: name })),
+});
+
+export function playbookSyntaxForm(project: string, environments: readonly string[], currentEnv: string, file: string): Form {
+  return {
+    look: {
+      title: tr("ans.t.a.syntax", { file }),
+      initial: { env: currentEnv },
+      fields: [envField(environments)],
+    },
+    submit: ({ env = currentEnv }) => ({
+      title: tr("ans.t.a.syntax", { file }),
+      key: "v",
+      localPlan: true,
+      request: { path: ["playbook", "syntax"], args: [file], options: { project, env } },
+      body: [tr("ans.t.d.syntax")],
+      done: tr("ans.t.pb.syntaxOk", { file }),
+    }),
+  };
+}
+
+export function playbookRunForm(
+  project: string,
+  environments: readonly string[],
+  currentEnv: string,
+  file: string,
+  kind: "simulate" | "run",
+): Form {
+  const key = kind === "simulate" ? "s" : "r";
+  const title = tr(kind === "simulate" ? "ans.t.a.simulate" : "ans.t.a.run", { file });
+  const isMore = (values: FormValues) => values.more === "yes";
+  return {
+    look: {
+      title,
+      initial: { env: currentEnv, more: "no", diff: "no" },
+      fields: [
+        envField(environments),
+        { id: "more", label: "ans.t.f.more", help: help("ans.t.f.moreHelp"), options: MORE_OPTIONS },
+        { id: "limit", label: "ans.t.f.limit", help: help("ans.t.f.limitHelp"), maxLength: 200, when: isMore },
+        { id: "tags", label: "ans.t.f.tags", help: help("ans.t.f.tagsHelp"), maxLength: 200, when: isMore },
+        { id: "skipTags", label: "ans.t.f.skipTags", help: help("ans.t.f.skipTagsHelp"), maxLength: 200, when: isMore },
+        { id: "vars", label: "ans.t.f.vars", help: help("ans.t.f.varsHelp"), maxLength: 512, when: isMore },
+        { id: "startAt", label: "ans.t.f.startAt", help: help("ans.t.f.startAtHelp"), maxLength: 200, when: isMore },
+        { id: "timeout", label: "ans.t.f.timeout", help: help("ans.t.f.timeoutHelp"), maxLength: 6, when: isMore },
+        ...(kind === "run" ? [{ id: "diff", label: "ans.t.f.diff", help: help("ans.t.f.diffHelp"), options: MORE_OPTIONS, when: isMore } as FormField] : []),
+      ],
+    },
+    submit: (values) => {
+      const env = values.env || currentEnv;
+      const { limit = "", tags = "", skipTags = "", vars = "", startAt = "", timeout = "", diff = "no" } = values;
+      if (limit.startsWith("-")) return problem("limit", "ans.t.v.noDash");
+      if (startAt.startsWith("-")) return problem("startAt", "ans.t.v.noDash");
+      if (!validTimeout(timeout)) return problem("timeout", "ans.t.v.timeout");
+      const tagList = splitCsv(tags);
+      if (tagList.some((one) => one.startsWith("-"))) return problem("tags", "ans.t.v.noDash");
+      const skipList = splitCsv(skipTags);
+      if (skipList.some((one) => one.startsWith("-"))) return problem("skipTags", "ans.t.v.noDash");
+      const varList = splitCsv(vars);
+      for (const entry of varList) {
+        const eq = entry.indexOf("=");
+        if (eq <= 0 || !NAME.test(entry.slice(0, eq))) return problem("vars", "ans.t.v.vars");
+        if (holdsSecretInVar(entry, { project, environment: env }, ansibleTuiDeps)) return problem("vars", "ans.t.v.runSecret");
+      }
+      return {
+        title,
+        key,
+        streaming: true,
+        request: {
+          path: ["playbook", kind],
+          args: [file],
+          options: {
+            project,
+            env,
+            ...(limit ? { limit } : {}),
+            ...(tagList.length ? { tag: tagList.join("\n") } : {}),
+            ...(skipList.length ? { "skip-tag": skipList.join("\n") } : {}),
+            ...(varList.length ? { var: varList.join("\n") } : {}),
+            ...(startAt ? { "start-at": startAt } : {}),
+            ...(timeout ? { timeout } : {}),
+            ...(kind === "run" && diff === "yes" ? { diff: true } : {}),
+          },
+        },
+        body: [tr(kind === "simulate" ? "ans.t.d.simulate" : "ans.t.d.run")],
+        done: tr("ans.t.run.s.succeeded"),
+      };
+    },
+  };
+}
+
+export function playbookRetryForm(run: AnsibleRunSummary): Form {
+  const title = tr("ans.t.a.retry", { id: run.id });
+  const isMore = (values: FormValues) => values.more === "yes";
+  return {
+    look: {
+      title,
+      initial: { env: run.environment, more: "no" },
+      fields: [
+        envField([run.environment]),
+        { id: "more", label: "ans.t.f.more", help: help("ans.t.f.moreAdhocHelp"), options: MORE_OPTIONS },
+        { id: "timeout", label: "ans.t.f.timeout", help: help("ans.t.f.timeoutHelp"), maxLength: 6, when: isMore },
+      ],
+    },
+    submit: ({ timeout = "" }) => {
+      if (!validTimeout(timeout)) return problem("timeout", "ans.t.v.timeout");
+      return {
+        title,
+        key: "r",
+        streaming: true,
+        request: { path: ["playbook", "retry"], args: [run.id], options: { ...(timeout ? { timeout } : {}) } },
+        body: [tr("ans.t.d.retry")],
+        done: tr("ans.t.run.s.succeeded"),
+      };
+    },
+  };
+}
+
+export function adhocForm(project: string, environments: readonly string[], currentEnv: string, defaultTarget = "all"): Form {
+  const title = tr("ans.t.a.adhoc");
+  const isMore = (values: FormValues) => values.more === "yes";
+  return {
+    look: {
+      title,
+      initial: { env: currentEnv, target: defaultTarget, module: DEFAULT_ADHOC_MODULE, more: "no" },
+      fields: [
+        envField(environments),
+        { id: "target", label: "ans.t.f.target", help: help("ans.t.f.targetHelp"), maxLength: 200 },
+        { id: "module", label: "ans.t.f.module", help: help("ans.t.f.moduleHelp"), maxLength: 100 },
+        { id: "args", label: "ans.t.f.args", help: help("ans.t.f.argsHelp"), maxLength: 512 },
+        { id: "more", label: "ans.t.f.more", help: help("ans.t.f.moreAdhocHelp"), options: MORE_OPTIONS },
+        { id: "timeout", label: "ans.t.f.timeout", help: help("ans.t.f.timeoutHelp"), maxLength: 6, when: isMore },
+      ],
+    },
+    submit: (values) => {
+      const env = values.env || currentEnv;
+      const { target = "", module = DEFAULT_ADHOC_MODULE, args = "", timeout = "" } = values;
+      if (!target) return problem("target", "ans.t.v.required");
+      if (target.startsWith("-") || !TARGET_PATTERN.test(target)) return problem("target", "ans.t.v.target");
+      if (!module || module.startsWith("-") || !MODULE_PATTERN.test(module)) return problem("module", "ans.t.v.module");
+      if (args && holdsSecretInArgs(args, { project, environment: env }, ansibleTuiDeps)) return problem("args", "ans.t.v.runSecret");
+      if (!validTimeout(timeout)) return problem("timeout", "ans.t.v.timeout");
+      return {
+        title: `${title} (${module})`,
+        key: "a",
+        streaming: true,
+        request: {
+          path: ["adhoc"],
+          args: [target],
+          options: {
+            project,
+            env,
+            module,
+            ...(args ? { args } : {}),
+            ...(timeout ? { timeout } : {}),
+          },
+        },
+        body: [tr("ans.t.d.adhoc")],
+        done: tr("ans.t.run.s.succeeded"),
+      };
+    },
   };
 }
 

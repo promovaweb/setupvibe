@@ -13,10 +13,11 @@ import { formatBytes } from "../tailscale/status.ts";
 import { commandText, keyNeed, keyOf, shortPath, type Failure, type FlatGroup, type KeyNeed, type MachinesRead, type ProjectView, type SecretsRead } from "./ansible-data.ts";
 import { scopeText, type At, type Job } from "./ansible-forms.ts";
 import { BLANK, cut, cutStart, field, line, pad, paragraph, span, type Line, type Span, type Tone } from "./ansible-lines.ts";
+import { adhocPlanLines, executionResultLines, isAdhocPlanData, isExecutionDoneData, isPlaybookPlanData, isSyntaxResultData, playbookPlanLines, syntaxResultLines } from "./ansible-run.ts";
 import { hasText, tr, type TextKey } from "./i18n.ts";
 import { clean } from "./virtual-details.ts";
 
-export const PARTS = ["machines", "secrets", "keys", "doctor"] as const;
+export const PARTS = ["machines", "secrets", "keys", "doctor", "playbooks", "history"] as const;
 export type Part = (typeof PARTS)[number];
 
 /** A list and what explains the chosen item, side by side or one inside the other. */
@@ -355,6 +356,8 @@ function fileLines(files: PlanData["files"], width: number): Line[] {
 }
 
 export function planLines(job: Job, data: unknown, width: number): Line[] {
+  if (isPlaybookPlanData(data)) return playbookPlanLines(job, data.plan, width);
+  if (isAdhocPlanData(data)) return adhocPlanLines(job, data.plan, width);
   const plan = (data ?? {}) as PlanData;
   if (isNoop(job, data)) return [...paragraph(`✓ ${tr("ans.t.nothing")}`, width, "ok"), BLANK, ...paragraph(tr("ans.t.back"), width, "dim")];
   const warnings = [...new Set([...(job.warnings ?? []), ...(plan.notes ?? []).map(noteText), ...(plan.skipped?.length ? [tr("ans.t.m.skipped", { names: plan.skipped.join(", ") })] : [])])];
@@ -376,6 +379,8 @@ export function planLines(job: Job, data: unknown, width: number): Line[] {
 }
 
 export function resultLines(job: Job, data: unknown, width: number): Line[] {
+  if (isExecutionDoneData(data)) return executionResultLines(data, width);
+  if (isSyntaxResultData(data)) return syntaxResultLines(data, width);
   const result = (data ?? {}) as PlanData;
   return [
     ...paragraph(`✓ ${job.done}`, width, "ok"),

@@ -105,20 +105,21 @@ With the help open, only `?`, `esc` and `q` act. While a WSL action runs, only t
 | WSL | `Esc`, `n`, `Backspace` | in the plan, cancels |
 | WSL | `Enter`, `u`, `Esc` | in the result, back to the list |
 | Ansible | `↑` `↓`, `j` `k` | chooses the project, the machine, the group, the secret or the environment |
-| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing |
-| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys** and **Diagnosis** |
+| Ansible | `Enter` | opens the project; in **Diagnosis**, opens the key that is missing; in **Playbooks** and **History**, loads the details of the selected item |
+| Ansible | `←` `→`, `h` `l` | change the part: **Machines**, **Secrets**, **Keys**, **Diagnosis**, **Playbooks** and **History** |
 | Ansible | `n` | on projects, registers a folder; in **Machines**, creates a machine; in **Secrets**, creates a secret |
 | Ansible | `i` | on projects, creates a project; in **Keys**, imports a copy of the key |
 | Ansible | `e` | on projects, points to the new folder when the old one is gone; in **Machines**, edits; in **Secrets**, changes the value |
 | Ansible | `d` | takes the project out of the list or removes the machine, the group, the secret or the key |
 | Ansible | `g` | in **Machines**, creates a group; in **Secrets** and **Keys**, generates a random value |
-| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out |
+| Ansible | `v`, `x` | in **Machines**, `v` sets a variable and `x` takes one out; in **Playbooks**, `v` checks syntax |
 | Ansible | `t` | in **Machines**, tests the connection of what is chosen; in **Keys**, changes the key or finishes a change |
 | Ansible | `f` | in **Machines**, reads the system, the memory, the disks and the addresses of the machine |
 | Ansible | `p` | in **Secrets**, encrypts an open value found in the files |
-| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy |
-| Ansible | `o` | in **Machines** and **Secrets**, changes the environment |
-| Ansible | `/` | filters projects, machines or secrets; `Enter` applies and `Esc` clears |
+| Ansible | `r`, `s` | in **Keys**, `r` saves the key your team already uses and `s` exports a copy; in **Playbooks**, `s` simulates and `r` runs; in **History**, `r` retries failed machines |
+| Ansible | `a`, `c` | in **Playbooks**, `a` opens the ad-hoc command form; during a live execution, `c` asks for confirmation to cancel |
+| Ansible | `o` | in **Machines**, **Secrets** and **Playbooks**, changes the environment |
+| Ansible | `/` | filters projects, machines, secrets, playbooks or executions; `Enter` applies and `Esc` clears |
 | Ansible | `u` | reads again |
 | Ansible | `PgUp` `PgDn` | scroll the panel or the plan |
 | Ansible | `Esc` | goes back to the list of projects; in the plan, cancels |

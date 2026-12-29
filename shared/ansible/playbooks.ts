@@ -62,7 +62,10 @@ export const HISTORY_FLUSH_INTERVAL_MS = 2000;
 /** Internal environment variable used by the service to pass the actor. */
 export const ACTOR_ENV_VARIABLE = "SETUPVIBE_OPERATION_ACTOR";
 
-export type PlaybookDeps = AnsibleDeps & HistoryDeps;
+export type PlaybookDeps = AnsibleDeps & HistoryDeps & {
+  /** Cancels the execution that the command starts, and no other one. */
+  signal?: AbortSignal;
+};
 
 export interface PlaySummary {
   name: string | null;
