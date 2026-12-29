@@ -1,12 +1,12 @@
 /**
  * One Proxmox server of the band at the top of the module (spec 0090, T047):
  * its state, where it answers, what failed and the two actions it takes, test
- * and remove. Each server carries its own error, so one that is down leaves
+ * edit (spec 0120, a page of its own) and remove. Each server carries its own error, so one that is down leaves
  * the others on the page. Removing asks the name typed in full and says
  * Proxmox stays as it is: only the connection of SetupVibe goes away.
  */
 import { useMemo } from "react";
-import { PlugZap, ShieldAlert, Trash2, TriangleAlert } from "lucide-react";
+import { Pencil, PlugZap, ShieldAlert, Trash2, TriangleAlert } from "lucide-react";
 import { Link } from "wouter";
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
@@ -19,7 +19,7 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { ProxmoxConnection } from "../../lib/types.ts";
 import { failureKey } from "./model.ts";
-import { serverHref } from "./routes.ts";
+import { connectionEditHref, serverHref } from "./routes.ts";
 
 interface ConnectionCardProps {
   connection: ProxmoxConnection;
@@ -48,8 +48,8 @@ export function ConnectionCard({ connection, onTest, onRemove }: ConnectionCardP
         <div className="flex items-start gap-2 rounded-sm border border-error-line bg-error-soft px-3 py-2 text-sm text-error">
           <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           <div className="min-w-0">
-            <p className="font-medium">{t(failureKey(error.kind))}</p>
-            <p className="text-ink-2">{t(`${failureKey(error.kind)}.fix`)}</p>
+            <p className="font-medium">{t(failureKey(error.kind, error.reason))}</p>
+            <p className="text-ink-2">{t(`${failureKey(error.kind, error.reason)}.fix`)}</p>
           </div>
         </div>
       ) : null}
@@ -73,6 +73,14 @@ export function ConnectionCard({ connection, onTest, onRemove }: ConnectionCardP
           <PlugZap size={16} aria-hidden="true" />
           {t("pve.test")}
         </Button>
+        {connection.mode === "api" ? (
+          <Button asChild variant="ghost">
+            <Link href={connectionEditHref(name)} aria-label={t("pve.ed.of", { name })}>
+              <Pencil size={16} aria-hidden="true" />
+              {t("pve.ed.short")}
+            </Link>
+          </Button>
+        ) : null}
         <Button variant="ghost" aria-label={t("pve.removeOf", { name })} onClick={onRemove}>
           <Trash2 size={16} aria-hidden="true" />
           {t("pve.removeShort")}

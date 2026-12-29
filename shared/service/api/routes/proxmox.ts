@@ -30,6 +30,13 @@
  * 0107, FR-005) has the reads of `proxmox metrics`, with what to read in the
  * query, and no operation.
  *
+ * `PATCH /api/v1/proxmox/connections/:name` (spec 0120) edits a connection as
+ * `proxmox connection edit` does, testing the new data first; for the same
+ * reason it is not an operation either. With the API key it changes only the
+ * token id and turns the certificate check back on: a new address, the check
+ * turned off or a secret in the body need a signed-in session, so the stored
+ * token goes to another server only by the person.
+ *
  * `POST /api/v1/proxmox/connections` is not an operation because it takes the
  * token secret in the body, and the operations are stored. It runs the same
  * validation and writes the same run log as `proxmox connection add`; the
@@ -70,7 +77,7 @@ import { BULK_ACTIONS, BULK_PARALLEL_DEFAULT, BULK_PARALLEL_MAX, getPool, getTag
 import { planBulkAction, type BulkActionPlan } from "../../../proxmox/groups-write.ts";
 import { FORECAST_THRESHOLD, forecastStorage, GUEST_METRICS, METRIC_CONSOLIDATIONS, METRIC_POINTS, METRIC_POINTS_MAX, METRIC_TIMEFRAMES, NODE_METRICS, readGuestMetrics, readNodeMetrics, readStorageMetrics, STORAGE_METRICS, TOP_LIMIT, TOP_LIMIT_MAX, TOP_METRICS, topConsumers, type HistoryRequest, type MetricHistory, type MetricName } from "../../../proxmox/metrics.ts";
 import { listBackups, type ProxmoxBackup } from "../../../proxmox/backups.ts";
-import { addConnection, getConnection, listConnections, openTransport, planConnection, requireConnection, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
+import { addConnection, editConnection, getConnection, listConnections, normalizeUrl, openTransport, planConnection, requireConnection, type ConnectionEditResult, type ProxmoxConnection, type ProxmoxDeps } from "../../../proxmox/connections.ts";
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, readLog, type FirewallScope, type RuleScope } from "../../../proxmox/firewall.ts";
 import { BOOT_KINDS, getGuest, GUEST_STATUSES, GUEST_TYPES, listGuests, listNodes, listStorage, type ProxmoxGuest, type ProxmoxNode, type ProxmoxStorage } from "../../../proxmox/resources.ts";
 import { getNetworkInterface, listNetwork, NETWORK_TYPES, type NetworkInterfaceDetail, type NetworkList, type NetworkType } from "../../../proxmox/network.ts";
@@ -99,12 +106,13 @@ export interface ProxmoxConnectionView extends Pick<ProxmoxConnection, "name" | 
   nodes: ProxmoxNode[];
   guests: ProxmoxGuest[];
   storage: ProxmoxStorage[];
-  error: { kind: string; message: string } | null;
+  error: { kind: string; message: string; reason?: string } | null;
 }
 
 /** `kind` of a Proxmox failure, or the name of the exit code (`credentials` without the secret in the vault). */
-function failure(e: unknown): { kind: string; message: string } {
-  if (e instanceof ProxmoxError) return { kind: e.kind, message: e.message };
+function failure(e: unknown): { kind: string; message: string; reason?: string } {
+  // `reason` tells an expired certificate apart from one that is not trusted (spec 0120).
+  if (e instanceof ProxmoxError) return { kind: e.kind, message: e.message, ...(typeof e.details.reason === "string" ? { reason: e.details.reason } : {}) };
   if (e instanceof AppError) return { kind: exitCodeName(e.code).toLowerCase(), message: e.message };
   throw e;
 }
@@ -309,6 +317,52 @@ async function createConnection({ ctx, runtime }: ApiInput): Promise<{ connectio
     return { connection: value };
   } catch (e) {
     throw additionError(e);
+  }
+}
+
+/* ---------------------------------------------------------------- Edition */
+
+const editBody = z.strictObject({
+  url: z.string().optional().describe("New address of the server, https://host[:port]; the default port is 8006. Needs a signed-in session when it changes the address."),
+  tokenId: z.string().optional().describe("New API token identifier, user@realm!id, without the secret."),
+  tokenSecret: z.string().optional().meta({ writeOnly: true }).describe("New secret of the API token, kept only in the encrypted vault and never returned. Leave it out to keep the one saved. Needs a signed-in session."),
+  insecure: z.boolean().optional().describe("true stops checking the TLS certificate (needs a signed-in session), false checks it again."),
+  test: z.boolean().optional().describe("Test the new data before saving, reading the version and the nodes; true by default. false saves anyway and clears the last test."),
+});
+
+const EDIT_FIELD: Record<string, string> = { url: "url", "token-id": "tokenId", secret: "tokenSecret" };
+
+async function editConnectionRoute({ ctx, params, runtime }: ApiInput): Promise<ConnectionEditResult> {
+  const parsed = editBody.safeParse(await readJson(ctx.request, CONNECTION_BODY_LIMIT));
+  if (!parsed.success) {
+    const field = String(parsed.error.issues[0]?.path[0] ?? "body");
+    const known = ["url", "tokenId", "tokenSecret", "insecure", "test"].includes(field);
+    throw invalid(known ? field : "body", known ? `Invalid field: ${field}.` : "The body takes url, tokenId, tokenSecret, insecure and test.");
+  }
+  const { url, tokenId, tokenSecret, insecure, test } = parsed.data;
+  const deps = depsOf(runtime);
+  const name = params.name ?? "";
+  try {
+    const current = requireConnection(name, deps);
+    if (!signedIn(ctx)) {
+      // Only the person sends the stored token to another server or turns the check off (spec 0120, DEC-003).
+      const moves = url !== undefined && current.mode === "api" && (() => { try { return normalizeUrl(url) !== current.url; } catch { return false; } })();
+      if (moves) throw apiError("session_required", "A new address takes the stored token to another server: it is accepted only from a signed-in session, not with the API key.", { field: "url" });
+      if (insecure === true && current.tlsVerify) throw apiError("session_required", "Turning the certificate check off is accepted only from a signed-in session, not with the API key.", { field: "insecure" });
+      if (tokenSecret !== undefined) throw apiError("session_required", "tokenSecret is accepted only from a signed-in session, not with the API key. With the key, store the credential proxmox.<name> first and leave tokenSecret out.", { field: "tokenSecret" });
+    }
+    const input = { name, url, tokenId, secret: tokenSecret, insecure };
+    const { value } = await logged({ json: false }, "connection edit", name, () => editConnection(input, { test: test !== false }, deps));
+    return value;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    if (e instanceof ProxmoxError) {
+      // The test of the new data failed: nothing was saved, and the body may come again with test false.
+      throw new ApiError(exitCodeName(ExitCode.NETWORK_OR_API).toLowerCase(), e.message, { kind: e.kind, ...e.details }, {}, 502);
+    }
+    if (e instanceof AppError && e.details?.reason === "local") throw new ApiError("usage", e.message, { field: "mode", reason: "local" }, {}, 400);
+    if (e instanceof AppError && e.code === ExitCode.USAGE) throw invalid(EDIT_FIELD[String(e.details?.field)] ?? "body", e.message);
+    throw e;
   }
 }
 
@@ -944,7 +998,7 @@ const overviewSchema = z.object({
     nodes: z.array(nodeSchema),
     guests: z.array(z.object(guestFields)),
     storage: z.array(storageSchema),
-    error: z.object({ kind: z.string().describe("unauthorized, forbidden, tls, unreachable, timeout, not-found, unexpected-response, permission or credentials."), message: z.string() }).nullable().describe("Why this connection could not be read; its lists are then empty."),
+    error: z.object({ kind: z.string().describe("unauthorized, forbidden, tls, unreachable, timeout, not-found, unexpected-response, permission or credentials."), reason: z.string().optional().describe("`expired` when kind is tls because the certificate expired."), message: z.string() }).nullable().describe("Why this connection could not be read; its lists are then empty."),
   })),
 });
 const detailSchema = z.object({
@@ -1875,6 +1929,13 @@ const forecastSchema = z.object({
     })).describe("The first one to fill first."),
     warnings: metricWarnings,
   }).describe("When each storage fills, by a straight line over its history."),
+});
+const editedSchema = z.object({
+  connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }),
+  changed: z.boolean().describe("Whether anything changed; false writes nothing."),
+  tested: z.object({ connection: z.string(), version: z.string(), release: word, nodes: z.number(), testedAt: z.string() }).nullable().describe("Test of the new data; null when it was skipped or nothing changed."),
+  changes: z.array(z.object({ field: z.enum(["url", "tokenId", "tlsVerify", "secret"]), from: z.union([z.string(), z.boolean()]).nullable(), to: z.union([z.string(), z.boolean()]).nullable() })).describe("What changed; the secret is only kept or replaced."),
+  tokenGoesTo: z.string().optional().describe("New address the stored token is sent to, when the address changed."),
 });
 const createdSchema = z.object({ connection: z.object({ ...connectionFields, createdAt: z.string(), warning: z.string().optional().describe("Present when the TLS certificate is not checked.") }) });
 
@@ -2864,5 +2925,16 @@ export const proxmoxRoutes: ApiRoute[] = [
     success: 201,
     errors: [400, 403, 409, 413, 422],
     handler: createConnection,
+  },
+  {
+    method: "PATCH",
+    path: "/api/v1/proxmox/connections/:name",
+    summary: "Edit a Proxmox connection: address, token or certificate check, tested before it is saved.",
+    tag: "proxmox",
+    available,
+    body: editBody,
+    data: editedSchema,
+    errors: [400, 403, 404, 413, 422, 502],
+    handler: editConnectionRoute,
   },
 ];

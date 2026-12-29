@@ -8,9 +8,16 @@
  * space and the arrows change an option, Enter adds from any field, Esc
  * cancels; every field and button also takes a click. `submit` returns the
  * refused field with its reason to keep the dialog open, or nothing to close.
+ *
+ * With `edit` (spec 0120) the same dialog edits a server: the mode and the
+ * name are fixed and hidden, the address, the token id and the check come
+ * filled in, and the empty secret keeps the one in the vault. A failed test
+ * keeps the dialog open and turns the button into "Save anyway", which saves
+ * without the test. A new address shows that the stored token goes to it.
  */
-import { BoxRenderable, InputRenderable, TextRenderable, type CliRenderer, type KeyEvent, type PasteEvent } from "@opentui/core";
+import { BoxRenderable, InputRenderable, InputRenderableEvents, TextRenderable, type CliRenderer, type KeyEvent, type PasteEvent } from "@opentui/core";
 import type { Theme } from "../core/tui/theme.ts";
+import { normalizeUrl } from "../proxmox/connections.ts";
 import { tr, type TextKey } from "./i18n.ts";
 
 export interface NewServer {
@@ -20,19 +27,39 @@ export interface NewServer {
   tokenId: string;
   secret: string;
   insecure: boolean;
+  /** Edition only: false saves without testing the new data first. */
+  test?: boolean;
+}
+
+/** The server being edited, as it is saved. */
+export interface EditedServer {
+  name: string;
+  url: string;
+  tokenId: string;
+  insecure: boolean;
+}
+
+/** A refusal of the submit; `untested` offers saving without the test. */
+export interface ServerRefusal {
+  field: ServerField;
+  message: string;
+  untested?: boolean;
 }
 
 const FIELDS = ["mode", "name", "url", "tokenId", "secret", "tls", "add", "cancel"] as const;
 export type ServerField = (typeof FIELDS)[number];
 const NETWORK_ONLY: readonly ServerField[] = ["url", "tokenId", "secret", "tls"];
+const FIXED_IN_EDIT: readonly ServerField[] = ["mode", "name"];
 const LABEL_WIDTH = 23;
 /** Longest mask drawn; the secret itself may be longer. */
 const MASK = 44;
 
-export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit: (server: NewServer) => Promise<{ field: ServerField; message: string } | undefined>, closed: () => void) {
-  let field: ServerField = "mode";
+export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit: (server: NewServer) => Promise<ServerRefusal | undefined>, closed: () => void, edit?: EditedServer) {
+  let field: ServerField = edit ? "url" : "mode";
   let mode: NewServer["mode"] = "api";
-  let insecure = false;
+  let insecure = edit?.insecure ?? false;
+  /** The values of the failed test of an edition: while they stay, the button saves without the test. */
+  let untested: string | undefined;
   let secret = "";
   let busy = false;
   let open = true;
@@ -41,7 +68,7 @@ export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit:
   overlay.onMouseDown = (event) => event.stopPropagation();
   const modal = new BoxRenderable(renderer, {
     width: "94%", maxWidth: 84, flexDirection: "column", paddingX: 2, paddingY: renderer.height >= 28 ? 1 : 0,
-    borderStyle: "rounded", borderColor: theme.borderActive, title: ` ${tr("px.a.add")} `, titleColor: theme.accent, backgroundColor: theme.surface,
+    borderStyle: "rounded", borderColor: theme.borderActive, title: ` ${tr(edit ? "px.a.edit" : "px.a.add")} `, titleColor: theme.accent, backgroundColor: theme.surface,
   });
   overlay.add(modal);
 
@@ -84,7 +111,7 @@ export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit:
   row("name", "px.f.name", "px.f.nameHelp", (line) => line.add(inputs.name));
   row("url", "px.f.url", "px.f.urlHelp", (line) => line.add(inputs.url));
   row("tokenId", "px.f.tokenId", "px.f.tokenIdHelp", (line) => line.add(inputs.tokenId));
-  row("secret", "px.f.secret", "px.f.secretHelp", (line) => {
+  row("secret", "px.f.secret", edit ? "px.f.secretKeep" : "px.f.secretHelp", (line) => {
     mask = new TextRenderable(renderer, { content: "", flexGrow: 1, height: 1, selectable: false, wrapMode: "none" });
     line.add(mask);
   });
@@ -94,22 +121,45 @@ export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit:
     accept = option(line, () => { insecure = true; focus("tls"); });
   });
 
+  if (edit) {
+    inputs.name.value = edit.name;
+    inputs.url.value = edit.url;
+    inputs.tokenId.value = edit.tokenId;
+  }
+  // The review of the address and the button follow what is typed.
+  if (edit) for (const node of Object.values(inputs)) node.on(InputRenderableEvents.INPUT, () => { if (open) paint(); });
   const error = new TextRenderable(renderer, { content: " ", fg: theme.error, wrapMode: "word", minHeight: 1, flexShrink: 0, selectable: false });
   modal.add(error);
+  /** Review of an edition: a new address takes the stored token with it. */
+  const review = new TextRenderable(renderer, { content: "", fg: theme.warn, wrapMode: "word", flexShrink: 0, selectable: false, visible: false });
+  if (edit) modal.add(review);
   const buttons = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0 });
   modal.add(buttons);
-  const add = text(buttons, ` ${tr("px.f.add")} `);
+  const add = text(buttons, ` ${tr(edit ? "px.f.save" : "px.f.add")} `);
   const cancel = text(buttons, ` ${tr("px.f.cancel")} `);
   add.onMouseDown = (event) => { event.stopPropagation(); void send(); };
   cancel.onMouseDown = (event) => { event.stopPropagation(); close(); };
-  text(modal, tr("px.f.keys"), theme.textDim);
-  if (renderer.height >= 30) {
+  text(modal, tr(edit ? "px.f.editKeys" : "px.f.keys"), theme.textDim);
+  if (!edit && renderer.height >= 30) {
     text(modal, " ");
     text(modal, tr("px.help.title"), theme.textStrong);
     for (const key of ["px.help.1", "px.help.2", "px.help.3"] as const) text(modal, tr(key), theme.textDim, { wrapMode: "word" });
   }
 
-  const shown = () => FIELDS.filter((id) => mode === "api" || !NETWORK_ONLY.includes(id));
+  const signature = () => JSON.stringify([inputs.url.value, inputs.tokenId.value, secret, insecure]);
+  /** Any value changed after the failed test is tested again. */
+  const saveAnyway = () => untested !== undefined && untested === signature();
+  const shown = () => FIELDS.filter((id) => (edit ? !FIXED_IN_EDIT.includes(id) : mode === "api" || !NETWORK_ONLY.includes(id)));
+  /** The address the stored token would go to, when it is a new one. */
+  function goesTo(): string | undefined {
+    if (!edit) return undefined;
+    try {
+      const url = normalizeUrl(inputs.url.value.trim());
+      return url === edit.url ? undefined : url;
+    } catch {
+      return undefined;
+    }
+  }
 
   function paint() {
     for (const id of FIELDS) {
@@ -130,6 +180,10 @@ export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit:
     mask.fg = theme.textStrong;
     add.bg = field === "add" ? theme.accent : theme.keyBackground;
     add.fg = field === "add" ? theme.background : theme.keyText;
+    add.content = ` ${tr(edit ? (saveAnyway() ? "px.f.saveAnyway" : "px.f.save") : "px.f.add")} `;
+    const target = goesTo();
+    review.content = target ? `! ${tr("px.f.tokenGoes", { url: target })}` : "";
+    review.visible = Boolean(target);
     cancel.bg = field === "cancel" ? theme.accent : theme.surfaceHigh;
     cancel.fg = field === "cancel" ? theme.background : theme.text;
   }
@@ -146,6 +200,7 @@ export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit:
     renderer.keyInput.off("keypress", onKey);
     renderer.keyInput.off("paste", onPaste);
     secret = "";
+    untested = undefined;
     for (const node of Object.values(inputs)) node.blur();
     if (!renderer.isDestroyed) overlay.destroyRecursively();
     closed();
@@ -154,12 +209,14 @@ export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit:
   async function send() {
     if (busy) return;
     busy = true;
-    const problem = await submit({ mode, name: inputs.name.value.trim(), url: inputs.url.value.trim(), tokenId: inputs.tokenId.value.trim(), secret, insecure });
+    const problem = await submit({ mode, name: inputs.name.value.trim(), url: inputs.url.value.trim(), tokenId: inputs.tokenId.value.trim(), secret, insecure, ...(edit ? { test: !saveAnyway() } : {}) });
     busy = false;
     if (!open) return;
     if (!problem) return close();
     error.content = `✗ ${problem.message}`;
-    focus(shown().includes(problem.field) ? problem.field : "name");
+    untested = edit && problem.untested ? signature() : undefined;
+    if (untested !== undefined) return focus("add");
+    focus(shown().includes(problem.field) ? problem.field : shown()[0]!);
   }
 
   function onPaste(event: PasteEvent) {
@@ -198,6 +255,6 @@ export function proxmoxServerDialog(renderer: CliRenderer, theme: Theme, submit:
   renderer.root.add(overlay);
   renderer.keyInput.prependListener("keypress", onKey);
   renderer.keyInput.prependListener("paste", onPaste);
-  focus("mode");
+  focus(field);
   return { close };
 }

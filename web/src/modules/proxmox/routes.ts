@@ -123,6 +123,47 @@ export function serverHref(connection: string, section: ServerSection = "overvie
   return section === "overview" ? base : `${base}/${section}`;
 }
 
+// Spec 0120: the words of the edition of a server, here because the card and the page of the server link to it.
+addWebMessages({
+  "pt-BR": {
+    "pve.ed.title": "Editar {name}",
+    "pve.ed.of": "Editar servidor {name}",
+    "pve.ed.short": "Editar",
+    "pve.ed.form": "Editar servidor",
+    "pve.ed.lead": "Troque o endereço, o token ou a verificação do certificado. O nome não muda, porque guarda o histórico e os endereços deste servidor.",
+    "pve.ed.secretKeep": "Deixe vazio para manter o segredo atual.",
+    "pve.ed.tokenGoes": "O token guardado passa a ser enviado para {url}.",
+    "pve.ed.nothing": "Nada mudou. Altere um campo para salvar.",
+    "pve.ed.notSaved": "Nada foi salvo.",
+    "pve.ed.save": "Salvar",
+    "pve.ed.saveAnyway": "Salvar assim mesmo",
+    "pve.ed.failed": "Não foi possível salvar o servidor. Tente de novo.",
+    "pve.ed.session": "Só quem entrou pelo painel pode trocar o endereço, o segredo ou desligar a verificação. Entre de novo e repita.",
+    "pve.ed.local": "Um servidor local não tem o que editar.",
+    "pve.ed.localBody": "Ele usa o pvesh desta máquina, sem endereço, token ou certificado.",
+  },
+  en: {
+    "pve.ed.title": "Edit {name}",
+    "pve.ed.of": "Edit server {name}",
+    "pve.ed.short": "Edit",
+    "pve.ed.form": "Edit server",
+    "pve.ed.lead": "Change the address, the token or the certificate check. The name does not change, because it keeps the history and the addresses of this server.",
+    "pve.ed.secretKeep": "Leave it empty to keep the current secret.",
+    "pve.ed.tokenGoes": "The stored token will be sent to {url}.",
+    "pve.ed.nothing": "Nothing changed. Change a field to save.",
+    "pve.ed.notSaved": "Nothing was saved.",
+    "pve.ed.save": "Save",
+    "pve.ed.saveAnyway": "Save anyway",
+    "pve.ed.failed": "Could not save the server. Try again.",
+    "pve.ed.session": "Only someone signed in to the panel can change the address, the secret or turn the check off. Sign in again and repeat.",
+    "pve.ed.local": "A local server has nothing to edit.",
+    "pve.ed.localBody": "It uses pvesh on this machine, without an address, a token or a certificate.",
+  },
+});
+
+/** Address of the page that edits a server (spec 0120); `connection` is a fixed word, so no section takes it. */
+export const connectionEditHref = (connection: string): string => `/proxmox/${enc(connection)}/connection/edit`;
+
 /** Address of the page of a resource pool (spec 0108). */
 export function groupPoolHref(connection: string, pool: string): string {
   return `/proxmox/${enc(connection)}/groups/pools/${enc(pool)}`;

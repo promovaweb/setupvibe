@@ -71,7 +71,7 @@ import type {
   ProxmoxNewStorage, ProxmoxStorageCreated, ProxmoxStorageData, ProxmoxStoragesData,
   ProxmoxAccessReads, ProxmoxAccessRoleData, ProxmoxAccessUserData, ProxmoxEffectiveData, ProxmoxNewToken, ProxmoxNewUser, ProxmoxTokenCreated, ProxmoxUserCreated,
   ProxmoxClusterReads, ProxmoxGroupsReads, ProxmoxDiskData, ProxmoxDiskPool, ProxmoxDiskPoolData, ProxmoxDiskPoolsData, ProxmoxDisksData, ProxmoxFirewallGroupData, ProxmoxFirewallIpsetData, ProxmoxFirewallQuery, ProxmoxFirewallReads,
-  ProxmoxNewConnection,
+  ProxmoxConnectionEdit, ProxmoxNewConnection,
   ProxmoxMetricReads, ProxmoxNodeReads,
   ProxmoxSnapshotsData,
   ProxmoxUncoveredData,
@@ -364,6 +364,9 @@ export const api = {
   /** The secret of the token leaves the page only in this call; the service keeps it in the vault. */
   addProxmoxConnection: (body: ProxmoxNewConnection) =>
     request<{ connection: Omit<ProxmoxConnection, "nodes" | "guests" | "storage" | "error"> }>("POST", "/proxmox/connections", { body }),
+  /** Edits a server (spec 0120): the service tests the new data before it saves, and answers 502 when the test fails. */
+  editProxmoxConnection: (name: string, body: ProxmoxConnectionEdit) =>
+    request<{ changed: boolean; connection: Omit<ProxmoxConnection, "nodes" | "guests" | "storage" | "error">; tested: { version: string; nodes: number } | null }>("PATCH", `/proxmox/connections/${encodeURIComponent(name)}`, { body }),
   dockerContainers: () => request<DockerContainer[]>("GET", "/docker/containers"),
   dockerServices: () => request<DockerService[]>("GET", "/docker/services"),
   dockerNetworks: () => request<DockerNetwork[]>("GET", "/docker/networks"),

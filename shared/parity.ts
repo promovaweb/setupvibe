@@ -573,6 +573,8 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       ...GROUP_SURFACES.filter((s) => s.web === "operation").map((s) => op(s.label, s.key, ["proxmox", ...s.command.split(" ")], { required: ["--yes"] })),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
+      // Spec 0120: not an operation either, for the same secret; the API key changes only the token id and turns the certificate check back on.
+      { label: "edit connection", key: "i", command: ["proxmox", "connection", "edit"], route: "PATCH /api/v1/proxmox/connections/:name", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
       // `--confirm` here, in stop, in the rollback, in the removals and in the restore with `--force` comes from the request, in the plan and in the run.
       op("remove connection", "x", ["proxmox", "connection", "remove"]),

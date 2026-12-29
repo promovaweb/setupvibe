@@ -307,6 +307,10 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "proxmox_connection_add",
     },
     {
+      "description": "Changes the token of a Proxmox connection or checks its certificate again, testing before it saves; dry run by default and needs confirm: true.",
+      "name": "proxmox_connection_edit",
+    },
+    {
       "description": "Reads the version and the nodes of a server and records the date of the test.",
       "name": "proxmox_connection_test",
     },

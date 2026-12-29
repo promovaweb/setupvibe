@@ -692,6 +692,8 @@ export interface QemuData {
 /** Why a connection, or a guest of it, could not be read: the name of the exit code of the command. */
 export interface ProxmoxFailure {
   kind: "unauthorized" | "forbidden" | "tls" | "unreachable" | "timeout" | "not-found" | "unexpected-response" | "permission" | "credentials" | (string & {});
+  /** `expired` when kind is tls because the certificate expired (spec 0120). */
+  reason?: string;
   message: string;
 }
 
@@ -1981,6 +1983,16 @@ export interface ProxmoxNewConnection {
   tokenId?: string;
   tokenSecret?: string;
   insecure?: boolean;
+}
+
+/** Body of the edition of a Proxmox server (spec 0120): only the fields that change. */
+export interface ProxmoxConnectionEdit {
+  url?: string;
+  tokenId?: string;
+  tokenSecret?: string;
+  insecure?: boolean;
+  /** false saves without testing the new data first. */
+  test?: boolean;
 }
 
 export interface DockerContainer {

@@ -8,7 +8,7 @@ O módulo existe nas edições `remote`, `omarchy`, `linux` e `server`. As ediç
 
 | Assunto | O que você vê ou faz | Command |
 | --- | --- | --- |
-| Conexões | cadastra, lista, testa e remove servidores | `proxmox connection` |
+| Conexões | cadastra, lista, edita, testa e remove servidores | `proxmox connection` |
 | Nós | estado, CPU, memória, disco e tempo ligado | `proxmox nodes` |
 | Administração do nó | mostra o estado, os certificados, os registros e as tarefas, controla os serviços, lê de novo a lista de pacotes, mostra como atualizar, muda o DNS e o fuso, reinicia e desliga | `proxmox node show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task` e `power` |
 | Histórico de uso | mostra o uso de um nó, de uma máquina ou de um armazenamento por hora, dia, semana, mês ou ano, acha quem mais consome e prevê quando um armazenamento enche | `proxmox metrics node`, `guest`, `storage`, `top` e `forecast` |
@@ -2002,6 +2002,7 @@ setupvibe server proxmox connection add pve1 --local
 - O segredo do token fica no cofre cifrado, `~/.setupvibe/credentials.json`, com o nome `proxmox.<nome>`.
 - O endereço, o identificador do token e a data do último teste ficam em `~/.setupvibe/service.db`, sem o segredo.
 - O CLI, a TUI, a web, a API e o MCP nunca devolvem o segredo.
+- `proxmox connection edit` troca o endereço, o token ou a verificação do certificado sem perder o nome, o histórico e as rotas. Os dados novos são testados antes de gravar, e o segredo vazio mantém o guardado. Quando o certificado vence, a mensagem diz que ele venceu.
 - `proxmox connection remove` apaga a conexão e o segredo. O Proxmox e as máquinas ficam intactos, e o token continua existindo lá até você apagar.
 
 Cadastrar um servidor com o segredo pela API exige a sessão da web. A chave da API lê os dados e pede ações, mas não grava token. No MCP, o segredo nunca passa pela chamada.

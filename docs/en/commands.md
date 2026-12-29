@@ -250,6 +250,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox connection`](#proxmox-connection) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection list`](#proxmox-connection-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection add`](#proxmox-connection-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection edit`](#proxmox-connection-edit) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection test`](#proxmox-connection-test) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection remove`](#proxmox-connection-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox nodes`](#proxmox-nodes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -4932,6 +4933,35 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN --dry-run
+```
+
+### `proxmox connection edit`
+
+Change the address, the token or the certificate check of a Proxmox server. The name does not change.
+
+```bash
+setupvibe server proxmox connection edit <name> [--url <url>] [--token-id <id>] [--token-env <variable> | --token-stdin] [--insecure | --verify] [--no-test] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--url` `<url>` | – | text | – | no | R, O, L, S | New address, `https://host[:port]`. Without a port, 8006. The stored token is sent to it from then on. |
+| `--token-id` `<id>` | – | text | – | no | R, O, L, S | New token identifier, `user@realm!id`, without the secret. |
+| `--token-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the new token secret. |
+| `--token-stdin` | – | boolean | off | no | R, O, L, S | Reads the new secret from stdin. Does not combine with `--token-env`. |
+| `--insecure` | – | boolean | off | no | R, O, L, S | Stops checking the TLS certificate, for a self-signed or expired one. |
+| `--verify` | – | boolean | off | no | R, O, L, S | Checks the TLS certificate again. Does not combine with `--insecure`. |
+| `--no-test` | – | boolean | off | no | R, O, L, S | Saves without testing the new data. The date of the last test and the version are cleared. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows what changes, the test and the steps without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server proxmox connection edit casa --url https://pve.example.com:8006 --dry-run
 ```
 
 ### `proxmox connection test`

@@ -28,7 +28,7 @@ const TOOLS = [
   "proxmox_access", "proxmox_access_action",
   "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges",
   "proxmox_cluster", "proxmox_cluster_action",
-  "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console",
+  "proxmox_connection_add", "proxmox_connection_edit", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console",
   "proxmox_disks", "proxmox_disks_action",
   "proxmox_files", "proxmox_files_action",
   "proxmox_firewall", "proxmox_firewall_action",
@@ -166,6 +166,8 @@ describe("reads and connections", () => {
     await t.proxmox_storage!.call();
     await t.proxmox_connection_add!.call({ name: "outra", mode: "local" });
     await t.proxmox_connection_test!.call({ name: "casa" });
+    // Spec 0120: the edition of a connection, only of its token and of the check of the certificate.
+    await t.proxmox_connection_edit!.call({ name: "casa", token_id: "root@pam!novo" });
     await t.proxmox_connection_remove!.call({ name: "casa" });
     for (const action of ["start", "shutdown", "stop", "reboot", "suspend", "resume"]) await t.proxmox_guest_action!.call({ vmid: 100, action });
     // Spec 0091: snapshots, clone and removal.
@@ -321,6 +323,46 @@ describe("reads and connections", () => {
     expect(listConnections({ db })).toHaveLength(1);
     expect((await t.proxmox_connection_remove!.call({ name: "casa", dry_run: false, confirm: true })).structuredContent.data).toMatchObject({ removed: true });
     expect(listConnections({ db })).toHaveLength(0);
+  });
+});
+
+describe("proxmox_connection_edit", () => {
+  // SPECSFY: SPEC-0120 AC-006
+  test("AC-006 plans by default and writes nothing", async () => {
+    const edit = tools().proxmox_connection_edit!;
+    const plan = await edit.call({ name: "casa", token_id: "root@pam!novo", token_env: "PVE_TOKEN" });
+    expect(plan.isError, JSON.stringify(plan)).toBe(false);
+    // The variable holds the secret already saved, so the secret does not count as a change.
+    expect(plan.structuredContent.data).toMatchObject({ dryRun: true, changes: [{ field: "tokenId", from: "root@pam!setupvibe", to: "root@pam!novo" }] });
+    expect(listConnections({ db })[0]!.tokenId).toBe("root@pam!setupvibe");
+    expect(requests).toEqual([]);
+    expect(calls.at(-1)).toEqual(["server", "proxmox", "connection", "edit", "casa", "--token-id", "root@pam!novo", "--token-env", "PVE_TOKEN", "--dry-run"]);
+  });
+
+  // SPECSFY: SPEC-0120 AC-006
+  test("AC-006 a run needs confirm true, then tests and saves", async () => {
+    const edit = tools().proxmox_connection_edit!;
+    expect((await edit.call({ name: "casa", token_id: "root@pam!novo", dry_run: false })).structuredContent.exitCode).toBe(ExitCode.USAGE);
+    expect(listConnections({ db })[0]!.tokenId).toBe("root@pam!setupvibe");
+    const done = await edit.call({ name: "casa", token_id: "root@pam!novo", dry_run: false, confirm: true });
+    expect(done.isError, JSON.stringify(done)).toBe(false);
+    expect(done.structuredContent.data).toMatchObject({ changed: true, tested: { version: "9.1.1" } });
+    expect(listConnections({ db })[0]!).toMatchObject({ tokenId: "root@pam!novo", version: "9.1.1" });
+    expect(JSON.stringify([calls, done])).not.toContain(SECRET);
+  });
+
+  // SPECSFY: SPEC-0120 AC-006
+  test("AC-006 takes only the token and turning the check back on, never the address nor turning it off", async () => {
+    const edit = tools().proxmox_connection_edit!;
+    const schema = edit.inputSchema as unknown as { shape?: Record<string, unknown> };
+    expect(Object.keys(schema.shape ?? schema).sort()).toEqual(["confirm", "dry_run", "edition", "name", "token_env", "token_id", "verify"]);
+    await expect(edit.call({ name: "casa", url: "https://outro.example" })).rejects.toThrow();
+    await expect(edit.call({ name: "casa", insecure: true })).rejects.toThrow();
+    await expect(edit.call({ name: "casa", verify: false })).rejects.toThrow();
+    const back = await edit.call({ name: "casa", verify: true });
+    expect(calls.at(-1)).toEqual(["server", "proxmox", "connection", "edit", "casa", "--verify", "--dry-run"]);
+    expect(back.isError).toBe(false);
+    expect((edit as unknown as { description: string }).description).toMatch(/web or the CLI/);
   });
 });
 

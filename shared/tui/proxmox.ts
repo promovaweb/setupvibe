@@ -182,7 +182,7 @@ import {
   checkCreateCluster, checkGroup as checkHaGroup, checkJoin, checkOptions as checkClusterOptions, checkResource, createClusterJob, createFields as createClusterFields, groupFields as haGroupFields, groupFormJob, groupValues as haGroupValues, joinFields, joinJob, moveFields as haMoveFields, optionFields as clusterOptionFields,
   optionsJob as clusterOptionsJob, optionValues as clusterOptionValues, resourceFields, resourceFormJob, resourceValues, targetsOf,
 } from "./proxmox-cluster-forms.ts";
-import { proxmoxServerDialog, type NewServer, type ServerField } from "./proxmox-dialog.ts";
+import { proxmoxServerDialog, type NewServer, type ServerField, type ServerRefusal } from "./proxmox-dialog.ts";
 import {
   checkChoice, checkDisk, checkDownload, checkNic, choiceFields, diskDefaults, diskFields, diskOptions, diskRemoval, diskRemoveFields, downloadFields, downloadName, downloadOptions, HARDWARE_KEYS, hardwareAbout, hardwareFailure, hardwareKeyOf, hardwareLines, hardwareRefusal,
   hardwareRequest, hardwareResult, hardwareTitle, hardwareTyped, imageId, isHardwareJob, nicFields, nicOptions, nicValues, noCatalog, sortedImages, type HardwareJob,
@@ -4986,6 +4986,45 @@ export function createProxmoxScreen(): Screen {
     return undefined;
   }
 
+  /** Saves an edition (spec 0120); a failed test of the new data offers saving without it. */
+  async function editServer(name: string, value: NewServer): Promise<ServerRefusal | undefined> {
+    const options = {
+      url: value.url, "token-id": value.tokenId,
+      ...(value.secret ? { "token-stdin": true } : {}), ...(value.insecure ? { insecure: true } : { verify: true }),
+      ...(value.test === false ? { "no-test": true } : {}),
+    };
+    try {
+      await runProxmox({ path: ["connection", "edit"], args: [name], options }, value.secret ? { secret: value.secret } : {});
+    } catch (e) {
+      const failure = failureOf(e);
+      if (failure.field) return refusal(failure, value.secret);
+      const text = failureText(failure);
+      return { field: "url", message: `${text.cause} ${tr("px.f.notSaved")}`, untested: true };
+    }
+    notice = tr("px.edited", { name });
+    load();
+    return undefined;
+  }
+
+  /** Opens the dialog filled in with the selected server; a local one has nothing to edit. */
+  function openEditDialog() {
+    const view = server();
+    if (!view || dialog || busy()) return;
+    const connection = view.connection;
+    if (connection.mode === "local") {
+      notice = tr("px.e.editLocal");
+      paint();
+      return;
+    }
+    leaveEditor();
+    closeFilter();
+    mode = "browse";
+    notice = "";
+    paint();
+    const edited = { name: connection.name, url: connection.url ?? "", tokenId: connection.tokenId ?? "", insecure: !connection.tlsVerify };
+    dialog = proxmoxServerDialog(ctx.renderer, ctx.theme, (value) => editServer(connection.name, value), () => { dialog = undefined; }, edited);
+  }
+
   function openDialog() {
     if (dialog || busy()) return;
     leaveEditor();
@@ -5595,7 +5634,7 @@ export function createProxmoxScreen(): Screen {
       if (views && !views.length) return [hint("a", "px.key.add", "a"), hint("u", "key.refresh", "u")];
       const fresh = creationRefusal(creationView()) ? [] : [hint(PROVISION_KEYS.create, "px.key.new", PROVISION_KEYS.create)];
       if (focus === "servers") {
-        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...(server()?.nodes.length ? [hint(CONSOLE_KEY, "px.key.shell", CONSOLE_KEY)] : []), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), ...(server()?.nodes.length ? [hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel)] : []), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint(WALL_KEYS.panel, "px.key.firewall", WALL_KEYS.panel), hint(CLUSTER_KEYS.panel, "px.clu.key.panel", CLUSTER_KEYS.panel), hint(FILE_KEYS.panel, "px.fl.key.panel", FILE_KEYS.panel), hint(DISK_KEYS.panel, "px.dk.key.panel", DISK_KEYS.panel), ...(server()?.nodes.length ? [hint(NODE_KEYS.panel, "px.nd.key.panel", NODE_KEYS.panel), hint(METRIC_KEYS.panel, "px.mt.key.panel", METRIC_KEYS.panel)] : []), hint(GROUPS_KEYS.panel, "px.gr.key.panel", GROUPS_KEYS.panel), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
+        return [hint("a", "px.key.add", "a"), hint("t", "px.key.test", "t"), hint("x", "px.key.remove", "x"), ...(server()?.nodes.length ? [hint(CONSOLE_KEY, "px.key.shell", CONSOLE_KEY)] : []), ...fresh, hint(JOB_KEYS.panel, "px.key.jobs", JOB_KEYS.panel), hint(HARDWARE_KEYS.images, "px.key.images", HARDWARE_KEYS.images), ...(server()?.nodes.length ? [hint(NETWORK_KEYS.panel, "px.key.network", NETWORK_KEYS.panel)] : []), hint(STORAGE_KEYS.panel, "px.key.storages", STORAGE_KEYS.panel), hint(ACCESS_KEYS.panel, "px.key.access", ACCESS_KEYS.panel), hint(WALL_KEYS.panel, "px.key.firewall", WALL_KEYS.panel), hint("i", "px.key.edit", "i"), hint(CLUSTER_KEYS.panel, "px.clu.key.panel", CLUSTER_KEYS.panel), hint(FILE_KEYS.panel, "px.fl.key.panel", FILE_KEYS.panel), hint(DISK_KEYS.panel, "px.dk.key.panel", DISK_KEYS.panel), ...(server()?.nodes.length ? [hint(NODE_KEYS.panel, "px.nd.key.panel", NODE_KEYS.panel), hint(METRIC_KEYS.panel, "px.mt.key.panel", METRIC_KEYS.panel)] : []), hint(GROUPS_KEYS.panel, "px.gr.key.panel", GROUPS_KEYS.panel), hint("g", "px.key.guests", "g"), hint("u", "key.refresh", "u"), hint("↑↓", "px.key.select"), hint("PgUp/Dn", "px.key.scroll")];
       }
       const row = guest();
       const { panel, create, rollback, remove, clone, erase } = LIFECYCLE_KEYS;
@@ -6251,6 +6290,7 @@ export function createProxmoxScreen(): Screen {
         clearMarked();
       } else if (focus === "servers") {
         const view = server();
+        if (view && key === "i") { openEditDialog(); return true; }
         if (!view || (key !== "t" && key !== "x")) return false;
         begin({ kind: key === "t" ? "test" : "remove", name: view.connection.name });
       } else if (focus === "snapshots") {

@@ -79,6 +79,7 @@ const ClusterDetailPage = onDemand(() => import("../modules/proxmox/ClusterDetai
 const NetworkDetailPage = onDemand(() => import("../modules/proxmox/NetworkDetailPage.tsx").then((module) => ({ default: module.NetworkDetailPage })));
 const SnippetDetailPage = onDemand(() => import("../modules/proxmox/SnippetDetailPage.tsx").then((module) => ({ default: module.SnippetDetailPage })));
 const BackupDetailPage = onDemand(() => import("../modules/proxmox/BackupDetailPage.tsx").then((module) => ({ default: module.BackupDetailPage })));
+const ConnectionEditPage = onDemand(() => import("../modules/proxmox/ConnectionEditPage.tsx").then((module) => ({ default: module.ConnectionEditPage })));
 const JobDetailPage = onDemand(() => import("../modules/proxmox/JobDetailPage.tsx").then((module) => ({ default: module.JobDetailPage })));
 
 // Ansible (spec 0109) comes the same way: its texts and its forms are not in the first load.
@@ -162,6 +163,8 @@ const MODULE_ROUTES = [
   ["/proxmox/:connection/snippets/:node/:volume", ofProxmox(SnippetDetailPage)],
   ["/proxmox/:connection/backups/:node/:volid", ofProxmox(BackupDetailPage)],
   ["/proxmox/:connection/jobs/:job", ofProxmox(JobDetailPage)],
+  // Spec 0120: editing a server, before the section of a server takes the segment.
+  ["/proxmox/:connection/connection/edit", ofProxmox(ConnectionEditPage)],
   ["/proxmox/:connection/:section?", ofProxmox(ProxmoxServerPage)],
   ["/proxmox", ofProxmox(ProxmoxPage)],
   // Spec 0109, spec 0111: a machine and a secret precede the environment and the tab of the project.

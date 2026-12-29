@@ -102,6 +102,7 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `proxmox_guest` | full data of one VM or container | no |
 | `proxmox_storage` | storage of each node, with use and state | no |
 | `proxmox_connection_add` | registers a server; the secret never goes through the call | only with `dry_run: false` and `confirm: true` |
+| `proxmox_connection_edit` | changes the token of a server or checks its certificate again, tested before saving | only with `dry_run: false` and `confirm: true` |
 | `proxmox_connection_test` | reads version and nodes of a server and records the date | only the version and the date in the registry |
 | `proxmox_connection_remove` | forgets a server and deletes the secret from the vault | only with `dry_run: false` and `confirm: true` |
 | `proxmox_guest_action` | starts, shuts down, stops, reboots, suspends or resumes a machine | only with `dry_run: false` and `confirm: true` |
@@ -1859,6 +1860,35 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Use the secret in the vault:** `proxmox_connection_add { "name": "casa", "mode": "api", "url": "https://pve.example.com:8006", "token_id": "root@pam!setupvibe", "dry_run": false, "confirm": true }` reads the credential `proxmox.casa`.
 - **Use the node itself:** `proxmox_connection_add { "name": "pve1", "mode": "local" }` shows the plan of the connection through `pvesh`.
 - **Test the confirmation guard:** `proxmox_connection_add { "name": "pve1", "mode": "local", "dry_run": false }` refuses with code 2.
+
+### Tool `proxmox_connection_edit`
+
+**Purpose.** Changes the token of a connection over the API or checks its TLS certificate again, testing the new data before saving. Changing the address or turning the check off takes the stored token elsewhere: the agent asks the person to do it in the panel or the CLI (`{{bin}} proxmox connection edit <name> --url ...` or `--insecure`).
+
+**Input.**
+
+- `name`: string; required: yes; default: none. Name of the connection, as in `proxmox_connections`. It does not change.
+- `token_id`: string; required: no; default: none. New identifier `user@realm!id`, without the secret.
+- `token_env`: string; required: no; default: none. Name of the environment variable of the SetupVibe process with the new secret; never the secret.
+- `verify`: `true`; required: no; default: none. Checks the TLS certificate again. Turning the check off is not available here.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` runs.
+- `confirm`: boolean; required: no; default: `false`. The person reviewed the plan and confirmed; required with `dry_run: false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies. Any other field, such as `url` or `insecure`, is refused by its name.
+
+**Output.** Envelope with `data.dryRun`, `data.changes`, `data.before`, `data.after` and `data.steps` in the plan, or `data.connection`, `data.changed`, `data.tested`, `data.changes` and `data.log` in the run. The secret shows only as `kept` or `replaced`.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. In the run, it tests the new data and saves the connection and the new secret in one transaction, with the log in `~/.setupvibe/logs/`. A failed test writes nothing. The Proxmox server does not change.
+
+**Refusals and limits.** Without `confirm: true` with `dry_run: false`, it refuses with `exitCode: 2`. A local connection or an invalid identifier returns `2`; an unknown connection, `6`; a failed test, `5`, with `details.saved: false`. The tool does not save without a test: for that, the person uses the panel or the CLI with `--no-test`.
+
+**Examples.**
+
+- **See the plan of a new token:** `proxmox_connection_edit { "name": "casa", "token_id": "root@pam!setupvibe2", "token_env": "PVE_TOKEN" }` shows what changes without writing.
+- **Save the new token:** `proxmox_connection_edit { "name": "casa", "token_id": "root@pam!setupvibe2", "token_env": "PVE_TOKEN", "dry_run": false, "confirm": true }` tests and saves.
+- **Only the new secret:** `proxmox_connection_edit { "name": "casa", "token_env": "PVE_TOKEN", "dry_run": false, "confirm": true }` replaces the stored secret.
+- **Check the certificate again:** `proxmox_connection_edit { "name": "casa", "verify": true }` shows the plan after the certificate is renewed.
+- **Test the confirmation guard:** `proxmox_connection_edit { "name": "casa", "verify": true, "dry_run": false }` refuses with code 2.
 
 ### Tool `proxmox_connection_test`
 

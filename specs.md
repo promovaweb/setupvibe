@@ -117,9 +117,12 @@
 | 110 | 0111-web-enderecos-sem-query | Complete | — |
 | 111 | 0112-login-registro-terminal | Complete | — |
 | 112 | 0113-ansible-ferramentas | Complete | — |
-| 113 | 0114-swarm-recursos | Defined | — |
-| 114 | 0115-docker-historico-logs | Defined | — |
-| 115 | 0116-windows-revios | Defined | — |
+| 113 | 0114-swarm-recursos | Complete | — |
+| 114 | 0115-docker-historico-logs | Complete | — |
+| 115 | 0116-windows-revios | Complete | — |
+| 116 | 0117-tailscale-credencial-unica | Defined | — |
+| 117 | 0118-maquinas-ssh | Defined | — |
+| 118 | 0119-maquinas-ssh-acoes | Defined | — |
 
 ## Marcos
 

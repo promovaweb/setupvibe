@@ -162,8 +162,12 @@ export const apiTls = (tlsVerify: boolean): { tls?: { rejectUnauthorized: boolea
 export function networkFailure(e: unknown, url: string, timeoutMs: number, clean: (text: string) => string): ProxmoxError {
   const { name = "", code = "", message = "" } = (e ?? {}) as { name?: string; code?: string | number; message?: string };
   if (name === "TimeoutError" || name === "AbortError") return new ProxmoxError("timeout", `${url} did not answer in ${seconds(timeoutMs)}.`);
+  // An expired certificate is told apart (spec 0120): it was trusted, and renewing it is the fix.
+  if (String(code) === "CERT_HAS_EXPIRED" || /certificate (has )?expired/i.test(message)) {
+    return new ProxmoxError("tls", `The certificate of ${url} expired (${clean(String(code) || message)}). Renew it on the server, or, until then, edit the connection to skip the check: proxmox connection edit <name> --insecure.`, { reason: "expired" });
+  }
   if (TLS_FAILURE.test(String(code)) || /certificate/i.test(message)) {
-    return new ProxmoxError("tls", `The certificate of ${url} is not trusted (${clean(String(code) || message)}). Proxmox uses a self-signed certificate by default: install a trusted one, or add the connection again with --insecure to skip the check.`);
+    return new ProxmoxError("tls", `The certificate of ${url} is not trusted (${clean(String(code) || message)}). Proxmox uses a self-signed certificate by default: install a trusted one, or edit the connection to skip the check: proxmox connection edit <name> --insecure.`);
   }
   return new ProxmoxError("unreachable", `Cannot reach ${url}: ${clean(message || String(code) || "connection failed")}`);
 }

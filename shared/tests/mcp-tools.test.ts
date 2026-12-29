@@ -183,7 +183,7 @@ describe("tool handlers (task 16)", () => {
       "docker_swarm", "docker_swarm_action",
       "docker_volume_remove", "docker_volumes",
       "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status",
-      "proxmox_access", "proxmox_access_action", "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_cluster_action", "proxmox_connection_add", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console", "proxmox_disks", "proxmox_disks_action", "proxmox_files", "proxmox_files_action", "proxmox_firewall", "proxmox_firewall_action", "proxmox_groups", "proxmox_groups_action", "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_metrics", "proxmox_network", "proxmox_network_action", "proxmox_node", "proxmox_node_action", "proxmox_nodes", "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
+      "proxmox_access", "proxmox_access_action", "proxmox_backup_action", "proxmox_backup_job_action", "proxmox_backup_jobs", "proxmox_backup_restore", "proxmox_backup_uncovered", "proxmox_backup_update", "proxmox_backups", "proxmox_bridges", "proxmox_cluster", "proxmox_cluster_action", "proxmox_connection_add", "proxmox_connection_edit", "proxmox_connection_remove", "proxmox_connection_test", "proxmox_connections", "proxmox_console", "proxmox_disks", "proxmox_disks_action", "proxmox_files", "proxmox_files_action", "proxmox_firewall", "proxmox_firewall_action", "proxmox_groups", "proxmox_groups_action", "proxmox_guest", "proxmox_guest_action", "proxmox_guest_boot", "proxmox_guest_clone", "proxmox_guest_cloudinit", "proxmox_guest_cloudinit_action", "proxmox_guest_config", "proxmox_guest_create", "proxmox_guest_disk", "proxmox_guest_media", "proxmox_guest_migrate", "proxmox_guest_nic", "proxmox_guest_remove", "proxmox_guests", "proxmox_image_catalog", "proxmox_image_manage", "proxmox_images", "proxmox_metrics", "proxmox_network", "proxmox_network_action", "proxmox_node", "proxmox_node_action", "proxmox_nodes", "proxmox_snapshot_action", "proxmox_snapshots", "proxmox_storage", "proxmox_storage_action", "proxmox_storage_config",
       "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade",
     ]);
     // Spec 0049: tailscale_manage joins the four editions with the service.
@@ -212,7 +212,8 @@ describe("tool handlers (task 16)", () => {
     // Spec 0108: 2 more, for the reads and the changes of the pools, the tags and the groups, without what takes several machines down.
     // Spec 0109: 2 more, for the reads and the changes of the Ansible projects.
     // Spec 0115: 3 more, for the sources, the read and turning on the local log history, without turning it off or clearing it.
-    expect(catalog.tools.length).toBe(109);
+    // Spec 0120: 1 more, to edit a connection, only its token and the check of the certificate.
+    expect(catalog.tools.length).toBe(110);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

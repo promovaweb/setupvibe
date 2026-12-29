@@ -8,7 +8,7 @@
  * switching at hand without horizontal scroll. The key `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, FilterX, PlugZap, Plus, RefreshCw, SearchX, Trash2, TriangleAlert, ShieldAlert } from "lucide-react";
+import { ArrowLeft, FilterX, Pencil, PlugZap, Plus, RefreshCw, SearchX, Trash2, TriangleAlert, ShieldAlert } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -50,7 +50,7 @@ import { NodeItem, ProxmoxSkeleton, StorageItem } from "./ProxmoxPage.tsx";
 import { SnippetSection, type LoadSnippets } from "./SnippetSection.tsx";
 import { StorageSection, type LoadStorages } from "./StorageSection.tsx";
 import { failureKey, guestRows, guestStateKey, type CreateKind } from "./model.ts";
-import { SERVER_SECTIONS, serverHref, type ServerSection } from "./routes.ts";
+import { SERVER_SECTIONS, connectionEditHref, serverHref, type ServerSection } from "./routes.ts";
 
 const STATES = ["running", "stopped", "paused", "suspended", "unknown"] as const;
 
@@ -203,8 +203,8 @@ export function ProxmoxServerPage({
         <div className="flex items-start gap-2 rounded-lg border border-error-line bg-error-soft p-4 text-sm text-error">
           <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           <div className="min-w-0">
-            <p className="font-medium">{t(failureKey(server.error.kind))}</p>
-            <p className="text-ink-2">{t(`${failureKey(server.error.kind)}.fix`)}</p>
+            <p className="font-medium">{t(failureKey(server.error.kind, server.error.reason))}</p>
+            <p className="text-ink-2">{t(`${failureKey(server.error.kind, server.error.reason)}.fix`)}</p>
           </div>
         </div>
       </div>
@@ -342,6 +342,14 @@ export function ProxmoxServerPage({
                   <PlugZap size={16} aria-hidden="true" />
                   <ActionText>{t("pve.test")}</ActionText>
                 </Button>
+                {server.mode === "api" ? (
+                  <Button asChild>
+                    <Link href={connectionEditHref(server.name)} aria-label={t("pve.ed.of", { name: server.name })}>
+                      <Pencil size={16} aria-hidden="true" />
+                      <ActionText>{t("pve.ed.short")}</ActionText>
+                    </Link>
+                  </Button>
+                ) : null}
                 <Button onClick={reload}>
                   <RefreshCw size={16} aria-hidden="true" />
                   <ActionText>{t("mod.reload")}</ActionText>

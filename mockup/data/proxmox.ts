@@ -153,6 +153,21 @@ interface NodeSample {
 }
 
 /** One node (spec 0106): `pve1` with a kernel that waits for a restart, six updates, a failed service and a certificate near its end; empty, up to date and without tasks. */
+interface ConnectionEditSample {
+  world: MockupWorldData;
+  /** The servers the page reads; the edited one is `casa`, with an expired certificate in the error variant. */
+  data: ProxmoxData | null;
+}
+
+/** The page that edits a server (spec 0120): filled in, with the certificate of the server expired, and without the server. */
+export function connectionEdit(rawVariant = "default", context: MockupDataContext = {}): ConnectionEditSample {
+  const variant = normalizeVariant(rawVariant);
+  const world = shell("/proxmox/casa/connection/edit", variant, context);
+  if (variant === "empty") return { world, data: { connections: [] } };
+  if (variant === "error") return { world, data: proxmox(proxmoxConnection({ tlsVerify: true, nodes: [], guests: [], storage: [], error: { kind: "tls", reason: "expired", message: "The certificate of pve.casa.lan expired." } })) };
+  return { world, data: proxmox(proxmoxConnection()) };
+}
+
 export function node(rawVariant = "default", context: MockupDataContext = {}): NodeSample {
   const variant = normalizeVariant(rawVariant);
   const world = shell("/proxmox/casa/node/pve1", variant, context);

@@ -11364,7 +11364,7 @@ Na configuração de uma máquina, muda núcleos, memória, swap, nome, descriç
 
 ### `{{bin}} proxmox connection`
 
-Reúne o cadastro dos servidores Proxmox: `list`, `add`, `test` e `remove`.
+Reúne o cadastro dos servidores Proxmox: `list`, `add`, `edit`, `test` e `remove`.
 
 #### Sintaxe
 
@@ -11402,7 +11402,7 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Não há edição de conexão. Para trocar o endereço ou o token, remova e cadastre de novo.
+O nome e o modo de uma conexão não mudam. Para trocar o endereço, o token ou a verificação do certificado, use `connection edit`.
 
 #### Exemplos
 
@@ -11563,6 +11563,83 @@ printf '%s' "$PVE_TOKEN" | {{bin}} proxmox connection add casa --url https://pve
 
 ```bash
 {{bin}} proxmox connection add pve1 --local --json   # o próprio nó, pelo pvesh
+```
+
+### `{{bin}} proxmox connection edit`
+
+Muda o endereço, o token ou a verificação do certificado de uma conexão pela API. Só muda o que for informado. O nome não muda, porque ele é a chave do histórico, dos endereços da web e da credencial `proxmox.<name>` no cofre: para outro nome, cadastre uma conexão nova. Antes de gravar, os dados novos são testados em memória, lendo a versão e os nós.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox connection edit <name> [--url <url>] [--token-id <id>] [--token-env <variable> | --token-stdin] [--insecure | --verify] [--no-test] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Nome da conexão, como aparece em `connection list`. Não muda. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--url` `<url>` | – | texto | – | não | R, O, L, S | Endereço novo, `https://host[:porta]`. Sem porta, vale 8006. O token guardado passa a ser enviado para ele. |
+| `--token-id` `<id>` | – | texto | – | não | R, O, L, S | Identificador novo do token, `user@realm!id`, sem o segredo. |
+| `--token-env` `<variable>` | – | texto | – | não | R, O, L, S | Nome da variável de ambiente com o segredo novo do token. |
+| `--token-stdin` | – | flag | `false` | não | R, O, L, S | Lê o segredo novo pela entrada padrão. Não combina com `--token-env`. |
+| `--insecure` | – | flag | `false` | não | R, O, L, S | Deixa de verificar o certificado TLS, para um certificado autoassinado ou vencido. A conexão guarda um aviso. |
+| `--verify` | – | flag | `false` | não | R, O, L, S | Volta a verificar o certificado TLS. Não combina com `--insecure`. |
+| `--no-test` | – | flag | `false` | não | R, O, L, S | Grava sem testar os dados novos. A data do último teste e a versão são apagadas. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o que muda, o teste e os passos sem gravar nada. |
+
+Sem segredo novo, o segredo guardado no cofre continua valendo.
+
+#### Saída
+
+Texto com `✓`, a conexão salva, uma linha por campo que mudou e o resultado do teste. `data` traz `connection`, `changed`, `tested` (`version`, `nodes`, `testedAt`, ou `null` sem teste), `changes` (`field`, `from`, `to`; o segredo aparece só como `kept` e `replaced`), `tokenGoesTo` quando o endereço muda e `log`. Sem nada para mudar, diz `Nothing to change`, com `changed: false`, e não grava. Com `--dry-run`, `data` traz `dryRun: true`, `changes`, `before`, `after`, `tokenGoesTo` e `steps`. Endereço novo mostra `The stored token will be sent to <url>`. O segredo não aparece em nenhuma saída.
+
+#### Efeitos persistentes
+
+Grava a linha da conexão em `~/.setupvibe/service.db` e o segredo novo em `~/.setupvibe/credentials.json` numa só transação, com a versão e a data do teste, e o registro da execução em `~/.setupvibe/logs/`. Teste que falha não grava nada. Falha ao gravar o cofre desfaz a linha e mantém o segredo antigo. Com `--no-test`, a data do teste e a versão ficam vazias. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Escrita em `~/.setupvibe/` pela conta atual. O teste usa o token com as mesmas permissões de `connection test`. Nada muda no servidor Proxmox. Pela chave da API e pelo MCP, trocar o endereço, enviar segredo ou desligar a verificação é recusado: faça pelo painel com sessão, pela TUI ou pela CLI.
+
+#### Recusas e exit codes
+
+Conexão local, endereço ou identificador inválido, variável de `--token-env` vazia, `--token-env` junto de `--token-stdin` ou `--insecure` junto de `--verify`: `USAGE` (2). Conexão inexistente: `NOT_FOUND` (6). Teste dos dados novos que falha (token recusado, certificado não aceito ou vencido, servidor inacessível, sem resposta ou com resposta inesperada): `NETWORK_OR_API` (5), com `details.saved: false` e a sugestão de `--no-test`. Cofre que não abre ou não grava: `CREDENTIALS` (4). Token sem permissão ou arquivo de estado sem escrita: `PERMISSION` (7). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não muda o nome nem o modo da conexão. Uma conexão local não tem o que editar. O teste confirma a leitura, não os privilégios das ações. Escreva o identificador do token entre aspas simples, porque o `!` tem significado próprio em shells interativos.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox connection edit casa --url https://pve.example.com:8006 --dry-run   # o que muda, sem gravar
+```
+
+```bash
+{{bin}} proxmox connection edit casa --token-id 'root@pam!setupvibe2' --token-env PVE_TOKEN   # token novo, testado antes
+```
+
+```bash
+printf '%s' "$PVE_TOKEN" | {{bin}} proxmox connection edit casa --token-stdin   # só o segredo novo
+```
+
+```bash
+{{bin}} proxmox connection edit casa --insecure   # certificado vencido, até renovar
+```
+
+```bash
+{{bin}} proxmox connection edit casa --verify --no-test   # volta a verificar, sem testar agora
 ```
 
 ### `{{bin}} proxmox connection test`

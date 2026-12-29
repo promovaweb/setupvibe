@@ -250,6 +250,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox connection`](#proxmox-connection) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection list`](#proxmox-connection-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection add`](#proxmox-connection-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox connection edit`](#proxmox-connection-edit) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection test`](#proxmox-connection-test) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox connection remove`](#proxmox-connection-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox nodes`](#proxmox-nodes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -4932,6 +4933,35 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox connection add casa --url https://pve.example.com:8006 --token-id 'root@pam!setupvibe' --token-env PVE_TOKEN --dry-run
+```
+
+### `proxmox connection edit`
+
+Mude o endereço, o token ou a verificação do certificado de um servidor Proxmox. O nome não muda.
+
+```bash
+setupvibe server proxmox connection edit <name> [--url <url>] [--token-id <id>] [--token-env <variable> | --token-stdin] [--insecure | --verify] [--no-test] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--url` `<url>` | – | texto | – | não | R, O, L, S | Endereço novo, `https://host[:porta]`. Sem porta, vale 8006. O token guardado passa a ser enviado para ele. |
+| `--token-id` `<id>` | – | texto | – | não | R, O, L, S | Identificador novo do token, `user@realm!id`, sem o segredo. |
+| `--token-env` `<variable>` | – | texto | – | não | R, O, L, S | Nome da variável de ambiente com o segredo novo do token. |
+| `--token-stdin` | – | booleano | desligado | não | R, O, L, S | Lê o segredo novo pela entrada padrão. Não combina com `--token-env`. |
+| `--insecure` | – | booleano | desligado | não | R, O, L, S | Deixa de verificar o certificado TLS, para um certificado autoassinado ou vencido. |
+| `--verify` | – | booleano | desligado | não | R, O, L, S | Volta a verificar o certificado TLS. Não combina com `--insecure`. |
+| `--no-test` | – | booleano | desligado | não | R, O, L, S | Grava sem testar os dados novos. A data do último teste e a versão são apagadas. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o que muda, o teste e os passos sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox connection edit casa --url https://pve.example.com:8006 --dry-run
 ```
 
 ### `proxmox connection test`

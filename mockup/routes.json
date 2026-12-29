@@ -313,6 +313,14 @@
       "actions": []
     },
     {
+      "path": "/proxmox/:connection/connection/edit",
+      "page": "proxmox-connection-edit",
+      "data": "proxmox.connectionEdit",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/proxmox/:connection/guests/:vmid",
       "page": "proxmox-guest",
       "data": "proxmox.guest",

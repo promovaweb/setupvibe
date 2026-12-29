@@ -76,8 +76,9 @@ export interface ConnectionView {
   failure?: Failure;
 }
 
-/** Two kinds say more here: Proxmox answered with an error of its own, and a task that outlived the wait. */
-function kindOf(kind: string, details: { status?: unknown; upid?: unknown }): string {
+/** Three kinds say more here: Proxmox answered with an error of its own, a task that outlived the wait, and a certificate that expired (spec 0120). */
+function kindOf(kind: string, details: { status?: unknown; upid?: unknown; reason?: unknown }): string {
+  if (kind === "tls" && details.reason === "expired") return "tls-expired";
   if (kind === "unexpected-response" && typeof details.status === "number" && details.status >= 500) return "server-error";
   return kind === "timeout" && details.upid ? "task-running" : kind;
 }

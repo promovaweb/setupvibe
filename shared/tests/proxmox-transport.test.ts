@@ -130,6 +130,42 @@ describe("proxmox transports", () => {
     }
   });
 
+  // SPECSFY: SPEC-0120 AC-009
+  test("AC-009 an expired certificate says it expired and points to renewing or editing the connection", async () => {
+    for (const [code, message] of [["CERT_HAS_EXPIRED", "x"], ["", "certificate has expired"]] as Array<[string, string]>) {
+      const api = apiTransport({ url: "https://pve.casa:8006", tokenId: TOKEN_ID, secret: SECRET, tlsVerify: true, fetch: async () => { throw coded(code, message); } });
+      const failure = (await api.request("GET", "/version").catch((e: unknown) => e)) as ProxmoxError;
+      expect(failure, code || message).toMatchObject({ name: "ProxmoxError", kind: "tls", details: { reason: "expired" } });
+      expect(failure.message).toMatch(/expired/i);
+      expect(failure.message).not.toMatch(/self-signed/i);
+      expect(failure.message).toContain("proxmox connection edit");
+      expect(failure.message).toMatch(/renew/i);
+    }
+  });
+
+  // SPECSFY: SPEC-0120 AC-009
+  test("AC-009 a self-signed certificate keeps kind tls without a reason and points to editing the connection", async () => {
+    const api = apiTransport({ url: "https://pve.casa:8006", tokenId: TOKEN_ID, secret: SECRET, tlsVerify: true, fetch: async () => { throw coded("DEPTH_ZERO_SELF_SIGNED_CERT", "self signed certificate"); } });
+    const failure = (await api.request("GET", "/version").catch((e: unknown) => e)) as ProxmoxError;
+    expect(failure).toMatchObject({ kind: "tls" });
+    expect(failure.details.reason).toBeUndefined();
+    expect(failure.message).toContain("proxmox connection edit");
+    expect(failure.message).not.toMatch(/add the connection again/i);
+  });
+
+  // SPECSFY: SPEC-0120 AC-009
+  test("AC-009 the TUI names the expired certificate in Portuguese and English", async () => {
+    const { failureOf, failureText } = await import("../tui/proxmox-data");
+    const { tr } = await import("../tui/i18n");
+    const expired = failureOf(new ProxmoxError("tls", "x", { reason: "expired" }));
+    expect(expired.kind).toBe("tls-expired");
+    expect(failureOf(new ProxmoxError("tls", "x")).kind).toBe("tls");
+    expect(failureText(expired).cause).toBe(tr("px.err.tls-expired"));
+    expect(tr("px.err.tls-expired", {}, "pt-BR")).toMatch(/venceu/);
+    expect(tr("px.err.tls-expired", {}, "en")).toMatch(/expired/);
+    expect(tr("px.err.tls-expired.fix", {}, "pt-BR")).toMatch(/edit/i);
+  });
+
   // SPECSFY: AC-016
   test("AC-016 a local connection reads, acts and follows the task through pvesh, once per second", async () => {
     addConnection({ name: "local", local: true }, { db, which: () => true });

@@ -74,6 +74,7 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `proxmox_guest` | dados completos de uma VM ou de um container | não |
 | `proxmox_storage` | armazenamento de cada nó, com uso e estado | não |
 | `proxmox_connection_add` | cadastra um servidor; o segredo nunca passa pela chamada | só com `dry_run: false` e `confirm: true` |
+| `proxmox_connection_edit` | troca o token de um servidor ou volta a verificar o certificado, com teste antes de gravar | só com `dry_run: false` e `confirm: true` |
 | `proxmox_connection_test` | lê versão e nós de um servidor e anota a data | só a versão e a data no cadastro |
 | `proxmox_connection_remove` | esquece um servidor e apaga o segredo do cofre | só com `dry_run: false` e `confirm: true` |
 | `proxmox_guest_action` | liga, desliga, para, reinicia, suspende ou retoma uma máquina | só com `dry_run: false` e `confirm: true` |
@@ -1918,6 +1919,35 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Usar o segredo do cofre:** `proxmox_connection_add { "name": "casa", "mode": "api", "url": "https://pve.example.com:8006", "token_id": "root@pam!setupvibe", "dry_run": false, "confirm": true }` lê a credencial `proxmox.casa`.
 - **Usar o próprio nó:** `proxmox_connection_add { "name": "pve1", "mode": "local" }` mostra o plano da conexão pelo `pvesh`.
 - **Testar a guarda de confirmação:** `proxmox_connection_add { "name": "pve1", "mode": "local", "dry_run": false }` recusa com código 2.
+
+### Tool `proxmox_connection_edit`
+
+**Finalidade.** Troca o token de uma conexão pela API ou volta a verificar o certificado TLS, testando os dados novos antes de gravar. Trocar o endereço ou desligar a verificação leva o token guardado para outro lugar: o agente pede que a pessoa faça isso pelo painel ou pela CLI (`{{bin}} proxmox connection edit <name> --url ...` ou `--insecure`).
+
+**Entrada.**
+
+- `name`: string; obrigatório: sim; padrão: nenhum. Nome da conexão, como em `proxmox_connections`. Não muda.
+- `token_id`: string; obrigatório: não; padrão: nenhum. Identificador novo `user@realm!id`, sem o segredo.
+- `token_env`: string; obrigatório: não; padrão: nenhum. Nome da variável de ambiente do processo do SetupVibe com o segredo novo; nunca o segredo.
+- `verify`: `true`; obrigatório: não; padrão: nenhum. Volta a verificar o certificado TLS. Desligar a verificação não existe aqui.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão. Outro campo, como `url` ou `insecure`, é recusado pelo nome.
+
+**Saída.** Envelope com `data.dryRun`, `data.changes`, `data.before`, `data.after` e `data.steps` no plano, ou `data.connection`, `data.changed`, `data.tested`, `data.changes` e `data.log` na execução. O segredo aparece só como `kept` ou `replaced`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Na execução, testa os dados novos e grava a conexão e o segredo novo numa só transação, com o registro em `~/.setupvibe/logs/`. Teste que falha não grava nada. O servidor Proxmox não muda.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Conexão local ou identificador inválido devolve `2`; conexão inexistente, `6`; teste que falha, `5`, com `details.saved: false`. A tool não salva sem teste: para isso, a pessoa usa o painel ou a CLI com `--no-test`.
+
+**Exemplos.**
+
+- **Ver o plano do token novo:** `proxmox_connection_edit { "name": "casa", "token_id": "root@pam!setupvibe2", "token_env": "PVE_TOKEN" }` mostra o que muda sem gravar.
+- **Gravar o token novo:** `proxmox_connection_edit { "name": "casa", "token_id": "root@pam!setupvibe2", "token_env": "PVE_TOKEN", "dry_run": false, "confirm": true }` testa e grava.
+- **Só o segredo novo:** `proxmox_connection_edit { "name": "casa", "token_env": "PVE_TOKEN", "dry_run": false, "confirm": true }` troca o segredo guardado.
+- **Voltar a verificar o certificado:** `proxmox_connection_edit { "name": "casa", "verify": true }` mostra o plano depois de renovar o certificado.
+- **Testar a guarda de confirmação:** `proxmox_connection_edit { "name": "casa", "verify": true, "dry_run": false }` recusa com código 2.
 
 ### Tool `proxmox_connection_test`
 

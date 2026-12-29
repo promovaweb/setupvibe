@@ -204,6 +204,8 @@ export interface World {
   proxmoxDumpError?: { status: number; code: string; details?: Record<string, unknown> };
   /** Answer of POST /api/v1/proxmox/connections; without it every addition is refused. */
   onAddProxmox?: (body: any) => { status: number; data?: unknown; code?: string; details?: Record<string, unknown> };
+  /** Answer of PATCH /api/v1/proxmox/connections/:name (spec 0120), with the name; without it every edition is refused. */
+  onEditProxmox?: (name: string, body: any) => { status: number; data?: unknown; code?: string; message?: string; details?: Record<string, unknown> };
   /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
   migration?: MigrationStatus;
   docker?: { containers: DockerContainer[]; services: DockerService[]; stacks?: DockerStack[]; networks: DockerNetwork[]; volumes: DockerVolume[]; images: DockerImage[] };
@@ -533,6 +535,10 @@ function answer(w: World, call: Call): Response {
       return ok({ id: "op-1", status: "running" }, 202);
     case "GET /api/v1/operations/op-1":
       return ok({ id: "op-1", status: "succeeded", result: { edition: w.defaultEdition } });
+  }
+  if (call.method === "PATCH" && call.path.startsWith("/api/v1/proxmox/connections/")) {
+    const answered = w.onEditProxmox?.(decodeURIComponent(call.path.slice("/api/v1/proxmox/connections/".length)), call.body) ?? { status: 500, code: "generic_error" };
+    return answered.code ? fail(answered.status, answered.code, {}, answered.details) : ok(answered.data, answered.status);
   }
   if (call.method === "GET" && call.path.startsWith("/api/v1/operations/")) return operation(w, decodeURIComponent(call.path.slice("/api/v1/operations/".length)));
   if (call.method === "GET" && call.path.startsWith("/api/v1/docker/")) return docker(w, call.path.slice("/api/v1/docker/".length));

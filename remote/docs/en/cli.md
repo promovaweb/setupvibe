@@ -9906,7 +9906,7 @@ In the configuration of a machine, it changes cores, memory, swap, name, descrip
 
 ### `proxmox connection`
 
-Groups the registration of Proxmox servers: `list`, `add`, `test` and `remove`.
+Groups the registration of Proxmox servers: `list`, `add`, `edit`, `test` and `remove`.
 
 #### Syntax
 
@@ -9944,7 +9944,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-A connection cannot be edited. To change the address or the token, remove it and add it again.
+The name and the mode of a connection do not change. To change the address, the token or the certificate check, use `connection edit`.
 
 #### Examples
 
@@ -10105,6 +10105,83 @@ printf '%s' "$PVE_TOKEN" | {{bin}} proxmox connection add casa --url https://pve
 
 ```bash
 {{bin}} proxmox connection add pve1 --local --json   # the node itself, through pvesh
+```
+
+### `proxmox connection edit`
+
+Changes the address, the token or the certificate check of a connection over the API. Only what is given changes. The name does not change, because it is the key of the history, of the addresses of the web and of the credential `proxmox.<name>` in the vault: for another name, add a new connection. Before saving, the new data is tested in memory, reading the version and the nodes.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox connection edit <name> [--url <url>] [--token-id <id>] [--token-env <variable> | --token-stdin] [--insecure | --verify] [--no-test] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, O, L, S | Name of the connection, as `connection list` shows it. It does not change. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--url` `<url>` | – | text | – | no | R, O, L, S | New address, `https://host[:port]`. Without a port, 8006. The stored token is sent to it from then on. |
+| `--token-id` `<id>` | – | text | – | no | R, O, L, S | New token identifier, `user@realm!id`, without the secret. |
+| `--token-env` `<variable>` | – | text | – | no | R, O, L, S | Name of the environment variable that holds the new token secret. |
+| `--token-stdin` | – | flag | `false` | no | R, O, L, S | Reads the new secret from stdin. Does not combine with `--token-env`. |
+| `--insecure` | – | flag | `false` | no | R, O, L, S | Stops checking the TLS certificate, for a self-signed or expired one. The connection keeps a warning. |
+| `--verify` | – | flag | `false` | no | R, O, L, S | Checks the TLS certificate again. Does not combine with `--insecure`. |
+| `--no-test` | – | flag | `false` | no | R, O, L, S | Saves without testing the new data. The date of the last test and the version are cleared. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows what changes, the test and the steps without writing anything. |
+
+Without a new secret, the secret stored in the vault stays.
+
+#### Output
+
+Text with `✓`, the saved connection, one line per changed field and the result of the test. `data` has `connection`, `changed`, `tested` (`version`, `nodes`, `testedAt`, or `null` without a test), `changes` (`field`, `from`, `to`; the secret shows only as `kept` and `replaced`), `tokenGoesTo` when the address changes and `log`. With nothing to change, it says `Nothing to change`, with `changed: false`, and writes nothing. With `--dry-run`, `data` has `dryRun: true`, `changes`, `before`, `after`, `tokenGoesTo` and `steps`. A new address shows `The stored token will be sent to <url>`. The secret is in no output.
+
+#### Persistent effects
+
+Writes the row of the connection in `~/.setupvibe/service.db` and the new secret in `~/.setupvibe/credentials.json` in one transaction, with the version and the date of the test, and the run log in `~/.setupvibe/logs/`. A failed test writes nothing. A vault that fails to save rolls the row back and keeps the old secret. With `--no-test`, the date of the test and the version are empty. With `--dry-run`, nothing is written.
+
+#### Permissions
+
+Write access to `~/.setupvibe/` by the current account. The test uses the token with the same permissions as `connection test`. Nothing changes on the Proxmox server. Through the API key and the MCP, changing the address, sending a secret or turning the check off is refused: do it in the signed-in panel, the TUI or the CLI.
+
+#### Refusals and exit codes
+
+Local connection, invalid address or identifier, empty `--token-env` variable, `--token-env` with `--token-stdin` or `--insecure` with `--verify`: `USAGE` (2). Unknown connection: `NOT_FOUND` (6). Failed test of the new data (token refused, certificate not accepted or expired, server unreachable, no answer or an unexpected one): `NETWORK_OR_API` (5), with `details.saved: false` and the hint of `--no-test`. Vault that does not open or save: `CREDENTIALS` (4). Token without permission or state file without write access: `PERMISSION` (7). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It changes neither the name nor the mode of the connection. A local connection has nothing to edit. The test confirms reading, not the privileges of the actions. Write the token identifier between single quotes, because `!` has a meaning of its own in interactive shells.
+
+#### Examples
+
+```bash
+{{bin}} proxmox connection edit casa --url https://pve.example.com:8006 --dry-run   # what changes, without writing
+```
+
+```bash
+{{bin}} proxmox connection edit casa --token-id 'root@pam!setupvibe2' --token-env PVE_TOKEN   # new token, tested first
+```
+
+```bash
+printf '%s' "$PVE_TOKEN" | {{bin}} proxmox connection edit casa --token-stdin   # only the new secret
+```
+
+```bash
+{{bin}} proxmox connection edit casa --insecure   # expired certificate, until it is renewed
+```
+
+```bash
+{{bin}} proxmox connection edit casa --verify --no-test   # checks again, without testing now
 ```
 
 ### `proxmox connection test`

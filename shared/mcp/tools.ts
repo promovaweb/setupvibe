@@ -1017,6 +1017,27 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       ...(insecure ? ["--insecure"] : []), ...(dry_run !== false ? ["--dry-run"] : []),
     ],
   });
+  // Spec 0120: only the token and turning the certificate check back on; a new address or the check turned off take the stored token elsewhere, which only the person does.
+  command({
+    name: "proxmox_connection_edit", path: ["proxmox", "connection", "edit"], title: "Edit Proxmox connection",
+    strict: "A new address or turning the certificate check off is done by the user, in the web or the CLI.",
+    summary: "Changes the token of a Proxmox connection or checks its certificate again, testing before it saves; dry run by default and needs confirm: true.",
+    description: "Runs proxmox connection edit <name>. Takes only a new token_id, the name of the environment variable that holds the new secret (token_env, never the secret itself) and verify: true to check the TLS certificate again. Changing the address or turning the certificate check off sends the stored token to another place: ask the user to do it in the web or the CLI (setupvibe proxmox connection edit <name> --url ... or --insecure). The new data is tested first and nothing is saved when the test fails. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      name: pveName.describe("Connection name."),
+      token_id: z.string().regex(/^[^\s-]\S*$/).optional().describe("New API token identifier, user@realm!id, without the secret."),
+      token_env: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).optional().describe("Name of the environment variable of the SetupVibe process that holds the new token secret."),
+      verify: z.literal(true).optional().describe("true checks the TLS certificate again. Turning it off is not available here."),
+      dry_run: pveDryRun,
+      confirm: pveConfirm,
+    },
+    guard: pveGuard("Editing a connection"),
+    args: ({ name, token_id, token_env, verify, dry_run }) => [
+      "proxmox", "connection", "edit", String(name),
+      ...pveOptions({ "token-id": token_id, "token-env": token_env }),
+      ...(verify ? ["--verify"] : []), ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+  });
   command({
     name: "proxmox_connection_test", path: ["proxmox", "connection", "test"], title: "Test Proxmox connection",
     summary: "Reads the version and the nodes of a server and records the date of the test.",

@@ -2,7 +2,7 @@
  * `proxmox` commands of the Remote, Omarchy, Linux and Server editions (spec
  * 0090).
  *
- * `proxmox connection list|add|test|remove` keep the servers, reached through
+ * `proxmox connection list|add|edit|test|remove` keep the servers, reached through
  * the REST API with a token or through `pvesh` on the node. `nodes`, `guests`,
  * `guest show` and `storage` read them. `guest start|shutdown|stop|reboot|
  * suspend|resume` show their plan with `--dry-run`, ask for confirmation
@@ -124,7 +124,7 @@ import { BACKUP_COMPRESSIONS, BACKUP_MODES, COPY_TIMEOUT_MS, listBackups, planBa
 import { CLOUDINIT_CUSTOM_PARTS, CLOUDINIT_DUMP_TYPES, dumpCloudInit, planCloudInitDrive, planCloudInitRegenerate, planCloudInitSet, readCloudInitWithFiles, runCloudInitDrive, runCloudInitRegenerate, runCloudInitSet, type CloudInitChange, type CloudInitDriveRequest, type CloudInitSetRequest, type CloudInitValue, type CloudInitWithFiles } from "../proxmox/cloudinit.ts";
 import { clusterOptionDefault, CONSOLE_VIEWERS, getClusterOptions, getClusterStatus, getHaGroup, getHaResource, getHaStatus, getJoinInfo, groupNodesText, GROUPS_GONE, HA_SHUTDOWN_POLICIES, HA_STATES, joinCommand, listHaGroups, listHaResources, MIGRATION_TYPES, planClusterCreate, planClusterJoin, planClusterOptions, planHaGroupCreate, planHaGroupRemoval, planHaGroupSet, planHaMove, planHaResourceAdd, planHaResourceRemoval, planHaResourceSet, planNodeRemoval, requireClusterCreate, requireClusterJoin, requireNodeRemoval, requireTypedName, runClusterCreate, runClusterOptions, runHaGroupCreate, runHaGroupRemoval, runHaGroupSet, runHaMove, runHaResourceAdd, runHaResourceRemoval, runHaResourceSet, runNodeRemoval, type ClusterJoinPlan, type ClusterOptions, type ClusterOptionValues, type ClusterStatus, type HaGroup, type HaMove, type HaResource, type HaResourceValues, type JoinInfo } from "../proxmox/cluster.ts";
 import { asksContainerLogin, attachGuestConsole, attachNodeConsole, containerLoginNote, noTerminalError, requireNode, type ConsoleDeps, type ConsoleEnd, type ConsoleKind, type ConsoleReason, type GuestConsole } from "../proxmox/console.ts";
-import { addConnection, addHint, credentialName, listConnections, openTransport, planConnection, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ProxmoxConnection, type ProxmoxDeps } from "../proxmox/connections.ts";
+import { addConnection, addHint, credentialName, editConnection, listConnections, openTransport, planConnection, planConnectionEdit, removeConnection, requireConnection, resolveConnection, testConnection, type AddConnectionInput, type ConnectionChange, type EditConnectionInput, type ProxmoxConnection, type ProxmoxDeps, INSECURE_WARNING } from "../proxmox/connections.ts";
 import { listSnippets, listUploadTargets, planImageTemplate, planImageUpload, planSnippetRemoval, planSnippetWrite, readSnippet, requireOverwrite, requireSnippetForce, runImageTemplate, runImageUpload, runSnippetRemoval, runSnippetWrite, snippetsHint, usersText, type ImageTemplateRequest, type ImageUploadRequest, type SnippetRemovalRequest, type SnippetWriteRequest } from "../proxmox/files.ts";
 import { DISK_FILESYSTEMS, DISK_POOL_KINDS, DISK_TIMEOUT_MS, diskLabel, listDiskPools, listDisks, planDiskInit, planDiskPoolCreate, planDiskPoolRemoval, planDiskWipe, poolLabel, readDisk, readDiskPool, requireWipeAllowed, runDiskInit, runDiskPoolCreate, runDiskPoolRemoval, runDiskWipe, ZFS_COMPRESSIONS, ZFS_RAID_LEVELS, type DiskDetail, type DiskIdentity, type DiskInfo, type DiskPlan, type DiskPoolCreatePlan, type DiskPoolDetail, type DiskPoolRemovalPlan, type DiskWipePlan, type ZfsDevice } from "../proxmox/disks.ts";
 import { getGroup, getIpset, getSummary, GUEST_FILTERS, levelText, listAliases, listGroups as listFirewallGroups, listIpsets, listMacros, listRules, planAliasCreate, planAliasRemoval, planAliasSet, planFirewallOptions, planGroupCreate as planFirewallGroupCreate, planGroupRemoval as planFirewallGroupRemoval, planGroupSet as planFirewallGroupSet, planIpsetAdd, planIpsetCreate, planIpsetDelete, planIpsetRemoval, planRuleAdd, planRuleMove, planRuleRemoval, planRuleSet, readLog, requireAllowLockout, requireExpectedRules, requireIpsetRemoval, requireUnused, RULE_ACTIONS, RULE_DIRECTIONS, RULE_LOG_LEVELS, ruleText, runAliasCreate, runAliasRemoval, runAliasSet, runFirewallOptions, runGroupCreate as runFirewallGroupCreate, runGroupRemoval as runFirewallGroupRemoval, runGroupSet as runFirewallGroupSet, runIpsetAdd, runIpsetCreate, runIpsetDelete, runIpsetRemoval, runRuleAdd, runRuleMove, runRuleRemoval, runRuleSet, type FirewallRule, type FirewallScope, type FirewallSummary, type GuestFilterName, type LockoutPlan, type PortExposure, type RuleMovePlan, type RuleRemovalPlan, type RuleScope, type RuleSetPlan, type RuleValues, type UsePlan } from "../proxmox/firewall.ts";
@@ -286,6 +286,48 @@ async function runAdd(ctx: Context, deps: ProxmoxDeps): Promise<Result> {
   };
 }
 
+const EDIT_LABEL: Record<ConnectionChange["field"], string> = { url: "Address", tokenId: "Token id", tlsVerify: "Certificate check", secret: "Token secret" };
+const changeValue = (field: ConnectionChange["field"], value: ConnectionChange["from"]) => (field === "tlsVerify" ? (value ? "on" : "off") : String(value ?? "-"));
+const changeLine = (c: ConnectionChange) => `${EDIT_LABEL[c.field]}: ${changeValue(c.field, c.from)} → ${changeValue(c.field, c.to)}`;
+/** Review of a new address: the stored token is sent to it from now on (spec 0120, FR-003). */
+export const tokenGoesText = (url: string) => `! The stored token will be sent to ${url}.`;
+
+async function runEdit(ctx: Context, deps: ProxmoxDeps): Promise<Result> {
+  if (ctx.options.insecure === true && ctx.options.verify === true) throw error.usage("Use --insecure or --verify, not both.", { option: "--verify" });
+  const input: EditConnectionInput = {
+    name: ctx.args[0]!,
+    url: textOption(ctx, "url"),
+    tokenId: textOption(ctx, "token-id"),
+    secret: await secretFrom(ctx, deps),
+    insecure: ctx.options.insecure === true ? true : ctx.options.verify === true ? false : undefined,
+  };
+  const plan = planConnectionEdit(input, deps);
+  const lines = plan.changes.map((c) => `• ${changeLine(c)}`);
+  const review = [...(plan.tokenGoesTo ? [tokenGoesText(plan.tokenGoesTo)] : []), ...(plan.after.tlsVerify ? [] : plan.before.tlsVerify ? [`! ${INSECURE_WARNING}: the certificate of the server will not be checked.`] : [])];
+  if (!plan.changed) return { data: { name: plan.before.name, changed: false, connection: plan.before }, text: `Nothing to change in connection ${plan.before.name}: the values given are the ones it has.` };
+  const test = ctx.options["no-test"] !== true;
+  if (ctx.options["dry-run"]) {
+    const steps = [
+      ...(test ? [{ id: "proxmox-connection-test", description: `Test the new data of ${plan.after.name}: read the version and the nodes of ${plan.after.url}` }] : []),
+      { id: "proxmox-connection-edit", description: `Save connection ${plan.after.name}: ${plan.changes.map(changeLine).join("; ")}` },
+    ];
+    return {
+      data: { dryRun: true, name: plan.before.name, changes: plan.changes, before: plan.before, after: plan.after, ...(plan.tokenGoesTo ? { tokenGoesTo: plan.tokenGoesTo } : {}), steps },
+      text: [`Edit connection ${plan.before.name}:`, ...lines, ...review, ...(test ? ["The new data is tested before it is saved."] : ["! Saved without a test: the last test and the version are cleared."])].join("\n"),
+    };
+  }
+  const { value, log } = await logged(ctx, "connection edit", plan.before.name, () => editConnection(input, { test }, deps));
+  return {
+    data: { ...value, log },
+    text: [
+      `✓ Saved connection ${value.connection.name}: ${connectionLine(value.connection)}.`,
+      ...lines,
+      ...review,
+      value.tested ? `Tested: Proxmox VE ${value.tested.version}, ${value.tested.nodes} ${value.tested.nodes === 1 ? "node" : "nodes"}.` : `Not tested. Check it with: ${manifest.bin} ${manifest.edition} proxmox connection test ${value.connection.name}`,
+    ].join("\n"),
+  };
+}
+
 async function runRemove(ctx: Context, deps: ProxmoxDeps): Promise<Result> {
   const { name, mode } = requireConnection(ctx.args[0]!, deps);
   if (ctx.options["dry-run"]) {
@@ -304,7 +346,7 @@ function connectionCommand(deps: ProxmoxDeps): Command {
   const bin = `${manifest.bin} proxmox connection`;
   return {
     name: "connection",
-    description: "List, add, test or remove the registered Proxmox servers.",
+    description: "List, add, edit, test or remove the registered Proxmox servers.",
     subcommands: [
       {
         name: "list",
@@ -342,6 +384,30 @@ function connectionCommand(deps: ProxmoxDeps): Command {
           `${bin} add node --local --dry-run`,
         ],
         run: guarded((ctx) => runAdd(ctx, deps)),
+      },
+      {
+        name: "edit",
+        description: "Change the address, the token or the certificate check of a connection.",
+        longDescription: "Only what is given changes. The name does not change: it is the key of the history, of the addresses of the web and of the credential proxmox.<name> in the vault; to use another name, add a new connection. A local connection has nothing to edit. The new data is tested first, reading the version and the nodes; when the test fails nothing is saved, and --no-test saves anyway, clearing the last test. A new address means the stored token is sent to it, so check it. The token secret is read from an environment variable or from stdin, never from an argument, and goes only to the encrypted vault.",
+        arguments: [NAME_ARGUMENT],
+        options: [
+          { name: "--url", description: "New address of the server, https://host[:port]; the default port is 8006.", argument: { name: "url" } },
+          { name: "--token-id", description: "New API token identifier, user@realm!id.", argument: { name: "id" } },
+          { name: "--token-env", description: "Environment variable that holds the new token secret.", argument: { name: "variable" } },
+          { name: "--token-stdin", description: "Read the new token secret from stdin." },
+          { name: "--insecure", description: "Stop checking the TLS certificate, for a self-signed or expired one; the connection keeps a warning." },
+          { name: "--verify", description: "Check the TLS certificate again." },
+          { name: "--no-test", description: "Save without testing the new data first; the last test and the version are cleared." },
+          DRY_RUN_OPTION,
+        ],
+        exitCodes: [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NETWORK_OR_API, ExitCode.NOT_FOUND, ExitCode.PERMISSION],
+        examples: [
+          `${bin} edit home --url https://pve.example.com:8006 --dry-run`,
+          `${bin} edit home --token-id 'root@pam!setupvibe2' --token-env PVE_TOKEN`,
+          `${bin} edit home --insecure`,
+          `${bin} edit home --verify --no-test`,
+        ],
+        run: guarded((ctx) => runEdit(ctx, deps)),
       },
       {
         name: "test",

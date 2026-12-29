@@ -590,6 +590,13 @@ O nome de um servidor abre a página dele, em `/proxmox/:connection`. Uma faixa 
 a cada seção, que tem o próprio endereço e só lê os próprios dados. No celular, a
 faixa vira uma lista de seleção.
 
+**Editar**, no cartão e na página do servidor, abre `/proxmox/:connection/connection/edit`.
+O formulário vem preenchido com o endereço, o token e a verificação do certificado.
+O nome não muda, e o segredo vazio mantém o guardado. Um endereço novo avisa que
+o token guardado passa a ser enviado para ele. Os dados novos são testados antes de
+gravar: quando o teste falha, a página mostra a causa, diz que nada foi salvo e
+oferece **Salvar assim mesmo**. Salvo, volta à página do servidor com os dados novos.
+
 | Seção | Endereço | Um item |
 | --- | --- | --- |
 | Visão geral | `/proxmox/:connection` | `/proxmox/:connection/node/:node` e `/proxmox/:connection/guests/:vmid` |
@@ -1251,6 +1258,7 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/ha/groups/:group` | sessão ou chave | um grupo; nome desconhecido devolve 404 |
 | `POST /api/v1/proxmox/:connection/access/users` | sessão ou chave; com `password`, só sessão | cria um usuário na hora, com `userid`, `email`, `firstname`, `lastname`, `comment`, `groups`, `expire`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); usuário repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, e a chave da API com `password`, `403 session_required` |
 | `POST /api/v1/proxmox/:connection/access/tokens` | só sessão, também no plano | cria um token na hora, com `userid`, `name`, `comment`, `expire`, `privsep` e `save_connection` (201); `secret` só existe nessa resposta e vem `null` com `save_connection`; com `dry_run`, devolve só o plano (200); token ou conexão repetidos devolvem `409 conflict` |
+| `PATCH /api/v1/proxmox/connections/:name` | sessão ou chave; endereço novo, `tokenSecret` ou `insecure: true`, só sessão | edita um servidor com `url`, `tokenId`, `tokenSecret`, `insecure` e `test`; testa os dados novos antes de gravar e responde `502` com `details.saved: false` quando o teste falha; `test: false` grava sem testar; a chave da API que muda o endereço, envia segredo ou desliga a verificação recebe `403 session_required` |
 | `POST /api/v1/proxmox/connections` | sessão ou chave; com `tokenSecret`, só sessão | cadastra um servidor com `name`, `mode` (`api` ou `local`), `url`, `tokenId`, `tokenSecret` e `insecure` (201); a chave da API com `tokenSecret` recebe `403 session_required` |
 | `GET /api/v1/ansible/projects` | sessão ou chave | projetos registrados, com a pasta, os ambientes, playbooks, roles e coleções |
 | `GET /api/v1/ansible/projects/:project` | sessão ou chave | um projeto; nome desconhecido devolve 404 |

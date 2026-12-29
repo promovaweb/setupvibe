@@ -39,7 +39,8 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | código 2 com `run setupvibe remote ... inside the distribution` | command do stack Linux na edição `wsl` | rode o command com `setupvibe remote` dentro da distro |
 | código 13 no Windows | operação de administrador sem `--allow-elevation` ou sem PowerShell elevado | repita na sessão elevada com `--allow-elevation` |
 | `ssh copy-id` ou `ssh test` saem com 10 no macOS ou no Windows | o servidor não está em `known_hosts` ou recusou a chave | confira a impressão digital, conecte uma vez com `ssh` e repita |
-| `refused the API token` no `proxmox` | token apagado, trocado ou segredo errado | `setupvibe linux proxmox connection remove <nome> --confirm <nome>` e adicionar de novo |
+| `refused the API token` no `proxmox` | token apagado, trocado ou segredo errado | `setupvibe linux proxmox connection edit <nome> --token-env <variável>`, que testa o token novo antes de gravar |
+| `expired` no `proxmox` | o certificado do servidor venceu | renove o certificado no servidor; até lá, `setupvibe linux proxmox connection edit <nome> --insecure` |
 | `The certificate of ... is not trusted` no `proxmox` | o Proxmox usa um certificado próprio | instalar um certificado válido ou adicionar com `--insecure` numa rede de confiança |
 | `This user cannot run pvesh as root` | modo local sem root e sem regra de sudo | rodar como root ou criar a regra de sudo do `pvesh` |
 | `snapshot feature is not available` no `proxmox` | o armazenamento de um disco não aceita snapshots | levar o disco para LVM-thin, ZFS ou `qcow2` com `setupvibe linux proxmox guest disk move <vmid> --disk scsi0 --storage <armazenamento>` |

@@ -5,6 +5,10 @@
  * server; the secret of the API token stays in the encrypted vault as
  * `proxmox.<name>` and never leaves this module except inside the transport.
  *
+ * A connection is edited in place (spec 0120): the name and the mode never
+ * change, the new data is tested in memory before anything is written, and
+ * the row and the secret are written in one transaction.
+ *
  * Every dependency on the machine comes in `ProxmoxDeps`, so the tests use a
  * temporary database, a fake `fetch` and a fake `pvesh`. Reads never create
  * the database: without one there are no connections.
@@ -252,6 +256,106 @@ export function removeConnection(name: string, deps: ProxmoxDeps = {}): ProxmoxC
   return connection;
 }
 
+/* ---------------------------------------------------------------- Edition */
+
+export interface EditConnectionInput {
+  name: string;
+  url?: string;
+  tokenId?: string;
+  /** New secret of the token; omitted, the one in the vault stays. */
+  secret?: string;
+  /** true turns the certificate check off, false turns it back on; omitted keeps it. */
+  insecure?: boolean;
+}
+
+/** One field an edition changes; the secret is only "kept" or "replaced", never its value. */
+export interface ConnectionChange {
+  field: "url" | "tokenId" | "tlsVerify" | "secret";
+  from: string | boolean | null;
+  to: string | boolean | null;
+}
+
+export interface ConnectionEditPlan {
+  before: ProxmoxConnection;
+  /** The row as it would be saved, with the test of before. */
+  after: ProxmoxConnection;
+  changes: ConnectionChange[];
+  changed: boolean;
+  /** The new address, when the stored token would start to be sent to it. */
+  tokenGoesTo?: string;
+}
+
+export interface ConnectionEditResult {
+  connection: ProxmoxConnection;
+  changed: boolean;
+  /** The test of the new data, or null when it was skipped or nothing changed. */
+  tested: ConnectionTest | null;
+  changes: ConnectionChange[];
+  tokenGoesTo?: string;
+}
+
+/** The secret in the vault, or undefined without one. */
+function savedSecret(name: string): string | undefined {
+  return listCredentials().includes(credentialName(name)) ? getCredential(credentialName(name)) : undefined;
+}
+
+function prepareEdit(input: EditConnectionInput, deps: ProxmoxDeps): { plan: ConnectionEditPlan; secret?: string } {
+  const before = requireConnection(input.name, deps);
+  if (before.mode === "local") {
+    throw error.usage(`A local connection has nothing to edit: it runs pvesh on this machine, without an address, a token or a certificate. To reach a server over the network, add another connection.`, { field: "mode", reason: "local" });
+  }
+  const url = input.url === undefined ? before.url! : normalizeUrl(input.url);
+  const tokenId = input.tokenId === undefined ? before.tokenId! : validateTokenId(input.tokenId);
+  const secret = input.secret === undefined ? undefined : validateSecret(input.secret);
+  const tlsVerify = input.insecure === undefined ? before.tlsVerify : !input.insecure;
+  const changes: ConnectionChange[] = [];
+  if (url !== before.url) changes.push({ field: "url", from: before.url, to: url });
+  if (tokenId !== before.tokenId) changes.push({ field: "tokenId", from: before.tokenId, to: tokenId });
+  if (tlsVerify !== before.tlsVerify) changes.push({ field: "tlsVerify", from: before.tlsVerify, to: tlsVerify });
+  const newSecret = secret !== undefined && secret !== savedSecret(before.name) ? secret : undefined;
+  if (newSecret !== undefined) changes.push({ field: "secret", from: "kept", to: "replaced" });
+  const { warning: _warning, ...rest } = before;
+  const after: ProxmoxConnection = { ...rest, url, tokenId, tlsVerify, ...(tlsVerify ? {} : { warning: INSECURE_WARNING }) };
+  return {
+    plan: { before, after, changes, changed: changes.length > 0, ...(url !== before.url ? { tokenGoesTo: url } : {}) },
+    ...(newSecret === undefined ? {} : { secret: newSecret }),
+  };
+}
+
+/** Checks an edition without writing or calling the server: the row before and after, and what changes. */
+export function planConnectionEdit(input: EditConnectionInput, deps: ProxmoxDeps = {}): ConnectionEditPlan {
+  return prepareEdit(input, deps).plan;
+}
+
+/**
+ * Edits a connection. With `test` (the default), the new data is tested in
+ * memory first: a failure writes nothing and says so in `details.saved`.
+ * Saved without a test, the last test and the version are cleared, since
+ * they were of the data of before.
+ */
+export async function editConnection(input: EditConnectionInput, options: { test?: boolean } = {}, deps: ProxmoxDeps = {}): Promise<ConnectionEditResult> {
+  const { plan, secret } = prepareEdit(input, deps);
+  const { after, changes, tokenGoesTo } = plan;
+  if (!plan.changed) return { connection: plan.before, changed: false, tested: null, changes };
+  let tested: ConnectionTest | null = null;
+  if (options.test !== false) {
+    const transport = apiTransport({ url: after.url!, tokenId: after.tokenId!, secret: secret ?? getCredential(credentialName(after.name)), tlsVerify: after.tlsVerify, fetch: deps.fetch });
+    try {
+      tested = await probe(transport, after.name, deps);
+    } catch (e) {
+      if (!(e instanceof ProxmoxError)) throw e;
+      throw new ProxmoxError(e.kind, `${e.message} Nothing was saved: the connection keeps its data. To save anyway, repeat with --no-test.`, { ...e.details, saved: false });
+    }
+  }
+  const saved: ProxmoxConnection = { ...after, testedAt: tested?.testedAt ?? null, version: tested?.version ?? null };
+  writing(deps, (db) => db.transaction(() => {
+    db.query("UPDATE proxmox_connections SET url = ?, token_id = ?, tls_verify = ?, tested_at = ?, version = ? WHERE name = ?").run(saved.url, saved.tokenId, saved.tlsVerify ? 1 : 0, saved.testedAt, saved.version, saved.name);
+    // Inside the transaction: a vault that fails to save rolls the row back, and the old secret stays.
+    if (secret !== undefined) setCredential(credentialName(saved.name), secret);
+  })());
+  return { connection: saved, changed: true, tested, changes, ...(tokenGoesTo ? { tokenGoesTo } : {}) };
+}
+
 /* ------------------------------------------------------------ Use and test */
 
 /** The named connection, or the only one registered (AC-012). */
@@ -288,12 +392,15 @@ const versionSchema = z.object({ version: z.string(), release: z.string().nullis
 
 /** Reads the version and the nodes and records the success on the connection. */
 export async function testConnection(name: string, deps: ProxmoxDeps = {}): Promise<ConnectionTest> {
-  const connection = requireConnection(name, deps);
-  const transport = openTransport(connection, deps);
+  const tested = await probe(openTransport(requireConnection(name, deps), deps), name, deps);
+  writing(deps, (db) => db.query("UPDATE proxmox_connections SET tested_at = ?, version = ? WHERE name = ?").run(tested.testedAt, tested.version, name));
+  return tested;
+}
+
+/** Reads the version and the nodes through a transport, without writing. */
+async function probe(transport: ProxmoxTransport, name: string, deps: ProxmoxDeps): Promise<ConnectionTest> {
   const version = versionSchema.safeParse(await transport.request("GET", "/version"));
   const nodes = z.array(z.unknown()).safeParse(await transport.request("GET", "/nodes"));
   if (!version.success || !nodes.success) throw new ProxmoxError("unexpected-response", `Connection "${name}" answered in an unexpected format: is it a Proxmox VE server?`);
-  const testedAt = (deps.now?.() ?? new Date()).toISOString();
-  writing(deps, (db) => db.query("UPDATE proxmox_connections SET tested_at = ?, version = ? WHERE name = ?").run(testedAt, version.data.version, name));
-  return { connection: name, version: version.data.version, release: version.data.release ?? null, nodes: nodes.data.length, testedAt };
+  return { connection: name, version: version.data.version, release: version.data.release ?? null, nodes: nodes.data.length, testedAt: (deps.now?.() ?? new Date()).toISOString() };
 }

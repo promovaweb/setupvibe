@@ -8,7 +8,7 @@ The module exists in the `remote`, `omarchy`, `linux` and `server` editions. The
 
 | Subject | What you see or do | Command |
 | --- | --- | --- |
-| Connections | add, list, test and remove servers | `proxmox connection` |
+| Connections | add, list, edit, test and remove servers | `proxmox connection` |
 | Nodes | state, CPU, memory, disk and uptime | `proxmox nodes` |
 | Administration of the node | show the state, the certificates, the logs and the tasks, control the services, read the list of packages again, show how to update, change the DNS and the time zone, restart and shut down | `proxmox node show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task` and `power` |
 | History of use | show the use of a node, a guest or a storage by hour, day, week, month or year, find who uses the most and tell when a storage fills | `proxmox metrics node`, `guest`, `storage`, `top` and `forecast` |
@@ -2002,6 +2002,7 @@ setupvibe server proxmox connection add pve1 --local
 - The token secret stays in the encrypted vault, `~/.setupvibe/credentials.json`, under the name `proxmox.<name>`.
 - The address, the token ID and the date of the last test stay in `~/.setupvibe/service.db`, without the secret.
 - The CLI, the TUI, the web, the API and MCP never return the secret.
+- `proxmox connection edit` changes the address, the token or the certificate check without losing the name, the history and the routes. The new data is tested before saving, and an empty secret keeps the stored one. When the certificate expires, the message says it expired.
 - `proxmox connection remove` deletes the connection and the secret. Proxmox and its machines stay untouched, and the token still exists there until you delete it.
 
 Adding a server with its secret through the API requires a web session. The API key reads the data and requests actions, but does not save a token. In MCP, the secret never goes through the call.

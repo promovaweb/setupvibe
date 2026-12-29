@@ -9,7 +9,7 @@
  */
 import type { Tone } from "../../components/state/StatusBadge.tsx";
 import { ApiError } from "../../lib/api.ts";
-import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxBootDevice, ProxmoxConnection, ProxmoxGuest, ProxmoxGuestDetail, ProxmoxGuestSettings, ProxmoxImage, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
+import type { OperationRequest, OperationView, ProxmoxBackup, ProxmoxBackupJob, ProxmoxBootDevice, ProxmoxConnection, ProxmoxConnectionEdit, ProxmoxGuest, ProxmoxGuestDetail, ProxmoxGuestSettings, ProxmoxImage, ProxmoxJobNodeResult, ProxmoxJobRunPlan, ProxmoxNewConnection, ProxmoxRetention, ProxmoxStorage } from "../../lib/types.ts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -49,8 +49,8 @@ export const guestTone = (status: string): Tone => (status === "running" ? "ok" 
 
 const FAILURES = ["unauthorized", "forbidden", "tls", "unreachable", "timeout", "not-found", "unexpected-response", "permission", "credentials"];
 
-/** Message key of why a server could not be read. */
-export const failureKey = (kind: unknown) => `pve.err.${typeof kind === "string" && FAILURES.includes(kind) ? kind : "other"}`;
+/** Message key of why a server could not be read; a certificate that expired has a text of its own (spec 0120). */
+export const failureKey = (kind: unknown, reason?: unknown) => (kind === "tls" && reason === "expired" ? "pve.err.tls-expired" : `pve.err.${typeof kind === "string" && FAILURES.includes(kind) ? kind : "other"}`);
 
 /** Why a read of one guest failed: the `kind` of the answer, or the lack of permission of a 403. */
 export const failureKind = (cause: unknown): unknown => (cause instanceof ApiError ? (cause.details?.kind ?? (cause.status === 403 ? "forbidden" : undefined)) : undefined);
@@ -114,6 +114,34 @@ export function connectionBody(values: ConnectionValues): ProxmoxNewConnection {
   if (values.mode === "local") return { name, mode: "local" };
   const secret = values.tokenSecret.trim();
   return { name, mode: "api", url: values.url.trim(), tokenId: values.tokenId.trim(), ...(secret ? { tokenSecret: secret } : {}), ...(values.insecure ? { insecure: true } : {}) };
+}
+
+/** Address as the service keeps it: https, the default port 8006 and no slash at the end; an explicit 443, which URL drops, stays. */
+function keptUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    return `${url.protocol}//${url.hostname}:${url.port || (/^https:\/\/[^/]*:0*443\/?$/i.test(raw.trim()) ? "443" : "8006")}`;
+  } catch {
+    return raw;
+  }
+}
+
+/**
+ * The body of an edition (spec 0120): only what changes, and the new address
+ * the stored token would go to. An empty secret keeps the one in the vault.
+ */
+export function editBody(saved: { url: string | null; tokenId: string | null; tlsVerify: boolean }, values: ConnectionValues): { body: ProxmoxConnectionEdit; goesTo?: string } {
+  const url = values.url.trim();
+  const tokenId = values.tokenId.trim();
+  const secret = values.tokenSecret.trim();
+  const moved = url !== "" && keptUrl(url) !== saved.url;
+  const body: ProxmoxConnectionEdit = {
+    ...(moved ? { url } : {}),
+    ...(tokenId !== saved.tokenId ? { tokenId } : {}),
+    ...(secret ? { tokenSecret: secret } : {}),
+    ...(values.insecure === saved.tlsVerify ? { insecure: values.insecure } : {}),
+  };
+  return { body, ...(moved ? { goesTo: keptUrl(url) } : {}) };
 }
 
 /** Puts the focus on a field of the form by its name, for the first error of a submit. */
