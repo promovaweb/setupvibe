@@ -1,8 +1,6 @@
 /** Groups of the sidebar that open and close, with the state of each one kept in the browser. */
-import "./dom.ts";
 import { afterEach, expect, test } from "bun:test";
-import { cleanup } from "@testing-library/react";
-import { fireEvent, mount, reset, waitFor, within, world } from "./harness.tsx";
+import { cleanup, fireEvent, mount, reset, waitFor, within, world } from "./harness.tsx";
 import { GROUPS_KEY } from "../src/components/shell/AppSidebar.tsx";
 
 afterEach(reset);

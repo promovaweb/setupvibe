@@ -1164,29 +1164,29 @@ Pending.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T029 [TEST] [TDD] [US-003] Escrever o teste RED de AC-029 (tui: galaxy e módulos) em `shared/tests/tui-ansible-tools.test.ts`, com o marcador `SPECSFY: AC-029` — Refs: AC-029, US-003, FR-010 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-ansible-tools.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T029 [TEST] [TDD] [US-003] Escrever o teste RED de AC-029 (tui: galaxy e módulos) em `shared/tests/tui-ansible-tools.test.ts`, com o marcador `SPECSFY: AC-029` — Refs: AC-029, US-003, FR-010 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-ansible-tools.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T030 [TEST] [TDD] [US-003] Escrever o teste RED de AC-030 (tui: conferência e modelos) em `shared/tests/tui-ansible-tools.test.ts`, com o marcador `SPECSFY: AC-030` — Refs: AC-030, US-003, FR-010 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-ansible-tools.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T030 [TEST] [TDD] [US-003] Escrever o teste RED de AC-030 (tui: conferência e modelos) em `shared/tests/tui-ansible-tools.test.ts`, com o marcador `SPECSFY: AC-030` — Refs: AC-030, US-003, FR-010 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-ansible-tools.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T031 [TEST] [TDD] [US-003] Escrever o teste RED de AC-031 (tui: teclas, estados e paridade) em `shared/tests/tui-ansible-tools.test.ts`, com o marcador `SPECSFY: AC-031` — Refs: AC-031, US-003, FR-010, NFR-001, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-ansible-tools.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [TEST] [TDD] [US-003] Escrever o teste RED de AC-031 (tui: teclas, estados e paridade) em `shared/tests/tui-ansible-tools.test.ts`, com o marcador `SPECSFY: AC-031` — Refs: AC-031, US-003, FR-010, NFR-001, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-ansible-tools.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código
 
@@ -1252,13 +1252,14 @@ Pending.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T039 [CODE] [US-003] Criar as partes Galaxy, Módulos, Conferência e Modelos em `shared/tui/ansible-tools.ts`, com os quadros de referência — Refs: AC-029, AC-030, AC-031, US-003, FR-010, NFR-001, NFR-004 — Depends: T029, T030, T031, T038
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-ansible-tools.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T039 [CODE] [US-003] Criar as partes Galaxy, Módulos, Conferência e Modelos em `shared/tui/ansible-tools.ts`, com os quadros de referência — Refs: AC-029, AC-030, AC-031, US-003, FR-010, NFR-001, NFR-004 — Depends: T029, T030, T031, T038
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-ansible-tools.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T039","refs":["AC-029","AC-030","AC-031","US-003","FR-010","NFR-001","NFR-004"],"files":["shared/tui/ansible-tools.ts"],"commands":[{"run":"bun test shared/tests/tui-ansible-tools.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 #### Fase 3 — Manuais e ensaio
 
