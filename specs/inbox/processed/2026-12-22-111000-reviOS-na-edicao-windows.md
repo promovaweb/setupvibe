@@ -2,9 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Origem | Pedido do Luiz no Claude Code |
 | Capturada em | 2026-12-22 11:10 |
+| Spec derivada | SPEC-0116: specs/completed/0116-windows-revios/spec.md |
+| Processada em | 2026-12-29T10:35:01Z |
 
 ## Texto original
 

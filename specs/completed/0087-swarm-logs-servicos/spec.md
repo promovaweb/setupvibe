@@ -73,7 +73,7 @@ ganham as tools do MCP que faltam.
   `shared/service/sources/docker.ts`, `shared/tui/docker.ts`,
   `web/src/modules/docker/DockerPage.tsx`, `shared/mcp/tools.ts`.
 - Pedido do Luiz em 22/12/2026, na captura
-  `specs/inbox/2026-12-22-170049-gestao-docker-swarm-web.md`.
+  `specs/inbox/processed/2026-12-22-170049-gestao-docker-swarm-web.md`.
 
 #### Documentação consultada
 

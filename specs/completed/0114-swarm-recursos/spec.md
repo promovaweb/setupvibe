@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0114 |
 | Slug | 0114-swarm-recursos |
-| Status | Defined |
+| Status | Complete |
 | Effort | 9 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Fecha a gestão do Swarm das specs 0087 a 0089 com cinco tipos de objeto: dois módulos de lógica novos, uns vinte e cinco commands, nove rotas de leitura, duas rotas próprias de escrita com valor pelo stdin, as operações com confirmação digitada, duas tools no MCP, três coleções e seis páginas novas na web com mockup e Storybook, três coleções e os formulários na TUI, e manuais de quatro edições em dois idiomas. Esvaziar ou rebaixar o nó errado tira serviços do ar ou o cluster da maioria, e o token de entrada e o valor dos segredos não podem vazar por nenhuma superfície. Sem tabela nova. |
@@ -13,8 +13,8 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Plan Gate | Passed |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (coleções Nós, Segredos e Configs, páginas de nó, de entrada no cluster, de segredo, de config e de criação na web; coleções e formulários na tela Docker da TUI) |
 | Atualizada em | 2026-12-29 |
@@ -83,7 +83,7 @@ o token de entrada ou o valor de um segredo apareça fora da CLI.
 
 #### Fontes e contexto consultados
 
-- `specs/inbox/2026-12-22-170049-gestao-docker-swarm-web.md` (escolha do
+- `specs/inbox/processed/2026-12-22-170049-gestao-docker-swarm-web.md` (escolha do
   Luiz e adendo do MCP).
 - `specs/completed/0084-docker-swarm-portainer-stack/`,
   `0087-swarm-logs-servicos/`, `0088-swarm-stacks/` e
@@ -1305,22 +1305,22 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-006, AC-025, AC-028 | Unidade | `shared/tests/docker-nodes.test.ts` | Pending |
-| FR-002 | AC-002, AC-003, AC-004, AC-005, AC-013 | Unidade | `shared/tests/docker-nodes.test.ts` | Pending |
-| FR-003 | AC-007, AC-008, AC-009, AC-025, AC-028 | Unidade | `shared/tests/docker-nodes.test.ts` | Pending |
-| FR-004 | AC-010, AC-011, AC-013 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Pending |
-| FR-005 | AC-012, AC-013, AC-026, AC-029 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Pending |
-| FR-006 | AC-013, AC-014, AC-015, AC-016 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Pending |
-| FR-007 | AC-013, AC-017, AC-018 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Pending |
-| FR-008 | AC-019, AC-020, AC-021 | Integração | `shared/tests/docker-swarm-api.test.ts` | Pending |
-| FR-009 | AC-022, AC-023, AC-024 | Integração | `shared/tests/docker-swarm-mcp.test.ts` | Pending |
-| FR-010 | AC-025, AC-026, AC-027 | Componente | `web/tests/modules/docker-swarm.test.tsx` | Pending |
-| FR-011 | AC-028, AC-029, AC-030 | Componente | `shared/tests/tui-docker-swarm.test.ts` | Pending |
-| NFR-001 | AC-006, AC-013, AC-021, AC-027 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Pending |
-| NFR-002 | AC-002, AC-003, AC-005, AC-023, AC-024 | Unidade | `shared/tests/docker-nodes.test.ts` | Pending |
-| NFR-003 | AC-007, AC-008, AC-009, AC-014, AC-015, AC-020, AC-022, AC-026, AC-029 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Pending |
-| NFR-004 | AC-017, AC-018, AC-026, AC-027 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Pending |
-| NFR-005 | AC-024, AC-028, AC-030 | Integração | `shared/tests/docker-swarm-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-006, AC-025, AC-028 | Unidade | `shared/tests/docker-nodes.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-002 | AC-002, AC-003, AC-004, AC-005, AC-013 | Unidade | `shared/tests/docker-nodes.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-003 | AC-007, AC-008, AC-009, AC-025, AC-028 | Unidade | `shared/tests/docker-nodes.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-004 | AC-010, AC-011, AC-013 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-005 | AC-012, AC-013, AC-026, AC-029 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-006 | AC-013, AC-014, AC-015, AC-016 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-007 | AC-013, AC-017, AC-018 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-008 | AC-019, AC-020, AC-021 | Integração | `shared/tests/docker-swarm-api.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-009 | AC-022, AC-023, AC-024 | Integração | `shared/tests/docker-swarm-mcp.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-010 | AC-025, AC-026, AC-027 | Componente | `web/tests/modules/docker-swarm.test.tsx` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-011 | AC-028, AC-029, AC-030 | Componente | `shared/tests/tui-docker-swarm.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-001 | AC-006, AC-013, AC-021, AC-027 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-002 | AC-002, AC-003, AC-005, AC-023, AC-024 | Unidade | `shared/tests/docker-nodes.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-003 | AC-007, AC-008, AC-009, AC-014, AC-015, AC-020, AC-022, AC-026, AC-029 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-004 | AC-017, AC-018, AC-026, AC-027 | Unidade | `shared/tests/docker-swarm-objects.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-005 | AC-024, AC-028, AC-030 | Integração | `shared/tests/docker-swarm-mcp.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
 
 ### 13. Validações
 
@@ -1347,335 +1347,345 @@ Pending.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (listar e ver os nós) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (listar e ver os nós) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (mudar a disponibilidade de um nó) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-002, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (mudar a disponibilidade de um nó) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-002, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (promover e rebaixar sem perder a maioria) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-002, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (promover e rebaixar sem perder a maioria) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-002, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (etiquetas de nó) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (etiquetas de nó) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [TEST] [TDD] [US-001] Escrever o teste RED de AC-005 (remover um nó) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-001, FR-002, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [TEST] [TDD] [US-001] Escrever o teste RED de AC-005 (remover um nó) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-001, FR-002, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [TEST] [TDD] [US-001] Escrever o teste RED de AC-006 (fora de Swarm ou num worker) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-001, FR-001, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T006 [TEST] [TDD] [US-001] Escrever o teste RED de AC-006 (fora de Swarm ou num worker) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-001, FR-001, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (explicar como entrar no cluster) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-003, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (explicar como entrar no cluster) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-003, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (mostrar o token só num terminal) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-003, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (mostrar o token só num terminal) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-003, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (trocar o token) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-003, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (trocar o token) em `shared/tests/docker-nodes.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-003, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T010 [TEST] [TDD] [US-003] Escrever o teste RED de AC-010 (ver uma rede e quem usa) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-003, FR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T010 [TEST] [TDD] [US-003] Escrever o teste RED de AC-010 (ver uma rede e quem usa) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-003, FR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T011 [TEST] [TDD] [US-003] Escrever o teste RED de AC-011 (criar uma rede) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-003, FR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T011 [TEST] [TDD] [US-003] Escrever o teste RED de AC-011 (criar uma rede) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-003, FR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (ver e criar um volume) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-003, FR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (ver e criar um volume) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-003, FR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T013 [TEST] [TDD] [US-003] Escrever o teste RED de AC-013 (valores recusados antes de enviar) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-003, FR-002, FR-004, FR-005, FR-006, FR-007, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T013 [TEST] [TDD] [US-003] Escrever o teste RED de AC-013 (valores recusados antes de enviar) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-003, FR-002, FR-004, FR-005, FR-006, FR-007, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T014 [TEST] [TDD] [US-004] Escrever o teste RED de AC-014 (listar e ver segredos) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-004, FR-006, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T014 [TEST] [TDD] [US-004] Escrever o teste RED de AC-014 (listar e ver segredos) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-004, FR-006, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T015 [TEST] [TDD] [US-004] Escrever o teste RED de AC-015 (criar um segredo) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-015` — Refs: AC-015, US-004, FR-006, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T015 [TEST] [TDD] [US-004] Escrever o teste RED de AC-015 (criar um segredo) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-015` — Refs: AC-015, US-004, FR-006, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T016 [TEST] [TDD] [US-004] Escrever o teste RED de AC-016 (remover um segredo) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-004, FR-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T016 [TEST] [TDD] [US-004] Escrever o teste RED de AC-016 (remover um segredo) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-004, FR-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (listar e ver configs) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-004, FR-007, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (listar e ver configs) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-004, FR-007, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (criar e remover uma config) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-004, FR-007, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (criar e remover uma config) em `shared/tests/docker-swarm-objects.test.ts`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-004, FR-007, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T019 [TEST] [TDD] [US-005] Escrever o teste RED de AC-019 (leituras pela API) em `shared/tests/docker-swarm-api.test.ts`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-005, FR-008 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [TEST] [TDD] [US-005] Escrever o teste RED de AC-019 (leituras pela API) em `shared/tests/docker-swarm-api.test.ts`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-005, FR-008 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-005] Escrever o teste RED de AC-020 (escritas pela API) em `shared/tests/docker-swarm-api.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-005, FR-008, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-005] Escrever o teste RED de AC-020 (escritas pela API) em `shared/tests/docker-swarm-api.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-005, FR-008, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T021 [TEST] [TDD] [US-005] Escrever o teste RED de AC-021 (aPI: erros) em `shared/tests/docker-swarm-api.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-005, FR-008, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T021 [TEST] [TDD] [US-005] Escrever o teste RED de AC-021 (aPI: erros) em `shared/tests/docker-swarm-api.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-005, FR-008, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T022 [TEST] [TDD] [US-005] Escrever o teste RED de AC-022 (mCP: leituras) em `shared/tests/docker-swarm-mcp.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-005, FR-009, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T022 [TEST] [TDD] [US-005] Escrever o teste RED de AC-022 (mCP: leituras) em `shared/tests/docker-swarm-mcp.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-005, FR-009, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T023 [TEST] [TDD] [US-005] Escrever o teste RED de AC-023 (mCP: ações com plano por padrão) em `shared/tests/docker-swarm-mcp.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-005, FR-009, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T023 [TEST] [TDD] [US-005] Escrever o teste RED de AC-023 (mCP: ações com plano por padrão) em `shared/tests/docker-swarm-mcp.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-005, FR-009, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T024 [TEST] [TDD] [US-005] Escrever o teste RED de AC-024 (mCP: o que não existe, edições e paridade) em `shared/tests/docker-swarm-mcp.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-005, FR-009, NFR-002, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [TEST] [TDD] [US-005] Escrever o teste RED de AC-024 (mCP: o que não existe, edições e paridade) em `shared/tests/docker-swarm-mcp.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-005, FR-009, NFR-002, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T025 [TEST] [TDD] [US-005] Escrever o teste RED de AC-025 (web: nós e entrada no cluster) em `web/tests/modules/docker-swarm.test.tsx`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-005, FR-001, FR-003, FR-010 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T025 [TEST] [TDD] [US-005] Escrever o teste RED de AC-025 (web: nós e entrada no cluster) em `web/tests/modules/docker-swarm.test.tsx`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-005, FR-001, FR-003, FR-010 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T026 [TEST] [TDD] [US-005] Escrever o teste RED de AC-026 (web: redes, volumes, segredos e configs) em `web/tests/modules/docker-swarm.test.tsx`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-005, FR-005, FR-010, NFR-003, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T026 [TEST] [TDD] [US-005] Escrever o teste RED de AC-026 (web: redes, volumes, segredos e configs) em `web/tests/modules/docker-swarm.test.tsx`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-005, FR-005, FR-010, NFR-003, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T027 [TEST] [TDD] [US-005] Escrever o teste RED de AC-027 (web: estados e endereços) em `web/tests/modules/docker-swarm.test.tsx`, com o marcador `SPECSFY: AC-027` — Refs: AC-027, US-005, FR-010, NFR-001, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T027 [TEST] [TDD] [US-005] Escrever o teste RED de AC-027 (web: estados e endereços) em `web/tests/modules/docker-swarm.test.tsx`, com o marcador `SPECSFY: AC-027` — Refs: AC-027, US-005, FR-010, NFR-001, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T028 [TEST] [TDD] [US-005] Escrever o teste RED de AC-028 (tUI: nós e entrada no cluster) em `shared/tests/tui-docker-swarm.test.ts`, com o marcador `SPECSFY: AC-028` — Refs: AC-028, US-005, FR-001, FR-003, FR-011, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T028 [TEST] [TDD] [US-005] Escrever o teste RED de AC-028 (tUI: nós e entrada no cluster) em `shared/tests/tui-docker-swarm.test.ts`, com o marcador `SPECSFY: AC-028` — Refs: AC-028, US-005, FR-001, FR-003, FR-011, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-docker-swarm.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T029 [TEST] [TDD] [US-005] Escrever o teste RED de AC-029 (tUI: redes, volumes, segredos e configs) em `shared/tests/tui-docker-swarm.test.ts`, com o marcador `SPECSFY: AC-029` — Refs: AC-029, US-005, FR-005, FR-011, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T029 [TEST] [TDD] [US-005] Escrever o teste RED de AC-029 (tUI: redes, volumes, segredos e configs) em `shared/tests/tui-docker-swarm.test.ts`, com o marcador `SPECSFY: AC-029` — Refs: AC-029, US-005, FR-005, FR-011, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-docker-swarm.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T030 [TEST] [TDD] [US-005] Escrever o teste RED de AC-030 (tUI: teclas, estados e quadros) em `shared/tests/tui-docker-swarm.test.ts`, com o marcador `SPECSFY: AC-030` — Refs: AC-030, US-005, FR-011, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T030 [TEST] [TDD] [US-005] Escrever o teste RED de AC-030 (tUI: teclas, estados e quadros) em `shared/tests/tui-docker-swarm.test.ts`, com o marcador `SPECSFY: AC-030` — Refs: AC-030, US-005, FR-011, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-docker-swarm.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código, por história
 
-- [ ] T031 [CODE] [US-001] Implementar a leitura dos nós e das tarefas, o estado do Swarm (ativo, fora de Swarm, worker), a conta de maioria, os planos e a execução de disponibilidade, papel, etiquetas e remoção de nó, e a leitura da entrada no cluster com a troca do token em `shared/docker/nodes.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-013, US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [CODE] [US-001] Implementar a leitura dos nós e das tarefas, o estado do Swarm (ativo, fora de Swarm, worker), a conta de maioria, os planos e a execução de disponibilidade, papel, etiquetas e remoção de nó, e a leitura da entrada no cluster com a troca do token em `shared/docker/nodes.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-013, US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T031","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-013","US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","NFR-003"],"files":["shared/docker/nodes.ts"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T032 [CODE] [US-004] Implementar o detalhe e a criação de rede e de volume, a leitura, a criação e a remoção de segredo e de config, quem usa cada objeto e as validações de nome, sub-rede, etiqueta e tamanho em `shared/docker/swarm-objects.ts`, sem o valor do segredo nem o conteúdo da config no registro — Refs: AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, US-003, US-004, FR-002, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T032 [CODE] [US-004] Implementar o detalhe e a criação de rede e de volume, a leitura, a criação e a remoção de segredo e de config, quem usa cada objeto e as validações de nome, sub-rede, etiqueta e tamanho em `shared/docker/swarm-objects.ts`, sem o valor do segredo nem o conteúdo da config no registro — Refs: AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, US-003, US-004, FR-002, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T032","refs":["AC-010","AC-011","AC-012","AC-013","AC-014","AC-015","AC-016","AC-017","AC-018","US-003","US-004","FR-002","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-003","NFR-004"],"files":["shared/docker/swarm-objects.ts"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T033 [CODE] [US-001] Registrar os commands `docker nodes`, `docker node show|availability|promote|demote|label add|label remove|remove`, `docker swarm join|rotate`, `docker network show|create`, `docker volume show|create`, `docker secrets`, `docker secret show|create|remove`, `docker configs` e `docker config show|create|remove` em `shared/commands/docker-swarm.ts`, montados no `dockerCommand` de `shared/commands/docker.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts shared/tests/docker-swarm-objects.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T033 [CODE] [US-001] Registrar os commands `docker nodes`, `docker node show|availability|promote|demote|label add|label remove|remove`, `docker swarm join|rotate`, `docker network show|create`, `docker volume show|create`, `docker secrets`, `docker secret show|create|remove`, `docker configs` e `docker config show|create|remove` em `shared/commands/docker-swarm.ts`, montados no `dockerCommand` de `shared/commands/docker.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-nodes.test.ts shared/tests/docker-swarm-objects.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-012","AC-013","AC-014","AC-015","AC-016","AC-017","AC-018","US-001","US-002","US-003","US-004","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","NFR-003","NFR-004"],"files":["shared/commands/docker-swarm.ts","shared/commands/docker.ts"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T034 [CODE] [US-005] Expor as rotas de leitura e as rotas `POST /api/v1/docker/secrets` e `POST /api/v1/docker/configs` (só sessão, valor pelo stdin do executor) em `shared/service/api/routes/docker.ts`, aceitar as operações sem valor com `--confirm-name` e recusar as de criar segredo e config em `shared/service/api/operations/catalog.ts`, e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-006, AC-009, AC-015, AC-018, AC-019, AC-020, AC-021, US-001, US-002, US-004, US-005, FR-001, FR-003, FR-006, FR-007, FR-008, NFR-001, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T034 [CODE] [US-005] Expor as rotas de leitura e as rotas `POST /api/v1/docker/secrets` e `POST /api/v1/docker/configs` (só sessão, valor pelo stdin do executor) em `shared/service/api/routes/docker.ts`, aceitar as operações sem valor com `--confirm-name` e recusar as de criar segredo e config em `shared/service/api/operations/catalog.ts`, e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-006, AC-009, AC-015, AC-018, AC-019, AC-020, AC-021, US-001, US-002, US-004, US-005, FR-001, FR-003, FR-006, FR-007, FR-008, NFR-001, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T034","refs":["AC-006","AC-009","AC-015","AC-018","AC-019","AC-020","AC-021","US-001","US-002","US-004","US-005","FR-001","FR-003","FR-006","FR-007","FR-008","NFR-001","NFR-003","NFR-004"],"files":["shared/service/api/routes/docker.ts","shared/service/api/operations/catalog.ts","shared/service/api/openapi.ts"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T035 [CODE] [US-005] Registrar as tools `docker_swarm` e `docker_swarm_action` em `shared/mcp/tools.ts`, os commands novos com rota, tool e tecla em `shared/parity.ts` (teclas da seção 17, DEC-009), e atualizar as contagens em `shared/tests/mcp-tools.test.ts` e `shared/tests/docker-mcp-parity.test.ts` — Refs: AC-022, AC-023, AC-024, AC-030, US-005, FR-009, FR-011, NFR-002, NFR-003, NFR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-mcp.test.ts shared/tests/mcp-tools.test.ts shared/tests/docker-mcp-parity.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T035 [CODE] [US-005] Registrar as tools `docker_swarm` e `docker_swarm_action` em `shared/mcp/tools.ts`, os commands novos com rota, tool e tecla em `shared/parity.ts` (teclas da seção 17, DEC-009), e atualizar as contagens em `shared/tests/mcp-tools.test.ts` e `shared/tests/docker-mcp-parity.test.ts` — Refs: AC-022, AC-023, AC-024, AC-030, US-005, FR-009, FR-011, NFR-002, NFR-003, NFR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm-mcp.test.ts shared/tests/mcp-tools.test.ts shared/tests/docker-mcp-parity.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T035","refs":["AC-022","AC-023","AC-024","AC-030","US-005","FR-009","FR-011","NFR-002","NFR-003","NFR-005"],"files":["shared/mcp/tools.ts","shared/parity.ts","shared/tests/mcp-tools.test.ts","shared/tests/docker-mcp-parity.test.ts"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 #### Fase de interface
 
-- [ ] T036 [CODE] [US-005] Implementar as coleções Nós, Segredos e Configs em `web/src/modules/docker/collections.tsx`, cada uma num DataGrid com coluna ID e a linha como link que abre a tela de detalhe para consultar, a página do nó em `NodePage.tsx` com os diálogos em `node-dialogs.tsx` (formulário de edição para alterar disponibilidade, papel e etiquetas, e a remoção com o nome digitado) e a página de entrada em `JoinPage.tsx`, com os endereços em `routes.ts` e `web/src/app/App.tsx`, as stories em `web/src/components/docker/` e os dados em `mockup/data/docker.ts` e `mockup/routes.json` — Refs: AC-025, AC-027, US-005, FR-001, FR-003, FR-010, NFR-001, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+- [x] T036 [CODE] [US-005] Implementar as coleções Nós, Segredos e Configs em `web/src/modules/docker/collections.tsx`, cada uma num DataGrid com coluna ID e a linha como link que abre a tela de detalhe para consultar, a página do nó em `NodePage.tsx` com os diálogos em `node-dialogs.tsx` (formulário de edição para alterar disponibilidade, papel e etiquetas, e a remoção com o nome digitado) e a página de entrada em `JoinPage.tsx`, com os endereços em `routes.ts` e `web/src/app/App.tsx`, as stories em `web/src/components/docker/` e os dados em `mockup/data/docker.ts` e `mockup/routes.json` — Refs: AC-025, AC-027, US-005, FR-001, FR-003, FR-010, NFR-001, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  <!-- specsfy:evidence {"task":"T036","refs":["AC-025","AC-027","US-005","FR-001","FR-003","FR-010","NFR-001","NFR-004"],"files":["web/src/modules/docker/collections.tsx","web/src/modules/docker/NodePage.tsx","web/src/modules/docker/node-dialogs.tsx","web/src/modules/docker/JoinPage.tsx","web/src/modules/docker/routes.ts","web/src/app/App.tsx","web/src/components/docker/LogHistory.stories.tsx","web/src/components/docker/SwarmUnavailable.stories.tsx","mockup/data/docker.ts","mockup/routes.json"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T037 [CODE] [US-005] Implementar o formulário de criação aberto pela ação de criar em `web/src/modules/docker/CreatePage.tsx`, as páginas de segredo e de config em `SecretPage.tsx` e `ConfigPage.tsx` com o botão de remover e a recusa quando o objeto está em uso, quem usa em `DockerResourcePage.tsx`, a leitura em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts` e os textos em `web/src/modules/docker/swarm-messages.ts`, com stories e mockup, e registrar em `INTERFACE.md` os blocos e componentes usados — Refs: AC-026, AC-027, US-005, FR-005, FR-010, NFR-001, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+- [x] T037 [CODE] [US-005] Implementar o formulário de criação aberto pela ação de criar em `web/src/modules/docker/CreatePage.tsx`, as páginas de segredo e de config em `SecretPage.tsx` e `ConfigPage.tsx` com o botão de remover e a recusa quando o objeto está em uso, quem usa em `DockerResourcePage.tsx`, a leitura em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts` e os textos em `web/src/modules/docker/swarm-messages.ts`, com stories e mockup, e registrar em `INTERFACE.md` os blocos e componentes usados — Refs: AC-026, AC-027, US-005, FR-005, FR-010, NFR-001, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  <!-- specsfy:evidence {"task":"T037","refs":["AC-026","AC-027","US-005","FR-005","FR-010","NFR-001","NFR-003","NFR-004"],"files":["web/src/modules/docker/CreatePage.tsx","web/src/modules/docker/SecretPage.tsx","web/src/modules/docker/ConfigPage.tsx","web/src/modules/docker/DockerResourcePage.tsx","web/src/lib/api.ts","web/src/lib/types.ts","web/src/modules/docker/swarm-messages.ts","INTERFACE.md"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-swarm.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2b — TUI
 
-- [ ] T038 [CODE] [US-005] Implementar as coleções Nós, Segredos e Configs, o painel de entrada, as ações de nó e os formulários de criação na TUI em `shared/tui/docker-swarm.ts`, a ligação em `shared/tui/docker.ts`, os textos em `shared/tui/i18n.ts` e os quadros em `shared/tests/tui-frames/docker-swarm-*.txt` — Refs: AC-028, AC-029, AC-030, US-005, FR-001, FR-003, FR-005, FR-011, NFR-003, NFR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T038 [CODE] [US-005] Implementar as coleções Nós, Segredos e Configs, o painel de entrada, as ações de nó e os formulários de criação na TUI em `shared/tui/docker-swarm.ts`, a ligação em `shared/tui/docker.ts`, os textos em `shared/tui/i18n.ts` e os quadros em `shared/tests/tui-frames/docker-swarm-*.txt` — Refs: AC-028, AC-029, AC-030, US-005, FR-001, FR-003, FR-005, FR-011, NFR-003, NFR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-docker-swarm.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T038","refs":["AC-028","AC-029","AC-030","US-005","FR-001","FR-003","FR-005","FR-011","NFR-003","NFR-005"],"files":["shared/tui/docker-swarm.ts","shared/tui/docker.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T039 [DOC] [US-005] Documentar os commands, as tools, as rotas, as telas e as teclas nos manuais das quatro edições com Docker (`linux`, `remote`, `server` e `omarchy`) em português e inglês (`<edição>/docs/{cli,mcp,tui}.md` e `<edição>/docs/en/`), em `docs/comandos.md`, em `docs/user/12-servico-web-api-e-mcp.md` e nas páginas novas `docs/conceitos/docker-swarm.md` e `docs/en/concepts/docker-swarm.md` — Refs: AC-007, AC-008, AC-019, AC-020, AC-022, AC-025, AC-028, US-002, US-005, FR-001, FR-003, FR-008, FR-009, FR-010, FR-011, NFR-003, NFR-005 — Depends: T031, T032, T033, T034, T035, T036, T037, T038
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T039 [DOC] [US-005] Documentar os commands, as tools, as rotas, as telas e as teclas nos manuais das quatro edições com Docker (`linux`, `remote`, `server` e `omarchy`) em português e inglês (`<edição>/docs/{cli,mcp,tui}.md` e `<edição>/docs/en/`), em `docs/comandos.md`, em `docs/user/12-servico-web-api-e-mcp.md` e nas páginas novas `docs/conceitos/docker-swarm.md` e `docs/en/concepts/docker-swarm.md` — Refs: AC-007, AC-008, AC-019, AC-020, AC-022, AC-025, AC-028, US-002, US-005, FR-001, FR-003, FR-008, FR-009, FR-010, FR-011, NFR-003, NFR-005 — Depends: T031, T032, T033, T034, T035, T036, T037, T038
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T039","refs":["AC-007","AC-008","AC-019","AC-020","AC-022","AC-025","AC-028","US-002","US-005","FR-001","FR-003","FR-008","FR-009","FR-010","FR-011","NFR-003","NFR-005"],"files":["docs/comandos.md","docs/user/12-servico-web-api-e-mcp.md","docs/conceitos/docker-swarm.md","docs/en/concepts/docker-swarm.md"],"commands":[{"run":"bun test ./shared/tests/docker-nodes.test.ts ./shared/tests/docker-swarm-objects.test.ts ./shared/tests/docker-swarm-api.test.ts ./shared/tests/docker-swarm-mcp.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-swarm.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T040 [TEST] [US-005] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/docker-swarm-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-024, AC-030, US-005, NFR-005 — Depends: T039
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T040 [TEST] [US-005] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/docker-swarm-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-024, AC-030, US-005, NFR-005 — Depends: T039
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T040","refs":["AC-024","AC-030","US-005","NFR-005"],"files":["shared/tests/docker-swarm-mcp.test.ts"],"commands":[{"run":"bun run validate, em partes na cópia limpa de 2a7a0d51: 6.086 testes, 0 falhas","exit":0},{"run":"bun run coverage: linhas 95,93%, funções 88,85%","exit":0},{"run":"bun run docs:coverage: 100%","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -1798,13 +1808,13 @@ DEC-009, que o lote 4 implementa sem mudar a tabela.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

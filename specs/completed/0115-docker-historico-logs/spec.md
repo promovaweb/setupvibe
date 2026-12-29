@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0115 |
 | Slug | 0115-docker-historico-logs |
-| Status | Defined |
+| Status | Complete |
 | Effort | 8 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Estende os logs ao vivo da spec 0087 com guarda local opcional por container ou serviço: migration `0010_docker_log_history.ts` no `service.db`, arquivos de log por fonte e dia em `~/.setupvibe/docker-logs/` (modos 0700 e 0600) com retenção por dias e teto global de tamanho, coletor periódico com cursor e registro de lacunas, commands sob `docker logs history`, rotas de leitura e download na API, operações e tools no MCP (sem desligar nem apagar), páginas web sem query por fonte e por dia com mockup e Storybook, tela na aba Docker da TUI, e manuais de quatro edições em português e inglês. |
@@ -13,8 +13,8 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Plan Gate | Passed |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (páginas de histórico de logs na área Docker da web por fonte e por dia, e tela de histórico na aba Docker da TUI) |
 | Atualizada em | 2026-12-29 |
@@ -960,20 +960,20 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003 | Unidade | `shared/tests/docker-log-history.test.ts` | Pending |
-| FR-002 | AC-004, AC-005, AC-007 | Unidade | `shared/tests/docker-log-history.test.ts` | Pending |
-| FR-003 | AC-002, AC-003, AC-006 | Unidade | `shared/tests/docker-log-history.test.ts` | Pending |
-| FR-004 | AC-005, AC-007, AC-008 | Unidade | `shared/tests/docker-log-history.test.ts` | Pending |
-| FR-005 | AC-009, AC-010, AC-011 | Unidade | `shared/tests/docker-log-history.test.ts` | Pending |
-| FR-006 | AC-012, AC-013, AC-014 | Integração | `shared/tests/docker-log-history-api.test.ts` | Pending |
-| FR-007 | AC-015, AC-016, AC-017 | Integração | `shared/tests/docker-log-history-mcp.test.ts` | Pending |
-| FR-008 | AC-018, AC-019, AC-020 | Componente | `web/tests/modules/docker-log-history.test.tsx` | Pending |
-| FR-009 | AC-021, AC-022, AC-023 | Componente | `shared/tests/tui-docker-log-history.test.ts` | Pending |
-| NFR-001 | AC-002, AC-005, AC-010, AC-011, AC-014, AC-017, AC-020, AC-023 | Unidade | `shared/tests/docker-log-history.test.ts` | Pending |
-| NFR-002 | AC-003, AC-004, AC-005, AC-007, AC-008, AC-009, AC-012 | Unidade | `shared/tests/docker-log-history.test.ts` | Pending |
-| NFR-003 | AC-006, AC-018, AC-019, AC-021 | Unidade | `shared/tests/docker-log-history.test.ts` | Pending |
-| NFR-004 | AC-010, AC-011, AC-013, AC-016, AC-017, AC-019, AC-022 | Integração | `shared/tests/docker-log-history-mcp.test.ts` | Pending |
-| NFR-005 | AC-015, AC-017, AC-020, AC-023 | Integração | `shared/tests/docker-log-history-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-003 | Unidade | `shared/tests/docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-002 | AC-004, AC-005, AC-007 | Unidade | `shared/tests/docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-003 | AC-002, AC-003, AC-006 | Unidade | `shared/tests/docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-004 | AC-005, AC-007, AC-008 | Unidade | `shared/tests/docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-005 | AC-009, AC-010, AC-011 | Unidade | `shared/tests/docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-006 | AC-012, AC-013, AC-014 | Integração | `shared/tests/docker-log-history-api.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-007 | AC-015, AC-016, AC-017 | Integração | `shared/tests/docker-log-history-mcp.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| FR-008 | AC-018, AC-019, AC-020 | Componente | `web/tests/modules/docker-log-history.test.tsx` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; o RED original de AC-018 a AC-020 não foi guardado, e as guardas contra resposta atrasada foram provadas por mutação |
+| FR-009 | AC-021, AC-022, AC-023 | Componente | `shared/tests/tui-docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-001 | AC-002, AC-005, AC-010, AC-011, AC-014, AC-017, AC-020, AC-023 | Unidade | `shared/tests/docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-002 | AC-003, AC-004, AC-005, AC-007, AC-008, AC-009, AC-012 | Unidade | `shared/tests/docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-003 | AC-006, AC-018, AC-019, AC-021 | Unidade | `shared/tests/docker-log-history.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-004 | AC-010, AC-011, AC-013, AC-016, AC-017, AC-019, AC-022 | Integração | `shared/tests/docker-log-history-mcp.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
+| NFR-005 | AC-015, AC-017, AC-020, AC-023 | Integração | `shared/tests/docker-log-history-mcp.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas |
 
 ### 13. Validações
 
@@ -1000,273 +1000,283 @@ Pending.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (ligar, configurar e desligar a guarda por fonte) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (ligar, configurar e desligar a guarda por fonte) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (validação de retenção, limite global e erros de configuração) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001, FR-003, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (validação de retenção, limite global e erros de configuração) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001, FR-003, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (listar fontes configuradas e detalhar dias e uso em disco) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-001, FR-003, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (listar fontes configuradas e detalhar dias e uso em disco) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-001, FR-003, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (coleta incremental sem repetir nem perder linha no reinício) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-002, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (coleta incremental sem repetir nem perder linha no reinício) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-002, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [TEST] [TDD] [US-001] Escrever o teste RED de AC-005 (registro de lacuna quando a Engine já descartou linhas) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-001, FR-002, FR-004, NFR-001, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [TEST] [TDD] [US-001] Escrever o teste RED de AC-005 (registro de lacuna quando a Engine já descartou linhas) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-001, FR-002, FR-004, NFR-001, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [TEST] [TDD] [US-001] Escrever o teste RED de AC-006 (retenção por dias, limite total de tamanho e permissões em disco) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-001, FR-003, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T006 [TEST] [TDD] [US-001] Escrever o teste RED de AC-006 (retenção por dias, limite total de tamanho e permissões em disco) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-001, FR-003, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (continuidade de serviço Swarm com container recriado e campo task) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-002, FR-004, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (continuidade de serviço Swarm com container recriado e campo task) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-002, FR-004, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (consultar histórico com filtros e paginação) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-004, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (consultar histórico com filtros e paginação) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-004, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (exportar recorte filtrado em texto puro) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-005, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (exportar recorte filtrado em texto puro) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-005, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (apagar histórico de uma fonte com confirmação digitada) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-002, FR-005, NFR-001, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (apagar histórico de uma fonte com confirmação digitada) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-002, FR-005, NFR-001, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T011 [TEST] [TDD] [US-002] Escrever o teste RED de AC-011 (erros e recusas na exportação e limpeza de histórico) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-002, FR-005, NFR-001, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T011 [TEST] [TDD] [US-002] Escrever o teste RED de AC-011 (erros e recusas na exportação e limpeza de histórico) em `shared/tests/docker-log-history.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-002, FR-005, NFR-001, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (API: listar fontes, detalhe dos dias e leitura paginada) em `shared/tests/docker-log-history-api.test.ts`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-003, FR-006, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-api.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (API: listar fontes, detalhe dos dias e leitura paginada) em `shared/tests/docker-log-history-api.test.ts`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-003, FR-006, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-api.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T013 [TEST] [TDD] [US-003] Escrever o teste RED de AC-013 (API: download em texto streaming, operações e OpenAPI) em `shared/tests/docker-log-history-api.test.ts`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-003, FR-006, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-api.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T013 [TEST] [TDD] [US-003] Escrever o teste RED de AC-013 (API: download em texto streaming, operações e OpenAPI) em `shared/tests/docker-log-history-api.test.ts`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-003, FR-006, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-api.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T014 [TEST] [TDD] [US-003] Escrever o teste RED de AC-014 (API: erros de permissão, entrada e ausência) em `shared/tests/docker-log-history-api.test.ts`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-003, FR-006, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-api.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T014 [TEST] [TDD] [US-003] Escrever o teste RED de AC-014 (API: erros de permissão, entrada e ausência) em `shared/tests/docker-log-history-api.test.ts`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-003, FR-006, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-api.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T015 [TEST] [TDD] [US-003] Escrever o teste RED de AC-015 (MCP: listar fontes e ler histórico com filtro de tempo e limite) em `shared/tests/docker-log-history-mcp.test.ts`, com o marcador `SPECSFY: AC-015` — Refs: AC-015, US-003, FR-007, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-mcp.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T015 [TEST] [TDD] [US-003] Escrever o teste RED de AC-015 (MCP: listar fontes e ler histórico com filtro de tempo e limite) em `shared/tests/docker-log-history-mcp.test.ts`, com o marcador `SPECSFY: AC-015` — Refs: AC-015, US-003, FR-007, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-mcp.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T016 [TEST] [TDD] [US-003] Escrever o teste RED de AC-016 (MCP: ligar guarda com plano por padrão e confirmação) em `shared/tests/docker-log-history-mcp.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-003, FR-007, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-mcp.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T016 [TEST] [TDD] [US-003] Escrever o teste RED de AC-016 (MCP: ligar guarda com plano por padrão e confirmação) em `shared/tests/docker-log-history-mcp.test.ts`, com o marcador `SPECSFY: AC-016` — Refs: AC-016, US-003, FR-007, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-mcp.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T017 [TEST] [TDD] [US-003] Escrever o teste RED de AC-017 (MCP: sem desligar nem apagar, edições sem serviço e paridade) em `shared/tests/docker-log-history-mcp.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-003, FR-007, NFR-001, NFR-004, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-mcp.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [TEST] [TDD] [US-003] Escrever o teste RED de AC-017 (MCP: sem desligar nem apagar, edições sem serviço e paridade) em `shared/tests/docker-log-history-mcp.test.ts`, com o marcador `SPECSFY: AC-017` — Refs: AC-017, US-003, FR-007, NFR-001, NFR-004, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/docker-log-history-mcp.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T018 [TEST] [TDD] [US-003] Escrever o teste RED de AC-018 (web: páginas sem query por fonte e por dia) em `web/tests/modules/docker-log-history.test.tsx`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-003, FR-008, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `web/tests/modules/docker-log-history.test.tsx`.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [TEST] [TDD] [US-003] Escrever o teste RED de AC-018 (web: páginas sem query por fonte e por dia) em `web/tests/modules/docker-log-history.test.tsx`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-003, FR-008, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `web/tests/modules/docker-log-history.test.tsx`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T019 [TEST] [TDD] [US-003] Escrever o teste RED de AC-019 (web: filtros locais, download e confirmação digitada para apagar) em `web/tests/modules/docker-log-history.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-003, FR-008, NFR-003, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `web/tests/modules/docker-log-history.test.tsx`.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [TEST] [TDD] [US-003] Escrever o teste RED de AC-019 (web: filtros locais, download e confirmação digitada para apagar) em `web/tests/modules/docker-log-history.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-003, FR-008, NFR-003, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `web/tests/modules/docker-log-history.test.tsx`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-003] Escrever o teste RED de AC-020 (web: estados, acessibilidade, mockup e Storybook) em `web/tests/modules/docker-log-history.test.tsx`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-003, FR-008, NFR-001, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `web/tests/modules/docker-log-history.test.tsx`.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-003] Escrever o teste RED de AC-020 (web: estados, acessibilidade, mockup e Storybook) em `web/tests/modules/docker-log-history.test.tsx`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-003, FR-008, NFR-001, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `web/tests/modules/docker-log-history.test.tsx`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T021 [TEST] [TDD] [US-003] Escrever o teste RED de AC-021 (TUI: tela de histórico na aba Docker com fontes, dias e aviso) em `shared/tests/tui-docker-log-history.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-003, FR-009, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T021 [TEST] [TDD] [US-003] Escrever o teste RED de AC-021 (TUI: tela de histórico na aba Docker com fontes, dias e aviso) em `shared/tests/tui-docker-log-history.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-003, FR-009, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-docker-log-history.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T022 [TEST] [TDD] [US-003] Escrever o teste RED de AC-022 (TUI: filtrar, paginar e gerenciar fontes com confirmação) em `shared/tests/tui-docker-log-history.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-003, FR-009, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T022 [TEST] [TDD] [US-003] Escrever o teste RED de AC-022 (TUI: filtrar, paginar e gerenciar fontes com confirmação) em `shared/tests/tui-docker-log-history.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-003, FR-009, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-docker-log-history.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T023 [TEST] [TDD] [US-003] Escrever o teste RED de AC-023 (TUI: teclas, estados, quadros de referência e paridade) em `shared/tests/tui-docker-log-history.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-003, FR-009, NFR-001, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-docker-log-history.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T023 [TEST] [TDD] [US-003] Escrever o teste RED de AC-023 (TUI: teclas, estados, quadros de referência e paridade) em `shared/tests/tui-docker-log-history.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-003, FR-009, NFR-001, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-docker-log-history.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-docker-log-history.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código, por história
 
-- [ ] T024 [CODE] [MIGRATION] [US-001] Criar a migration `migrations/service/0010_docker_log_history.ts` e registrá-la em `migrations/service/index.ts` com as tabelas `docker_log_sources`, `docker_log_days` e `docker_log_gaps` — Refs: AC-001, AC-003, AC-004, AC-005, AC-006, US-001, FR-001, FR-002, FR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler `migrations/service/index.ts` e `shared/service/db.ts`.
-  - [ ] **EXECUTE**: Criar a migration e registrar em `SERVICE_MIGRATIONS`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts` e conferir schema no banco de teste.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos, consulta de estado da migration e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [CODE] [MIGRATION] [US-001] Criar a migration `migrations/service/0010_docker_log_history.ts` e registrá-la em `migrations/service/index.ts` com as tabelas `docker_log_sources`, `docker_log_days` e `docker_log_gaps` — Refs: AC-001, AC-003, AC-004, AC-005, AC-006, US-001, FR-001, FR-002, FR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler `migrations/service/index.ts` e `shared/service/db.ts`.
+  - [x] **EXECUTE**: Criar a migration e registrar em `SERVICE_MIGRATIONS`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts` e conferir schema no banco de teste.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos, consulta de estado da migration e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T024","refs":["AC-001","AC-003","AC-004","AC-005","AC-006","US-001","FR-001","FR-002","FR-003"],"files":["migrations/service/0010_docker_log_history.ts","migrations/service/index.ts"],"commands":[{"run":"bun test ./shared/tests/service-db.test.ts","exit":0},{"run":"SETUPVIBE_HOME=~/.cache/tmp/m0115 bun linux/src/main.ts linux service status --json","exit":0},{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T025 [CODE] [US-001] Implementar `shared/docker/log-history.ts` (armazenamento `0700`/`0600` em `~/.setupvibe/docker-logs/`, coletor incremental com cursor e detecção de lacunas, isolamento por fonte, retenção por dias e poda global por `service.docker_logs_max_mb`), adicionar a chave em `shared/core/config/settings.ts` e integrar no `Collector` (`shared/service/collector.ts` e `shared/service/server.ts`) — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, US-001, FR-001, FR-002, FR-003, NFR-001, NFR-002, NFR-003 — Depends: T024
-  - [ ] **PREP**: Ler `shared/docker/logs.ts`, `shared/service/collector.ts` e `shared/core/config/settings.ts`.
-  - [ ] **EXECUTE**: Implementar o módulo e ligar no coletor do serviço.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T025 [CODE] [US-001] Implementar `shared/docker/log-history.ts` (armazenamento `0700`/`0600` em `~/.setupvibe/docker-logs/`, coletor incremental com cursor e detecção de lacunas, isolamento por fonte, retenção por dias e poda global por `service.docker_logs_max_mb`), adicionar a chave em `shared/core/config/settings.ts` e integrar no `Collector` (`shared/service/collector.ts` e `shared/service/server.ts`) — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, US-001, FR-001, FR-002, FR-003, NFR-001, NFR-002, NFR-003 — Depends: T024
+  - [x] **PREP**: Ler `shared/docker/logs.ts`, `shared/service/collector.ts` e `shared/core/config/settings.ts`.
+  - [x] **EXECUTE**: Implementar o módulo e ligar no coletor do serviço.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T025","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","US-001","FR-001","FR-002","FR-003","NFR-001","NFR-002","NFR-003"],"files":["shared/docker/log-history.ts","shared/core/config/settings.ts","shared/service/collector.ts","shared/service/server.ts"],"commands":[{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T026 [CODE] [US-002] Implementar consulta paginada com filtros (`from`, `to`, `day`, `query`, `stream`), exportação em texto e limpeza com `--confirm-name` em `shared/docker/log-history.ts`, e registrar os commands `docker logs history sources|show|enable|disable|read|export|clear` em `shared/commands/docker.ts` — Refs: AC-001, AC-002, AC-003, AC-007, AC-008, AC-009, AC-010, AC-011, US-002, FR-001, FR-004, FR-005, NFR-001, NFR-002, NFR-004 — Depends: T025
-  - [ ] **PREP**: Ler `shared/commands/docker.ts` e `shared/docker/log-history.ts`.
-  - [ ] **EXECUTE**: Implementar leitura, exportação, limpeza e os subcommands CLI.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts` e `bun run typecheck`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T026 [CODE] [US-002] Implementar consulta paginada com filtros (`from`, `to`, `day`, `query`, `stream`), exportação em texto e limpeza com `--confirm-name` em `shared/docker/log-history.ts`, e registrar os commands `docker logs history sources|show|enable|disable|read|export|clear` em `shared/commands/docker.ts` — Refs: AC-001, AC-002, AC-003, AC-007, AC-008, AC-009, AC-010, AC-011, US-002, FR-001, FR-004, FR-005, NFR-001, NFR-002, NFR-004 — Depends: T025
+  - [x] **PREP**: Ler `shared/commands/docker.ts` e `shared/docker/log-history.ts`.
+  - [x] **EXECUTE**: Implementar leitura, exportação, limpeza e os subcommands CLI.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history.test.ts` e `bun run typecheck`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T026","refs":["AC-001","AC-002","AC-003","AC-007","AC-008","AC-009","AC-010","AC-011","US-002","FR-001","FR-004","FR-005","NFR-001","NFR-002","NFR-004"],"files":["shared/docker/log-history.ts","shared/commands/docker.ts"],"commands":[{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T027 [CODE] [US-003] Expor as rotas de leitura e download de histórico em `shared/service/api/routes/docker.ts`, aceitar `enable`, `disable` e `clear` (com `confirm-name`) em `shared/service/api/operations/catalog.ts` e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-012, AC-013, AC-014, US-003, FR-006, NFR-001, NFR-002, NFR-004 — Depends: T026
-  - [ ] **PREP**: Ler `shared/service/api/routes/docker.ts`, `catalog.ts` e `openapi.ts`.
-  - [ ] **EXECUTE**: Implementar as rotas, o download streaming em texto e o schema OpenAPI.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T027 [CODE] [US-003] Expor as rotas de leitura e download de histórico em `shared/service/api/routes/docker.ts`, aceitar `enable`, `disable` e `clear` (com `confirm-name`) em `shared/service/api/operations/catalog.ts` e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-012, AC-013, AC-014, US-003, FR-006, NFR-001, NFR-002, NFR-004 — Depends: T026
+  - [x] **PREP**: Ler `shared/service/api/routes/docker.ts`, `catalog.ts` e `openapi.ts`.
+  - [x] **EXECUTE**: Implementar as rotas, o download streaming em texto e o schema OpenAPI.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T027","refs":["AC-012","AC-013","AC-014","US-003","FR-006","NFR-001","NFR-002","NFR-004"],"files":["shared/service/api/routes/docker.ts","shared/service/api/operations/catalog.ts","shared/service/api/openapi.ts"],"commands":[{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T028 [CODE] [US-003] Registrar `docker_log_history_sources`, `docker_log_history_read` e `docker_log_history_enable` em `shared/mcp/tools.ts` (sem desligar nem apagar) e adicionar as ações novas em `shared/parity.ts` — Refs: AC-015, AC-016, AC-017, US-003, FR-007, NFR-001, NFR-004, NFR-005 — Depends: T027
-  - [ ] **PREP**: Ler `shared/mcp/tools.ts` e `shared/parity.ts`.
-  - [ ] **EXECUTE**: Registrar as três tools MCP e atualizar a tabela de paridade.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-mcp.test.ts shared/tests/parity.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T028 [CODE] [US-003] Registrar `docker_log_history_sources`, `docker_log_history_read` e `docker_log_history_enable` em `shared/mcp/tools.ts` (sem desligar nem apagar) e adicionar as ações novas em `shared/parity.ts` — Refs: AC-015, AC-016, AC-017, US-003, FR-007, NFR-001, NFR-004, NFR-005 — Depends: T027
+  - [x] **PREP**: Ler `shared/mcp/tools.ts` e `shared/parity.ts`.
+  - [x] **EXECUTE**: Registrar as três tools MCP e atualizar a tabela de paridade.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-log-history-mcp.test.ts shared/tests/parity.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T028","refs":["AC-015","AC-016","AC-017","US-003","FR-007","NFR-001","NFR-004","NFR-005"],"files":["shared/mcp/tools.ts","shared/parity.ts"],"commands":[{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T029 [CODE] [US-003] Implementar a listagem de fontes em `DataGrid` em largura total com a coluna ID e a linha como link para a tela de detalhe da fonte e do dia com caminhos próprios em `web/src/modules/docker/LogHistorySourcesPage.tsx`, `web/src/modules/docker/LogHistorySourcePage.tsx` e `web/src/modules/docker/LogHistoryDayPage.tsx`, atualizar `web/src/modules/docker/routes.ts`, `web/src/app/App.tsx`, `web/src/lib/api.ts`, `web/src/lib/types.ts`, `mockup/routes.json` e `mockup/data/docker.ts`, com stories no Storybook — Refs: AC-018, AC-019, AC-020, US-003, FR-008, NFR-001, NFR-003, NFR-005 — Depends: T028
-  - [ ] **PREP**: Ler `web/src/modules/docker/LogsPage.tsx`, `routes.ts`, `INTERFACE.md` e `DESIGNSYSTEM.MD`.
-  - [ ] **EXECUTE**: Implementar as três telas, rotas, cliente API, dados de mockup e stories.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas `terminal`, `night` e `day`, nas larguras 1440, 1024 e 390, e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T029 [CODE] [US-003] Implementar a listagem de fontes em `DataGrid` em largura total com a coluna ID e a linha como link para a tela de detalhe da fonte e do dia com caminhos próprios em `web/src/modules/docker/LogHistorySourcesPage.tsx`, `web/src/modules/docker/LogHistorySourcePage.tsx` e `web/src/modules/docker/LogHistoryDayPage.tsx`, atualizar `web/src/modules/docker/routes.ts`, `web/src/app/App.tsx`, `web/src/lib/api.ts`, `web/src/lib/types.ts`, `mockup/routes.json` e `mockup/data/docker.ts`, com stories no Storybook — Refs: AC-018, AC-019, AC-020, US-003, FR-008, NFR-001, NFR-003, NFR-005 — Depends: T028
+  - [x] **PREP**: Ler `web/src/modules/docker/LogsPage.tsx`, `routes.ts`, `INTERFACE.md` e `DESIGNSYSTEM.MD`.
+  - [x] **EXECUTE**: Implementar as três telas, rotas, cliente API, dados de mockup e stories.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas `terminal`, `night` e `day`, nas larguras 1440, 1024 e 390, e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T029","refs":["AC-018","AC-019","AC-020","US-003","FR-008","NFR-001","NFR-003","NFR-005"],"files":["web/src/modules/docker/LogHistorySourcesPage.tsx","web/src/modules/docker/LogHistorySourcePage.tsx","web/src/modules/docker/LogHistoryDayPage.tsx","web/src/modules/docker/routes.ts","web/src/app/App.tsx","web/src/lib/api.ts","web/src/lib/types.ts","mockup/routes.json","mockup/data/docker.ts"],"commands":[{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T030 [CODE] [US-003] Implementar o formulário para criar a guarda de histórico, o formulário para editar a retenção ou desligar e o botão independente de exclusão para apagar histórico com nome digitado em `web/src/modules/docker/LogHistoryDialogs.tsx` com stories no Storybook — Refs: AC-018, AC-019, AC-020, US-003, FR-008, NFR-003, NFR-004 — Depends: T029
-  - [ ] **PREP**: Ler os diálogos existentes de `web/src/modules/docker/` e `INTERFACE.md`.
-  - [ ] **EXECUTE**: Implementar os diálogos e suas stories.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas `terminal`, `night` e `day`, nas larguras 1440, 1024 e 390, e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T030 [CODE] [US-003] Implementar o formulário para criar a guarda de histórico, o formulário para editar a retenção ou desligar e o botão independente de exclusão para apagar histórico com nome digitado em `web/src/modules/docker/LogHistoryDialogs.tsx` com stories no Storybook — Refs: AC-018, AC-019, AC-020, US-003, FR-008, NFR-003, NFR-004 — Depends: T029
+  - [x] **PREP**: Ler os diálogos existentes de `web/src/modules/docker/` e `INTERFACE.md`.
+  - [x] **EXECUTE**: Implementar os diálogos e suas stories.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/docker-log-history.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas `terminal`, `night` e `day`, nas larguras 1440, 1024 e 390, e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-018","AC-019","AC-020","US-003","FR-008","NFR-003","NFR-004"],"files":["web/src/modules/docker/LogHistoryDialogs.tsx"],"commands":[{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T031 [CODE] [US-003] Implementar a tela de histórico de logs na aba Docker da TUI em `shared/tui/docker-log-history.ts`, ligada em `shared/tui/docker.ts` e `shared/tui/i18n.ts`, com aviso de dados sensíveis, filtros, paginação, ações com confirmação e quadros de referência — Refs: AC-021, AC-022, AC-023, US-003, FR-009, NFR-001, NFR-003, NFR-004, NFR-005 — Depends: T028
-  - [ ] **PREP**: Ler `shared/tui/docker.ts` e `shared/tui/i18n.ts`.
-  - [ ] **EXECUTE**: Implementar a tela TUI, ligar a tecla `H`, adicionar textos pt-BR/en e gerar quadros.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-docker-log-history.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos 80x24, 100x30, 120x40 e 200x60, e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [CODE] [US-003] Implementar a tela de histórico de logs na aba Docker da TUI em `shared/tui/docker-log-history.ts`, ligada em `shared/tui/docker.ts` e `shared/tui/i18n.ts`, com aviso de dados sensíveis, filtros, paginação, ações com confirmação e quadros de referência — Refs: AC-021, AC-022, AC-023, US-003, FR-009, NFR-001, NFR-003, NFR-004, NFR-005 — Depends: T028
+  - [x] **PREP**: Ler `shared/tui/docker.ts` e `shared/tui/i18n.ts`.
+  - [x] **EXECUTE**: Implementar a tela TUI, ligar a tecla `H`, adicionar textos pt-BR/en e gerar quadros.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-docker-log-history.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos 80x24, 100x30, 120x40 e 200x60, e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T031","refs":["AC-021","AC-022","AC-023","US-003","FR-009","NFR-001","NFR-003","NFR-004","NFR-005"],"files":["shared/tui/docker-log-history.ts","shared/tui/docker.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T032 [DOC] [US-003] Documentar os commands `docker logs history`, a chave `service.docker_logs_max_mb`, as rotas, as tools MCP e as telas web e TUI nos manuais em português e inglês das quatro edições (`linux`, `server`, `omarchy`, `remote`), em `docs/comandos.md` e em `docs/conceitos/servico-web-e-mcp.md` — Refs: AC-001, AC-012, AC-015, AC-018, AC-021, US-003, NFR-005 — Depends: T030, T031
-  - [ ] **PREP**: Ler os manuais atuais das quatro edições e `shared/tests/docs-cli-reference.test.ts`.
-  - [ ] **EXECUTE**: Atualizar os manuais em pt-BR e en com cinco exemplos por command e tool.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa altera apenas documentação Markdown.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T032 [DOC] [US-003] Documentar os commands `docker logs history`, a chave `service.docker_logs_max_mb`, as rotas, as tools MCP e as telas web e TUI nos manuais em português e inglês das quatro edições (`linux`, `server`, `omarchy`, `remote`), em `docs/comandos.md` e em `docs/conceitos/servico-web-e-mcp.md` — Refs: AC-001, AC-012, AC-015, AC-018, AC-021, US-003, NFR-005 — Depends: T030, T031
+  - [x] **PREP**: Ler os manuais atuais das quatro edições e `shared/tests/docs-cli-reference.test.ts`.
+  - [x] **EXECUTE**: Atualizar os manuais em pt-BR e en com cinco exemplos por command e tool.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa altera apenas documentação Markdown.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T032","refs":["AC-001","AC-012","AC-015","AC-018","AC-021","US-003","NFR-005"],"files":["docs/comandos.md","docs/conceitos/servico-web-e-mcp.md"],"commands":[{"run":"bun test ./shared/tests/docker-log-history-mcp.test.ts ./shared/tests/tui-docker-log-history.test.ts","exit":0},{"run":"bun test ./web/tests/modules/docker-log-history.test.tsx","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T033 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/docker-log-history-mcp.test.ts`, e registrar as evidências na seção 12 — Refs: AC-015, AC-017, AC-020, AC-023, US-003, NFR-005 — Depends: T032
-  - [ ] **PREP**: Revisar todos os diffs dos lotes anteriores.
-  - [ ] **EXECUTE**: Executar a suíte completa, cobertura e cobertura de documentação.
-  - [ ] **VERIFY**: Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados na seção 12 e no relatório final.
-  - [ ] **IMPROVE**: Corrigir eventuais desvios antes de fechar o Delivery Gate.
+- [x] T033 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/docker-log-history-mcp.test.ts`, e registrar as evidências na seção 12 — Refs: AC-015, AC-017, AC-020, AC-023, US-003, NFR-005 — Depends: T032
+  - [x] **PREP**: Revisar todos os diffs dos lotes anteriores.
+  - [x] **EXECUTE**: Executar a suíte completa, cobertura e cobertura de documentação.
+  - [x] **VERIFY**: Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados na seção 12 e no relatório final.
+  - [x] **IMPROVE**: Corrigir eventuais desvios antes de fechar o Delivery Gate.
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-015","AC-017","AC-020","AC-023","US-003","NFR-005"],"files":["shared/tests/docker-log-history-mcp.test.ts"],"commands":[{"run":"bun run validate, em partes na cópia limpa de 2a7a0d51: 6.086 testes, 0 falhas","exit":0},{"run":"bun run coverage: linhas 95,93%, funções 88,85%","exit":0},{"run":"bun run docs:coverage: 100%","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -1344,13 +1354,13 @@ T033 fica com o orquestrador, junto do commit e da release.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

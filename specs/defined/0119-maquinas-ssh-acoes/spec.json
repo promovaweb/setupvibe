@@ -1,12 +1,12 @@
 {
   "schema": "specsfy.spec/1",
-  "spec": "0115",
+  "spec": "0119",
   "tasks": {},
   "stages": {},
   "reviews": [],
   "history": [
     {
-      "at": "2026-12-29T08:09:16Z",
+      "at": "2026-12-29T11:19:03Z",
       "from": "draft",
       "to": "defined",
       "by": "claude-code"

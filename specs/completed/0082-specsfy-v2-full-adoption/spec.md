@@ -25,7 +25,7 @@
 
 #### Problema
 
-Pedido do Luiz em 18/12/2026: "voce debe migrar tudo desse projeto para o specsfy v2", "inclusive deve criar as telas, storybook etc. quero que tenha suporte a todos os recursos do specsfy v2" (captura `specs/inbox/2026-12-18-030751-migrar-o-setupvibe-para-todos-os-recursos-do-specsfy-v2.md`).
+Pedido do Luiz em 18/12/2026: "voce debe migrar tudo desse projeto para o specsfy v2", "inclusive deve criar as telas, storybook etc. quero que tenha suporte a todos os recursos do specsfy v2" (captura `specs/inbox/processed/2026-12-18-030751-migrar-o-setupvibe-para-todos-os-recursos-do-specsfy-v2.md`).
 
 O SetupVibe já tem `project.json`, `agents.json`, `changelog.json` e um `spec.json` por spec, mas:
 

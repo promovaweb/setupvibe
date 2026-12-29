@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-18T08:07:51Z |
 | Slug | migrar-o-setupvibe-para-todos-os-recursos-do-specsfy-v2 |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `0625348af2d71e353f06ac52cd84942837ec96a54025c761e3d35a72bc37a0b4` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0082: specs/completed/0082-specsfy-v2-full-adoption/spec.md |
+| Processada em | 2026-12-29T10:35:01Z |
 
 ## Texto original
 

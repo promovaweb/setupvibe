@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-22T22:00:49Z |
 | Slug | gestao-docker-swarm-web |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `35cab551540e072221e48d38b8e3127629e9f2aa50985aef5062b8c5499956c2` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0087: specs/completed/0087-swarm-logs-servicos/spec.md, SPEC-0088: specs/completed/0088-swarm-stacks/spec.md, SPEC-0114: specs/completed/0114-swarm-recursos/spec.md, SPEC-0115: specs/completed/0115-docker-historico-logs/spec.md |
+| Processada em | 2026-12-29T10:35:01Z |
 
 ## Texto original
 

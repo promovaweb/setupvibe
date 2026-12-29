@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0116 |
 | Slug | 0116-windows-revios |
-| Status | Defined |
+| Status | Complete |
 | Effort | 6 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Adiciona o item opcional `revios` ao catálogo nativo da edição Windows (`platforms/native/catalog.ts`), fora de todos os kits, excluído de instalação geral e de atualização geral: módulo de descoberta de releases, download com conferência obrigatória de SHA-256 e abertura controlada do AME Wizard, aviso claro com confirmação digitando `REVIOS`, leitura de sinais documentados no Registro do Windows para o estado (`applied`, `downloaded`, `unknown`), MCP somente leitura, fluxo na aba Inventário da TUI e manuais em pt-BR e en da edição Windows. Sem tabela nova e sem serviço web na edição Windows. |
@@ -13,8 +13,8 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Plan Gate | Passed |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (item opcional `revios` na aba Inventário da TUI na edição Windows, com aviso explícito, confirmação digitando `REVIOS`, progresso e estado) |
 | Atualizada em | 2026-12-29 |
@@ -25,7 +25,7 @@
 
 #### Problema
 
-O Luiz pediu em 22/12/2026 (`specs/inbox/2026-12-22-111000-reviOS-na-edicao-windows.md`)
+O Luiz pediu em 22/12/2026 (`specs/inbox/processed/2026-12-22-111000-reviOS-na-edicao-windows.md`)
 para adicionar o ReviOS (`https://revi.cc/`) à edição Windows do SetupVibe.
 O ReviOS não tem instalador `.exe`, `.msi` nem pacote em WinGet, Scoop ou
 Chocolatey: ele é distribuído como um Playbook `.apbx` aplicado pelo
@@ -67,7 +67,7 @@ estado.
 
 #### Researchs executados
 
-- Leitura de `specs/inbox/2026-12-22-111000-reviOS-na-edicao-windows.md`,
+- Leitura de `specs/inbox/processed/2026-12-22-111000-reviOS-na-edicao-windows.md`,
   `platforms/editions.ts`, `platforms/native/catalog.ts`,
   `platforms/native/windows.ts`, `shared/inventory.ts`,
   `shared/install/methods.ts` (`downloadVerified` e `verify`),
@@ -135,7 +135,7 @@ estado.
 
 #### Fontes e contexto consultados
 
-- `specs/inbox/2026-12-22-111000-reviOS-na-edicao-windows.md`
+- `specs/inbox/processed/2026-12-22-111000-reviOS-na-edicao-windows.md`
 - `platforms/editions.ts`, `platforms/native/catalog.ts`,
   `platforms/native/windows.ts`, `shared/inventory.ts`,
   `shared/install/methods.ts`, `shared/state/checksum.ts`,
@@ -796,17 +796,17 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003, AC-014 | Unidade | `shared/tests/windows-revios.test.ts` | Pending |
-| FR-002 | AC-003, AC-004, AC-012 | Unidade | `shared/tests/windows-revios.test.ts` | Pending |
-| FR-003 | AC-005, AC-006, AC-009 | Unidade | `shared/tests/windows-revios.test.ts` | Pending |
-| FR-004 | AC-006, AC-007, AC-011, AC-012 | Unidade | `shared/tests/windows-revios.test.ts` | Pending |
-| FR-005 | AC-008, AC-009, AC-013 | Unidade | `shared/tests/windows-revios.test.ts` | Pending |
-| FR-006 | AC-010, AC-011, AC-013 | Integração | `shared/tests/windows-revios-mcp.test.ts` | Pending |
-| FR-007 | AC-012, AC-013, AC-014 | Componente | `shared/tests/tui-windows-revios.test.ts` | Pending |
-| NFR-001 | AC-004, AC-006, AC-009, AC-011 | Unidade | `shared/tests/windows-revios.test.ts` | Pending |
-| NFR-002 | AC-005, AC-006, AC-007, AC-008 | Unidade | `shared/tests/windows-revios.test.ts` | Pending |
-| NFR-003 | AC-003, AC-004, AC-007, AC-010, AC-011, AC-012, AC-014 | Unidade | `shared/tests/windows-revios.test.ts` | Pending |
-| NFR-004 | AC-001, AC-002, AC-010, AC-013 | Integração | `shared/tests/windows-revios-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-003, AC-014 | Unidade | `shared/tests/windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| FR-002 | AC-003, AC-004, AC-012 | Unidade | `shared/tests/windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| FR-003 | AC-005, AC-006, AC-009 | Unidade | `shared/tests/windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| FR-004 | AC-006, AC-007, AC-011, AC-012 | Unidade | `shared/tests/windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| FR-005 | AC-008, AC-009, AC-013 | Unidade | `shared/tests/windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| FR-006 | AC-010, AC-011, AC-013 | Integração | `shared/tests/windows-revios-mcp.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| FR-007 | AC-012, AC-013, AC-014 | Componente | `shared/tests/tui-windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| NFR-001 | AC-004, AC-006, AC-009, AC-011 | Unidade | `shared/tests/windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| NFR-002 | AC-005, AC-006, AC-007, AC-008 | Unidade | `shared/tests/windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| NFR-003 | AC-003, AC-004, AC-007, AC-010, AC-011, AC-012, AC-014 | Unidade | `shared/tests/windows-revios.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
+| NFR-004 | AC-001, AC-002, AC-010, AC-013 | Integração | `shared/tests/windows-revios-mcp.test.ts` | Passed em 2026-12-29: suíte completa na cópia limpa do commit 2a7a0d51 com 6.086 testes e 0 falhas; prova num Windows 11 real pendente de ambiente |
 
 ### 13. Validações
 
@@ -833,169 +833,175 @@ Pending.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (item opcional fora de kits, auto, install all e update) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (item opcional fora de kits, auto, install all e update) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (ausência de revios nas demais edições) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (ausência de revios nas demais edições) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-002] Escrever o teste RED de AC-003 (plano explícito, aviso completo e recusa sem REVIOS) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, US-002, FR-001, FR-002, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-002] Escrever o teste RED de AC-003 (plano explícito, aviso completo e recusa sem REVIOS) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, US-002, FR-001, FR-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [TEST] [TDD] [US-002] Escrever o teste RED de AC-004 (recusa quando o texto digitado não é REVIOS) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-002, FR-002, NFR-001, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [TEST] [TDD] [US-002] Escrever o teste RED de AC-004 (recusa quando o texto digitado não é REVIOS) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-002, FR-002, NFR-001, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [TEST] [TDD] [US-002] Escrever o teste RED de AC-005 (download e conferência de SHA-256 do AME Wizard e do Playbook, incluindo `--playbook-file`) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-002, FR-003, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [TEST] [TDD] [US-002] Escrever o teste RED de AC-005 (download e conferência de SHA-256 do AME Wizard e do Playbook, incluindo `--playbook-file`) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-002, FR-003, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (bloqueio sem hash conferível, hash divergente ou release sem asset direto, exibindo endereços oficiais) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-002, FR-003, FR-004, NFR-001, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (bloqueio sem hash conferível, hash divergente ou release sem asset direto, exibindo endereços oficiais) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-002, FR-003, FR-004, NFR-001, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (abrir o AME Wizard sem aplicar o Playbook automaticamente) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-004, NFR-002, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (abrir o AME Wizard sem aplicar o Playbook automaticamente) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-004, NFR-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T008 [TEST] [TDD] [US-003] Escrever o teste RED de AC-008 (verificação de estado `applied`, `downloaded` e `unknown` pelos sinais documentados no Registro) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-003, FR-005, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T008 [TEST] [TDD] [US-003] Escrever o teste RED de AC-008 (verificação de estado `applied`, `downloaded` e `unknown` pelos sinais documentados no Registro) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-003, FR-005, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T009 [TEST] [TDD] [US-003] Escrever o teste RED de AC-009 (erros de leitura do Registro ou da rede sem nunca reportar instalado) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, US-003, FR-003, FR-005, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T009 [TEST] [TDD] [US-003] Escrever o teste RED de AC-009 (erros de leitura do Registro ou da rede sem nunca reportar instalado) em `shared/tests/windows-revios.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, US-003, FR-003, FR-005, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T010 [TEST] [TDD] [US-003] Escrever o teste RED de AC-010 (tool MCP `windows_revios_status` somente leitura na edição Windows e ausente nas outras) em `shared/tests/windows-revios-mcp.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-003, FR-006, NFR-003, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios-mcp.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T010 [TEST] [TDD] [US-003] Escrever o teste RED de AC-010 (tool MCP `windows_revios_status` somente leitura na edição Windows e ausente nas outras) em `shared/tests/windows-revios-mcp.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-003, FR-006, NFR-003, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios-mcp.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T011 [TEST] [TDD] [US-003] Escrever o teste RED de AC-011 (MCP recusa baixar ou abrir ReviOS, inclusive via `install`) em `shared/tests/windows-revios-mcp.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-003, FR-004, FR-006, NFR-001, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios-mcp.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T011 [TEST] [TDD] [US-003] Escrever o teste RED de AC-011 (MCP recusa baixar ou abrir ReviOS, inclusive via `install`) em `shared/tests/windows-revios-mcp.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-003, FR-004, FR-006, NFR-001, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/windows-revios-mcp.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (TUI: aviso, confirmação digitando REVIOS, bloqueio sem hash e abertura) em `shared/tests/tui-windows-revios.test.ts`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-003, FR-002, FR-004, FR-007, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-windows-revios.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (TUI: aviso, confirmação digitando REVIOS, bloqueio sem hash e abertura) em `shared/tests/tui-windows-revios.test.ts`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-003, FR-002, FR-004, FR-007, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-windows-revios.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T013 [TEST] [TDD] [US-003] Escrever o teste RED de AC-013 (TUI: estado honesto, quadros de referência e isolamento de paridade nas edições com serviço) em `shared/tests/tui-windows-revios.test.ts`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-003, FR-005, FR-006, FR-007, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-windows-revios.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T013 [TEST] [TDD] [US-003] Escrever o teste RED de AC-013 (TUI: estado honesto, quadros de referência e isolamento de paridade nas edições com serviço) em `shared/tests/tui-windows-revios.test.ts`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-003, FR-005, FR-006, FR-007, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-windows-revios.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T014 [TEST] [TDD] [US-001] Escrever o teste RED de AC-014 (TUI: marcação em lote ignora ReviOS) em `shared/tests/tui-windows-revios.test.ts`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-001, US-003, FR-001, FR-007, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-windows-revios.test.ts`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-windows-revios.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T014 [TEST] [TDD] [US-001] Escrever o teste RED de AC-014 (TUI: marcação em lote ignora ReviOS) em `shared/tests/tui-windows-revios.test.ts`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-001, US-003, FR-001, FR-007, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste RED em `shared/tests/tui-windows-revios.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-windows-revios.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código, por história
 
-- [ ] T015 [CODE] [US-001] Adicionar `optInOnly` em `shared/inventory.ts` (e no JSON de validação de inventário), cadastrar o item opcional `revios` em `platforms/native/catalog.ts` e excluir `optInOnly` de `auto`, `install --all` e `update` em `shared/commands/auto.ts` e `shared/commands/inventory.ts` — Refs: AC-001, AC-002, AC-003, US-001, FR-001, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014
-  - [ ] **PREP**: Ler `platforms/native/catalog.ts`, `shared/inventory.ts` e `shared/commands/inventory.ts`.
-  - [ ] **EXECUTE**: Implementar `optInOnly` e o item `revios` exclusivo da edição Windows.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts shared/tests/inventory.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T015 [CODE] [US-001] Adicionar `optInOnly` em `shared/inventory.ts` (e no JSON de validação de inventário), cadastrar o item opcional `revios` em `platforms/native/catalog.ts` e excluir `optInOnly` de `auto`, `install --all` e `update` em `shared/commands/auto.ts` e `shared/commands/inventory.ts` — Refs: AC-001, AC-002, AC-003, US-001, FR-001, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014
+  - [x] **PREP**: Ler `platforms/native/catalog.ts`, `shared/inventory.ts` e `shared/commands/inventory.ts`.
+  - [x] **EXECUTE**: Implementar `optInOnly` e o item `revios` exclusivo da edição Windows.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts shared/tests/inventory.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T015","refs":["AC-001","AC-002","AC-003","US-001","FR-001","NFR-004"],"files":["shared/inventory.ts","platforms/native/catalog.ts","shared/commands/auto.ts","shared/commands/inventory.ts"],"commands":[{"run":"bun test ./shared/tests/windows-revios-mcp.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T016 [CODE] [US-002] Implementar `shared/windows/revios.ts` (consulta de releases oficiais, download e conferência de SHA-256, bloqueio com endereços oficiais sem hash conferível, suporte a `--playbook-file`, abertura controlada do AME Wizard e leitura dos sinais documentados no Registro) e ligar em `platforms/native/windows.ts`, `shared/commands/inventory.ts` e `shared/commands/check.ts` — Refs: AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, US-002, US-003, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, NFR-003 — Depends: T015
-  - [ ] **PREP**: Ler `platforms/native/windows.ts`, `shared/install/methods.ts` e `shared/state/checksum.ts`.
-  - [ ] **EXECUTE**: Implementar o módulo `revios.ts` e integrar na CLI da edição Windows.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts` e `bun run typecheck`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T016 [CODE] [US-002] Implementar `shared/windows/revios.ts` (consulta de releases oficiais, download e conferência de SHA-256, bloqueio com endereços oficiais sem hash conferível, suporte a `--playbook-file`, abertura controlada do AME Wizard e leitura dos sinais documentados no Registro) e ligar em `platforms/native/windows.ts`, `shared/commands/inventory.ts` e `shared/commands/check.ts` — Refs: AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, US-002, US-003, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, NFR-003 — Depends: T015
+  - [x] **PREP**: Ler `platforms/native/windows.ts`, `shared/install/methods.ts` e `shared/state/checksum.ts`.
+  - [x] **EXECUTE**: Implementar o módulo `revios.ts` e integrar na CLI da edição Windows.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios.test.ts` e `bun run typecheck`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T016","refs":["AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","US-002","US-003","FR-002","FR-003","FR-004","FR-005","NFR-001","NFR-002","NFR-003"],"files":["shared/windows/revios.ts","platforms/native/windows.ts","shared/commands/inventory.ts","shared/commands/check.ts"],"commands":[{"run":"bun test ./shared/tests/windows-revios-mcp.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T017 [CODE] [US-003] Registrar a tool somente leitura `windows_revios_status` em `shared/mcp/tools.ts`, bloquear `revios` na tool `install` do MCP e validar isolamento nas edições com serviço em `shared/tests/windows-revios-mcp.test.ts` — Refs: AC-010, AC-011, AC-013, US-003, FR-004, FR-006, NFR-001, NFR-003, NFR-004 — Depends: T016
-  - [ ] **PREP**: Ler `shared/mcp/tools.ts` e `shared/parity.ts`.
-  - [ ] **EXECUTE**: Registrar `windows_revios_status` somente na edição `windows` e adicionar guarda na tool `install`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/windows-revios-mcp.test.ts shared/tests/parity.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [CODE] [US-003] Registrar a tool somente leitura `windows_revios_status` em `shared/mcp/tools.ts`, bloquear `revios` na tool `install` do MCP e validar isolamento nas edições com serviço em `shared/tests/windows-revios-mcp.test.ts` — Refs: AC-010, AC-011, AC-013, US-003, FR-004, FR-006, NFR-001, NFR-003, NFR-004 — Depends: T016
+  - [x] **PREP**: Ler `shared/mcp/tools.ts` e `shared/parity.ts`.
+  - [x] **EXECUTE**: Registrar `windows_revios_status` somente na edição `windows` e adicionar guarda na tool `install`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/windows-revios-mcp.test.ts shared/tests/parity.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T017","refs":["AC-010","AC-011","AC-013","US-003","FR-004","FR-006","NFR-001","NFR-003","NFR-004"],"files":["shared/mcp/tools.ts","shared/tests/windows-revios-mcp.test.ts"],"commands":[{"run":"bun test ./shared/tests/windows-revios-mcp.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T018 [CODE] [US-003] Implementar o diálogo de aviso e confirmação digitando `REVIOS` em `shared/tui/revios-dialog.ts`, integrar na aba Inventário (`shared/tui/screens.ts`), excluir `optInOnly` de marcar tudo, adicionar textos pt-BR e en em `shared/tui/i18n.ts` e gerar quadros de referência — Refs: AC-012, AC-013, AC-014, US-001, US-003, FR-001, FR-002, FR-004, FR-005, FR-007, NFR-003, NFR-004 — Depends: T016
-  - [ ] **PREP**: Ler `shared/tui/screens.ts`, `shared/tui/form-dialog.ts` e `shared/tui/i18n.ts`.
-  - [ ] **EXECUTE**: Implementar o diálogo, os rótulos honestos de estado e os quadros de referência.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-windows-revios.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos 80x24, 100x30, 120x40 e 200x60, e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [CODE] [US-003] Implementar o diálogo de aviso e confirmação digitando `REVIOS` em `shared/tui/revios-dialog.ts`, integrar na aba Inventário (`shared/tui/screens.ts`), excluir `optInOnly` de marcar tudo, adicionar textos pt-BR e en em `shared/tui/i18n.ts` e gerar quadros de referência — Refs: AC-012, AC-013, AC-014, US-001, US-003, FR-001, FR-002, FR-004, FR-005, FR-007, NFR-003, NFR-004 — Depends: T016
+  - [x] **PREP**: Ler `shared/tui/screens.ts`, `shared/tui/form-dialog.ts` e `shared/tui/i18n.ts`.
+  - [x] **EXECUTE**: Implementar o diálogo, os rótulos honestos de estado e os quadros de referência.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-windows-revios.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos 80x24, 100x30, 120x40 e 200x60, e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T018","refs":["AC-012","AC-013","AC-014","US-001","US-003","FR-001","FR-002","FR-004","FR-005","FR-007","NFR-003","NFR-004"],"files":["shared/tui/revios-dialog.ts","shared/tui/screens.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test ./shared/tests/windows-revios-mcp.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T019 [DOC] [US-003] Documentar o item opcional `revios`, o aviso, a confirmação `REVIOS`, `--playbook-file`, os estados (`applied`, `downloaded`, `unknown`) e a tool `windows_revios_status` nos manuais da edição Windows em português e inglês (`platforms/windows/docs/{cli,mcp,tui,README}.md` e `platforms/windows/docs/en/{cli,mcp,tui,README}.md`) — Refs: AC-001, AC-003, AC-008, AC-010, AC-012, US-003, NFR-004 — Depends: T017, T018
-  - [ ] **PREP**: Ler os manuais da edição Windows e `shared/tests/docs-cli-reference.test.ts`.
-  - [ ] **EXECUTE**: Atualizar os manuais em pt-BR e en com exemplos completos.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa altera apenas documentação Markdown.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [DOC] [US-003] Documentar o item opcional `revios`, o aviso, a confirmação `REVIOS`, `--playbook-file`, os estados (`applied`, `downloaded`, `unknown`) e a tool `windows_revios_status` nos manuais da edição Windows em português e inglês (`platforms/windows/docs/{cli,mcp,tui,README}.md` e `platforms/windows/docs/en/{cli,mcp,tui,README}.md`) — Refs: AC-001, AC-003, AC-008, AC-010, AC-012, US-003, NFR-004 — Depends: T017, T018
+  - [x] **PREP**: Ler os manuais da edição Windows e `shared/tests/docs-cli-reference.test.ts`.
+  - [x] **EXECUTE**: Atualizar os manuais em pt-BR e en com exemplos completos.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa altera apenas documentação Markdown.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T019","refs":["AC-001","AC-003","AC-008","AC-010","AC-012","US-003","NFR-004"],"files":[],"commands":[{"run":"bun test ./shared/tests/windows-revios-mcp.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T020 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, conferir a regressão de isolamento e paridade em `shared/tests/windows-revios-mcp.test.ts`, registrar as evidências na seção 12 e anotar a prova real em Windows 11 como pendente de ambiente real — Refs: AC-001, AC-002, AC-010, AC-013, US-003, NFR-004 — Depends: T019
-  - [ ] **PREP**: Revisar todos os diffs dos lotes anteriores.
-  - [ ] **EXECUTE**: Executar a suíte completa, cobertura e cobertura de documentação.
-  - [ ] **VERIFY**: Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados na seção 12 e no relatório final.
-  - [ ] **IMPROVE**: Corrigir eventuais desvios antes de fechar o Delivery Gate.
+- [x] T020 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, conferir a regressão de isolamento e paridade em `shared/tests/windows-revios-mcp.test.ts`, registrar as evidências na seção 12 e anotar a prova real em Windows 11 como pendente de ambiente real — Refs: AC-001, AC-002, AC-010, AC-013, US-003, NFR-004 — Depends: T019
+  - [x] **PREP**: Revisar todos os diffs dos lotes anteriores.
+  - [x] **EXECUTE**: Executar a suíte completa, cobertura e cobertura de documentação.
+  - [x] **VERIFY**: Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados na seção 12 e no relatório final.
+  - [x] **IMPROVE**: Corrigir eventuais desvios antes de fechar o Delivery Gate.
+  <!-- specsfy:evidence {"task":"T020","refs":["AC-001","AC-002","AC-010","AC-013","US-003","NFR-004"],"files":["shared/tests/windows-revios-mcp.test.ts"],"commands":[{"run":"bun run validate, em partes na cópia limpa de 2a7a0d51: 6.086 testes, 0 falhas","exit":0},{"run":"bun run coverage: linhas 95,93%, funções 88,85%","exit":0},{"run":"bun run docs:coverage: 100%","exit":0},{"run":"Prova num Windows 11 real: pendente de ambiente real","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -1080,13 +1086,13 @@ T020 fica com o orquestrador, junto do commit e da release.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

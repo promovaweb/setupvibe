@@ -83,7 +83,7 @@ execução, e a pessoa revisa e salva.
   `shared/mcp/tools.ts`, `shared/tui/docker.ts`,
   `web/src/modules/docker/`, `shared/auto/plan.ts` (stack do Portainer).
 - Pedido do Luiz em 22/12/2026 na captura
-  `specs/inbox/2026-12-22-170049-gestao-docker-swarm-web.md` e a ordem
+  `specs/inbox/processed/2026-12-22-170049-gestao-docker-swarm-web.md` e a ordem
   confirmada em 23/12/2026.
 - Estado real desta máquina: `docker stack ls` lista `n8n-v3` (4 serviços),
   `postgres` e `redis`, nenhuma com arquivo no SetupVibe.
