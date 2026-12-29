@@ -4,15 +4,15 @@
   ╭─   List · 5 ────────────────────────────────────────────────────────────╮
   │     NAME              STATE              ADDRESS         IDENTITY        │
   │ ▌ □ app-4             ! identity changed 198.51.100.8    ! changed       │
+  │     ✗ check identity                                                     │
   │   □ db-2              ✗ no answer        203.0.113.20    ○ to confirm    │
+  │     ! confirm identity                                                   │
   │   □ evil-3            ● answers          198.51.100.7    ✓ confirmed     │
+  │     ! update                                                             │
   │   □ main-0            ● answers          192.0.2.1       ✓ confirmed     │
+  │     ! update                                                             │
   │   □ web-1             ● answers          203.0.113.10    ✓ confirmed     │
-  │                                                                          │
-  │                                                                          │
-  │                                                                          │
-  │                                                                          │
-  │                                                                          │
+  │     ! update                                                             │
   │                                                                          │
   │                                                                          │
   │                                                                          │

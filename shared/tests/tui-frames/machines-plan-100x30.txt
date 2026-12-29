@@ -4,13 +4,13 @@
   ╭─   List · 4 · 4 marked ────────────────────╮  ╭─   Install Tailscale ──────────────────────╮
   │     NAME              STATE                 │  │ → Press t again to confirm; any other key   │
   │ ▌ ■ app-4             ! identity changed    │  │ cancels.                                    │
-  │   ■ db-2              ✗ no answer           │  │                                             │
-  │   ■ evil-3            ● answers             │  │ Tailnet: example.com                        │
-  │   ■ web-1             ● answers             │  │ • app-4          install and join · Install │
-  │                                             │  │ from pkgs.tailscale.com.                    │
-  │                                             │  │     through apt pkgs.tailscale.com · sudo   │
-  │                                             │  │ without a password                          │
-  │                                             │  │ ! db-2           left out · No answer in 15 │
+  │     ✗ check identity                        │  │                                             │
+  │   ■ db-2              ✗ no answer           │  │ Tailnet: example.com                        │
+  │     ! confirm identity                      │  │ • app-4          install and join · Install │
+  │   ■ evil-3            ● answers             │  │ from pkgs.tailscale.com.                    │
+  │     ! update                                │  │     through apt pkgs.tailscale.com · sudo   │
+  │   ■ web-1             ● answers             │  │ without a password                          │
+  │     ! update                                │  │ ! db-2           left out · No answer in 15 │
   │                                             │  │ s.                                          │
   │                                             │  │ • evil-3         install and join · Install │
   │                                             │  │ from pkgs.tailscale.com.                    │

@@ -36,7 +36,7 @@
  * or `h` close it). The output of a command scrolls with the arrows, the
  * page keys, Home and End.
  */
-import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, type CliRenderer, type TextChunk } from "@opentui/core";
+import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, type CliRenderer, type KeyEvent, type TextChunk } from "@opentui/core";
 import { manifest } from "../core/app/manifest.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Result } from "../core/cli/registry.ts";
@@ -47,7 +47,9 @@ import type { Machine } from "../machines/store.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import { createMachineActions, isFixed, isIndented, type HistoryRead, type Job, type Seg, type Tone } from "./machines-actions.ts";
-import { failureOf, LINK_MODULE, linkText, MACHINES_KEYS as K, machinesTuiDeps, machinesTuiProbe, progressOf, safe, STATE_LOOK, stateOf, summaryOf, type Failure, type ListRead, type MachinesRequest } from "./machines-data.ts";
+import { failureOf, LINK_MODULE, linkText, MACHINES_KEYS as K, machinesTuiDeps, machinesTuiProbe, nextStepKeyLabel, nextStepOf, NEXT_STEP_LOOK, progressOf, safe, STATE_LOOK, stateOf, summaryOf, type Failure, type ListRead, type MachinesRequest, type TuiMachine } from "./machines-data.ts";
+import { parseSshPaste } from "../machines/ssh-paste.ts";
+import type { NextStepId } from "../machines/next-step.ts";
 import { fit } from "./model.ts";
 import { proxmoxForm, type FormValues } from "./proxmox-form.ts";
 import { meter } from "./style.ts";
@@ -79,6 +81,13 @@ const quoted = (v: string) => (/^[\w@%+:,./~=-]+$/.test(v) ? v : `'${v.replaceAl
 const commandText = (r: MachinesRequest) => cli(...r.path, ...r.args.map(quoted), ...Object.entries(r.options).flatMap(([k, v]) => (v === true ? [`--${k}`] : typeof v === "string" ? v.split("\n").flatMap((one) => [`--${k}`, quoted(one)]) : [])));
 const req = (path: string[], args: string[] = [], options: Record<string, string | boolean> = {}): MachinesRequest => ({ path, args, options });
 const STATE_WORD: Record<ReturnType<typeof stateOf>, TextKey> = { up: "mq.st.up", down: "mq.st.down", changed: "mq.st.changed", unknown: "mq.st.unknown", access: "mq.st.access", error: "mq.st.error", never: "mq.st.never" };
+/** Short word of each next step on the line of the list, and the sentence of the detail (spec 0122, FR-011). */
+const NEXT_SHORT: Record<NextStepId, TextKey> = {
+  "identity-changed": "mq.ns.identity-changed.short", "identity-unknown": "mq.ns.identity-unknown.short", "needs-key": "mq.ns.needs-key.short", "never-read": "mq.ns.never-read.short", unreachable: "mq.ns.unreachable.short", "access-failed": "mq.ns.access-failed.short", "disk-full": "mq.ns.disk-full.short", updates: "mq.ns.updates.short", tailscale: "mq.ns.tailscale.short", ok: "mq.ns.ok.short",
+};
+const NEXT_LONG: Record<NextStepId, TextKey> = {
+  "identity-changed": "mq.ns.identity-changed.long", "identity-unknown": "mq.ns.identity-unknown.long", "needs-key": "mq.ns.needs-key.long", "never-read": "mq.ns.never-read.long", unreachable: "mq.ns.unreachable.long", "access-failed": "mq.ns.access-failed.long", "disk-full": "mq.ns.disk-full.long", updates: "mq.ns.updates.long", tailscale: "mq.ns.tailscale.long", ok: "mq.ns.ok.long",
+};
 
 export function createMachinesScreen(): Screen {
   let context: ScreenContext | undefined;
@@ -89,9 +98,9 @@ export function createMachinesScreen(): Screen {
   let row = 0;
   let keyRow = 0;
   const marked = new Set<string>();
-  let detail: { name: string; link: number; loading: boolean; machine?: Machine; failure?: Failure } | undefined;
+  let detail: { name: string; link: number; loading: boolean; machine?: TuiMachine; failure?: Failure } | undefined;
   let phase: Phase = { kind: "idle" };
-  let form: { close(): void } | undefined;
+  let form: { close(): void; fill?: (id: string, value: string) => void } | undefined;
   let secretOpen = false;
   let notice: { text: string; tone: "warn" | "error" | "dim" } | undefined;
   let typed = "";
@@ -133,8 +142,8 @@ export function createMachinesScreen(): Screen {
     if (ticker) clearInterval(ticker);
     ticker = undefined;
   };
-  const machines = (): Machine[] => list?.machines ?? [];
-  const selected = (): Machine | undefined => machines()[Math.min(row, machines().length - 1)];
+  const machines = (): TuiMachine[] => list?.machines ?? [];
+  const selected = (): TuiMachine | undefined => machines()[Math.min(row, machines().length - 1)];
   const targets = (): string[] => (marked.size ? machines().filter((m) => marked.has(m.name)).map((m) => m.name) : selected() ? [selected()!.name] : []);
   const paint = () => {
     if (visible && root && context && !context.renderer.isDestroyed) draw(context.renderer, context.theme, root);
@@ -181,7 +190,7 @@ export function createMachinesScreen(): Screen {
     const keep = selected()?.name;
     void call(req(["list"])).then(({ result, failure }) => {
       if (mine !== turn && list?.machines) return;
-      list = failure ? { loading: false, failure, ...(list?.machines ? { machines: list.machines } : {}) } : { loading: false, machines: ((result!.data as Row)?.machines ?? []) as Machine[] };
+      list = failure ? { loading: false, failure, ...(list?.machines ? { machines: list.machines } : {}) } : { loading: false, machines: ((result!.data as Row)?.machines ?? []) as TuiMachine[] };
       for (const name of [...marked]) if (!machines().some((m) => m.name === name)) marked.delete(name);
       const again = keep ? machines().findIndex((m) => m.name === keep) : -1;
       if (again >= 0) row = again;
@@ -201,7 +210,7 @@ export function createMachinesScreen(): Screen {
     detail = { name, link, loading: true, machine: machines().find((m) => m.name === name) };
     void call(req(["show"], [name])).then(({ result, failure }) => {
       if (detail?.name !== name) return;
-      detail = { name, link, loading: false, machine: ((result?.data as Row)?.machine as Machine | undefined) ?? detail.machine, failure };
+      detail = { name, link, loading: false, machine: ((result?.data as Row)?.machine as TuiMachine | undefined) ?? detail.machine, failure };
       paint();
     });
     refreshKeys();
@@ -542,53 +551,211 @@ export function createMachinesScreen(): Screen {
 
   /* ----------------------------------------------------------- Forms */
 
+  /** Validation and saving shared by the add form below and the edit form. The fields are what is saved: the paste already filled them, and a value corrected by hand afterwards stays. */
+  function submitMachine(kind: "add" | "edit", m: Machine | undefined, v: FormValues): { field: string; message: string } | undefined {
+    const name = kind === "add" ? (v.name ?? "").trim() : m!.name;
+    if (kind === "add" && !/^[a-z0-9][a-z0-9-]{0,62}$/.test(name)) return { field: "name", message: tr("mq.v.name") };
+    if (!(v.address ?? "").trim() || (v.address ?? "").trim().startsWith("-")) return { field: "address", message: tr("mq.v.address") };
+    if (!(v.user ?? "").trim() || (v.user ?? "").trim().startsWith("-")) return { field: "user", message: tr("mq.v.user") };
+    if (v.port && !/^\d{1,5}$/.test(v.port.trim())) return { field: "port", message: tr("mq.v.port") };
+    const tags = (v.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+    const options: Record<string, string> = {};
+    const put = (k: string, value: string | undefined, was?: string) => {
+      const now = (value ?? "").trim();
+      if (now && now !== (was ?? "")) options[k] = now;
+    };
+    put("address", v.address, m?.address);
+    put("user", v.user, m?.user);
+    put("port", v.port, m ? String(m.port) : kind === "add" ? "22" : undefined);
+    put("key", v.key, m?.keyPath ?? "");
+    const added = tags.filter((t) => !m?.tags.includes(t));
+    if (added.length) options.tag = added.join("\n");
+    const gone = (m?.tags ?? []).filter((t) => !tags.includes(t));
+    if (gone.length) options.untag = gone.join("\n");
+    releaseForm();
+    if (kind === "edit" && !Object.keys(options).length) {
+      notice = { text: tr("mq.edit.same"), tone: "dim" };
+      queueMicrotask(paint);
+      return undefined;
+    }
+    queueMicrotask(() => start(saveJob(kind, name, options)));
+    return undefined;
+  }
+
   function machineForm(kind: "add" | "edit", m?: Machine) {
     if (!context || form) return;
     notice = undefined;
+    if (kind === "add") return addMachineForm();
     form = proxmoxForm(context.renderer, context.theme, {
-      title: kind === "add" ? tr("mq.f.addTitle") : tr("mq.f.editTitle", { name: m!.name }),
+      title: tr("mq.f.editTitle", { name: m!.name }),
       fields: [
-        ...(kind === "add" ? [{ id: "name", label: "mq.f.name" as TextKey, help: () => tr("mq.h.name"), maxLength: 63 }] : []),
         { id: "address", label: "mq.f.address", help: () => tr("mq.h.address"), maxLength: 253 },
         { id: "user", label: "mq.f.user", help: () => tr("mq.h.user"), maxLength: 32 },
         { id: "port", label: "mq.f.port", help: () => tr("mq.h.port"), maxLength: 5 },
         { id: "key", label: "mq.f.key", help: () => tr("mq.h.key"), maxLength: 255 },
         { id: "tags", label: "mq.f.tags", help: () => tr("mq.h.tags"), maxLength: 255 },
       ],
-      initial: m ? { address: m.address, user: m.user, port: String(m.port), key: m.keyPath ?? "", tags: m.tags.join(", ") } : { port: "22" },
-    }, (v: FormValues) => {
-      const name = kind === "add" ? (v.name ?? "").trim() : m!.name;
-      if (kind === "add" && !/^[a-z0-9][a-z0-9-]{0,62}$/.test(name)) return { field: "name", message: tr("mq.v.name") };
-      if (!(v.address ?? "").trim() || (v.address ?? "").trim().startsWith("-")) return { field: "address", message: tr("mq.v.address") };
-      if (!(v.user ?? "").trim() || (v.user ?? "").trim().startsWith("-")) return { field: "user", message: tr("mq.v.user") };
-      if (v.port && !/^\d{1,5}$/.test(v.port.trim())) return { field: "port", message: tr("mq.v.port") };
-      const tags = (v.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean);
-      const options: Record<string, string> = {};
-      const put = (k: string, value: string | undefined, was?: string) => {
-        const now = (value ?? "").trim();
-        if (now && now !== (was ?? "")) options[k] = now;
-      };
-      put("address", v.address, m?.address);
-      put("user", v.user, m?.user);
-      put("port", v.port, m ? String(m.port) : kind === "add" ? "22" : undefined);
-      put("key", v.key, m?.keyPath ?? "");
-      const added = tags.filter((t) => !m?.tags.includes(t));
-      if (added.length) options.tag = added.join("\n");
-      const gone = (m?.tags ?? []).filter((t) => !tags.includes(t));
-      if (gone.length) options.untag = gone.join("\n");
-      releaseForm();
-      if (kind === "edit" && !Object.keys(options).length) {
-        notice = { text: tr("mq.edit.same"), tone: "dim" };
-        queueMicrotask(paint);
-        return undefined;
-      }
-      queueMicrotask(() => start(saveJob(kind, name, options)));
-      return undefined;
-    }, () => {
+      initial: { address: m!.address, user: m!.user, port: String(m!.port), key: m!.keyPath ?? "", tags: m!.tags.join(", ") },
+    }, (values: FormValues) => submitMachine("edit", m, values), () => {
       releaseForm();
       refreshKeys();
       paint();
     });
+  }
+
+  /**
+   * Add form (spec 0122, FR-006, FR-011): the first field reads the pasted
+   * ssh command with `parseSshPaste` and fills the fields it understood,
+   * without running anything; the help under the fields follows the focus.
+   * It is drawn here because filling must replace a value an earlier paste
+   * filled, which the shared form only does for empty fields.
+   */
+  function addMachineForm() {
+    if (!context || form) return;
+    const renderer = context.renderer;
+    const theme = context.theme;
+    const fields: Array<{ id: string; label: TextKey; help: TextKey; maxLength: number }> = [
+      { id: "paste", label: "mq.f.paste", help: "mq.h.paste", maxLength: 255 },
+      { id: "name", label: "mq.f.name", help: "mq.h.name", maxLength: 63 },
+      { id: "address", label: "mq.f.address", help: "mq.h.address", maxLength: 253 },
+      { id: "user", label: "mq.f.user", help: "mq.h.user", maxLength: 32 },
+      { id: "port", label: "mq.f.port", help: "mq.h.port", maxLength: 5 },
+      { id: "key", label: "mq.f.key", help: "mq.h.key", maxLength: 255 },
+      { id: "tags", label: "mq.f.tags", help: "mq.h.tags", maxLength: 255 },
+    ];
+    let open = true;
+    let current = "paste";
+    const inputs: Record<string, InputRenderable> = {};
+    const labels: Record<string, TextRenderable> = {};
+    const overlay = new BoxRenderable(renderer, { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", zIndex: 20, alignItems: "center", justifyContent: "center" });
+    overlay.onMouseDown = (event) => event.stopPropagation();
+    const modal = new BoxRenderable(renderer, {
+      width: "94%", maxWidth: 84, flexDirection: "column", paddingX: 2, paddingY: renderer.height >= 28 ? 1 : 0,
+      borderStyle: "rounded", borderColor: theme.borderActive, title: ` ${tr("mq.f.addTitle")} `, titleColor: theme.accent, backgroundColor: theme.surface,
+    });
+    overlay.add(modal);
+    const note = (content: string, fg = theme.textDim, height?: number) => {
+      const node = new TextRenderable(renderer, { content, fg, selectable: false, wrapMode: "word", flexShrink: 0, ...(height ? { height } : {}) });
+      modal.add(node);
+      return node;
+    };
+    for (const field of fields) {
+      const line = new BoxRenderable(renderer, { flexDirection: "row", height: 1, flexShrink: 0 });
+      line.onMouseDown = (event) => {
+        event.stopPropagation();
+        focus(field.id);
+      };
+      labels[field.id] = new TextRenderable(renderer, { content: tr(field.label), fg: theme.textStrong, selectable: false, wrapMode: "none", width: 28, flexShrink: 0 });
+      line.add(labels[field.id]!);
+      const input = new InputRenderable(renderer, { flexGrow: 1, flexBasis: 0, minWidth: 0, maxLength: field.maxLength, value: "", backgroundColor: theme.surfaceHigh, textColor: theme.textStrong, focusedBackgroundColor: theme.surfaceHigh, focusedTextColor: theme.textStrong });
+      inputs[field.id] = input;
+      line.add(input);
+      modal.add(line);
+    }
+    const feedback = note(" ");
+    const help = note(" ", theme.textDim, 3);
+    const error = note(" ", theme.error);
+    const buttons = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0 });
+    modal.add(buttons);
+    const okButton = new TextRenderable(renderer, { content: ` ${tr("px.f.plan")} `, fg: theme.keyText, bg: theme.keyBackground, selectable: false, wrapMode: "none" });
+    okButton.onMouseDown = (event) => {
+      event.stopPropagation();
+      send();
+    };
+    buttons.add(okButton);
+    const cancelButton = new TextRenderable(renderer, { content: ` ${tr("px.f.cancel")} `, fg: theme.text, bg: theme.surfaceHigh, selectable: false, wrapMode: "none" });
+    cancelButton.onMouseDown = (event) => {
+      event.stopPropagation();
+      close();
+    };
+    buttons.add(cancelButton);
+    note(tr("px.f.keysPlan"));
+    const values = (): FormValues => Object.fromEntries(Object.entries(inputs).map(([id, input]) => [id, input.value.trim()]));
+    function focus(id: string) {
+      current = id;
+      for (const field of fields) {
+        labels[field.id]!.fg = field.id === id ? theme.accent : theme.textStrong;
+        if (field.id === id) inputs[field.id]!.focus();
+        else inputs[field.id]!.blur();
+      }
+      const field = fields.find((one) => one.id === id)!;
+      help.content = tr(field.help);
+      help.fg = theme.textDim;
+    }
+    // Values the paste itself put in the fields: a later invalid paste takes them back, a manual value stays.
+    let managed: Record<string, string> = {};
+    function applyPaste() {
+      const raw = (inputs.paste?.value ?? "").trim();
+      if (!raw) {
+        feedback.content = " ";
+        return;
+      }
+      const parsed = parseSshPaste(raw);
+      if (!parsed.ok) {
+        for (const [id, value] of Object.entries(managed)) if (inputs[id]!.value === value) inputs[id]!.value = "";
+        managed = {};
+        feedback.content = tr("mq.paste.bad", { reason: tr(`mq.paste.r.${parsed.reason}` as TextKey) });
+        feedback.fg = theme.warn;
+        return;
+      }
+      const filled: Array<[string, string]> = [["address", parsed.value.address], ["user", parsed.value.user ?? ""], ["port", parsed.value.port ? String(parsed.value.port) : ""], ["key", parsed.value.keyPath ?? ""]];
+      for (const [id, value] of filled) {
+        if (!inputs[id]!.value || inputs[id]!.value === managed[id]) {
+          inputs[id]!.value = value;
+          if (value) managed[id] = value;
+          else delete managed[id];
+        }
+      }
+      const target = `${parsed.value.user ? `${parsed.value.user}@` : ""}${parsed.value.address}${parsed.value.port ? `:${parsed.value.port}` : ""}`;
+      let text = tr("mq.paste.ok", { target });
+      if (parsed.value.keyPath) text += tr("mq.paste.key", { key: parsed.value.keyPath });
+      if (parsed.value.ignored.length) text += ` · ${tr("mq.paste.ignored", { list: parsed.value.ignored.join(", ") })}`;
+      feedback.content = text;
+      feedback.fg = theme.accent;
+    }
+    inputs.paste!.on(InputRenderableEvents.INPUT, () => {
+      error.content = " ";
+      applyPaste();
+    });
+    for (const field of fields) {
+      if (field.id === "paste") continue;
+      inputs[field.id]!.on(InputRenderableEvents.INPUT, () => {
+        error.content = " ";
+      });
+    }
+    function close() {
+      if (!open) return;
+      open = false;
+      renderer.keyInput.off("keypress", onKey);
+      for (const input of Object.values(inputs)) input.blur();
+      if (!renderer.isDestroyed) overlay.destroyRecursively();
+      releaseForm();
+      refreshKeys();
+      paint();
+    }
+    function send() {
+      const problem = submitMachine("add", undefined, values());
+      if (!problem) return close();
+      error.content = `✗ ${problem.message}`;
+      focus(problem.field);
+    }
+    function onKey(key: KeyEvent) {
+      const enter = key.name === "return" || key.name === "enter";
+      const leave = key.name === "escape" || (key.ctrl && key.name === "c");
+      if (!enter && !leave && key.name !== "tab") return;
+      key.preventDefault();
+      key.stopPropagation();
+      if (leave) return close();
+      if (key.name === "tab") {
+        const ids = fields.map((field) => field.id);
+        return focus(ids[(ids.indexOf(current) + (key.shift ? -1 : 1) + ids.length) % ids.length]!);
+      }
+      return send();
+    }
+    form = { close };
+    renderer.root.add(overlay);
+    renderer.keyInput.prependListener("keypress", onKey);
+    focus(current);
   }
 
   function importForm() {
@@ -855,7 +1022,10 @@ export function createMachinesScreen(): Screen {
     if (!all.length) {
       say([["○ ", "dim"], [tr("mq.empty"), "strong"]]);
       say([["", "text"]]);
-      say([[tr("mq.empty.how"), "text"]]);
+      say([[tr("mq.empty.what"), "text"]]);
+      say([[tr("mq.empty.need"), "text"]]);
+      say([["", "text"]]);
+      say([[tr("mq.empty.keys", { add: K.add, import: K.import }), "text"]]);
       return box;
     }
     const cols = columns(innerWidth(renderer, wide));
@@ -889,6 +1059,21 @@ export function createMachinesScreen(): Screen {
       };
       scroller.add(line);
       nodes.push(line);
+      // Second line of the row: the next step in a short word, with its symbol and color (spec 0122, FR-011).
+      const step = nextStepOf(m);
+      if (step) {
+        const stepLook = NEXT_STEP_LOOK[step.level];
+        const sub = new TextRenderable(renderer, {
+          content: new StyledText([fg(theme.textDim)("    "), fg(colorOf(theme, stepLook.tone))(`${stepLook.symbol} ${tr(NEXT_SHORT[step.id])}`)] as TextChunk[]),
+          wrapMode: "none", flexShrink: 0,
+        });
+        sub.bg = line.bg;
+        sub.onMouseDown = () => {
+          row = i;
+          paint();
+        };
+        scroller.add(sub);
+      }
     });
     if (nodes[row]) scroller.scrollChildIntoView(nodes[row]!);
     if (list.failure) say([["✗ ", "error"], [list.failure.message, "error"]]);
@@ -901,7 +1086,7 @@ export function createMachinesScreen(): Screen {
     const text = area(renderer, theme);
     box.add(text);
     const add = (segs: Seg[], wrap = true) => text.add(lineOf(renderer, theme, segs, wrap));
-    const k = (key: TextKey): Seg => [fit(tr(key), 11), "dim"];
+    const k = (key: TextKey): Seg => [fit(tr(key), 14), "dim"];
     if (!m) {
       add([[tr(machines().length ? "mq.select" : "mq.empty.how"), "dim"]]);
       if (notice) add([[`! ${notice.text}`, notice.tone === "dim" ? "dim" : notice.tone]]);
@@ -913,18 +1098,25 @@ export function createMachinesScreen(): Screen {
     add([k("mq.col.user"), [safe(m.user, 32), "text"]]);
     add([k("mq.col.state"), [`${STATE_LOOK[st].symbol} ${tr(STATE_WORD[st])}`, STATE_LOOK[st].tone]]);
     add([k("mq.col.identity"), identityOf(m)]);
+    const step = nextStepOf(m);
+    if (step) {
+      const look2 = NEXT_STEP_LOOK[step.level];
+      add([k("mq.col.next"), [`${look2.symbol} ${tr(NEXT_SHORT[step.id])}`, look2.tone]]);
+      add([[tr(NEXT_LONG[step.id]), "text"]]);
+      if (step.id !== "ok") add([[`${tr("mq.ns.key", { key: nextStepKeyLabel(step.id) })}${step.command ? `: ${safe(step.command, 160)}` : ""}`, "accent"]]);
+    }
     if (m.hostFingerprint) add([[safe(m.hostFingerprint, 120), "dim"]]);
     if (s.system) add([k("mq.col.system"), [safe(s.system.name ?? s.system.id ?? "-", 60), "text"]]);
     if (s.memory) {
       const used = Number(s.memory.totalKb) - Number(s.memory.availableKb);
       const pct = Math.round((used / Math.max(1, Number(s.memory.totalKb))) * 100);
       const [on, off] = meter(theme, pct, 100, 10);
-      text.add(new TextRenderable(renderer, { content: new StyledText([fg(theme.textDim)(fit(tr("mq.memory"), 11)), on, off, fg(theme.text)(` ${pct}%`)] as TextChunk[]), flexShrink: 0, wrapMode: "none" }));
+      text.add(new TextRenderable(renderer, { content: new StyledText([fg(theme.textDim)(fit(tr("mq.memory"), 14)), on, off, fg(theme.text)(` ${pct}%`)] as TextChunk[]), flexShrink: 0, wrapMode: "none" }));
     }
     if (s.disk) {
       const pct = Math.round((Number(s.disk.usedKb) / Math.max(1, Number(s.disk.totalKb))) * 100);
       const [on, off] = meter(theme, pct, 100, 10);
-      text.add(new TextRenderable(renderer, { content: new StyledText([fg(theme.textDim)(fit(tr("mq.disk"), 11)), on, off, fg(theme.text)(` ${pct}%`)] as TextChunk[]), flexShrink: 0, wrapMode: "none" }));
+      text.add(new TextRenderable(renderer, { content: new StyledText([fg(theme.textDim)(fit(tr("mq.disk"), 14)), on, off, fg(theme.text)(` ${pct}%`)] as TextChunk[]), flexShrink: 0, wrapMode: "none" }));
     }
     if (s.updates !== undefined && s.updates !== null) add([k("mq.updates"), [String(s.updates), Number(s.updates) ? "warn" : "text"]]);
     if (s.status && s.status !== "up" && s.message) add([["! ", "warn"], [safe(s.message, 200), "warn"]]);

@@ -4,15 +4,15 @@
   ╭─   List · 5 · 4 marked ────────────────────╮  ╭─   History · 2 ────────────────────────────╮
   │     NAME              STATE                 │  │   WHEN             NAME     STATE           │
   │   □ app-4             ! identity changed    │  │ ▌ 2026-12-29 09:30 web-1    ✓ ok            │
-  │   ■ db-2              ✗ no answer           │  │     update · from tui · code 0 · 3 packa…   │
-  │   ■ evil-3            ● answers             │  │   2026-12-29 08:05 db-2     ✗ failed        │
-  │ ▌ ■ main-0            ● answers             │  │     command · from cli · code 255 · ssh:…   │
+  │     ✗ check identity                        │  │     update · from tui · code 0 · 3 packa…   │
+  │   ■ db-2              ✗ no answer           │  │   2026-12-29 08:05 db-2     ✗ failed        │
+  │     ! confirm identity                      │  │     command · from cli · code 255 · ssh:…   │
+  │   ■ evil-3            ● answers             │  │                                             │
+  │     ! update                                │  │                                             │
+  │ ▌ ■ main-0            ● answers             │  │                                             │
+  │     ! update                                │  │                                             │
   │   ■ web-1             ● answers             │  │                                             │
-  │                                             │  │                                             │
-  │                                             │  │                                             │
-  │                                             │  │                                             │
-  │                                             │  │                                             │
-  │                                             │  │                                             │
+  │     ! update                                │  │                                             │
   │                                             │  │                                             │
   │                                             │  │                                             │
   │                                             │  │                                             │

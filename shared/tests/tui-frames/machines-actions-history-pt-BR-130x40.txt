@@ -4,15 +4,15 @@
   ╭─   Lista · 5 ─────────────────────────────────────────────╮  ╭─   Histórico · 2 ─────────────────────────────────────────╮
   │     NOME           ESTADO               ENDEREÇO           │  │   QUANDO           NOME                 ESTADO             │
   │ ▌ □ app-4          ! identidade trocada 198.51.100.8       │  │ ▌ 2026-12-29 09:30 web-1                ✓ ok               │
-  │   □ db-2           ✗ sem resposta       203.0.113.20       │  │     atualizar · por tui · código 0 · 3 packages upgrade…   │
-  │   □ evil-3         ● responde           198.51.100.7       │  │   2026-12-29 08:05 db-2                 ✗ falhou           │
-  │   □ main-0         ● responde           192.0.2.1          │  │     comando · por cli · código 255 · ssh: connect to ho…   │
+  │     ✗ conferir identidade                                  │  │     atualizar · por tui · código 0 · 3 packages upgrade…   │
+  │   □ db-2           ✗ sem resposta       203.0.113.20       │  │   2026-12-29 08:05 db-2                 ✗ falhou           │
+  │     ! confirmar identidade                                 │  │     comando · por cli · código 255 · ssh: connect to ho…   │
+  │   □ evil-3         ● responde           198.51.100.7       │  │                                                            │
+  │     ! atualizar                                            │  │                                                            │
+  │   □ main-0         ● responde           192.0.2.1          │  │                                                            │
+  │     ! atualizar                                            │  │                                                            │
   │   □ web-1          ● responde           203.0.113.10       │  │                                                            │
-  │                                                            │  │                                                            │
-  │                                                            │  │                                                            │
-  │                                                            │  │                                                            │
-  │                                                            │  │                                                            │
-  │                                                            │  │                                                            │
+  │     ! atualizar                                            │  │                                                            │
   │                                                            │  │                                                            │
   │                                                            │  │                                                            │
   │                                                            │  │                                                            │

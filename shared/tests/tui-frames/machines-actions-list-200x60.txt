@@ -2,19 +2,19 @@
   [  List ]    Keys
   Answering ━━━━━━━━━━ 3/5  ·  ✗ No answer 1  ·  ○ No identity 1  ·  ● With Tailscale 0
   ╭─   List · 5 ────────────────────────────────────────────────────────────────────────────────────────────────────╮  ╭─   app-4 ─────────────────────────────────────────────────────────────────╮
-  │     NAME                  STATE              ADDRESS         IDENTITY     SYSTEM                TAGS             │  │ Address    198.51.100.8:22                                                 │
-  │ ▌ □ app-4                 ! identity changed 198.51.100.8    ! changed    -                     -                │  │ User       ops                                                             │
-  │   □ db-2                  ✗ no answer        203.0.113.20    ○ to confirm -                     prod             │  │ State      ! identity changed                                              │
-  │   □ evil-3                ● answers          198.51.100.7    ✓ confirmed  evilRED-xxxxxxxxxxxx… -                │  │ Identity   ! changed                                                       │
-  │   □ main-0                ● answers          192.0.2.1       ✓ confirmed  Ubuntu 26.04 LTS      -                │  │ SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU                         │
+  │     NAME                  STATE              ADDRESS         IDENTITY     SYSTEM                TAGS             │  │ Address       198.51.100.8:22                                              │
+  │ ▌ □ app-4                 ! identity changed 198.51.100.8    ! changed    -                     -                │  │ User          ops                                                          │
+  │     ✗ check identity                                                                                             │  │ State         ! identity changed                                           │
+  │   □ db-2                  ✗ no answer        203.0.113.20    ○ to confirm -                     prod             │  │ Identity      ! changed                                                    │
+  │     ! confirm identity                                                                                           │  │ Next step     ✗ check identity                                             │
+  │   □ evil-3                ● answers          198.51.100.7    ✓ confirmed  evilRED-xxxxxxxxxxxx… -                │  │ The server identity changed since the last connection. Check with whoever  │
+  │     ! update                                                                                                     │  │ runs the machine before trusting it again.                                 │
+  │   □ main-0                ● answers          192.0.2.1       ✓ confirmed  Ubuntu 26.04 LTS      -                │  │ Press c to resolve it: setupvibe server machines trust app-4               │
+  │     ! update                                                                                                     │  │ SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU                         │
   │   □ web-1                 ● answers          203.0.113.10    ✓ confirmed  Debian GNU/Linux 13 … prod             │  │ ! The SSH identity of app-4 changed.                                       │
-  │                                                                                                                  │  │ Read at    2026-12-28 09:30                                                │
+  │     ! update                                                                                                     │  │ Read at       2026-12-28 09:30                                             │
   │                                                                                                                  │  │                                                                            │
   │                                                                                                                  │  │ Enter opens the detail with the links.                                     │
-  │                                                                                                                  │  │                                                                            │
-  │                                                                                                                  │  │                                                                            │
-  │                                                                                                                  │  │                                                                            │
-  │                                                                                                                  │  │                                                                            │
   │                                                                                                                  │  │                                                                            │
   │                                                                                                                  │  │                                                                            │
   │                                                                                                                  │  │                                                                            │

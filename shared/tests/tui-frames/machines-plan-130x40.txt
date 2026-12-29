@@ -4,13 +4,13 @@
   ╭─   List · 4 · 4 marked ───────────────────────────────────╮  ╭─   Install Tailscale ─────────────────────────────────────╮
   │     NAME             STATE              ADDRESS            │  │ → Press t again to confirm; any other key cancels.         │
   │ ▌ ■ app-4            ! identity changed 198.51.100.8       │  │                                                            │
-  │   ■ db-2             ✗ no answer        203.0.113.20       │  │ Tailnet: example.com                                       │
-  │   ■ evil-3           ● answers          198.51.100.7       │  │ • app-4          install and join · Install from pkgs.     │
-  │   ■ web-1            ● answers          203.0.113.10       │  │ tailscale.com.                                             │
-  │                                                            │  │     through apt pkgs.tailscale.com · sudo without a        │
-  │                                                            │  │ password                                                   │
-  │                                                            │  │ ! db-2           left out · No answer in 15 s.             │
-  │                                                            │  │ • evil-3         install and join · Install from pkgs.     │
+  │     ✗ check identity                                       │  │ Tailnet: example.com                                       │
+  │   ■ db-2             ✗ no answer        203.0.113.20       │  │ • app-4          install and join · Install from pkgs.     │
+  │     ! confirm identity                                     │  │ tailscale.com.                                             │
+  │   ■ evil-3           ● answers          198.51.100.7       │  │     through apt pkgs.tailscale.com · sudo without a        │
+  │     ! update                                               │  │ password                                                   │
+  │   ■ web-1            ● answers          203.0.113.10       │  │ ! db-2           left out · No answer in 15 s.             │
+  │     ! update                                               │  │ • evil-3         install and join · Install from pkgs.     │
   │                                                            │  │ tailscale.com.                                             │
   │                                                            │  │     through apt pkgs.tailscale.com · sudo asks for a       │
   │                                                            │  │ password                                                   │

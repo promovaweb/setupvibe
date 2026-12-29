@@ -4,15 +4,15 @@
   ╭─   List · 5 · 4 marked ───────────────────────────────────╮  ╭─   Reboot 4 machines ─────────────────────────────────────╮
   │     NAME             STATE              ADDRESS            │  │ → Press B again to confirm; any other key cancels.         │
   │   □ app-4            ! identity changed 198.51.100.8       │  │                                                            │
-  │   ■ db-2             ✗ no answer        203.0.113.20       │  │ Each accepted machine asks for its name typed before the   │
-  │   ■ evil-3           ● answers          198.51.100.7       │  │ reboot.                                                    │
-  │ ▌ ■ main-0           ● answers          192.0.2.1          │  │                                                            │
-  │   ■ web-1            ● answers          203.0.113.10       │  │ ! db-2           left out · Swarm quorum                   │
-  │                                                            │  │     Rebooting these together would take every Swarm        │
-  │                                                            │  │     manager down and the cluster off the air. Reboot one   │
-  │                                                            │  │     manager at a time.                                     │
-  │                                                            │  │ • evil-3         reboots · asks for a password             │
-  │                                                            │  │ ! main-0         left out · this machine                   │
+  │     ✗ check identity                                       │  │ Each accepted machine asks for its name typed before the   │
+  │   ■ db-2             ✗ no answer        203.0.113.20       │  │ reboot.                                                    │
+  │     ! confirm identity                                     │  │                                                            │
+  │   ■ evil-3           ● answers          198.51.100.7       │  │ ! db-2           left out · Swarm quorum                   │
+  │     ! update                                               │  │     Rebooting these together would take every Swarm        │
+  │ ▌ ■ main-0           ● answers          192.0.2.1          │  │     manager down and the cluster off the air. Reboot one   │
+  │     ! update                                               │  │     manager at a time.                                     │
+  │   ■ web-1            ● answers          203.0.113.10       │  │ • evil-3         reboots · asks for a password             │
+  │     ! update                                               │  │ ! main-0         left out · this machine                   │
   │                                                            │  │     This is the machine that runs SetupVibe: rebooting or  │
   │                                                            │  │     updating it from here would take this screen down. Use │
   │                                                            │  │     its own commands.                                      │

@@ -4,15 +4,15 @@
   ╭─   List · 5 · 4 marked ──────────────────────────────────────────────────────────────────────╮  ╭─   History · 2 ──────────────────────────────────────────────────────────────────────────────╮
   │     NAME             STATE              ADDRESS         IDENTITY     SYSTEM                   │  │   WHEN             NAME                 STATE                                                 │
   │   □ app-4            ! identity changed 198.51.100.8    ! changed    -                        │  │ ▌ 2026-12-29 09:30 web-1                ✓ ok                                                  │
-  │   ■ db-2             ✗ no answer        203.0.113.20    ○ to confirm -                        │  │     update · from tui · code 0 · 3 packages upgraded; reboot required.                        │
-  │   ■ evil-3           ● answers          198.51.100.7    ✓ confirmed  evilRED-xxxxxxxxxxxx…    │  │   2026-12-29 08:05 db-2                 ✗ failed                                              │
-  │ ▌ ■ main-0           ● answers          192.0.2.1       ✓ confirmed  Ubuntu 26.04 LTS         │  │     command · from cli · code 255 · ssh: connect to host 203.0.113.20 port 22: timed out      │
+  │     ✗ check identity                                                                          │  │     update · from tui · code 0 · 3 packages upgraded; reboot required.                        │
+  │   ■ db-2             ✗ no answer        203.0.113.20    ○ to confirm -                        │  │   2026-12-29 08:05 db-2                 ✗ failed                                              │
+  │     ! confirm identity                                                                        │  │     command · from cli · code 255 · ssh: connect to host 203.0.113.20 port 22: timed out      │
+  │   ■ evil-3           ● answers          198.51.100.7    ✓ confirmed  evilRED-xxxxxxxxxxxx…    │  │                                                                                               │
+  │     ! update                                                                                  │  │                                                                                               │
+  │ ▌ ■ main-0           ● answers          192.0.2.1       ✓ confirmed  Ubuntu 26.04 LTS         │  │                                                                                               │
+  │     ! update                                                                                  │  │                                                                                               │
   │   ■ web-1            ● answers          203.0.113.10    ✓ confirmed  Debian GNU/Linux 13 …    │  │                                                                                               │
-  │                                                                                               │  │                                                                                               │
-  │                                                                                               │  │                                                                                               │
-  │                                                                                               │  │                                                                                               │
-  │                                                                                               │  │                                                                                               │
-  │                                                                                               │  │                                                                                               │
+  │     ! update                                                                                  │  │                                                                                               │
   │                                                                                               │  │                                                                                               │
   │                                                                                               │  │                                                                                               │
   │                                                                                               │  │                                                                                               │

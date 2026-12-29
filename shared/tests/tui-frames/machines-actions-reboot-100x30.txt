@@ -4,15 +4,15 @@
   ╭─   List · 5 · 4 marked ────────────────────╮  ╭─   Reboot 4 machines ──────────────────────╮
   │     NAME              STATE                 │  │ → Press B again to confirm; any other key   │
   │   □ app-4             ! identity changed    │  │ cancels.                                    │
-  │   ■ db-2              ✗ no answer           │  │                                             │
-  │   ■ evil-3            ● answers             │  │ Each accepted machine asks for its name     │
-  │ ▌ ■ main-0            ● answers             │  │ typed before the reboot.                    │
-  │   ■ web-1             ● answers             │  │                                             │
-  │                                             │  │ ! db-2           left out · Swarm quorum    │
-  │                                             │  │     Rebooting these together would take     │
-  │                                             │  │     every Swarm manager down and the        │
-  │                                             │  │     cluster off the air. Reboot one manager │
-  │                                             │  │     at a time.                              │
+  │     ✗ check identity                        │  │                                             │
+  │   ■ db-2              ✗ no answer           │  │ Each accepted machine asks for its name     │
+  │     ! confirm identity                      │  │ typed before the reboot.                    │
+  │   ■ evil-3            ● answers             │  │                                             │
+  │     ! update                                │  │ ! db-2           left out · Swarm quorum    │
+  │ ▌ ■ main-0            ● answers             │  │     Rebooting these together would take     │
+  │     ! update                                │  │     every Swarm manager down and the        │
+  │   ■ web-1             ● answers             │  │     cluster off the air. Reboot one manager │
+  │     ! update                                │  │     at a time.                              │
   │                                             │  │ • evil-3         reboots · asks for a       │
   │                                             │  │ password                                    │
   │                                             │  │ ! main-0         left out · this machine    │

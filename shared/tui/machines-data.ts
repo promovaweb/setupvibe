@@ -18,6 +18,7 @@ import { createMachinesCommand, type MachinesCommandDeps } from "../commands/mac
 import { AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command, Result } from "../core/cli/registry.ts";
+import { NEXT_STEP_IDS, type NextStep, type NextStepId, type NextStepLevel } from "../machines/next-step.ts";
 import { listMachines, type Machine, type MachineLink } from "../machines/store.ts";
 import { plainText } from "./model.ts";
 
@@ -192,9 +193,51 @@ export function progressOf(line: string): { machine: string; mark: string; word:
   return m ? { mark: m[1]!, machine: m[2]!, word: m[3]! } : undefined;
 }
 
+/** A machine as the screen receives it: the store row plus the `nextStep` of `machines list` and `machines show` (spec 0122, FR-002). */
+export type TuiMachine = Machine & { nextStep?: NextStep };
+
 /** Read of the list: the machines, or why it could not be read. */
 export interface ListRead {
   loading: boolean;
-  machines?: Machine[];
+  machines?: TuiMachine[];
   failure?: Failure;
+}
+
+/* ------------------------------------------------------------ Next step */
+
+/** The step the command delivered, or undefined when it is missing or unknown: the screen translates it and never computes another one. */
+export function nextStepOf(machine: { nextStep?: NextStep | null } | null | undefined): NextStep | undefined {
+  const step = machine?.nextStep;
+  if (!step || typeof step !== "object") return undefined;
+  if (!(NEXT_STEP_IDS as readonly string[]).includes(step.id)) return undefined;
+  if (step.level !== "error" && step.level !== "warn" && step.level !== "info" && step.level !== "ok") return undefined;
+  return { id: step.id, level: step.level, command: typeof step.command === "string" ? step.command : "" };
+}
+
+/** Symbol and tone of each level of a next step: symbol, color and word, never only color. */
+export const NEXT_STEP_LOOK: Record<NextStepLevel, { symbol: string; tone: "ok" | "warn" | "error" | "accent" }> = {
+  error: { symbol: "✗", tone: "error" },
+  warn: { symbol: "!", tone: "warn" },
+  info: { symbol: "→", tone: "accent" },
+  ok: { symbol: "✓", tone: "ok" },
+};
+
+/** The key of this screen that resolves each step (DEC-010): the same action the CLI command of the step names. */
+export const NEXT_STEP_KEY: Record<NextStepId, string> = {
+  "identity-changed": MACHINES_KEYS.trust,
+  "identity-unknown": MACHINES_KEYS.trust,
+  "needs-key": MACHINES_KEYS.installKey,
+  "never-read": MACHINES_KEYS.status,
+  unreachable: MACHINES_KEYS.status,
+  "access-failed": MACHINES_KEYS.detail,
+  "disk-full": MACHINES_KEYS.terminal,
+  updates: MACHINES_KEYS.update,
+  tailscale: MACHINES_KEYS.tailscale,
+  ok: MACHINES_KEYS.status,
+};
+
+/** How the key of a step is named on screen: `enter` is a word, the rest are the key itself. */
+export function nextStepKeyLabel(id: NextStepId): string {
+  const key = NEXT_STEP_KEY[id];
+  return key === "return" || key === "enter" ? "Enter" : key;
 }

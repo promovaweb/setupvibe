@@ -2,22 +2,22 @@
   [  Lista ]    Chaves
   Respondem ━━━━━━━━━━ 2/4  ·  ✗ Sem resposta 1  ·  ○ Sem identidade 1  ·  ● Com Tailscale 1
   ╭─   Lista · 4 ─────────────────────────────────────────────────────────╮  ╭─   app-4 ─────────────────────────────────────╮
-  │     NOME         ESTADO               ENDEREÇO        IDENTIDADE       │  │ Endereço   198.51.100.8:22                     │
-  │ ▌ □ app-4        ! identidade trocada 198.51.100.8    ! trocada        │  │ Usuário    ops                                 │
-  │   □ db-2         ✗ sem resposta       203.0.113.20    ○ a confirmar    │  │ Estado     ! identidade trocada                │
-  │   □ evil-3       ● responde           198.51.100.7    ✓ confirmada     │  │ Identidade ! trocada                           │
-  │   □ web-1        ● responde           203.0.113.10    ✓ confirmada     │  │ SHA256:                                        │
+  │     NOME         ESTADO               ENDEREÇO        IDENTIDADE       │  │ Endereço      198.51.100.8:22                  │
+  │ ▌ □ app-4        ! identidade trocada 198.51.100.8    ! trocada        │  │ Usuário       ops                              │
+  │     ✗ conferir identidade                                              │  │ Estado        ! identidade trocada             │
+  │   □ db-2         ✗ sem resposta       203.0.113.20    ○ a confirmar    │  │ Identidade    ! trocada                        │
+  │     ! confirmar identidade                                             │  │ Próximo passo ✗ conferir identidade            │
+  │   □ evil-3       ● responde           198.51.100.7    ✓ confirmada     │  │ A identidade do servidor mudou desde a última  │
+  │     ! atualizar                                                        │  │ conexão. Confira com quem administra a máquina │
+  │   □ web-1        ● responde           203.0.113.10    ✓ confirmada     │  │ antes de confirmar de novo.                    │
+  │     ! atualizar                                                        │  │ Tecle c para resolver: setupvibe server        │
+  │                                                                        │  │ machines trust app-4                           │
+  │                                                                        │  │ SHA256:                                        │
   │                                                                        │  │ Qm3vJ8kT0pX1yZ2aB4cD5eF6gH7iJ8kL9mN0oP1qR2s    │
   │                                                                        │  │ ! The SSH identity of app-4 changed.           │
-  │                                                                        │  │ Lida em    2026-12-28 09:30                    │
+  │                                                                        │  │ Lida em       2026-12-28 09:30                 │
   │                                                                        │  │                                                │
   │                                                                        │  │ Enter abre o detalhe com os vínculos.          │
-  │                                                                        │  │                                                │
-  │                                                                        │  │                                                │
-  │                                                                        │  │                                                │
-  │                                                                        │  │                                                │
-  │                                                                        │  │                                                │
-  │                                                                        │  │                                                │
   │                                                                        │  │                                                │
   │                                                                        │  │                                                │
   │                                                                        │  │                                                │

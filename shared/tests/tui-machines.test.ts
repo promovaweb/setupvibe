@@ -459,6 +459,8 @@ describe("Machines screen of the TUI", () => {
     await h.see("web-1");
     await h.key("n");
     await h.see("Add a machine");
+    // The first field is now the paste field (spec 0122): Tab goes to the name.
+    await h.key("TAB");
     await h.type("lab-6");
     await h.key("TAB");
     await h.type("192.0.2.66");

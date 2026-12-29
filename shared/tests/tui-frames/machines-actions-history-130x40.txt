@@ -4,15 +4,15 @@
   ╭─   List · 5 · 4 marked ───────────────────────────────────╮  ╭─   History · 2 ───────────────────────────────────────────╮
   │     NAME             STATE              ADDRESS            │  │   WHEN             NAME                 STATE              │
   │   □ app-4            ! identity changed 198.51.100.8       │  │ ▌ 2026-12-29 09:30 web-1                ✓ ok               │
-  │   ■ db-2             ✗ no answer        203.0.113.20       │  │     update · from tui · code 0 · 3 packages upgraded; r…   │
-  │   ■ evil-3           ● answers          198.51.100.7       │  │   2026-12-29 08:05 db-2                 ✗ failed           │
-  │ ▌ ■ main-0           ● answers          192.0.2.1          │  │     command · from cli · code 255 · ssh: connect to hos…   │
+  │     ✗ check identity                                       │  │     update · from tui · code 0 · 3 packages upgraded; r…   │
+  │   ■ db-2             ✗ no answer        203.0.113.20       │  │   2026-12-29 08:05 db-2                 ✗ failed           │
+  │     ! confirm identity                                     │  │     command · from cli · code 255 · ssh: connect to hos…   │
+  │   ■ evil-3           ● answers          198.51.100.7       │  │                                                            │
+  │     ! update                                               │  │                                                            │
+  │ ▌ ■ main-0           ● answers          192.0.2.1          │  │                                                            │
+  │     ! update                                               │  │                                                            │
   │   ■ web-1            ● answers          203.0.113.10       │  │                                                            │
-  │                                                            │  │                                                            │
-  │                                                            │  │                                                            │
-  │                                                            │  │                                                            │
-  │                                                            │  │                                                            │
-  │                                                            │  │                                                            │
+  │     ! update                                               │  │                                                            │
   │                                                            │  │                                                            │
   │                                                            │  │                                                            │
   │                                                            │  │                                                            │
