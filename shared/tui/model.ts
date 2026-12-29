@@ -89,6 +89,8 @@ export function rowLabel(row: InventoryRow, marked: boolean): string {
 
 /** True when an item can be marked for install or removal in the TUI. */
 export function markable(row: InventoryRow): boolean {
+  // Spec 0116: an opt-in item (ReviOS) is never marked; it is installed by itself, from its own row.
+  if (row.item.optInOnly) return false;
   return !["unavailable", "system", "init"].includes(row.status);
 }
 

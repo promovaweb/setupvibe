@@ -1,0 +1,57 @@
+
+ ╭─ c ·   Categorias ────────────╮  ╭─ f ·  Sistema · 4 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │                                │  │                                                                                                                                a  Marcar visíveis   s  Filtro  │
+ │ ▌   Sistema             0/0   │  │                                                                                                                                                                │
+ │ ▌ ─────────────────────────    │  │      PowerShell                                                                                                                                   ◇ do init    │
+ │ ▌   Linguagens          0/3   │  │      PowerShell                                                                                                                                      system    │
+ │ ▌ ─────────────────────────    │  │      OpenSSH Client                                                                                                                               ◇ do init    │
+ │ ▌   Rede e monitoramen… 0/1   │  │      OpenSSH Client                                                                                                                                  system    │
+ │ ▌ ─────────────────────────    │  │      Git                                                                                                                                          ◇ do init    │
+ │ ▌   Promovaweb          0/6   │  │      Git                                                                                                                                             system    │
+ │ ▌ ─────────────────────────    │  │ ▌    ReviOS                                                                                                                                         não sei    │
+ │                                │  │ ▌    Baixa e confere o Playbook do ReviOS e abre o AME Wizard.                                                                                       latest    │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                        ╭─ ReviOS · leia antes de continuar ───────────────────────────────────────╮                                                            │
+ │                                │  │                        │                                                                          │                                                            │
+ │                                │  │                        │  ! O ReviOS muda o Windows inteiro e remove partes do sistema.           │                                                            │
+ │                                │  │                        │  ! O SetupVibe não consegue desfazer: não há volta automática.           │                                                            │
+ │                                │  │                        │  ! Faça um backup completo do computador antes de aplicar.               │                                                            │
+ │                                │  │                        │  ! O ReviOS é de outra equipe (revi.cc): a responsabilidade é dela.      │                                                            │
+ │                                │  │                        │  ! O SetupVibe só baixa, confere o SHA-256 e abre o AME Wizard.          │                                                            │
+ │                                │  │                        │                                                                          │                                                            │
+ │                                │  │                        │  Digite REVIOS para continuar                                            │                                                            │
+ │                                │  │                        │                                                                          │                                                            │
+ │                                │  │                        │  Arquivo .apbx baixado do site oficial (opcional)                        │                                                            │
+ │                                │  │                        │                                                                          │                                                            │
+ │                                │  │                        │                                                                          │                                                            │
+ │                                │  │                        │  Enter confirma · Tab troca de campo · Esc cancela                       │                                                            │
+ │                                │  │                        │                                                                          │                                                            │
+ │                                │  │                        ╰──────────────────────────────────────────────────────────────────────────╯                                                            │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ │                                │  │                                                                                                                                                                │
+ ╰────────────────────────────────╯  ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+ ╭─   Detalhes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │                                                                                                                                                                                                    │
+ │ ReviOS   revios                                                                                                                             Fixada      latest (repository)                        │
+ │                                                                                                                                             Instalada   -                                          │
+ │ Baixa e confere o Playbook do ReviOS e abre o AME Wizard.                                                                                   Método      config                                     │
+ │  não sei: Sem sinal oficial do ReviOS e sem download conferido.                                                                             Status       não sei                                   │
+ │ Método config: Só configuração: a SetupVibe grava arquivos de ajuste.                                                                       Site        https://revi.cc/                           │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                              Enter  Detalhes                                       │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+  ● 0 instalados    ↑ 0 desatualizados    ○ 10 disponíveis    ◐ 0 de outro gerenciador
+  c  categorias   f  ferramentas   j/k  item   e  explicar   space  marcar   a  marcar todos   s  filtro   i  instalar   r  remover   U  atualizar  │   esc  início   1-8  ir   ?  ajuda   q  sair

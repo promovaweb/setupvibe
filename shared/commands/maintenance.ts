@@ -324,7 +324,8 @@ const exportCommand: Command = {
   run: (ctx) => {
     const c = context();
     const git = (key: string) => Bun.spawnSync(["git", "config", "--global", key], { stdout: "pipe", stderr: "ignore" }).stdout.toString().trim() || undefined;
-    const data = exportAnswers({ edition: manifest.edition, user: typeof c.config.user === "string" ? c.config.user : undefined, gitName: git("user.name"), gitEmail: git("user.email"), selection: c.selection });
+    const data = exportAnswers({ edition: manifest.edition, user: typeof c.config.user === "string" ? c.config.user : undefined, gitName: git("user.name"), gitEmail: git("user.email"), selection: c.selection,
+      optInOnly: c.inventory.items.filter((i) => i.optInOnly).map((i) => i.id) });
     if (ctx.args[0]) writeFileSync(ctx.args[0], `${JSON.stringify(data, null, 2)}\n`);
     return { data, text: ctx.args[0] ? `✓ Wrote ${ctx.args[0]} (${data.only.length} items).` : JSON.stringify(data, null, 2) };
   },
@@ -344,6 +345,9 @@ const importCommand: Command = {
     } catch (e) {
       return { code: ExitCode.USAGE, data: { error: String(e) }, text: `✗ ${(e as Error).message}` };
     }
+    // Spec 0116: an imported environment never brings an opt-in item; it is installed only by itself.
+    const optIn = (file.only ?? []).filter((id) => (edition().inventory as Inventory).items.some((i) => i.id === id && i.optInOnly));
+    if (optIn.length) return { code: ExitCode.USAGE, data: { error: "opt-in item", items: optIn }, text: `✗ ${optIn.join(", ")} is installed only by itself: run install ${optIn[0]}.` };
     const result = await installItemsFor(ctx, file.only ?? []);
     if (!result.code && !ctx.options["dry-run"] && (file.git?.name || file.git?.email)) {
       const steps: Step[] = [{ id: "git-identity", description: "Set the Git name and e-mail", commands: [...(file.git?.name ? [{ argv: ["git", "config", "--global", "user.name", file.git.name] }] : []), ...(file.git?.email ? [{ argv: ["git", "config", "--global", "user.email", file.git.email] }] : [])] }];

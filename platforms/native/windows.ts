@@ -16,7 +16,9 @@
 import { dirname, join } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { toolCatalog } from "../../shared/ecosystem/catalog.ts";
-import { AppError } from "../../shared/core/app/errors.ts";
+import { AppError, error } from "../../shared/core/app/errors.ts";
+import type { Context, Result } from "../../shared/core/cli/registry.ts";
+import { defaultReviosDeps, REVIOS_ID, reviosDownloadAndOpen, reviosPlan, type ReviosDeps } from "../../shared/windows/revios.ts";
 import { ExitCode } from "../../shared/core/app/exit-codes.ts";
 import { verifyOutputMatches } from "../../shared/install/methods.ts";
 import { windowsPackages } from "./catalog.ts";
@@ -199,4 +201,24 @@ export function selectedWindowsUnits(units: Unit[], ids: string[]): Unit[] {
     if (selected.has(unit.id)) for (const dependency of unit.requires ?? []) selected.add(dependency);
   }
   return units.filter((unit) => selected.has(unit.id));
+}
+
+/**
+ * `install revios` (spec 0116): the plan with the warning in `--dry-run`, and
+ * otherwise the typed confirmation, the checked download and the AME Wizard
+ * opened with no argument. It never runs with other items and never writes
+ * the selection, so no mass action or exported environment brings it back.
+ */
+export async function windowsRevios(ctx: Context, deps: ReviosDeps = defaultReviosDeps()): Promise<Result> {
+  const others = ctx.args.filter((id) => id !== REVIOS_ID);
+  if (others.length) throw error.usage(`Install revios by itself, after its warning: ${others.join(", ")} must go in another install.`, { items: ctx.args });
+  const playbookFile = typeof ctx.options["playbook-file"] === "string" ? ctx.options["playbook-file"] : undefined;
+  if (ctx.options["dry-run"]) {
+    const plan = reviosPlan(deps.folder, playbookFile);
+    return { data: { ...plan, edition: "windows", action: "install", items: [REVIOS_ID] },
+      text: ["! ReviOS", ...plan.warning.map((w) => `  ${w}`), "", ...plan.steps.map((s) => `· ${s.description}`), "", `Confirm with: setupvibe windows install revios ${plan.confirmation}`].join("\n") };
+  }
+  const result = await reviosDownloadAndOpen({ confirm: ctx.options["confirm-revios"], playbookFile }, deps);
+  return { data: { ...result, edition: "windows", action: "install", items: [REVIOS_ID] },
+    text: [`✓ AME Wizard opened: ${result.ameWizard}`, `✓ Checked Playbook: ${result.playbook}`, result.next].join("\n") };
 }

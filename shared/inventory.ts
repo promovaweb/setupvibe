@@ -94,6 +94,12 @@ export interface Item {
   versionPolicy: VersionPolicy;
   default: boolean;
   initOnly?: boolean;
+  /**
+   * High-impact item installed only when named by itself (spec 0116): never in
+   * a profile, a bundle, `auto`, an update of everything, the "mark all" of
+   * the TUI or an exported environment.
+   */
+  optInOnly?: boolean;
   securityModule?: boolean;
   flags?: Flag[];
   requires?: string[];
@@ -168,7 +174,7 @@ export function flagsFor(item: Item, system: System): Flag[] {
 }
 
 /**
- * Item ids of a profile, following `extends` chains.
+ * Item ids of a profile, following `extends` chains, without opt-in items.
  *
  * @throws when the profile is missing or the chain loops.
  */
@@ -177,7 +183,9 @@ export function profileItems(inventory: Inventory, name: string, seen: string[] 
   if (!profile) throw new Error(`Unknown profile: ${name}`);
   if (seen.includes(name)) throw new Error(`Profile loop: ${[...seen, name].join(" -> ")}`);
   const base = profile.extends ? profileItems(inventory, profile.extends, [...seen, name]) : [];
-  return [...new Set([...base, ...profile.items])];
+  // An opt-in item never enters through a profile (spec 0116).
+  const optIn = new Set(inventory.items.filter((i) => i.optInOnly).map((i) => i.id));
+  return [...new Set([...base, ...profile.items])].filter((id) => !optIn.has(id));
 }
 
 /** Shape of a variable name accepted in an install entry's `env`, as in the JSON Schema. */

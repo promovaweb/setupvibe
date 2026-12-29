@@ -236,14 +236,15 @@ export function hasBlock(text: string): boolean {
 }
 
 /** Content of `config export`: the answers file format read by `auto --config` and `config import`. */
-export function exportAnswers(input: { edition: string; user?: string; gitName?: string; gitEmail?: string; selection: SelectedItem[]; timezone?: string }) {
+export function exportAnswers(input: { edition: string; user?: string; gitName?: string; gitEmail?: string; selection: SelectedItem[]; timezone?: string; optInOnly?: readonly string[] }) {
   return {
     schemaVersion: 1,
     edition: input.edition,
     ...(input.user ? { user: input.user } : {}),
     ...(input.gitName || input.gitEmail ? { git: { ...(input.gitName ? { name: input.gitName } : {}), ...(input.gitEmail ? { email: input.gitEmail } : {}) } } : {}),
     profile: "none",
-    only: input.selection.map((s) => s.id).sort(),
+    // Spec 0116: an opt-in item never travels in an exported environment.
+    only: input.selection.map((s) => s.id).filter((id) => !(input.optInOnly ?? []).includes(id)).sort(),
     ...(input.timezone ? { timezone: input.timezone } : {}),
   };
 }

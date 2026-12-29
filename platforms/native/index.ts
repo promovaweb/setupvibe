@@ -42,7 +42,8 @@ import { windowsIds } from "./catalog.ts";
 import { windowsCheck, windowsList, windowsSelection } from "./windows-commands.ts";
 import { windowsSkillCommand } from "./windows-skills.ts";
 import { macosUnits } from "./macos.ts";
-import { windowsUnits } from "./windows.ts";
+import { windowsRevios, windowsUnits } from "./windows.ts";
+import { REVIOS_CONFIRMATION, REVIOS_ID, REVIOS_REMOVE_REFUSAL } from "../../shared/windows/revios.ts";
 import { nativeSshCommand } from "./ssh.ts";
 export { windowsNativeCatalog } from "./catalog.ts";
 export type { Host, NativeEdition } from "./host.ts";
@@ -175,6 +176,9 @@ export function nativeHostCommands(id: NativeEdition, get = (ctx: Context) => se
     arguments: [{ name: "items", variadic: true, description: "IDs of the Windows catalog." }], options: c.options,
     exitCodes: [ExitCode.UNSUPPORTED_SYSTEM], run: (ctx) => {
       get(ctx);
+      // Spec 0116: ReviOS changes the operating system and has no way back through SetupVibe.
+      if (ctx.args.includes(REVIOS_ID)) throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, REVIOS_REMOVE_REFUSAL,
+        { edition: id, operation: c.name, items: ctx.args, reason: "revios-no-undo", nextAction: REVIOS_REMOVE_REFUSAL });
       const action = "Use the provider the item came from (WinGet, Chocolatey, Windows capability or npm) and confirm with setupvibe windows check.";
       throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, `The ${c.name} operation is not available in the Windows adapter. ${action}`,
         { edition: id, operation: c.name, items: ctx.args, reason: "unsupported-operation", nextAction: action });
@@ -183,9 +187,18 @@ export function nativeHostCommands(id: NativeEdition, get = (ctx: Context) => se
   commands.push(
     { name: "install", description: "Install or adopt items of the Windows catalog.",
       arguments: [{ name: "items", required: true, variadic: true, description: "Items of the native catalog." }],
-      options, exitCodes: writeCodes,
-      examples: [`${bin} install node typescript --dry-run`, `${bin} install git --allow-elevation`],
-      run: (ctx) => runNativeHost(get(ctx), ctx, "install") },
+      options: [...options,
+        { name: "--confirm-revios", argument: { name: "text" }, description: `Type ${REVIOS_CONFIRMATION} to download, check and open ReviOS after reading its warning (spec 0116).` },
+        { name: "--playbook-file", argument: { name: "file" }, description: "ReviOS Playbook (.apbx) downloaded from the official page, checked against the SHA-256 of the release." }],
+      exitCodes: writeCodes,
+      examples: [`${bin} install node typescript --dry-run`, `${bin} install git --allow-elevation`, `${bin} install revios --dry-run`,
+        `${bin} install revios --confirm-revios ${REVIOS_CONFIRMATION} --playbook-file ReviOS.apbx`],
+      run: (ctx) => {
+        const host = get(ctx);
+        // ReviOS goes by itself through its warning and typed confirmation; the kit reconciliation never sees it.
+        if (ctx.args.includes(REVIOS_ID)) return windowsRevios(ctx);
+        return runNativeHost(host, ctx, "install");
+      } },
     { name: "list", description: "List the kit and the optional CLIs on Windows, with the state each item shows on this machine.",
       // The Windows list always inspects each item, so it has no --check.
       options: [{ name: "--category", argument: { name: "category" }, description: "Filter by category, such as promovaweb." }],

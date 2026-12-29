@@ -102,6 +102,8 @@ export function itemStatus(item: Item, system: System, headless: boolean, select
   if (!entry || entry.method === "unsupported") return "unavailable";
   if (entry.method === "preinstalled") return "system";
   if (item.initOnly) return "init";
+  // Spec 0116: an opt-in item has its own state (ReviOS reads the Registry); here it is "unknown", never available or installed.
+  if (item.optInOnly) return "unknown";
   const s = selected.find((x) => x.id === item.id);
   if (s) return s.version === item.version ? (s.status === "fail" ? "failed" : "installed") : "outdated";
   if (headless && flagsFor(item, system).includes("gui")) return "gui";
@@ -435,7 +437,8 @@ const updateCommand: Command = {
     const resolved = await chosenVersions(m, m.selection.map((s) => s.id));
     if (isResult(resolved) && !ctx.json) ctx.stderr(`! ${(resolved.data as { error: string }).error}`);
     const effective = isResult(resolved) ? m.inventory : { ...m.inventory, items: m.inventory.items.map((i) => resolved.inventory.items.find((r) => r.id === i.id && resolved.chosen.some((c) => c.id === i.id)) ?? i) };
-    const all = outdatedItems(m.selection, effective);
+    // Spec 0116: an update of everything leaves the opt-in items out; they update only by name.
+    const all = outdatedItems(m.selection, effective).filter((o) => !o.item.optInOnly || ctx.args.includes(o.item.id));
     const outdated = ctx.args.length ? all.filter((o) => ctx.args.includes(o.item.id)) : all;
     const current = ctx.args.filter((id) => !outdated.some((o) => o.item.id === id));
     if (current.length && !ctx.json) ctx.stderr(`${color.ok("✓")} Already matching the inventory or not selected: ${current.join(", ")}`);

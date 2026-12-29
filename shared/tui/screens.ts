@@ -38,6 +38,8 @@ import { accountPanel } from "./accounts.ts";
 import { createBundlesView, editionHasBundles, type BundlesView } from "./bundles.ts";
 import { itemInfo, type ItemInfo } from "../item-info.ts";
 import { codeChunks, meter, tint } from "./style.ts";
+import { reviosDialog, reviosInstallArgs, reviosOfficialLines, reviosTuiState } from "./revios-dialog.ts";
+import type { ReviosState } from "../windows/revios.ts";
 import {
   currentGroups,
   fit,
@@ -298,6 +300,15 @@ export const inventoryScreen: Screen = (() => {
   let progressTimer: ReturnType<typeof setInterval> | undefined;
   /** Status filter of the tool list (s cycles it). */
   let filter: InventoryFilter = "all";
+  /**
+   * ReviOS on Windows (spec 0116): its row shows the state read from the
+   * Registry and the checked downloads, never "installed" without the signals.
+   * `openRevios` is set by mount; `dialog` holds the keys while it is open.
+   */
+  let reviosState: ReviosState = "unknown";
+  let reviosAsked = false;
+  let dialog: "open" | "closing" | undefined;
+  let openRevios = () => {};
   /** The status legend shown in place of the tool list (e toggles it, spec 0042). */
   let legend = false;
   /** Scrolls the open legend; set by mount. */
@@ -343,11 +354,23 @@ export const inventoryScreen: Screen = (() => {
     const { selection } = state();
     categories = detected.system ? inventoryModel(inventory, detected.system, detected.headless, selection, tuiLanguage()) : [];
     cat = Math.min(cat, Math.max(0, categories.length - 1));
+    if (edition().id !== "windows") return;
+    for (const c of categories) for (const r of c.rows) if (r.item.optInOnly) r.status = reviosState;
+    if (reviosAsked) return;
+    reviosAsked = true;
+    void reviosTuiState().then((next) => {
+      if (next !== reviosState) {
+        reviosState = next;
+        for (const c of categories) for (const r of c.rows) if (r.item.optInOnly) r.status = reviosState;
+        refresh();
+      }
+    });
   };
 
   /** a: marks every tool of the list that can still be installed; again, clears them. */
   const markVisible = () => {
-    const targets = shown(categories[cat]).filter((r) => markable(r) && r.status !== "installed").map((r) => r.item.id);
+    // Spec 0116: an opt-in item (ReviOS) never joins a mass mark.
+    const targets = shown(categories[cat]).filter((r) => markable(r) && !r.item.optInOnly && r.status !== "installed").map((r) => r.item.id);
     const allMarked = targets.length > 0 && targets.every((id) => marked.has(id));
     for (const id of targets) {
       if (allMarked) marked.delete(id);
@@ -405,8 +428,15 @@ export const inventoryScreen: Screen = (() => {
   const run = (verb: InventoryVerb) => {
     if (busy) return;
     const current = shown(categories[cat])[row];
-    const ids = marked.size ? [...marked] : current && markable(current) ? [current.item.id] : [];
+    const ids = marked.size ? [...marked] : current && (markable(current) || current.item.optInOnly) ? [current.item.id] : [];
     if (!ids.length) return say(tr("inv.nothing"));
+    // Spec 0116: ReviOS goes by itself through its warning and the typed REVIOS.
+    const optIn = categories.flatMap((c) => c.rows).some((r) => r.item.optInOnly && ids.includes(r.item.id));
+    if (optIn && verb === "install") {
+      if (ids.length > 1) return say(tr("revios.alone"), "error");
+      if (reviosState === "applied") return say(tr("revios.applied"), "ok");
+      return openRevios();
+    }
     const confirmed = pending && pending.verb === verb && pending.ids.join(" ") === ids.join(" ");
     const base = verb === "remove" ? ["remove", ...ids, "--yes"] : [verb, ...ids];
     const verbText = tr(`verb.${verb}`);
@@ -491,6 +521,37 @@ export const inventoryScreen: Screen = (() => {
     },
     mount: ({ renderer, theme, refreshKeys }) => {
       keysChanged = refreshKeys ?? (() => {});
+      dialog = undefined;
+      reviosAsked = false;
+      openRevios = () => {
+        dialog = "open";
+        pending = undefined;
+        planLines = [];
+        refresh();
+        reviosDialog(renderer, theme, (values) => {
+          dialog = undefined;
+          busy = true;
+          say(tr("revios.working"));
+          void runCli(reviosInstallArgs(values)).then(({ out }) => {
+            busy = false;
+            let envelope: { ok?: boolean; data?: { playbook?: string }; error?: { message?: string } } = {};
+            try { envelope = JSON.parse(out); } catch { /* the message below covers it */ }
+            reviosAsked = false;
+            load();
+            if (envelope.ok) return say(tr("revios.opened", { path: envelope.data?.playbook ?? "" }), "ok");
+            const reason = (envelope.error?.message ?? out.trim().split("\n").pop() ?? "").replace(/ Official addresses:.*$/, "");
+            // The official addresses stay on screen, in the panel below, until the next key.
+            planLines = reviosOfficialLines();
+            pending = { verb: "install", ids: ["revios"] };
+            say(tr("revios.blocked", { reason }), "error");
+          });
+        }, () => {
+          // The Esc that closed the box must not also leave the screen.
+          dialog = "closing";
+          setTimeout(() => { if (dialog === "closing") dialog = undefined; }, 0);
+          say(tr("revios.cancelled"));
+        });
+      };
       // Each mount is a new session: no marks, plan or message from a previous one.
       marked.clear();
       pending = undefined;
@@ -835,9 +896,11 @@ ${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${"
         } else if (planLines.length && pending) {
           detail.title = ` ${icon("plan")}  ${tr("inv.plan")} · ${tr(`verb.${pending.verb}`)} ${pending.ids.join(", ")} `;
           detail.borderColor = theme.warn;
-          detailTitle.content = t`${fg(theme.warn)(tr("inv.steps", { n: planLines.length }))}`;
-          detailText.content = planLines.slice(0, 5).join("\n") + (planLines.length > 5 ? `\n… +${planLines.length - 5}` : "");
-          detailFacts.content = t`${fg(theme.textStrong)(tr("inv.planHint", { key: VERB_KEY[pending.verb], verb: tr(`verb.${pending.verb}`) }))}`;
+          // Spec 0116: a ReviOS run that opened nothing leaves the official addresses here.
+          const urls = pending.ids[0] === "revios" && planLines[0] === tr("revios.official");
+          detailTitle.content = urls ? t`${fg(theme.error)(planLines[0]!)}` : t`${fg(theme.warn)(tr("inv.steps", { n: planLines.length }))}`;
+          detailText.content = urls ? planLines.slice(1).join("\n") : planLines.slice(0, 5).join("\n") + (planLines.length > 5 ? `\n… +${planLines.length - 5}` : "");
+          detailFacts.content = urls ? "" : t`${fg(theme.textStrong)(tr("inv.planHint", { key: VERB_KEY[pending.verb], verb: tr(`verb.${pending.verb}`) }))}`;
           // The button of the planned action confirms it, as its key does.
           setActions([pending.verb]);
         } else if (r) {
@@ -890,6 +953,8 @@ ${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText
       bundles?.refresh();
     },
     onKey: (name) => {
+      // The ReviOS box takes every key while it is open.
+      if (dialog) return true;
       if (mode === "bundles" && bundles) {
         if (name === "v" && !bundles.open) {
           switchMode("tools");

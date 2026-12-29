@@ -1,0 +1,37 @@
+
+ ╭─ c ·   Categorias ────────────╮  ╭─ f ·  Sistema · 4 ────────────────────────────────────────────────────────────╮
+ │                                │  │                                                a  Marcar visíveis   s  Filtro  │
+ │ ▌   Sistema             0/0   │  │                                                                                │
+ │ ▌ ─────────────────────────    │  │      PowerShell                                                   ◇ do init    │
+ │ ▌   Linguagens          0/3   │  │      PowerShell                                                      system    │
+ │ ▌ ─────────────────────────    │  │      OpenSSH Client                                               ◇ do init    │
+ │ ▌   Rede e monitoramen… 0/1   │  │      OpenSSH Client                                                  system    │
+ │ ▌ ─────────────────────────    │  │      Git                                                          ◇ do init    │
+ │ ▌   Promovaweb    ╭─ ReviOS · leia antes de continuar ───────────────────────────────────────╮          system    │
+ │ ▌ ─────────────────│                                                                          │         não sei    │
+ │                    │  ! O ReviOS muda o Windows inteiro e remove partes do sistema.           │rd.       latest    │
+ │                    │  ! O SetupVibe não consegue desfazer: não há volta automática.           │                    │
+ │                    │  ! Faça um backup completo do computador antes de aplicar.               │                    │
+ │                    │  ! O ReviOS é de outra equipe (revi.cc): a responsabilidade é dela.      │                    │
+ │                    │  ! O SetupVibe só baixa, confere o SHA-256 e abre o AME Wizard.          │                    │
+ │                    │                                                                          │                    │
+ │                    │  Digite REVIOS para continuar                                            │                    │
+ │                    │                                                                          │                    │
+ │                    │  Arquivo .apbx baixado do site oficial (opcional)                        │                    │
+ ╰────────────────────│                                                                          │────────────────────╯
+                      │                                                                          │
+ ╭─   Detalhes ──────│  Enter confirma · Tab troca de campo · Esc cancela                       │────────────────────╮
+ │                    │                                                                          │                    │
+ │ ReviOS   revios    ╰──────────────────────────────────────────────────────────────────────────╯                    │
+ │                                                             Instalada   -                                          │
+ │ Baixa e confere o Playbook do ReviOS e abre o AME Wizard.   Método      config                                     │
+ │  não sei: Sem sinal oficial do ReviOS e sem download        Status       não sei                                   │
+ │ conferido.                                                  Site        https://revi.cc/                           │
+ │ Método config: Só configuração: a SetupVibe grava                                                                  │
+ │ arquivos de ajuste.                                          Enter  Detalhes                                       │
+ │                                                                                                                    │
+ │                                                                                                                    │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+  ● 0 instalados    ↑ 0 desatualizados    ○ 10 disponíveis    ◐ 0 de outro gerenciador
+  c  categorias   f  ferramentas   j/k  item   e  explicar   space  marcar  │   esc  início   ?  ajuda   q  sair

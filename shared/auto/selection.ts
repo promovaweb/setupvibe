@@ -85,8 +85,11 @@ export function selectItems(input: SelectionInput): Selection {
   for (const id of [...(input.ids ?? []), ...(input.only ?? []), ...(input.exclude ?? [])]) {
     if (!byId.has(id)) throw new Error(`Unknown inventory item: ${id}.`);
   }
+  // Spec 0116: an opt-in item is installed only when named by itself, never by auto or an imported environment.
+  const optIn = (input.only ?? []).find((id) => byId.get(id)?.optInOnly);
+  if (optIn) throw new Error(`${optIn} is installed only by itself: run install ${optIn}.`);
   // "none" (written by config export) means an empty base: only the items in `only`, plus requirements.
-  const base = input.ids ? input.ids : input.profile === "none" ? [] : input.profile ? profileItems(inventory, input.profile) : inventory.items.filter((i) => i.category !== "promovaweb").map((i) => i.id);
+  const base = input.ids ? input.ids : input.profile === "none" ? [] : input.profile ? profileItems(inventory, input.profile) : inventory.items.filter((i) => i.category !== "promovaweb" && !i.optInOnly).map((i) => i.id);
   const wanted = new Set([...base, ...(input.only ?? [])]);
   for (const id of input.exclude ?? []) wanted.delete(id);
 
@@ -95,7 +98,7 @@ export function selectItems(input: SelectionInput): Selection {
   while (queue.length) {
     const id = queue.shift()!;
     for (const req of byId.get(id)?.requires ?? []) {
-      if (!wanted.has(req) && !(input.exclude ?? []).includes(req)) {
+      if (!wanted.has(req) && !(input.exclude ?? []).includes(req) && !byId.get(req)?.optInOnly) {
         wanted.add(req);
         queue.push(req);
       }

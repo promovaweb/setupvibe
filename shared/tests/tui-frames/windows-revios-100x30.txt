@@ -1,0 +1,27 @@
+ ╭─ c ·   Categorias ──────╮  ╭─ f ·  Sistema · 4 ──────────────────────────────────────────────╮
+ │ ▌   Sistema       0/0   │  │                                  a  Marcar visíveis   s  Filtro  │
+ │ ▌ ───────────────────    │  │      PowerShell                                     ◇ do init    │
+ │ ▌   Linguagens    0/3   │  │      PowerShell                                        system    │
+ │ ▌ ───────╭─ ReviOS · leia antes de continuar ───────────────────────────────────────╮o init    │
+ │ ▌   Rede│                                                                          │system    │
+ │ ▌ ───────│  ! O ReviOS muda o Windows inteiro e remove partes do sistema.           │o init    │
+ │ ▌   Prom│  ! O SetupVibe não consegue desfazer: não há volta automática.           │system    │
+ │ ▌ ───────│  ! Faça um backup completo do computador antes de aplicar.               │ão sei    │
+ │          │  ! O ReviOS é de outra equipe (revi.cc): a responsabilidade é dela.      │latest    │
+ │          │  ! O SetupVibe só baixa, confere o SHA-256 e abre o AME Wizard.          │          │
+ │          │                                                                          │          │
+ │          │  Digite REVIOS para continuar                                            │          │
+ │          │                                                                          │          │
+ │          │  Arquivo .apbx baixado do site oficial (opcional)                        │          │
+ │          │                                                                          │          │
+ │          │                                                                          │          │
+ ╰──────────│  Enter confirma · Tab troca de campo · Esc cancela                       │──────────╯
+ ╭─   Detal│                                                                          │──────────╮
+ │ ReviOS   ╰──────────────────────────────────────────────────────────────────────────╯          │
+ │ Baixa e confere o Playbook do ReviOS e abre o    Instalada   -                                 │
+ │ AME Wizard.                                      Método      config                            │
+ │  não sei: Sem sinal oficial do ReviOS e sem      Status       não sei                          │
+ │  Enter  Detalhes                                 Site        https://revi.cc/                  │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ● 0 instalados    ↑ 0 desatualizados    ○ 10 disponíveis    ◐ 0 de outro gerenciador
+  c  categorias   f  ferramentas   j/k  item   e  explicar  │   ?  ajuda   q  sair

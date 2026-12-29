@@ -9,6 +9,7 @@
  * | `git`, `node`, `tailscale` | WinGet, or Chocolatey when WinGet is missing |
  * | `typescript` | npm of the session (`npm install --global typescript@<version>`) |
  * | `dotnet` | optional, WinGet `Microsoft.DotNet.SDK.10` (the current LTS line), or Chocolatey (spec 0066) |
+ * | `revios` | opt-in only (spec 0116): downloads and checks the AME Wizard and the ReviOS Playbook, then opens the wizard; never applies it |
  *
  * The public Promovaweb CLIs with a Windows asset join as optional items,
  * installed by the npm of the session.
@@ -38,6 +39,24 @@ export const TYPESCRIPT_ITEM: Item = {
   homepage: "https://www.typescriptlang.org/", version: "7.0.2", versionPolicy: "exact",
   default: true, requires: ["node"], install: { windows: { method: "config", action: "npm-global" } },
   verify: { command: "tsc --version", expect: "7.0.2" },
+};
+
+/**
+ * ReviOS (spec 0116): opt-in only, outside every kit. SetupVibe downloads the
+ * AME Wizard and the Playbook, checks their official SHA-256 and opens the
+ * wizard; the person applies the Playbook. Its check reads the documented
+ * Registry signals, so it never claims "installed" without them.
+ */
+export const REVIOS_ITEM: Item = {
+  id: "revios", name: "ReviOS", category: "system",
+  description: { en: "Downloads and checks the ReviOS Playbook and opens the AME Wizard.", "pt-BR": "Baixa e confere o Playbook do ReviOS e abre o AME Wizard." },
+  details: {
+    en: "ReviOS is a Windows modification applied by the AME Wizard; it changes the whole system and SetupVibe cannot undo it. SetupVibe only downloads the AME Wizard and the ReviOS Playbook from the official releases, checks their SHA-256 and opens the wizard after you type REVIOS. You review and apply the Playbook yourself, after a backup.",
+    "pt-BR": "O ReviOS é uma modificação do Windows aplicada pelo AME Wizard; ele muda o sistema inteiro e o SetupVibe não consegue desfazer. O SetupVibe só baixa o AME Wizard e o Playbook do ReviOS das releases oficiais, confere o SHA-256 e abre o assistente depois que você digita REVIOS. Você revisa e aplica o Playbook por conta própria, depois de um backup.",
+  },
+  homepage: "https://revi.cc/", docs: "https://revi.cc/revios/download", version: "latest", versionPolicy: "repository",
+  default: false, optInOnly: true, install: { windows: { method: "config", action: "revios" } },
+  verify: { command: "reg query \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\" /v EditionSubVersion", expect: "ReviOS" },
 };
 
 /** Builds the Windows kit from the development catalog already filtered for Windows. */
@@ -73,6 +92,7 @@ export function windowsNativeCatalog(base: Inventory): Inventory {
     // Spec 0066: optional .NET SDK; WinGet installs the newest patch of the LTS line, so the check takes the line.
     { ...definition("dotnet"), default: false, versionPolicy: "repository", verify: { command: "dotnet --version", expect: "10.0." },
       install: { windows: { method: "winget", id: windowsPackages.dotnet[0] } } },
+    { ...REVIOS_ITEM },
   ] satisfies Item[];
   const kit = withEcosystemInventory({ ...base, edition: "windows", systems: ["windows"], repositories: {}, items,
     categories: base.categories.filter((category) => items.some((item) => item.category === category.id)),

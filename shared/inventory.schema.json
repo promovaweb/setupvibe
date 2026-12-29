@@ -473,6 +473,10 @@
           "type": "boolean",
           "description": "Installed by init, not shown as a selectable item."
         },
+        "optInOnly": {
+          "type": "boolean",
+          "description": "Installed only when named by itself: never in a profile, a bundle, auto, an update of everything, the mark all of the TUI or an exported environment (spec 0116)."
+        },
         "securityModule": {
           "type": "boolean",
           "description": "Part of the shared security module."

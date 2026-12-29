@@ -70,6 +70,10 @@ import { holdsSecret, holdsSecretInArgs, holdsSecretInTemplateVar, holdsSecretIn
 import { ACTOR_ENV_VARIABLE } from "../ansible/playbooks.ts";
 import { looksSecret } from "../ansible/run.ts";
 import { registerEditionOperations } from "./edition-operations.ts";
+import { REVIOS_ID, REVIOS_URLS } from "../windows/revios.ts";
+
+/** Why the install tool of the MCP refuses ReviOS (spec 0116). */
+export const REVIOS_MCP_REFUSAL = "revios is downloaded and opened only by the CLI or the TUI, after its warning and the typed REVIOS confirmation; the MCP only reads its state with windows_revios_status.";
 import { registerTailscaleManage } from "./tailscale-manage.ts";
 import { managedRead } from "../tailscale/manage.ts";
 import { migrationStatus } from "../legacy/migration.ts";
@@ -382,11 +386,31 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       external: z.boolean().default(false).describe("items holds one mise tool outside the inventory (tool or tool@version); the version is pinned in external.json."),
     },
     needs: { force: { option: "--force" }, confirm_security: { option: "--confirm-security" }, external: { option: "--external" } },
+    // Spec 0116: the MCP never downloads nor opens ReviOS, not even as a plan; only the CLI and the TUI do, with the typed confirmation.
+    guard: ({ items: ids }) => ((ids as string[] | undefined)?.includes(REVIOS_ID)
+      ? json({ ok: false, exitCode: ExitCode.USAGE, error: REVIOS_MCP_REFUSAL, officialUrls: REVIOS_URLS }, true)
+      : undefined),
     args: ({ items: ids, dry_run, force, external, confirm_security }) => [
       "install", ...(external ? ["--external"] : []), ...(ids as string[]), ...(dry_run !== false ? ["--dry-run"] : []),
       ...(force ? ["--force"] : []), ...(confirm_security ? ["--confirm-security"] : []),
     ],
   });
+
+  // Spec 0116: the state of ReviOS on Windows, read only; there is no tool that downloads or opens it.
+  if (!defaultEdition || defaultEdition === "windows") {
+    command({
+      name: "windows_revios_status", path: ["check"], title: "ReviOS state on Windows",
+      summary: "State of the opt-in ReviOS item on Windows (applied, downloaded or unknown), read only.",
+      description: "Runs check revios on the Windows edition. Returns state: applied only when the documented ReviOS signals are in the Windows Registry (EditionSubVersion=ReviOS and EditionSubManufacturer=MeetRevision), downloaded when the checked AME Wizard and Playbook are in ~/.setupvibe/downloads/revios, otherwise unknown; never installed. Also returns the signals found and the official addresses. Read-only: it never downloads nor opens anything; ReviOS is downloaded and opened only by the CLI or the TUI, after the typed REVIOS confirmation.",
+      input: {}, annotations: { readOnlyHint: true },
+      guard: ({ edition: requested }) => {
+        const id = mcpEdition(requested as EditionId | undefined, defaultEdition);
+        return id === "windows" ? undefined : json({ ok: false, exitCode: ExitCode.USAGE, error: `ReviOS exists only in the windows edition, not in ${id}.`, edition: id }, true);
+      },
+      args: () => ["check", REVIOS_ID],
+      view: (data) => (data as { results?: Array<{ id: string }> }).results?.find((row) => row.id === REVIOS_ID) ?? data,
+    });
+  }
 
   // Spec 0051: install bundles, named groups of inventory items.
   command({
