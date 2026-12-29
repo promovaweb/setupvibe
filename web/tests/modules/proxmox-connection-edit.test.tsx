@@ -15,7 +15,7 @@ const edits = (w: World) => callsTo(w, "PATCH", "/api/v1/proxmox/connections/cas
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 const saved = (body: any) => ({ status: 200, data: { changed: true, tested: body.test === false ? null : { version: "9.1.2", nodes: 2 }, connection: { name: "casa", mode: "api", url: body.url ?? "https://pve.casa.lan:8006", tokenId: body.tokenId ?? "root@pam!setupvibe", tlsVerify: !body.insecure, testedAt: null, version: null } } });
 
-// SPECSFY: SPEC-0120 AC-007
+// SPECSFY: SPEC-0120 US-003 FR-003 FR-006 NFR-002 NFR-003 AC-007
 test("AC-007: Editar in the menu of the card opens the page of its own, filled in, with the secret empty", async () => {
   const ui = mount("/proxmox", linux());
   // Spec 0121: on the card, editing sits in the menu of the server; the page of the server keeps its Editar button.
@@ -33,7 +33,7 @@ test("AC-007: Editar in the menu of the card opens the page of its own, filled i
   expect(form.queryByRole("radio", { name: "Nesta máquina" })).toBeNull();
 });
 
-// SPECSFY: SPEC-0120 AC-007
+// SPECSFY: SPEC-0120 US-003 FR-003 FR-006 NFR-002 NFR-003 AC-007
 test("AC-007: Editar on the page of the server leads there too, and nothing changed sends nothing", async () => {
   const w = linux();
   const ui = mount("/proxmox/casa", w);
@@ -44,8 +44,8 @@ test("AC-007: Editar on the page of the server leads there too, and nothing chan
   expect(edits(w)).toEqual([]);
 });
 
-// SPECSFY: SPEC-0120 AC-007
-test("AC-007: a new address is reviewed, a failed test shows the cause and Salvar assim mesmo saves without the test", async () => {
+// SPECSFY: SPEC-0120 US-003 FR-002 FR-003 FR-006 NFR-002 AC-012
+test("AC-012: a new address is reviewed, a failed test shows the cause and Salvar assim mesmo saves without the test", async () => {
   const w = linux();
   w.onEditProxmox = (_name, body) => (body.test === false ? saved(body) : { status: 502, code: "network_or_api", details: { kind: "unreachable", saved: false } });
   const ui = mount(PAGE, w);
@@ -63,7 +63,7 @@ test("AC-007: a new address is reviewed, a failed test shows the cause and Salva
   expect(callsTo(w, "GET", "/api/v1/proxmox").length).toBeGreaterThan(1);
 });
 
-// SPECSFY: SPEC-0120 AC-007
+// SPECSFY: SPEC-0120 US-003 FR-003 FR-006 NFR-002 NFR-003 AC-007
 test("AC-007: a new secret is sent once and leaves the page, and turning the check off warns", async () => {
   const w = linux();
   w.onEditProxmox = (_name, body) => saved(body);
@@ -81,8 +81,8 @@ test("AC-007: a new secret is sent once and leaves the page, and turning the che
   expect(location.href).not.toContain(SECRET);
 });
 
-// SPECSFY: SPEC-0120 AC-007
-test("AC-007: Salvar assim mesmo keeps the new secret of the failed test", async () => {
+// SPECSFY: SPEC-0120 US-003 FR-002 FR-003 FR-006 NFR-002 AC-012
+test("AC-012: Salvar assim mesmo keeps the new secret of the failed test", async () => {
   const w = linux();
   w.onEditProxmox = (_name, body) => (body.test === false ? saved(body) : { status: 502, code: "network_or_api", details: { kind: "unauthorized", saved: false } });
   const ui = mount(PAGE, w);
@@ -95,7 +95,7 @@ test("AC-007: Salvar assim mesmo keeps the new secret of the failed test", async
   expect(browserLeftovers()).not.toContain(SECRET);
 });
 
-// SPECSFY: SPEC-0120 AC-007
+// SPECSFY: SPEC-0120 US-003 FR-003 FR-006 NFR-002 NFR-003 AC-007
 test("AC-007: the port 443 is kept apart from the default 8006", () => {
   const values = { name: "casa", mode: "api" as const, url: "https://pve.casa.lan:443", tokenId: "root@pam!setupvibe", tokenSecret: "", insecure: false };
   const kept = { tokenId: values.tokenId, tlsVerify: true };
@@ -104,8 +104,8 @@ test("AC-007: the port 443 is kept apart from the default 8006", () => {
   expect(editBody({ ...kept, url: "https://pve.casa.lan:8006" }, { ...values, url: "https://pve.casa.lan" })).toEqual({ body: {} });
 });
 
-// SPECSFY: SPEC-0120 AC-007
-test("AC-007: an expired certificate is named, and the states of a missing or local server", async () => {
+// SPECSFY: SPEC-0120 US-003 FR-006 FR-008 AC-013
+test("AC-013: an expired certificate is named, and the states of a missing or local server", async () => {
   const w = linux({ proxmox: proxmox(proxmoxConnection({ error: { kind: "tls", reason: "expired", message: "expired" } as never, nodes: [], guests: [], storage: [] })) });
   const ui = mount("/proxmox", w);
   await waitFor(() => expect(ui.getAllByText("O certificado do servidor venceu.").length).toBeGreaterThan(0));
@@ -118,8 +118,8 @@ test("AC-007: an expired certificate is named, and the states of a missing or lo
   expect(local.queryByRole("form", { name: "Editar servidor" })).toBeNull();
 });
 
-// SPECSFY: SPEC-0120 AC-009
-test("AC-009: the web names the expired certificate in Portuguese and English", () => {
+// SPECSFY: SPEC-0120 US-003 FR-008 NFR-003 AC-017
+test("AC-017: the web names the expired certificate in Portuguese and English", () => {
   const web = webMessages as unknown as Record<"pt-BR" | "en", Record<string, string>>;
   expect(web["pt-BR"]["pve.err.tls-expired"]).toMatch(/venceu/);
   expect(web.en["pve.err.tls-expired"]).toMatch(/expired/);

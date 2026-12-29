@@ -87,7 +87,7 @@ async function fixture({ en = false, width = 130, height = 40, local = false } =
 }
 
 describe("editing a Proxmox server in the TUI", () => {
-  // SPECSFY: SPEC-0120 AC-008
+  // SPECSFY: SPEC-0120 US-003 FR-007 NFR-003 AC-008
   test("AC-008 i on the list of servers opens the form filled in, with the name fixed and the secret empty, and saves a new token", async () => {
     const h = await fixture();
     await h.see("✓ conectado");
@@ -109,8 +109,8 @@ describe("editing a Proxmox server in the TUI", () => {
     expect(getCredential("proxmox.casa")).toBe(NEW);
   });
 
-  // SPECSFY: SPEC-0120 AC-008
-  test("AC-008 a failed test keeps the form with the cause, and Salvar assim mesmo saves without the test", async () => {
+  // SPECSFY: SPEC-0120 US-003 FR-002 FR-007 NFR-002 AC-014
+  test("AC-014 a failed test keeps the form with the cause, and Salvar assim mesmo saves without the test", async () => {
     const h = await fixture();
     await h.see("✓ conectado");
     await h.key("c");
@@ -130,8 +130,8 @@ describe("editing a Proxmox server in the TUI", () => {
     expect(getCredential("proxmox.casa")).toBe(OLD);
   });
 
-  // SPECSFY: SPEC-0120 AC-008
-  test("AC-008 a value changed after a failed test is tested again before it is saved", async () => {
+  // SPECSFY: SPEC-0120 US-003 FR-002 FR-007 NFR-002 AC-014
+  test("AC-014 a value changed after a failed test is tested again before it is saved", async () => {
     const h = await fixture();
     await h.see("✓ conectado");
     await h.key("c");
@@ -155,8 +155,8 @@ describe("editing a Proxmox server in the TUI", () => {
     expect(getConnection("casa", h.deps)).toMatchObject({ url: "https://pve.casa:8006" });
   });
 
-  // SPECSFY: SPEC-0120 AC-008
-  test("AC-008 the key bar and the help show i on the servers, in English too", async () => {
+  // SPECSFY: SPEC-0120 US-003 FR-007 NFR-003 AC-015
+  test("AC-015 the key bar and the help show i on the servers, in English too", async () => {
     const h = await fixture({ en: true, width: 260, height: 50 });
     await h.see("✓ connected");
     await h.key("c");
@@ -171,7 +171,7 @@ describe("editing a Proxmox server in the TUI", () => {
     expect(h.frame()).not.toContain("Edit server");
   });
 
-  // SPECSFY: SPEC-0120 AC-008
+  // SPECSFY: SPEC-0120 US-003 FR-007 NFR-003 AC-008
   test("AC-008 a local server has nothing to edit", async () => {
     const l = await fixture({ local: true, width: 100, height: 30 });
     await l.key("c");

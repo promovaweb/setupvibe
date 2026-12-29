@@ -83,7 +83,7 @@ describe("core and CLI", () => {
     }
   }
 
-  // SPECSFY: SPEC-0120 AC-001
+  // SPECSFY: SPEC-0120 US-001 FR-001 NFR-002 AC-001
   test("AC-001 changes only the token given, keeps the address and the check, and puts the new secret in the vault", async () => {
     casa();
     const done = await edit(["casa"], { "token-id": "root@pam!novo", "token-env": "PVE_TOKEN" });
@@ -96,7 +96,7 @@ describe("core and CLI", () => {
     expect(dataFiles()).not.toContain(NEW);
   });
 
-  // SPECSFY: SPEC-0120 AC-001
+  // SPECSFY: SPEC-0120 US-001 FR-001 NFR-002 AC-001
   test("AC-001 without anything to change it says so and writes nothing", async () => {
     casa();
     const before = getConnection("casa");
@@ -110,7 +110,7 @@ describe("core and CLI", () => {
     expect(requests).toEqual([]);
   });
 
-  // SPECSFY: SPEC-0120 AC-001
+  // SPECSFY: SPEC-0120 US-001 FR-001 NFR-002 AC-001
   test("AC-001 the help says the name does not change, and a local connection or an unknown one is refused", async () => {
     let command: Command = createProxmoxCommand(deps);
     command = command.subcommands!.find((c) => c.name === "connection")!.subcommands!.find((c) => c.name === "edit")!;
@@ -123,7 +123,7 @@ describe("core and CLI", () => {
     expect((await edit(["outra"], { url: "https://pve.casa" })).code).toBe(ExitCode.NOT_FOUND);
   });
 
-  // SPECSFY: SPEC-0120 AC-002
+  // SPECSFY: SPEC-0120 US-001 US-002 FR-001 FR-002 NFR-001 AC-002
   test("AC-002 tests the new address in memory and writes the row, the secret and the test at once", async () => {
     casa();
     const done = await edit(["casa"], { url: "https://novo.casa:8443", "token-stdin": true });
@@ -135,7 +135,7 @@ describe("core and CLI", () => {
     expect(done.text).toContain("https://novo.casa:8443");
   });
 
-  // SPECSFY: SPEC-0120 AC-002
+  // SPECSFY: SPEC-0120 US-001 US-002 FR-001 FR-002 NFR-001 AC-002
   test("AC-002 a failed test writes nothing, keeps the old secret and shows the cause; --no-test saves anyway and clears the test", async () => {
     casa();
     await edit(["casa"], { verify: true });
@@ -157,7 +157,7 @@ describe("core and CLI", () => {
     expect(getCredential("proxmox.casa")).toBe(NEW);
   });
 
-  // SPECSFY: SPEC-0120 AC-002
+  // SPECSFY: SPEC-0120 US-001 US-002 FR-001 FR-002 NFR-001 AC-002
   test("AC-002 --dry-run shows before and after without calling the server or writing", async () => {
     casa();
     const before = getConnection("casa");
@@ -177,7 +177,7 @@ describe("core and CLI", () => {
     expect(getCredential("proxmox.casa")).toBe(OLD);
   });
 
-  // SPECSFY: SPEC-0120 AC-003
+  // SPECSFY: SPEC-0120 US-001 US-002 FR-002 NFR-001 AC-003
   test("AC-003 a vault that fails to save leaves the row and the old secret as they were", async () => {
     casa();
     const before = getConnection("casa");
@@ -193,7 +193,7 @@ describe("core and CLI", () => {
     expect(getCredential("proxmox.casa")).toBe(OLD);
   });
 
-  // SPECSFY: SPEC-0120 AC-003
+  // SPECSFY: SPEC-0120 US-001 US-002 FR-002 NFR-001 AC-003
   test("AC-003 invalid values are refused with the field and without repeating the value", async () => {
     casa();
     const cases: Array<[Record<string, string | boolean>, string]> = [
@@ -210,7 +210,7 @@ describe("core and CLI", () => {
     expect(requests).toEqual([]);
   });
 
-  // SPECSFY: SPEC-0120 AC-003
+  // SPECSFY: SPEC-0120 US-001 US-002 FR-002 NFR-001 AC-003
   test("AC-003 options in conflict are refused before the test", async () => {
     casa();
     expect((await edit(["casa"], { insecure: true, verify: true })).code).toBe(ExitCode.USAGE);
@@ -218,7 +218,7 @@ describe("core and CLI", () => {
     expect(requests).toEqual([]);
   });
 
-  // SPECSFY: SPEC-0120 AC-004
+  // SPECSFY: SPEC-0120 US-002 FR-003 FR-004 FR-005 NFR-002 AC-004
   test("AC-004 the plan of a new address says the stored token goes there", () => {
     casa();
     const plan = planConnectionEdit({ name: "casa", url: "https://outro.example" }, deps);
@@ -226,7 +226,7 @@ describe("core and CLI", () => {
     expect(planConnectionEdit({ name: "casa", tokenId: "root@pam!novo" }, deps).tokenGoesTo).toBeUndefined();
   });
 
-  // SPECSFY: SPEC-0120 AC-004
+  // SPECSFY: SPEC-0120 US-002 FR-003 FR-004 FR-005 NFR-002 AC-004
   test("AC-004 the CLI review says the stored token is sent to the new address", async () => {
     casa();
     const plan = await edit(["casa"], { url: "https://outro.example", "dry-run": true });
@@ -234,7 +234,7 @@ describe("core and CLI", () => {
     expect(plan.data.tokenGoesTo).toBe("https://outro.example:8006");
   });
 
-  // SPECSFY: SPEC-0120 AC-004
+  // SPECSFY: SPEC-0120 US-002 FR-003 FR-004 FR-005 NFR-002 AC-004
   test("AC-004 turning the check back on is tested with the certificate checked", async () => {
     casa("https://old.casa", true);
     const back = await edit(["casa"], { verify: true });
@@ -267,7 +267,7 @@ describe("PATCH /api/v1/proxmox/connections/:name", () => {
     fx.call("PATCH", `/api/v1/proxmox/connections/${init.name ?? "casa"}`, { body, ...(init.auth ? { auth: init.auth } : {}), ...(init.headers ? { headers: init.headers } : {}) });
   const row = () => getConnection("casa", { db: fx.db });
 
-  // SPECSFY: SPEC-0120 AC-005
+  // SPECSFY: SPEC-0120 US-003 FR-001 FR-002 FR-004 NFR-002 AC-005
   test("AC-005 a signed-in session edits, tests and answers the connection without the secret", async () => {
     const reply = await patch({ url: "https://novo.casa", tokenSecret: NEW });
     expect(reply.status, reply.text).toBe(200);
@@ -279,7 +279,7 @@ describe("PATCH /api/v1/proxmox/connections/:name", () => {
     expect([same.status, same.json.data.changed]).toEqual([200, false]);
   });
 
-  // SPECSFY: SPEC-0120 AC-005
+  // SPECSFY: SPEC-0120 US-003 FR-001 FR-002 FR-004 NFR-002 AC-005
   test("AC-005 a failed test is 502 with saved false, and test false saves anyway", async () => {
     const failed = await patch({ url: "https://down.casa" });
     expect(failed.status, failed.text).toBe(502);
@@ -290,8 +290,8 @@ describe("PATCH /api/v1/proxmox/connections/:name", () => {
     expect(anyway.json.data).toMatchObject({ changed: true, tested: null, connection: { url: "https://down.casa:8006", testedAt: null, version: null } });
   });
 
-  // SPECSFY: SPEC-0120 AC-005
-  test("AC-005 unknown is 404, invalid is 422 without the value, local is 400, too large is 413 and another origin is 403", async () => {
+  // SPECSFY: SPEC-0120 US-003 FR-004 NFR-001 NFR-002 AC-010
+  test("AC-010 unknown is 404, invalid is 422 without the value, local is 400, too large is 413 and another origin is 403", async () => {
     expect((await patch({ url: "https://x.casa" }, { name: "outra" })).status).toBe(404);
     for (const [body, field] of [[{ url: "http://x.casa" }, "url"], [{ tokenId: `${TOKEN_ID}=${NEW}` }, "tokenId"], [{ tokenSecret: `${NEW} x` }, "tokenSecret"], [{ insecure: "yes" }, "insecure"], [{ name: "outro" }, "body"]] as const) {
       const refused = await patch(body);
@@ -306,7 +306,7 @@ describe("PATCH /api/v1/proxmox/connections/:name", () => {
     expect(row()!.tokenId).toBe(TOKEN_ID);
   });
 
-  // SPECSFY: SPEC-0120 AC-004
+  // SPECSFY: SPEC-0120 US-002 FR-003 FR-004 FR-005 NFR-002 AC-004
   test("AC-004 the API key cannot change the address, turn the check off or send the secret", async () => {
     for (const body of [{ url: "https://outro.example" }, { insecure: true }, { tokenSecret: NEW }]) {
       const refused = await patch(body, { auth: "key" });
@@ -321,7 +321,7 @@ describe("PATCH /api/v1/proxmox/connections/:name", () => {
     expect(row()!.tokenId).toBe("root@pam!novo");
   });
 
-  // SPECSFY: SPEC-0120 AC-005
+  // SPECSFY: SPEC-0120 US-003 FR-001 FR-002 FR-004 NFR-002 AC-005
   test("AC-005 the OpenAPI document describes the route with the secret write only", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const route = (openApiDocument("server").paths as Record<string, any>)["/api/v1/proxmox/connections/{name}"]?.patch;

@@ -327,7 +327,7 @@ describe("reads and connections", () => {
 });
 
 describe("proxmox_connection_edit", () => {
-  // SPECSFY: SPEC-0120 AC-006
+  // SPECSFY: SPEC-0120 US-003 FR-005 NFR-003 AC-006
   test("AC-006 plans by default and writes nothing", async () => {
     const edit = tools().proxmox_connection_edit!;
     const plan = await edit.call({ name: "casa", token_id: "root@pam!novo", token_env: "PVE_TOKEN" });
@@ -339,8 +339,8 @@ describe("proxmox_connection_edit", () => {
     expect(calls.at(-1)).toEqual(["server", "proxmox", "connection", "edit", "casa", "--token-id", "root@pam!novo", "--token-env", "PVE_TOKEN", "--dry-run"]);
   });
 
-  // SPECSFY: SPEC-0120 AC-006
-  test("AC-006 a run needs confirm true, then tests and saves", async () => {
+  // SPECSFY: SPEC-0120 US-003 FR-005 NFR-003 AC-011
+  test("AC-011 a run needs confirm true, then tests and saves", async () => {
     const edit = tools().proxmox_connection_edit!;
     expect((await edit.call({ name: "casa", token_id: "root@pam!novo", dry_run: false })).structuredContent.exitCode).toBe(ExitCode.USAGE);
     expect(listConnections({ db })[0]!.tokenId).toBe("root@pam!setupvibe");
@@ -351,7 +351,7 @@ describe("proxmox_connection_edit", () => {
     expect(JSON.stringify([calls, done])).not.toContain(SECRET);
   });
 
-  // SPECSFY: SPEC-0120 AC-006
+  // SPECSFY: SPEC-0120 US-003 FR-005 NFR-003 AC-006
   test("AC-006 takes only the token and turning the check back on, never the address nor turning it off", async () => {
     const edit = tools().proxmox_connection_edit!;
     const schema = edit.inputSchema as unknown as { shape?: Record<string, unknown> };

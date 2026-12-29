@@ -5,14 +5,14 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0120 |
 | Slug | 0120-proxmox-editar-conexao |
-| Status | Draft |
+| Status | Defined |
 | Effort | 5 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Um command novo sobre a tabela e o cofre que já existem, com teste antes de gravar e volta atrás numa falha; uma rota PATCH com a regra da chave da API, uma tool no MCP, a página de edição na web com mockup e Storybook, a ação na TUI, a mensagem do certificado vencido e os manuais de quatro edições em dois idiomas. Sem tabela nova. O cuidado maior é o token guardado não ir para outro endereço sem a pessoa. |
 | ClickUp Task | |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
+| Definition Gate | Passed |
 | Plan Gate | Pending |
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |
@@ -173,10 +173,10 @@ a tecla, o MCP tem a tool.
 
 #### AC-001 — Editar o que foi dado
 
-**Cobre**: US-001, FR-001
+**Cobre**: US-001, FR-001, NFR-002
 
 ```gherkin
-@US-001 @FR-001 @AC-001
+@US-001 @FR-001 @NFR-002 @AC-001
 Feature: Editar uma conexão
 
   Scenario: só o que foi dado
@@ -198,10 +198,10 @@ Feature: Editar uma conexão
 
 #### AC-002 — Testar antes de gravar
 
-**Cobre**: US-001, US-002, FR-002
+**Cobre**: US-001, US-002, FR-001, FR-002, NFR-001
 
 ```gherkin
-@US-001 @US-002 @FR-002 @AC-002
+@US-001 @US-002 @FR-001 @FR-002 @NFR-001 @AC-002
 Feature: Teste antes de gravar
 
   Scenario: o teste passa
@@ -223,10 +223,10 @@ Feature: Teste antes de gravar
 
 #### AC-003 — Falha no meio não deixa metade
 
-**Cobre**: US-002, FR-002, NFR-001
+**Cobre**: US-001, US-002, FR-002, NFR-001
 
 ```gherkin
-@US-002 @FR-002 @NFR-001 @AC-003
+@US-001 @US-002 @FR-002 @NFR-001 @AC-003
 Feature: Gravação inteira
 
   Scenario: cofre que falha
@@ -245,10 +245,10 @@ Feature: Gravação inteira
 
 #### AC-004 — O token guardado não vai para outro endereço sem a pessoa
 
-**Cobre**: US-002, FR-003, FR-004, NFR-002
+**Cobre**: US-002, FR-003, FR-004, FR-005, NFR-002
 
 ```gherkin
-@US-002 @FR-003 @FR-004 @NFR-002 @AC-004
+@US-002 @FR-003 @FR-004 @FR-005 @NFR-002 @AC-004
 Feature: Endereço e certificado só com a pessoa
 
   Scenario: chave da API
@@ -265,10 +265,10 @@ Feature: Endereço e certificado só com a pessoa
 
 #### AC-005 — API
 
-**Cobre**: US-003, FR-004
+**Cobre**: US-003, FR-001, FR-002, FR-004, NFR-002
 
 ```gherkin
-@US-003 @FR-004 @AC-005
+@US-003 @FR-001 @FR-002 @FR-004 @NFR-002 @AC-005
 Feature: PATCH da conexão
 
   Scenario: edição
@@ -277,9 +277,6 @@ Feature: PATCH da conexão
 
   Scenario: teste que falha
     Then a resposta é 502 com o motivo, "saved: false", e o corpo pode repetir com "test: false"
-
-  Scenario: erros
-    Then nome desconhecido é 404, campo inválido é 422 sem repetir o valor, corpo grande é 413, conexão local é 400 e origem cruzada é 403
 
   Scenario: OpenAPI
     Then o documento descreve a rota, com "tokenSecret" como writeOnly
@@ -297,55 +294,37 @@ Feature: Tool de editar
     When um agente chama "proxmox_connection_edit" sem "dry_run: false"
     Then a resposta é o plano, sem gravar
 
-  Scenario: confirmação
-    When o agente chama com "dry_run: false" e sem "confirm: true"
-    Then a resposta recusa
-
   Scenario: token e certificado
     Then a tool aceita só "token_id", "token_env" e "verify", por stdio e HTTP, nas quatro edições com Proxmox
 ```
 
 #### AC-007 — Web
 
-**Cobre**: US-003, FR-006
+**Cobre**: US-003, FR-003, FR-006, NFR-002, NFR-003
 
 ```gherkin
-@US-003 @FR-006 @AC-007
+@US-003 @FR-003 @FR-006 @NFR-002 @NFR-003 @AC-007
 Feature: Página Editar servidor
 
   Scenario: abrir
     When o operador clica em "Editar" no cartão ou na página do servidor
     Then a página "/proxmox/:connection/connection/edit" abre com o formulário preenchido e o campo do segredo vazio, dizendo que vazio mantém o atual
 
-  Scenario: teste que falha
-    When o teste dos dados novos falha
-    Then a página mostra a causa e o botão "Salvar assim mesmo"
-
   Scenario: nada mudou e salvo
     Then sem mudança a página diz que não há o que salvar, e depois de salvar volta à página do servidor lendo os dados novos
-
-  Scenario: estados
-    Then a página tem carregando, servidor não encontrado e conexão local sem o que editar
 ```
 
 #### AC-008 — TUI
 
-**Cobre**: US-003, FR-007
+**Cobre**: US-003, FR-007, NFR-003
 
 ```gherkin
-@US-003 @FR-007 @AC-008
+@US-003 @FR-007 @NFR-003 @AC-008
 Feature: Editar na TUI
 
   Scenario: tecla
     When o operador tecla "i" na lista de servidores
     Then o formulário de servidor abre preenchido, com o nome e o modo fixos e o segredo vazio
-
-  Scenario: teste que falha
-    When o teste falha
-    Then o formulário mostra a causa e oferece "Salvar assim mesmo"
-
-  Scenario: chips
-    Then a barra de teclas mostra "i Editar" com a lista de servidores em foco, sem conflito com as teclas globais nem as do módulo
 ```
 
 #### AC-009 — Certificado vencido
@@ -362,6 +341,90 @@ Feature: Certificado que venceu
 
   Scenario: autoassinado
     Then o certificado autoassinado continua com o tipo "tls" e aponta para editar a conexão em vez de adicionar de novo
+```
+
+#### AC-010 — Erros da rota
+
+**Cobre**: US-003, FR-004, NFR-001, NFR-002
+
+```gherkin
+@US-003 @FR-004 @NFR-001 @NFR-002 @AC-010
+Feature: Erros do PATCH
+
+  Scenario: erros
+    Then nome desconhecido é 404, campo inválido é 422 sem repetir o valor, corpo grande é 413, conexão local é 400 e origem cruzada é 403
+```
+
+#### AC-011 — Confirmação no MCP
+
+**Cobre**: US-003, FR-005, NFR-003
+
+```gherkin
+@US-003 @FR-005 @NFR-003 @AC-011
+Feature: Confirmar pela tool
+
+  Scenario: confirmação
+    When o agente chama com "dry_run: false" e sem "confirm: true"
+    Then a resposta recusa
+```
+
+#### AC-012 — Teste que falha na web
+
+**Cobre**: US-003, FR-002, FR-003, FR-006, NFR-002
+
+```gherkin
+@US-003 @FR-002 @FR-003 @FR-006 @NFR-002 @AC-012
+Feature: Salvar assim mesmo na web
+
+  Scenario: teste que falha
+    When o teste dos dados novos falha
+    Then a página mostra a causa e o botão "Salvar assim mesmo"
+```
+
+#### AC-013 — Estados da página
+
+**Cobre**: US-003, FR-006, FR-008
+
+```gherkin
+@US-003 @FR-006 @FR-008 @AC-013
+Feature: Estados da página Editar servidor
+
+  Scenario: estados
+    Then a página tem carregando, servidor não encontrado e conexão local sem o que editar
+```
+
+#### AC-014 — Teste que falha na TUI
+
+**Cobre**: US-003, FR-002, FR-007, NFR-002
+
+```gherkin
+@US-003 @FR-002 @FR-007 @NFR-002 @AC-014
+Feature: Salvar assim mesmo na TUI
+
+  Scenario: teste que falha
+    When o teste falha
+    Then o formulário mostra a causa e oferece "Salvar assim mesmo"
+```
+
+#### AC-015 — Tecla de editar na TUI
+
+**Cobre**: US-003, FR-007, NFR-003
+
+```gherkin
+@US-003 @FR-007 @NFR-003 @AC-015
+Feature: Tecla de editar
+
+  Scenario: chips
+    Then a barra de teclas mostra "i Editar" com a lista de servidores em foco, sem conflito com as teclas globais nem as do módulo
+```
+
+#### AC-017 — Certificado vencido nas telas
+
+**Cobre**: US-003, FR-008, NFR-003
+
+```gherkin
+@US-003 @FR-008 @NFR-003 @AC-017
+Feature: Texto do certificado vencido
 
   Scenario: web e TUI
     Then a web e a TUI mostram "O certificado do servidor venceu" e "The certificate of the server expired", com o caminho para renovar ou editar
@@ -507,7 +570,10 @@ recarregada.
 
 #### Menus e navegação principal
 
-Sem item novo no menu: a página sai do servidor.
+| Menu | Item | Destino |
+| --- | --- | --- |
+| Menu Ações do cartão | Editar | `/proxmox/<servidor>/connection/edit` |
+| Página do servidor | Editar | `/proxmox/<servidor>/connection/edit` |
 
 #### Formulários e ações
 
@@ -530,11 +596,15 @@ Foco no primeiro campo com erro; mensagens com `role="alert"`.
 
 #### Contrato CRUD
 
-Só a edição (U); a criação e a remoção seguem da spec 0090.
+- **Operações**: editar
+- A página usa o mesmo `PageHeader` das outras telas do Proxmox.
+- **editar**: formulário preenchido para editar a conexão — Tarefa: T007
+- A criação e a remoção seguem a spec 0090.
 
 #### Revisão visual durante o desenvolvimento
 
-Captura em 390 e 1440 px, claro e escuro, no relatório do lote.
+Captura em 390 e 1440 px, claro e escuro, no relatório do lote, com bordas,
+espaçamentos, margens, padding e tipografia conferidos.
 
 #### APIs expostas
 
@@ -602,83 +672,89 @@ Pending.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever os testes RED de AC-001 a AC-005 em `shared/tests/proxmox-connection-edit.test.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, FR-001, FR-002, FR-003, FR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever os testes com `fetch` falso e `SETUPVIBE_HOME` temporário.
-  - [ ] **VERIFY**: Rodar o arquivo e guardar o RED.
-  - [ ] **VISUAL**: Não aplicável: teste sem interface.
-  - [ ] **EVIDENCE**: Guardar a saída em `estado/briefs/setupvibe-2026-12-29-pe1-red.txt`.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever os testes RED de AC-001 a AC-005 e AC-010 em `shared/tests/proxmox-connection-edit.test.ts` — Refs: US-001, US-002, AC-001, AC-002, AC-003, AC-004, AC-005, AC-010, NFR-001, NFR-002, FR-001, FR-002, FR-003, FR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever os testes com `fetch` falso e `SETUPVIBE_HOME` temporário.
+  - [x] **VERIFY**: Rodar o arquivo e guardar o RED.
+  - [x] **VISUAL**: Não aplicável: teste sem interface.
+  - [x] **EVIDENCE**: Guardar a saída em `estado/briefs/setupvibe-2026-12-29-pe1-red.txt`.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-003] Escrever os testes RED de AC-006, AC-008 e AC-009 em `shared/tests/proxmox-mcp-parity.test.ts`, `shared/tests/tui-proxmox-edit.test.ts` e `shared/tests/proxmox-transport.test.ts` — Refs: AC-006, AC-008, AC-009, FR-005, FR-007, FR-008 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever os testes.
-  - [ ] **VERIFY**: Rodar os arquivos e guardar o RED.
-  - [ ] **VISUAL**: Não aplicável: teste sem interface.
-  - [ ] **EVIDENCE**: Guardar a saída no mesmo arquivo de RED.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-003] Escrever os testes RED de AC-006, AC-008, AC-009, AC-011, AC-014, AC-015 e AC-017 em `shared/tests/proxmox-mcp-parity.test.ts`, `shared/tests/tui-proxmox-edit.test.ts` e `shared/tests/proxmox-transport.test.ts` — Refs: US-003, AC-006, AC-008, AC-009, AC-011, AC-014, AC-015, AC-017, NFR-003, FR-005, FR-007, FR-008 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever os testes.
+  - [x] **VERIFY**: Rodar os arquivos e guardar o RED.
+  - [x] **VISUAL**: Não aplicável: teste sem interface.
+  - [x] **EVIDENCE**: Guardar a saída no mesmo arquivo de RED.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-003] Escrever o teste RED de AC-007 em `web/tests/modules/proxmox-connection-edit.test.tsx` — Refs: AC-007, FR-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Escrever o teste do componente.
-  - [ ] **VERIFY**: Rodar o arquivo e guardar o RED.
-  - [ ] **VISUAL**: Não aplicável: teste sem interface.
-  - [ ] **EVIDENCE**: Guardar a saída no mesmo arquivo de RED.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-003] Escrever os testes RED de AC-007, AC-012 e AC-013 em `web/tests/modules/proxmox-connection-edit.test.tsx` — Refs: US-003, AC-007, AC-012, AC-013, FR-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Escrever o teste do componente.
+  - [x] **VERIFY**: Rodar o arquivo e guardar o RED.
+  - [x] **VISUAL**: Não aplicável: teste sem interface.
+  - [x] **EVIDENCE**: Guardar a saída no mesmo arquivo de RED.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código, por história
 
-- [ ] T004 [CODE] [US-001] Implementar `planConnectionEdit` e `editConnection` em `shared/proxmox/connections.ts` e o command em `shared/commands/proxmox.ts` — Refs: FR-001, FR-002, FR-003, NFR-001, NFR-002 — Depends: T001
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Rodar `shared/tests/proxmox-connection-edit.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: CLI.
-  - [ ] **EVIDENCE**: Registrar no relatório.
-  - [ ] **IMPROVE**: Registrar melhoria ou ausência justificada.
+- [x] T004 [CODE] [US-001] Implementar `planConnectionEdit` e `editConnection` em `shared/proxmox/connections.ts` e o command em `shared/commands/proxmox.ts` — Refs: US-001, AC-001, AC-002, AC-003, AC-004, FR-001, FR-002, FR-003, NFR-001, NFR-002 — Depends: T001
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Rodar `shared/tests/proxmox-connection-edit.test.ts`.
+  - [x] **VISUAL**: Não aplicável: CLI.
+  - [x] **EVIDENCE**: Registrar no relatório.
+  - [x] **IMPROVE**: Registrar melhoria ou ausência justificada.
+  <!-- specsfy:evidence {"task":"T004","refs":["US-001","AC-001","AC-002","AC-003","AC-004","FR-001","FR-002","FR-003","NFR-001","NFR-002"],"files":["shared/proxmox/connections.ts","shared/commands/proxmox.ts"],"commands":[{"run":"bun test --timeout 30000 shared/tests/proxmox-connection-edit.test.ts shared/tests/proxmox-transport.test.ts shared/tests/tui-proxmox-edit.test.ts shared/tests/proxmox-mcp-parity.test.ts","exit":0},{"run":"bun test --timeout 60000 web/tests/modules/proxmox-connection-edit.test.tsx","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T005 [CODE] [US-002] Implementar a rota `PATCH`, o OpenAPI, a tool do MCP, a paridade e o catálogo do MCP HTTP — Refs: FR-004, FR-005, NFR-003 — Depends: T004
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega nos caminhos declarados.
-  - [ ] **VERIFY**: Rodar os testes de API, MCP, OpenAPI e paridade.
-  - [ ] **VISUAL**: Não aplicável: API e MCP.
-  - [ ] **EVIDENCE**: Registrar no relatório.
-  - [ ] **IMPROVE**: Registrar melhoria ou ausência justificada.
+- [x] T005 [CODE] [US-002] Implementar a rota `PATCH` em `shared/service/api/routes/proxmox.ts`, o OpenAPI, a tool em `shared/mcp/tools.ts`, a paridade em `shared/parity.ts` e o catálogo do MCP HTTP — Refs: US-002, AC-005, AC-006, AC-010, AC-011, FR-004, FR-005, NFR-003 — Depends: T004
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega nos caminhos declarados.
+  - [x] **VERIFY**: Rodar os testes de API, MCP, OpenAPI e paridade.
+  - [x] **VISUAL**: Não aplicável: API e MCP.
+  - [x] **EVIDENCE**: Registrar no relatório.
+  - [x] **IMPROVE**: Registrar melhoria ou ausência justificada.
+  <!-- specsfy:evidence {"task":"T005","refs":["US-002","AC-005","AC-006","AC-010","AC-011","FR-004","FR-005","NFR-003"],"files":["shared/service/api/routes/proxmox.ts","shared/mcp/tools.ts","shared/parity.ts"],"commands":[{"run":"bun test --timeout 30000 shared/tests/proxmox-connection-edit.test.ts shared/tests/proxmox-transport.test.ts shared/tests/tui-proxmox-edit.test.ts shared/tests/proxmox-mcp-parity.test.ts","exit":0},{"run":"bun test --timeout 60000 web/tests/modules/proxmox-connection-edit.test.tsx","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T006 [CODE] [US-003] Separar certificado vencido de autoassinado em `shared/proxmox/transport.ts`, com os textos da web e da TUI — Refs: FR-008 — Depends: T002
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega.
-  - [ ] **VERIFY**: Rodar `shared/tests/proxmox-transport.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: mensagem de erro.
-  - [ ] **EVIDENCE**: Registrar no relatório.
-  - [ ] **IMPROVE**: Registrar melhoria ou ausência justificada.
+- [x] T006 [CODE] [US-003] Separar certificado vencido de autoassinado em `shared/proxmox/transport.ts`, com os textos da web e da TUI — Refs: US-003, AC-009, AC-017, FR-008 — Depends: T002
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega.
+  - [x] **VERIFY**: Rodar `shared/tests/proxmox-transport.test.ts`.
+  - [x] **VISUAL**: Não aplicável: mensagem de erro.
+  - [x] **EVIDENCE**: Registrar no relatório.
+  - [x] **IMPROVE**: Registrar melhoria ou ausência justificada.
+  <!-- specsfy:evidence {"task":"T006","refs":["US-003","AC-009","AC-017","FR-008"],"files":["shared/proxmox/transport.ts"],"commands":[{"run":"bun test --timeout 30000 shared/tests/proxmox-connection-edit.test.ts shared/tests/proxmox-transport.test.ts shared/tests/tui-proxmox-edit.test.ts shared/tests/proxmox-mcp-parity.test.ts","exit":0},{"run":"bun test --timeout 60000 web/tests/modules/proxmox-connection-edit.test.tsx","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 #### Fase de interface
 
-- [ ] T007 [UI] [US-003] Página Editar servidor na web, botões, mockup e Storybook — Refs: FR-006 — Depends: T005
-  - [ ] **PREP**: Ler `web/AGENTS.md` e os testes de guarda.
-  - [ ] **EXECUTE**: Produzir a página, a rota, os botões e as histórias.
-  - [ ] **VERIFY**: Rodar o teste do módulo e o `tsc`.
-  - [ ] **VISUAL**: Conferir em 390 e 1440 px, claro e escuro.
-  - [ ] **EVIDENCE**: Registrar as capturas no relatório.
-  - [ ] **IMPROVE**: Registrar melhoria ou ausência justificada.
+- [x] T007 [CODE] [US-003] Criar o formulário para editar a conexão em `web/src/modules/proxmox/ConnectionEditPage.tsx`, com botões, mockup e Storybook — Refs: US-003, AC-007, AC-012, AC-013, FR-006 — Depends: T005
+  - [x] **PREP**: Ler `web/AGENTS.md` e os testes de guarda.
+  - [x] **EXECUTE**: Produzir a página, a rota, os botões e as histórias.
+  - [x] **VERIFY**: Rodar o teste do módulo e o `tsc`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390 e 1440 px, claro e escuro.
+  - [x] **EVIDENCE**: Registrar as capturas no relatório.
+  - [x] **IMPROVE**: Registrar melhoria ou ausência justificada.
+  <!-- specsfy:evidence {"task":"T007","refs":["US-003","AC-007","AC-012","AC-013","FR-006"],"files":["web/src/modules/proxmox/ConnectionEditPage.tsx"],"commands":[{"run":"bun test --timeout 30000 shared/tests/proxmox-connection-edit.test.ts shared/tests/proxmox-transport.test.ts shared/tests/tui-proxmox-edit.test.ts shared/tests/proxmox-mcp-parity.test.ts","exit":0},{"run":"bun test --timeout 60000 web/tests/modules/proxmox-connection-edit.test.tsx","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T008 [UI] [US-003] Ação de editar na TUI — Refs: FR-007 — Depends: T004
-  - [ ] **PREP**: Ler `TUI.md` do Hub e as teclas do módulo.
-  - [ ] **EXECUTE**: Formulário em modo de edição e tecla `i`.
-  - [ ] **VERIFY**: Rodar `shared/tests/tui-proxmox-edit.test.ts` e os `tui-proxmox*`.
-  - [ ] **VISUAL**: Conferir o quadro do formulário.
-  - [ ] **EVIDENCE**: Registrar no relatório.
-  - [ ] **IMPROVE**: Registrar melhoria ou ausência justificada.
+- [x] T008 [CODE] [US-003] Ação de editar na TUI em `shared/tui/proxmox.ts` — Refs: US-003, AC-008, AC-014, AC-015, FR-007 — Depends: T004
+  - [x] **PREP**: Ler `TUI.md` do Hub e as teclas do módulo.
+  - [x] **EXECUTE**: Formulário em modo de edição e tecla `i`.
+  - [x] **VERIFY**: Rodar `shared/tests/tui-proxmox-edit.test.ts` e os `tui-proxmox*`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia no quadro do formulário.
+  - [x] **EVIDENCE**: Registrar no relatório.
+  - [x] **IMPROVE**: Registrar melhoria ou ausência justificada.
+  <!-- specsfy:evidence {"task":"T008","refs":["US-003","AC-008","AC-014","AC-015","FR-007"],"files":["shared/tui/proxmox.ts"],"commands":[{"run":"bun test --timeout 30000 shared/tests/proxmox-connection-edit.test.ts shared/tests/proxmox-transport.test.ts shared/tests/tui-proxmox-edit.test.ts shared/tests/proxmox-mcp-parity.test.ts","exit":0},{"run":"bun test --timeout 60000 web/tests/modules/proxmox-connection-edit.test.tsx","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 #### Fase final — Qualidade
 
-- [ ] T009 [DOC] [US-003] Manuais das quatro edições com Proxmox, pt-BR e en, e as páginas de guia — Refs: NFR-003 — Depends: T005, T007, T008
-  - [ ] **PREP**: Ler a skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Documentar o command, a rota, a tool, a página e a tecla.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Capturas só das telas que mudaram, pelo `bun run screenshots`.
-  - [ ] **EVIDENCE**: Registrar no relatório.
-  - [ ] **IMPROVE**: Registrar melhoria ou ausência justificada.
+- [x] T009 [DOC] [US-003] Manuais das quatro edições com Proxmox, a partir de `linux/docs/cli.md` e `linux/docs/mcp.md`, pt-BR e en, e as páginas de guia — Refs: US-003, NFR-003 — Depends: T005, T007, T008
+  - [x] **PREP**: Ler a skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Documentar o command, a rota, a tool, a página e a tecla.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas das telas que mudaram.
+  - [x] **EVIDENCE**: Registrar no relatório.
+  - [x] **IMPROVE**: Registrar melhoria ou ausência justificada.
+  <!-- specsfy:evidence {"task":"T009","refs":["US-003","NFR-003"],"files":["linux/docs/cli.md","linux/docs/mcp.md"],"commands":[{"run":"bun test --timeout 30000 shared/tests/proxmox-connection-edit.test.ts shared/tests/proxmox-transport.test.ts shared/tests/tui-proxmox-edit.test.ts shared/tests/proxmox-mcp-parity.test.ts","exit":0},{"run":"bun test --timeout 60000 web/tests/modules/proxmox-connection-edit.test.tsx","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 ### 15. Ordem de execução
 

@@ -123,7 +123,7 @@
 | 116 | 0117-tailscale-credencial-unica | Defined | — |
 | 117 | 0118-maquinas-ssh | Defined | — |
 | 118 | 0119-maquinas-ssh-acoes | Defined | — |
-| 119 | 0120-proxmox-editar-conexao | Draft | — |
+| 119 | 0120-proxmox-editar-conexao | Defined | — |
 | 120 | 0121-proxmox-tela-simples | Implementing | — |
 
 ## Marcos

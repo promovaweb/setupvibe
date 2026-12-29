@@ -130,7 +130,7 @@ describe("proxmox transports", () => {
     }
   });
 
-  // SPECSFY: SPEC-0120 AC-009
+  // SPECSFY: SPEC-0120 US-003 FR-008 AC-009
   test("AC-009 an expired certificate says it expired and points to renewing or editing the connection", async () => {
     for (const [code, message] of [["CERT_HAS_EXPIRED", "x"], ["", "certificate has expired"]] as Array<[string, string]>) {
       const api = apiTransport({ url: "https://pve.casa:8006", tokenId: TOKEN_ID, secret: SECRET, tlsVerify: true, fetch: async () => { throw coded(code, message); } });
@@ -143,7 +143,7 @@ describe("proxmox transports", () => {
     }
   });
 
-  // SPECSFY: SPEC-0120 AC-009
+  // SPECSFY: SPEC-0120 US-003 FR-008 AC-009
   test("AC-009 a self-signed certificate keeps kind tls without a reason and points to editing the connection", async () => {
     const api = apiTransport({ url: "https://pve.casa:8006", tokenId: TOKEN_ID, secret: SECRET, tlsVerify: true, fetch: async () => { throw coded("DEPTH_ZERO_SELF_SIGNED_CERT", "self signed certificate"); } });
     const failure = (await api.request("GET", "/version").catch((e: unknown) => e)) as ProxmoxError;
@@ -153,8 +153,8 @@ describe("proxmox transports", () => {
     expect(failure.message).not.toMatch(/add the connection again/i);
   });
 
-  // SPECSFY: SPEC-0120 AC-009
-  test("AC-009 the TUI names the expired certificate in Portuguese and English", async () => {
+  // SPECSFY: SPEC-0120 US-003 FR-008 NFR-003 AC-017
+  test("AC-017 the TUI names the expired certificate in Portuguese and English", async () => {
     const { failureOf, failureText } = await import("../tui/proxmox-data");
     const { tr } = await import("../tui/i18n");
     const expired = failureOf(new ProxmoxError("tls", "x", { reason: "expired" }));
