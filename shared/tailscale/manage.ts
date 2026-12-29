@@ -251,6 +251,8 @@ export async function readPrefs() {
   return {
     settings: parsePrefs(prefs, node),
     sudoRequired: sudoRequired(prefs),
+    /** Whether the hostname was set by hand (`tailscale up` must repeat it). */
+    hostnameSet: Boolean(prefs.Hostname),
     exitNodes: node.peers.filter((p) => p.exitNodeOption).map((p) => ({ name: p.name, ip: p.ip, online: p.online })),
     ...(prefs.OperatorUser ? { operator: String(prefs.OperatorUser) } : {}),
   };

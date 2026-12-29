@@ -6,6 +6,7 @@ import { collect, parseServe, runNetcheck } from "../tailscale/status.ts";
 import { clientInstalled, detachedArgv, FUNNEL_PORTS, funnelInfo, listenerUrl, nodeState, planLine, readPrefs, runTailscale, serveConfig, serveEntries, setChanges, sudoRequired, tailscaleDeps, type ServeConfig } from "../tailscale/manage.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 import { panelOff, panelOn, panelStatus } from "../tailscale/panel.ts";
+import { tailscaleNetworkCommands } from "./tailscale-network.ts";
 
 /** O QR e a URL temporária aparecem somente no terminal conectado. */
 export async function loginWithQr(): Promise<number> {
@@ -297,5 +298,7 @@ export const remoteTailscaleCommand: Command = {
     { name: "up", exitCodes: WRITE_CODES, description: "Conecta esta máquina à tailnet com as configurações salvas.", options: [DRY_RUN_OPTION], run: ctx => changeSession(ctx, "up") },
     { name: "down", exitCodes: WRITE_CODES, description: "Desconecta esta máquina da tailnet sem sair da conta.", options: [confirmDisconnect, afterOption, DRY_RUN_OPTION], run: ctx => changeSession(ctx, "down") },
     { name: "logout", exitCodes: WRITE_CODES, description: "Sai da tailnet; a máquina precisa de um novo login.", options: [confirmDisconnect, afterOption, DRY_RUN_OPTION], run: ctx => changeSession(ctx, "logout") },
+    // Spec 0117: the one credential, the tag, the enrollment, the entry key and the machines of the tailnet.
+    ...tailscaleNetworkCommands,
   ],
 };
