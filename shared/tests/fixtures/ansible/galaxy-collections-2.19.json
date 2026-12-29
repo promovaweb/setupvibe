@@ -1,0 +1,18 @@
+{
+ "/usr/lib/python3/dist-packages/ansible/_internal/ansible_collections": {
+  "ansible._protomatter": {
+   "version": "2.19.4"
+  }
+ },
+ "/usr/lib/python3/dist-packages/ansible_collections": {
+  "ansible.posix": {
+   "version": "2.1.0"
+  },
+  "community.general": {
+   "version": "11.2.1"
+  },
+  "google.cloud": {
+   "version": "1.7.0"
+  }
+ }
+}

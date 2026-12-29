@@ -121,6 +121,13 @@ export class Masker {
     this.values.add(Buffer.from(text).toString("base64"));
   }
 
+  /** Learns everything another mask knows, for a reading that belongs to no environment in particular. */
+  include(other: Masker): void {
+    for (const name of other.names) this.names.add(name);
+    for (const value of other.values) this.values.add(value);
+    this.pattern = undefined;
+  }
+
   /** Learns the open values under names that look like a secret, at any depth. A short one could be any word, so only its own variable is hidden. */
   addOpenValue(value: unknown, name = ""): void {
     if (Array.isArray(value)) value.forEach((v) => this.addOpenValue(v, name));
@@ -152,6 +159,15 @@ export class Masker {
       if ("__ansible_vault" in value || "__ansible_unsafe" in value) return "__ansible_vault" in value ? MASK : this.value((value as { __ansible_unsafe: unknown }).__ansible_unsafe);
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.value(v, k)]));
     }
+    return value;
+  }
+
+  /** The same only by the known values, for a JSON where a key such as `password` is the subject and not a variable. */
+  known(value: unknown): unknown {
+    if (typeof value === "string") return this.text(value);
+    if (typeof value === "number") return this.values.has(String(value)) ? MASK : value;
+    if (Array.isArray(value)) return value.map((v) => this.known(v));
+    if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.known(v)]));
     return value;
   }
 
@@ -462,8 +478,14 @@ export interface RunOptions {
   env?: Record<string, string>;
   input?: string | Uint8Array;
   timeoutMs?: number;
-  /** What the JSON is, so the names of groups and machines are not taken for variables. */
-  shape?: "inventory" | "play";
+  /**
+   * What the JSON is, so the names of groups and machines are not taken for
+   * variables. `document` is an object or a list masked only by the known
+   * values, as the documentation of an option called `password` is no secret.
+   */
+  shape?: "inventory" | "play" | "document";
+  /** Cancels the call. With it the program runs in a group of its own, so what it started, such as `git`, ends too. */
+  signal?: AbortSignal;
   /** Sees the open JSON before the mask, only to teach it more secrets. Nothing it receives may be kept. */
   learn?: (json: unknown, masker: Masker) => void;
 }
@@ -483,6 +505,7 @@ const mapValues = (value: unknown, change: (v: unknown) => unknown): Json => (is
 
 /** Masks the JSON of a program. In an inventory and in a play the keys are names of groups and machines, and only what is under them is a variable. */
 function maskJson(json: unknown, masker: Masker, shape: RunOptions["shape"]): unknown {
+  if (shape === "document") return masker.known(json);
   if (!isObject(json)) return masker.value(json);
   if (shape === "inventory") {
     return Object.fromEntries(Object.entries(json).map(([name, group]) => {
@@ -505,6 +528,18 @@ function parseJson(stdout: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** The first object or list that starts a line and goes to the end. A warning such as `[WARNING]: ...` also starts with a bracket, and is skipped. */
+function parseDocumentJson(stdout: string): unknown {
+  for (const start of stdout.matchAll(/^[[{]/gm)) {
+    try {
+      return JSON.parse(stdout.slice(start.index));
+    } catch {
+      // Not the JSON yet.
+    }
+  }
+  return undefined;
 }
 
 /** Adds every sensitive environment variable of SetupVibe present in `env` to the masker. */
@@ -697,9 +732,10 @@ export async function runAnsible(program: string, args: string[], target: Ansibl
     env: { ...ansibleEnv(deps.env), ...options.env },
     ...(options.input === undefined ? {} : { input: options.input }),
     timeoutMs: options.timeoutMs ?? ANSIBLE_TIMEOUT_MS,
+    ...(options.signal ? { signal: options.signal } : {}),
   });
   options.raw?.(result.stdout);
-  const open = parseJson(result.stdout);
+  const open = (options.shape === "document" ? parseDocumentJson : parseJson)(result.stdout);
   if (open !== undefined) options.learn?.(open, masker);
   return { code: result.code, stdout: masker.text(result.stdout), stderr: masker.text(result.stderr), json: open === undefined ? undefined : maskJson(open, masker, options.shape) };
 }
@@ -711,6 +747,23 @@ export async function runGit(folder: string, args: string[], deps: AnsibleDeps =
   const env = Object.fromEntries(Object.entries(deps.env ?? process.env).filter((e): e is [string, string] => e[1] !== undefined && !e[0].startsWith("GIT_")));
   const result = await (deps.exec ?? realExec)({ argv: [git, "--no-pager", ...args], cwd: folder, env: { ...env, GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0" }, timeoutMs: 60_000 });
   return result.code === 0 ? result.stdout : null;
+}
+
+/**
+ * Variables that stop the `git` started by Ansible from asking anything: a
+ * password, the phrase of a key or the identity of a server becomes a failure.
+ * The ssh command of the person, in the environment or in Git, is kept.
+ */
+export async function quietGitEnv(folder: string, deps: AnsibleDeps = {}): Promise<Record<string, string>> {
+  const base = deps.env ?? process.env;
+  const own = base.GIT_SSH_COMMAND || base.GIT_SSH || (await runGit(folder, ["config", "--get", "core.sshCommand"], deps))?.trim();
+  return {
+    GIT_TERMINAL_PROMPT: "0",
+    // An editor may leave here a program that opens a window. The credential helper of the person still answers.
+    GIT_ASKPASS: "/bin/false",
+    GCM_INTERACTIVE: "never",
+    ...(own ? {} : { GIT_SSH_COMMAND: "ssh -o BatchMode=yes" }),
+  };
 }
 
 /** The lines of a failure that say what went wrong, already masked by `runAnsible`. */

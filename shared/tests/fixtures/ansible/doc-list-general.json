@@ -1,0 +1,15 @@
+{
+ "community.general.htpasswd": "Manage user files for basic authentication",
+ "community.general.ini_file": "Tweak settings in INI files",
+ "community.general.lvol": "Configure LVM logical volumes",
+ "community.general.make": "Run targets in a Makefile",
+ "community.general.nmcli": "Manage Networking",
+ "community.general.npm": "Manage node.js packages with npm",
+ "community.general.parted": "Configure block device partitions",
+ "community.general.pipx": "Manages applications installed with pipx",
+ "community.general.snap": "Manages snaps",
+ "community.general.timezone": "Configure timezone setting",
+ "community.general.ufw": "Manage firewall with UFW",
+ "community.general.xml": "Manage bits and pieces of XML files or strings",
+ "community.general.zfs": "Manage ZFS"
+}

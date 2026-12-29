@@ -1,0 +1,552 @@
+{
+ "ansible.builtin.user": {
+  "doc": {
+   "attributes": {
+    "check_mode": {
+     "description": "Can run in check_mode and return changed status prediction without modifying target, if not supported the action will be skipped.",
+     "support": "full"
+    },
+    "diff_mode": {
+     "description": "Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode",
+     "support": "none"
+    },
+    "platform": {
+     "description": "Target OS/families that can be operated against",
+     "platforms": "posix",
+     "support": "N/A"
+    }
+   },
+   "author": [
+    "Stephen Fromm (@sfromm)"
+   ],
+   "collection": "ansible.builtin",
+   "description": [
+    "Manage user accounts and user attributes.",
+    "For Windows targets, use the M(ansible.windows.win_user) module instead."
+   ],
+   "filename": "/usr/lib/python3/dist-packages/ansible/modules/user.py",
+   "has_action": false,
+   "module": "user",
+   "notes": [
+    "There are specific requirements per platform on user management utilities. However they generally come pre-installed with the system and Ansible will require they are present at runtime. If they are not, a descriptive error message will be shown.",
+    "On SunOS platforms, the shadow file is backed up automatically since this module edits it directly. On other platforms, the shadow file is backed up by the underlying tools used by this module.",
+    "On macOS, this module uses C(dscl) to create, modify, and delete accounts. C(dseditgroup) is used to modify group membership. Accounts are hidden from the login window by modifying C(/Library/Preferences/com.apple.loginwindow.plist).",
+    "On FreeBSD, this module uses C(pw useradd) and C(chpass) to create, C(pw usermod) and C(chpass) to modify, C(pw userdel) remove, C(pw lock) to lock, and C(pw unlock) to unlock accounts.",
+    "On all other platforms, this module uses C(useradd) to create, C(usermod) to modify, and C(userdel) to remove accounts."
+   ],
+   "options": {
+    "append": {
+     "default": false,
+     "description": [
+      "If V(true), add the user to the groups specified in O(groups).",
+      "If V(false), user will only be added to the groups specified in O(groups), removing them from all other groups."
+     ],
+     "type": "bool"
+    },
+    "authorization": {
+     "description": [
+      "Sets the authorization of the user.",
+      "Can set multiple authorizations using comma separation.",
+      "To delete all authorizations, use O(authorization='').",
+      "Currently supported on Illumos/Solaris. Does nothing when used with other platforms."
+     ],
+     "type": "str",
+     "version_added": "2.8",
+     "version_added_collection": "ansible.builtin"
+    },
+    "comment": {
+     "description": [
+      "Optionally sets the description (aka I(GECOS)) of user account.",
+      "On macOS, this defaults to the O(name) option."
+     ],
+     "type": "str"
+    },
+    "create_home": {
+     "aliases": [
+      "createhome"
+     ],
+     "default": true,
+     "description": [
+      "Unless set to V(false), a home directory will be made for the user when the account is created or if the home directory does not exist.",
+      "Changed from O(createhome) to O(create_home) in Ansible 2.5."
+     ],
+     "type": "bool"
+    },
+    "expires": {
+     "description": [
+      "An expiry time for the user in epoch, it will be ignored on platforms that do not support this.",
+      "Currently supported on GNU/Linux, FreeBSD, and DragonFlyBSD.",
+      "Since Ansible 2.6 you can remove the expiry time by specifying a negative value. Currently supported on GNU/Linux and FreeBSD."
+     ],
+     "type": "float",
+     "version_added": "1.9",
+     "version_added_collection": "ansible.builtin"
+    },
+    "force": {
+     "default": false,
+     "description": [
+      "This only affects O(state=absent), it forces removal of the user and associated directories on supported platforms.",
+      "The behavior is the same as C(userdel --force), check the man page for C(userdel) on your system for details and support.",
+      "When used with O(generate_ssh_key=yes) this forces an existing key to be overwritten."
+     ],
+     "type": "bool"
+    },
+    "generate_ssh_key": {
+     "default": false,
+     "description": [
+      "Whether to generate a SSH key for the user in question.",
+      "This will B(not) overwrite an existing SSH key unless used with O(force=yes)."
+     ],
+     "type": "bool",
+     "version_added": "0.9",
+     "version_added_collection": "ansible.builtin"
+    },
+    "group": {
+     "description": [
+      "Optionally sets the user's primary group (takes a group name).",
+      "On macOS, this defaults to V(staff)."
+     ],
+     "type": "str"
+    },
+    "groups": {
+     "description": [
+      "A list of supplementary groups which the user is also a member of.",
+      "By default, the user is removed from all other groups. Configure O(append) to modify this.",
+      "When set to an empty string V(''), the user is removed from all groups except the primary group.",
+      "Before Ansible 2.3, the only input format allowed was a comma separated string."
+     ],
+     "elements": "str",
+     "type": "list"
+    },
+    "hidden": {
+     "description": [
+      "macOS only, optionally hide the user from the login window and system preferences.",
+      "The default will be V(true) if the O(system) option is used."
+     ],
+     "type": "bool",
+     "version_added": "2.6",
+     "version_added_collection": "ansible.builtin"
+    },
+    "home": {
+     "description": [
+      "Optionally set the user's home directory."
+     ],
+     "type": "path"
+    },
+    "local": {
+     "default": false,
+     "description": [
+      "Forces the use of \"local\" command alternatives on platforms that implement it.",
+      "This is useful in environments that use centralized authentication when you want to manipulate the local users (in other words, it uses C(luseradd) instead of C(useradd)).",
+      "This will check C(/etc/passwd) for an existing account before invoking commands. If the local account database exists somewhere other than C(/etc/passwd), this setting will not work properly.",
+      "This requires that the above commands as well as C(/etc/passwd) must exist on the target host, otherwise it will be a fatal error."
+     ],
+     "type": "bool",
+     "version_added": "2.4",
+     "version_added_collection": "ansible.builtin"
+    },
+    "login_class": {
+     "description": [
+      "Optionally sets the user's login class, a feature of most BSD OSs."
+     ],
+     "type": "str"
+    },
+    "move_home": {
+     "default": false,
+     "description": [
+      "If set to V(true) when used with O(home), attempt to move the user's old home directory to the specified directory if it isn't there already and the old home exists."
+     ],
+     "type": "bool"
+    },
+    "name": {
+     "aliases": [
+      "user"
+     ],
+     "description": [
+      "Name of the user to create, remove or modify."
+     ],
+     "required": true,
+     "type": "str"
+    },
+    "non_unique": {
+     "default": false,
+     "description": [
+      "Optionally when used with the C(-u) option, this option allows to change the user ID to a non-unique value."
+     ],
+     "type": "bool",
+     "version_added": "1.1",
+     "version_added_collection": "ansible.builtin"
+    },
+    "password": {
+     "description": [
+      "If provided, set the user's password to the provided encrypted hash (Linux) or plain text password (macOS).",
+      "B(Linux/Unix/POSIX:) Enter the hashed password as the value.",
+      "See L(FAQ entry,https://docs.ansible.com/ansible/latest/reference_appendices/faq.html#how-do-i-generate-encrypted-passwords-for-the-user-module) for details on various ways to generate the hash of a password.",
+      "To create an account with a locked/disabled password on Linux systems, set this to V('!') or V('*').",
+      "To create an account with a locked/disabled password on OpenBSD, set this to V('*************').",
+      "B(OS X/macOS:) Enter the cleartext password as the value. Be sure to take relevant security precautions.",
+      "On macOS, the password specified in the C(password) option will always be set, regardless of whether the user account already exists or not.",
+      "When the password is passed as an argument, the M(ansible.builtin.user) module will always return changed to C(true) for macOS systems. Since macOS no longer provides access to the hashed passwords directly."
+     ],
+     "type": "str"
+    },
+    "password_expire_account_disable": {
+     "description": [
+      "Number of days after a password expires until the account is disabled.",
+      "Currently supported on AIX, Linux, NetBSD, OpenBSD."
+     ],
+     "type": "int",
+     "version_added": "2.18",
+     "version_added_collection": "ansible.builtin"
+    },
+    "password_expire_max": {
+     "description": [
+      "Maximum number of days between password change.",
+      "Supported on Linux only."
+     ],
+     "type": "int",
+     "version_added": "2.11",
+     "version_added_collection": "ansible.builtin"
+    },
+    "password_expire_min": {
+     "description": [
+      "Minimum number of days between password change.",
+      "Supported on Linux only."
+     ],
+     "type": "int",
+     "version_added": "2.11",
+     "version_added_collection": "ansible.builtin"
+    },
+    "password_expire_warn": {
+     "description": [
+      "Number of days of warning before password expires.",
+      "Supported on Linux only."
+     ],
+     "type": "int",
+     "version_added": "2.16",
+     "version_added_collection": "ansible.builtin"
+    },
+    "password_lock": {
+     "description": [
+      "Lock the password (C(usermod -L), C(usermod -U), C(pw lock)).",
+      "Implementation differs by platform. This option does not always mean the user cannot login using other methods.",
+      "This option does not disable the user, only lock the password.",
+      "This must be set to V(false) in order to unlock a currently locked password. The absence of this parameter will not unlock a password.",
+      "Currently supported on Linux, FreeBSD, DragonFlyBSD, NetBSD, OpenBSD."
+     ],
+     "type": "bool",
+     "version_added": "2.6",
+     "version_added_collection": "ansible.builtin"
+    },
+    "profile": {
+     "description": [
+      "Sets the profile of the user.",
+      "Can set multiple profiles using comma separation.",
+      "To delete all the profiles, use O(profile='').",
+      "Currently supported on Illumos/Solaris. Does nothing when used with other platforms."
+     ],
+     "type": "str",
+     "version_added": "2.8",
+     "version_added_collection": "ansible.builtin"
+    },
+    "remove": {
+     "default": false,
+     "description": [
+      "This only affects O(state=absent), it attempts to remove directories associated with the user.",
+      "The behavior is the same as C(userdel --remove), check the man page for details and support."
+     ],
+     "type": "bool"
+    },
+    "role": {
+     "description": [
+      "Sets the role of the user.",
+      "Can set multiple roles using comma separation.",
+      "To delete all roles, use O(role='').",
+      "Currently supported on Illumos/Solaris. Does nothing when used with other platforms."
+     ],
+     "type": "str",
+     "version_added": "2.8",
+     "version_added_collection": "ansible.builtin"
+    },
+    "seuser": {
+     "description": [
+      "Optionally sets the C(seuser) type C(user_u) on SELinux enabled systems."
+     ],
+     "type": "str",
+     "version_added": "2.1",
+     "version_added_collection": "ansible.builtin"
+    },
+    "shell": {
+     "description": [
+      "Optionally set the user's shell.",
+      "On macOS, before Ansible 2.5, the default shell for non-system users was V(/usr/bin/false). Since Ansible 2.5, the default shell for non-system users on macOS is V(/bin/bash).",
+      "On other operating systems, the default shell is determined by the underlying tool invoked by this module. See Notes for a per platform list of invoked tools.",
+      "From Ansible 2.18, the type is changed to I(path) from I(str)."
+     ],
+     "type": "path"
+    },
+    "skeleton": {
+     "description": [
+      "Optionally set a home skeleton directory.",
+      "Requires O(create_home) option!"
+     ],
+     "type": "str",
+     "version_added": "2.0",
+     "version_added_collection": "ansible.builtin"
+    },
+    "ssh_key_bits": {
+     "description": [
+      "Optionally specify number of bits in SSH key to create.",
+      "The default value depends on C(ssh-keygen)."
+     ],
+     "type": "int",
+     "version_added": "0.9",
+     "version_added_collection": "ansible.builtin"
+    },
+    "ssh_key_comment": {
+     "default": "ansible-generated on $HOSTNAME",
+     "description": [
+      "Optionally define the comment for the SSH key."
+     ],
+     "type": "str",
+     "version_added": "0.9",
+     "version_added_collection": "ansible.builtin"
+    },
+    "ssh_key_file": {
+     "description": [
+      "Optionally specify the SSH key filename.",
+      "If this is a relative filename then it will be relative to the user's home directory.",
+      "This parameter defaults to V(.ssh/id_rsa)."
+     ],
+     "type": "path",
+     "version_added": "0.9",
+     "version_added_collection": "ansible.builtin"
+    },
+    "ssh_key_passphrase": {
+     "description": [
+      "Set a passphrase for the SSH key.",
+      "If no passphrase is provided, the SSH key will default to having no passphrase."
+     ],
+     "type": "str",
+     "version_added": "0.9",
+     "version_added_collection": "ansible.builtin"
+    },
+    "ssh_key_type": {
+     "default": "rsa",
+     "description": [
+      "Optionally specify the type of SSH key to generate.",
+      "Available SSH key types will depend on implementation present on target host."
+     ],
+     "type": "str",
+     "version_added": "0.9",
+     "version_added_collection": "ansible.builtin"
+    },
+    "state": {
+     "choices": [
+      "absent",
+      "present"
+     ],
+     "default": "present",
+     "description": [
+      "Whether the account should exist or not, taking action if the state is different from what is stated.",
+      "See this L(FAQ entry,https://docs.ansible.com/ansible/latest/reference_appendices/faq.html#running-on-macos-as-a-target) for additional requirements when removing users on macOS systems."
+     ],
+     "type": "str"
+    },
+    "system": {
+     "default": false,
+     "description": [
+      "When creating an account O(state=present), setting this to V(true) makes the user a system account.",
+      "This setting cannot be changed on existing users."
+     ],
+     "type": "bool"
+    },
+    "uid": {
+     "description": [
+      "Optionally sets the I(UID) of the user."
+     ],
+     "type": "int"
+    },
+    "uid_max": {
+     "description": [
+      "Sets the UID_MAX value for user creation.",
+      "Overwrites /etc/login.defs default value.",
+      "Currently supported on Linux. Does nothing when used with other platforms.",
+      "Requires O(local) is omitted or V(False)."
+     ],
+     "type": "int",
+     "version_added": "2.18",
+     "version_added_collection": "ansible.builtin"
+    },
+    "uid_min": {
+     "description": [
+      "Sets the UID_MIN value for user creation.",
+      "Overwrites /etc/login.defs default value.",
+      "Currently supported on Linux. Does nothing when used with other platforms.",
+      "Requires O(local) is omitted or V(False)."
+     ],
+     "type": "int",
+     "version_added": "2.18",
+     "version_added_collection": "ansible.builtin"
+    },
+    "umask": {
+     "description": [
+      "Sets the umask of the user.",
+      "Currently supported on Linux. Does nothing when used with other platforms.",
+      "Requires O(local) is omitted or V(false)."
+     ],
+     "type": "str",
+     "version_added": "2.12",
+     "version_added_collection": "ansible.builtin"
+    },
+    "update_password": {
+     "choices": [
+      "always",
+      "on_create"
+     ],
+     "default": "always",
+     "description": [
+      "V(always) will update passwords if they differ.",
+      "V(on_create) will only set the password for newly created users."
+     ],
+     "type": "str",
+     "version_added": "1.3",
+     "version_added_collection": "ansible.builtin"
+    }
+   },
+   "plugin_name": "ansible.builtin.user",
+   "seealso": [
+    {
+     "module": "ansible.posix.authorized_key"
+    },
+    {
+     "module": "ansible.builtin.group"
+    },
+    {
+     "module": "ansible.windows.win_user"
+    }
+   ],
+   "short_description": "Manage user accounts",
+   "version_added": "0.2",
+   "version_added_collection": "ansible.builtin"
+  },
+  "examples": "\n- name: Add the user 'johnd' with a specific uid and a primary group of 'admin'\n  ansible.builtin.user:\n    name: johnd\n    comment: John Doe\n    uid: 1040\n    group: admin\n\n- name: Create a user 'johnd' with a home directory\n  ansible.builtin.user:\n    name: johnd\n    create_home: yes\n\n- name: Add the user 'james' with a bash shell, appending the group 'admins' and 'developers' to the user's groups\n  ansible.builtin.user:\n    name: james\n    shell: /bin/bash\n    groups: admins,developers\n    append: yes\n\n- name: Remove the user 'johnd'\n  ansible.builtin.user:\n    name: johnd\n    state: absent\n    remove: yes\n\n- name: Create a 2048-bit SSH key for user jsmith in ~jsmith/.ssh/id_rsa\n  ansible.builtin.user:\n    name: jsmith\n    generate_ssh_key: yes\n    ssh_key_bits: 2048\n    ssh_key_file: .ssh/id_rsa\n\n- name: Added a consultant whose account you want to expire\n  ansible.builtin.user:\n    name: james18\n    shell: /bin/zsh\n    groups: developers\n    expires: 1422403387\n\n- name: Starting at Ansible 2.6, modify user, remove expiry time\n  ansible.builtin.user:\n    name: james18\n    expires: -1\n\n- name: Set maximum expiration date for password\n  ansible.builtin.user:\n    name: ram19\n    password_expire_max: 10\n\n- name: Set minimum expiration date for password\n  ansible.builtin.user:\n    name: pushkar15\n    password_expire_min: 5\n\n- name: Set number of warning days for password expiration\n  ansible.builtin.user:\n    name: jane157\n    password_expire_warn: 30\n\n- name: Set number of days after password expires until account is disabled\n  ansible.builtin.user:\n    name: jimholden2016\n    password_expire_account_disable: 15\n",
+  "metadata": null,
+  "return": {
+   "append": {
+    "description": "Whether or not to append the user to groups.",
+    "returned": "When O(state) is V(present) and the user exists",
+    "sample": true,
+    "type": "bool"
+   },
+   "comment": {
+    "description": "Comment section from passwd file, usually the user name.",
+    "returned": "When user exists",
+    "sample": "Agent Smith",
+    "type": "str"
+   },
+   "create_home": {
+    "description": "Whether or not to create the home directory.",
+    "returned": "When user does not exist and not check mode",
+    "sample": true,
+    "type": "bool"
+   },
+   "force": {
+    "description": "Whether or not a user account was forcibly deleted.",
+    "returned": "When O(state) is V(absent) and user exists",
+    "sample": false,
+    "type": "bool"
+   },
+   "group": {
+    "description": "Primary user group ID",
+    "returned": "When user exists",
+    "sample": 1001,
+    "type": "int"
+   },
+   "groups": {
+    "description": "List of groups of which the user is a member.",
+    "returned": "When O(groups) is not empty and O(state) is V(present)",
+    "sample": "chrony,apache",
+    "type": "str"
+   },
+   "home": {
+    "description": "Path to user's home directory.",
+    "returned": "When O(state) is V(present)",
+    "sample": "/home/asmith",
+    "type": "str"
+   },
+   "move_home": {
+    "description": "Whether or not to move an existing home directory.",
+    "returned": "When O(state) is V(present) and user exists",
+    "sample": false,
+    "type": "bool"
+   },
+   "name": {
+    "description": "User account name.",
+    "returned": "always",
+    "sample": "asmith",
+    "type": "str"
+   },
+   "password": {
+    "description": "Masked value of the password.",
+    "returned": "When O(state) is V(present) and O(password) is not empty",
+    "sample": "NOT_LOGGING_PASSWORD",
+    "type": "str"
+   },
+   "remove": {
+    "description": "Whether or not to remove the user account.",
+    "returned": "When O(state) is V(absent) and user exists",
+    "sample": true,
+    "type": "bool"
+   },
+   "shell": {
+    "description": "User login shell.",
+    "returned": "When O(state) is V(present)",
+    "sample": "/bin/bash",
+    "type": "str"
+   },
+   "ssh_fingerprint": {
+    "description": "Fingerprint of generated SSH key.",
+    "returned": "When O(generate_ssh_key) is V(True)",
+    "sample": "2048 SHA256:aYNHYcyVm87Igh0IMEDMbvW0QDlRQfE0aJugp684ko8 ansible-generated on host (RSA)",
+    "type": "str"
+   },
+   "ssh_key_file": {
+    "description": "Path to generated SSH private key file.",
+    "returned": "When O(generate_ssh_key) is V(True)",
+    "sample": "/home/asmith/.ssh/id_rsa",
+    "type": "str"
+   },
+   "ssh_public_key": {
+    "description": "Generated SSH public key file.",
+    "returned": "When O(generate_ssh_key) is V(True)",
+    "sample": "'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC95opt4SPEC06tOYsJQJIuN23BbLMGmYo8ysVZQc4h2DZE9ugbjWWGS1/pweUGjVstgzMkBEeBCByaEf/RJKNecKRPeGd2Bw9DCj/bn5Z6rGfNENKBmo 618mUJBvdlEgea96QGjOwSB7/gmonduC7gsWDMNcOdSE3wJMTim4lddiBx4RgC9yXsJ6Tkz9BHD73MXPpT5ETnse+A3fw3IGVSjaueVnlUyUmOBf7fzmZbhlFVXf2Zi2rFTXqvbdGHKkzpw1U8eB8xFPP7y d5u1u0e6Acju/8aZ/l17IDFiLke5IzlqIMRTEbDwLNeO84YQKWTm9fODHzhYe0yvxqLiK07 ansible-generated on host'\n",
+    "type": "str"
+   },
+   "stderr": {
+    "description": "Standard error from running commands.",
+    "returned": "When stderr is returned by a command that is run",
+    "sample": "Group wheels does not exist",
+    "type": "str"
+   },
+   "stdout": {
+    "description": "Standard output from running commands.",
+    "returned": "When standard output is returned by the command that is run",
+    "sample": null,
+    "type": "str"
+   },
+   "system": {
+    "description": "Whether or not the account is a system account.",
+    "returned": "When O(system) is passed to the module and the account does not exist",
+    "sample": true,
+    "type": "bool"
+   },
+   "uid": {
+    "description": "User ID of the user account.",
+    "returned": "When O(uid) is passed to the module",
+    "sample": 1044,
+    "type": "int"
+   }
+  }
+ }
+}

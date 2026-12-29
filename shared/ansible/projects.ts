@@ -17,7 +17,7 @@ import { homedir } from "../system/home.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
 import { isInside } from "./files.ts";
 import { deleteProjectRuns, listRuns } from "./history.ts";
-import { environmentKey, type AnsibleDeps } from "./run.ts";
+import { environmentKey, looksSecret, MASK, type AnsibleDeps, type Masker } from "./run.ts";
 
 export const PROJECT_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
@@ -308,18 +308,209 @@ function readPlaybooks(root: string): string[] {
   return found;
 }
 
+const COLLECTION_FILES = ["requirements.yml", "requirements.yaml", "collections/requirements.yml", "collections/requirements.yaml"];
+const ROLE_FILES = ["requirements.yml", "requirements.yaml", "roles/requirements.yml", "roles/requirements.yaml"];
+
 function readCollections(root: string): AnsibleCollection[] {
   const found = new Map<string, AnsibleCollection>();
-  for (const file of ["requirements.yml", "requirements.yaml", "collections/requirements.yml", "collections/requirements.yaml"]) {
+  for (const file of COLLECTION_FILES) {
     const path = insidePath(root, join(root, file));
     const data = path ? (yamlData(path) as { collections?: unknown } | undefined) : undefined;
     if (!data || !Array.isArray(data.collections)) continue;
     for (const item of data.collections as unknown[]) {
       const entry = typeof item === "string" ? { name: item } : (item as { name?: unknown; version?: unknown } | null);
-      if (typeof entry?.name === "string") found.set(entry.name, { name: entry.name, version: "version" in entry && entry.version !== undefined ? String(entry.version) : null });
+      // The name may be the address of a repository, with a token in it.
+      if (typeof entry?.name === "string") found.set(entry.name, { name: hideCredentials(entry.name), version: "version" in entry && entry.version !== undefined ? String(entry.version) : null });
     }
   }
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/* ------------------------------------------------------------ Requirements */
+
+const ADDRESS_USER = /([a-z][a-z0-9+.-]*:\/\/)([^\s/?#'"`]*)@/gi;
+/** The short form of SSH, `user@server:path`. */
+const SHORT_USER = /(^|[\s'"`(=,+])([\w.%+-]+)@(?=[\w.-]+:)/g;
+const ADDRESS_OPTION = /([?&]([\w.-]+)=)([^&\s#'"`]+)/g;
+const isSecretOption = (name: string) => looksSecret(name) || /(^|[-_])(key|sig|signature|auth|sas)$/i.test(name);
+
+/**
+ * A text with the user, the password and the token of every address replaced.
+ * Only `git` alone stays over SSH: it is the user of every repository server.
+ */
+export function hideCredentials(text: string): string {
+  return text
+    .replace(ADDRESS_USER, (all, scheme: string, user: string) => (user === "git" && /ssh/i.test(scheme) ? all : `${scheme}${MASK}@`))
+    .replace(SHORT_USER, (all, before: string, user: string) => (user === "git" ? all : `${before}${MASK}@`))
+    .replace(ADDRESS_OPTION, (all, before: string, name: string) => (isSecretOption(name) ? before + MASK : all));
+}
+
+/** The secret parts of an address, to teach the mask. A user beside a password is no secret by itself, and could be any word of a text. */
+function addressSecrets(address: string): string[] {
+  const found: string[] = [];
+  for (const [, , user] of address.matchAll(ADDRESS_USER)) {
+    const colon = user!.indexOf(":");
+    if (colon >= 0) found.push(user!.slice(colon + 1));
+    // Without a password, a long user is a token, such as `https://ghp_...@github.com`; `token:x-oauth-basic` is the other way round.
+    const name = colon >= 0 ? user!.slice(0, colon) : user!;
+    if (name.length >= 16) found.push(name);
+  }
+  for (const [, , name, value] of address.matchAll(ADDRESS_OPTION)) if (isSecretOption(name!)) found.push(value!);
+  return found.filter(Boolean).flatMap((part) => {
+    try {
+      return [part, decodeURIComponent(part)];
+    } catch {
+      return [part];
+    }
+  });
+}
+
+export type RequirementKind = "role" | "collection";
+export type RequirementSource = "galaxy" | "git" | "url" | "file";
+
+/** A role or a collection asked in a requirements file. */
+export interface Requirement {
+  kind: RequirementKind;
+  /** Name it gets when installed, null for a collection asked only by an address. */
+  name: string | null;
+  version: string | null;
+  source: RequirementSource;
+  /** Where it comes from, with no credential. Null for the server Ansible is configured with. */
+  address: string | null;
+  /** The requirements file, relative to the project. */
+  file: string;
+}
+
+export interface RequirementsReading {
+  items: Requirement[];
+  /** Every requirements file that exists, relative to the project. */
+  files: string[];
+  /** What could not be understood. Installing with one of these could bring something no plan shows. */
+  problems: Array<{ file: string; message: string }>;
+  /** Teaches a mask the credentials written in the addresses, which the reading itself never carries. */
+  teach: (masker: Masker) => void;
+}
+
+const isMap = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const asText = (value: unknown) => (value === undefined || value === null || value === "" ? null : String(value));
+/** Full name of a collection, such as `community.general`. */
+export const COLLECTION_NAME = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
+
+function sourceOf(address: string, type: string | null): RequirementSource {
+  if (type === "git" || /^git[+@]|^(ssh|git):\/\/|\.git$/i.test(address)) return "git";
+  if (/^https?:\/\//i.test(address)) return "url";
+  return "file";
+}
+
+/** Name of a role taken from its address, as Ansible does. */
+function roleNameOf(src: string): string {
+  if (!src.includes("://") && !src.includes("@")) return src;
+  return src.split("/").at(-1)!.replace(/\.git$/, "").replace(/\.tar\.gz$/, "").split(",")[0]!;
+}
+
+/** A role as Ansible reads it: `name`, `src,version,name` or a map. */
+function roleOf(entry: unknown): { name: string; src: string; version: string | null; scm: string | null } | string {
+  if (typeof entry === "string") {
+    const [src = "", version, name, ...rest] = entry.trim().split(",");
+    if (rest.length || !src) return "a role is not in the form name, version, new name";
+    return { name: name ?? roleNameOf(src), src, version: asText(version), scm: null };
+  }
+  if (!isMap(entry)) return "a role is neither a name nor a map";
+  const src = asText(entry.src) ?? asText(entry.role) ?? asText(entry.name);
+  if (src === null) return "a role has no name and no src";
+  return { name: asText(entry.name) ?? asText(entry.role) ?? roleNameOf(src), src, version: asText(entry.version), scm: asText(entry.scm) };
+}
+
+/**
+ * The roles and collections asked in the requirements files. A role comes from
+ * the `roles` of a file, from a file that is only a list (the old form) or
+ * from another file it includes.
+ */
+export function readRequirements(root: string): RequirementsReading {
+  const items = new Map<string, Requirement>();
+  const problems: RequirementsReading["problems"] = [];
+  const secrets: string[] = [];
+  const files: string[] = [];
+  const add = (item: Requirement) => {
+    const key = `${item.kind}:${item.name ?? item.address}`;
+    const first = items.get(key);
+    if (!first) items.set(key, item);
+    // The same request in two files is common; two different ones would overwrite each other.
+    else if (first.version !== item.version || first.address !== item.address) problems.push({ file: item.file, message: `${item.name ?? item.address} is asked twice, with another version or origin in ${first.file}` });
+  };
+  const address = (text: string) => {
+    secrets.push(...addressSecrets(text));
+    return hideCredentials(text);
+  };
+
+  const readRoles = (entries: unknown[], file: string, nested: boolean) => {
+    for (const entry of entries) {
+      if (isMap(entry) && "include" in entry) {
+        const path = insidePath(root, join(root, String(entry.include)));
+        const included = path && !nested ? yamlData(path) : undefined;
+        if (Array.isArray(included)) readRoles(included, file, true);
+        else problems.push({ file, message: "it includes a file that is outside the project, is not a list or includes another one" });
+        continue;
+      }
+      const role = roleOf(entry);
+      if (typeof role === "string") {
+        problems.push({ file, message: role });
+        continue;
+      }
+      const plain = role.src.replace(/^(git|hg)\+/, "");
+      const galaxy = role.scm === null && plain === role.src && /^[\w.-]+$/.test(role.src);
+      // The name becomes a folder and an argument of Ansible.
+      if (!/^\w[\w.+-]*$/.test(role.name) || role.name.includes("..")) {
+        problems.push({ file, message: `the role ${address(role.src)} needs a plain name: letters, digits, dots, hyphens and underscores` });
+        continue;
+      }
+      const shown = address(plain);
+      const git = role.scm === "git" || role.src.startsWith("git+") || (/^https?:\/\/([^/]*@)?github\.com\//.test(plain) && !plain.endsWith(".tar.gz"));
+      add({ kind: "role", name: role.name, version: role.version, source: galaxy ? "galaxy" : sourceOf(plain, git ? "git" : null), address: galaxy ? (role.src === role.name ? null : role.src) : shown, file });
+    }
+  };
+
+  const readCollection = (entry: unknown, file: string) => {
+    const map = typeof entry === "string" ? { name: entry } : entry;
+    if (!isMap(map)) return void problems.push({ file, message: "a collection is neither a name nor a map" });
+    const name = asText(map.name);
+    const source = asText(map.source);
+    const type = asText(map.type);
+    if (name === null && source === null) return void problems.push({ file, message: "a collection has no name and no source" });
+    const version = asText(map.version) === "*" ? null : asText(map.version);
+    if (name !== null && COLLECTION_NAME.test(name)) {
+      const galaxy = type === null || type === "galaxy";
+      return add({ kind: "collection", name, version, source: galaxy ? "galaxy" : sourceOf(source ?? "", type), address: source === null ? null : address(source), file });
+    }
+    const from = source ?? name!;
+    // `community.general.git` is how the repository of a collection is usually called.
+    const guess = from.replace(/[#,].*$/, "").split("/").at(-1)!.replace(/\.git$/, "");
+    add({ kind: "collection", name: COLLECTION_NAME.test(guess) ? guess : null, version, source: sourceOf(from, type), address: address(from), file });
+  };
+
+  for (const file of new Set([...COLLECTION_FILES, ...ROLE_FILES])) {
+    if (!existsSync(join(root, file))) continue;
+    files.push(file);
+    const path = insidePath(root, join(root, file));
+    if (!path) {
+      problems.push({ file, message: "it points outside the project" });
+      continue;
+    }
+    const data = yamlData(path);
+    if (data === undefined) problems.push({ file, message: "it is not valid YAML" });
+    else if (Array.isArray(data)) {
+      if (ROLE_FILES.includes(file)) readRoles(data, file, false);
+    } else if (isMap(data)) {
+      for (const kind of ["roles", "collections"] as const) {
+        const entries = data[kind] ?? [];
+        if (!(kind === "roles" ? ROLE_FILES : COLLECTION_FILES).includes(file)) continue;
+        if (!Array.isArray(entries)) problems.push({ file, message: `${kind} is not a list` });
+        else if (kind === "roles") readRoles(entries, file, false);
+        else for (const entry of entries) readCollection(entry, file);
+      }
+    }
+  }
+  return { items: [...items.values()], files, problems, teach: (masker) => masker.addValue(secrets) };
 }
 
 /** Reads what a folder holds, without changing it. */
