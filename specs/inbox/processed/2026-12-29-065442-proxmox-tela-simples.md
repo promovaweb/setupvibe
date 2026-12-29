@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-29T11:54:42Z |
 | Slug | proxmox-tela-simples |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `ff242b5257ab6ccd3c5d7cc50af6937012b4bf3e3b824d1eb068a41cb62d8a49` |
 | Backlog derivado | Nenhum |
-| Spec derivada | Nenhuma |
+| Spec derivada | SPEC-0121: specs/in-progress/0121-proxmox-tela-simples/spec.md |
+| Processada em | 2026-12-29T13:38:04Z |
 
 ## Texto original
 

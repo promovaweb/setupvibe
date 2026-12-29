@@ -2018,7 +2018,7 @@ A token with privilege separation only has what it got itself; without separatio
 
 When SetupVibe runs on a VM of the Proxmox itself, it recognizes it by the MAC of its cards (the VM configuration against the cards of this machine, with no extra privilege), never by the name. It carries **This machine** in the list, on the VM page, in the CLI, the API, the MCP and the TUI.
 
-Shutting it down, stopping, rebooting, suspending, rolling back a snapshot while it runs and migrating with a restart ask for its name typed (`--this-machine <name>` in the CLI), because the panel goes down and, once off, it only comes back from Proxmox. Groups, node actions and the MCP refuse. Starting the other machines stays the same.
+Shutting it down, stopping, rebooting, suspending, rolling back a snapshot while it runs and migrating with a restart ask for its name typed (`--this-machine <name>` in the CLI), because the panel goes down and, once off, it only comes back from Proxmox. Groups, the actions on the VMs of a node and the MCP refuse. Shutting down or rebooting the node it runs on (`proxmox node shutdown` and `reboot`) is refused too, and so is the high availability that turns it off: the state `stopped` or `disabled`, `relocate`, and `migrate` of a container. Do those from Proxmox itself. When the configuration of a running VM cannot be read, there is no way to know whether it is this machine: the action stops with the read error, and a group leaves that VM out. Starting the other machines stays the same.
 
 ## Where the secret is kept
 

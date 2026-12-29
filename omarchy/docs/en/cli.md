@@ -14834,7 +14834,7 @@ The token needs `VM.PowerMgmt` on the machine, plus `VM.Audit` and `Sys.Audit` t
 
 #### Refusals and exit codes
 
-On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, node actions and the MCP never send this option, so they refuse this machine.
+On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, the actions on the VMs of a node and the MCP never send this option, so they refuse this machine. If the configuration of the VM cannot be read, the action stops with the read error.
 
 When the guest system does not answer the request, the task fails or runs out of time and the command exits with `NETWORK_OR_API` (5). VM or container template: `USAGE` (2), because it has no power action. Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node. Without `--yes` outside an interactive terminal: `USAGE` (2). Question declined: `INTERRUPTED` (130).
 
@@ -14914,7 +14914,7 @@ The token needs `VM.PowerMgmt` on the machine, plus `VM.Audit` and `Sys.Audit` t
 
 #### Refusals and exit codes
 
-On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, node actions and the MCP never send this option, so they refuse this machine.
+On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, the actions on the VMs of a node and the MCP never send this option, so they refuse this machine. If the configuration of the VM cannot be read, the action stops with the read error.
 
 Without `--confirm` carrying the same machine number: `USAGE` (2), in an interactive terminal as well. Ctrl+C: `INTERRUPTED` (130). VM or container template: `USAGE` (2), because it has no power action. Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node.
 
@@ -14994,7 +14994,7 @@ The token needs `VM.PowerMgmt` on the machine, plus `VM.Audit` and `Sys.Audit` t
 
 #### Refusals and exit codes
 
-On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, node actions and the MCP never send this option, so they refuse this machine.
+On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, the actions on the VMs of a node and the MCP never send this option, so they refuse this machine. If the configuration of the VM cannot be read, the action stops with the read error.
 
 Stopped machine: `USAGE` (2), pointing to `start`. VM or container template: `USAGE` (2), because it has no power action. Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node. Without `--yes` outside an interactive terminal: `USAGE` (2). Question declined: `INTERRUPTED` (130).
 
@@ -15074,7 +15074,7 @@ The token needs `VM.PowerMgmt` on the machine, plus `VM.Audit` and `Sys.Audit` t
 
 #### Refusals and exit codes
 
-On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, node actions and the MCP never send this option, so they refuse this machine.
+On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, the actions on the VMs of a node and the MCP never send this option, so they refuse this machine. If the configuration of the VM cannot be read, the action stops with the read error.
 
 LXC container: `USAGE` (2), because the action exists only for VMs. Stopped VM: `USAGE` (2), pointing to `start`. VM or container template: `USAGE` (2), because it has no power action. Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node. Without `--yes` outside an interactive terminal: `USAGE` (2). Question declined: `INTERRUPTED` (130).
 
@@ -16640,7 +16640,7 @@ The token needs `VM.Migrate` on the machine, plus `VM.Audit`, `Datastore.Audit` 
 
 #### Refusals and exit codes
 
-On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, node actions and the MCP never send this option, so they refuse this machine.
+On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, the actions on the VMs of a node and the MCP never send this option, so they refuse this machine. If the configuration of the VM cannot be read, the action stops with the read error.
 
 Without `--target`, a target equal to the present node, a server with a single node or `--with-local-disks` on a container: `USAGE` (2). VM with a local disk and without `--with-local-disks`: `USAGE` (2), with the list of disks; with `--dry-run`, the plan shows the warning. VM with a local CD or a node Proxmox does not allow for it: `USAGE` (2), with the reason; take the CD out with `proxmox guest media --eject`. Without `--yes` outside an interactive terminal: `USAGE` (2). Question answered with no or Ctrl+C: `INTERRUPTED` (130). Unknown machine, node or storage: `NOT_FOUND` (6). Offline node or inactive storage: `NETWORK_OR_API` (5).
 
@@ -17327,7 +17327,7 @@ The token needs `VM.Snapshot.Rollback` or `VM.Snapshot` on the machine, plus `VM
 
 #### Refusals and exit codes
 
-On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, node actions and the MCP never send this option, so they refuse this machine.
+On the VM where SetupVibe runs (recognized by the MAC of its cards, never by the name) without `--this-machine` and its name: `USAGE` (2), with `details.reason` set to `this-machine`, the `vmid` and the `mac`. Groups, the actions on the VMs of a node and the MCP never send this option, so they refuse this machine. If the configuration of the VM cannot be read, the action stops with the read error.
 
 Without `--confirm` carrying the same snapshot name: `USAGE` (2), with `--yes` and in an interactive terminal as well. Ctrl+C: `INTERRUPTED` (130). Unknown snapshot: `NOT_FOUND` (6), with the existing names. Unknown machine: `NOT_FOUND` (6). Machine on an offline node: `NETWORK_OR_API` (5), with the name of the node.
 

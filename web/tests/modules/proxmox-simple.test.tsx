@@ -28,7 +28,7 @@ const single = (extra: Partial<ProxmoxConnection> = {}) =>
   });
 const operations = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body as { command: string[]; options?: Record<string, unknown> });
 
-// SPECSFY: SPEC-0121 AC-001
+// SPECSFY: SPEC-0121 US-001 FR-001 FR-002 FR-003 NFR-001 AC-001
 test("AC-001: a server of one node is one card, with no summary band nor block of nodes, and the VMs right under it", async () => {
   const ui = mount("/proxmox", linux({ proxmox: proxmox(single()) }));
   const card = within(await ui.findByRole("article", { name: "casa" }));
@@ -43,7 +43,7 @@ test("AC-001: a server of one node is one card, with no summary band nor block o
   card.getByRole("link", { name: "Abrir servidor" });
 });
 
-// SPECSFY: SPEC-0121 AC-002
+// SPECSFY: SPEC-0121 US-002 FR-001 FR-002 FR-004 FR-008 FR-010 NFR-002 AC-002
 test("AC-002: a token without permission is never 'conectado' with zero VMs: the fix comes first with the token filled in", async () => {
   const gap = { ...full, tokenId: "painel@pve!setupvibe", user: "painel@pve", privsep: true, canSeeGuests: false, canSeeNodes: false, canSeeStorage: false, canCreate: false, canPower: false, missing: ["VM.Audit", "Sys.Audit", "Datastore.Audit"], userMissing: true };
   const w = linux({ proxmox: proxmox(single({ state: "no-permission", access: gap, tokenId: "painel@pve!setupvibe", nodes: [], guests: [], storage: [] })) });
@@ -63,7 +63,7 @@ test("AC-002: a token without permission is never 'conectado' with zero VMs: the
   await waitFor(() => expect(operations(w).some((op) => op.command.join(" ") === "proxmox connection test")).toBe(true));
 });
 
-// SPECSFY: SPEC-0121 AC-003
+// SPECSFY: SPEC-0121 US-003 FR-005 FR-006 FR-009 NFR-003 AC-003
 test("AC-003: this machine is marked, and its shutdown asks the name typed and sends it to the command", async () => {
   const w = linux({ proxmox: proxmox(single()) });
   const ui = mount("/proxmox", w);
@@ -79,25 +79,28 @@ test("AC-003: this machine is marked, and its shutdown asks the name typed and s
   await waitFor(() => expect(operations(w).find((op) => op.command.join(" ") === "proxmox guest shutdown")?.options).toMatchObject({ "this-machine": "web" }));
 });
 
-// SPECSFY: SPEC-0121 AC-007
-test("AC-007: the check of the certificate off is a small notice, and 'Ligar a verificação' only after a real check", async () => {
+// SPECSFY: SPEC-0121 US-001 FR-011 NFR-001 AC-013
+test("AC-013: the check of the certificate off is a small notice that claims nothing before a real check", async () => {
   const off = linux({ proxmox: proxmox(single({ tlsVerify: false, tls: { verify: false, validCertificate: null } })) });
   const ui = mount("/proxmox", off);
   const card = within(await ui.findByRole("article", { name: "casa" }));
   card.getByText("A verificação do certificado está desligada.");
   expect(card.queryByRole("button", { name: "Ligar a verificação" })).toBeNull();
   expect(card.queryByText(/já é válido/)).toBeNull();
-  reset();
+});
+
+// SPECSFY: SPEC-0121 US-001 FR-003 FR-011 NFR-001 AC-007
+test("AC-007: a certificate that passed a real check says so, and 'Ligar a verificação' turns the check on", async () => {
   const w = linux({ proxmox: proxmox(single({ tlsVerify: false, tls: { verify: false, validCertificate: true } })) });
-  const ui2 = mount("/proxmox", w);
-  const card2 = within(await ui2.findByRole("article", { name: "casa" }));
+  const ui = mount("/proxmox", w);
+  const card2 = within(await ui.findByRole("article", { name: "casa" }));
   card2.getByText("O certificado do servidor já é válido.");
   fireEvent.click(card2.getByRole("button", { name: "Ligar a verificação" }));
   await waitFor(() => expect(callsTo(w, "PATCH", "/api/v1/proxmox/connections/casa").map((call) => call.body)).toEqual([{ insecure: false }]));
 });
 
-// SPECSFY: SPEC-0121 AC-008
-test("AC-008: a paused guest shows Continuar, which resumes it", async () => {
+// SPECSFY: SPEC-0121 US-001 FR-007 NFR-001 AC-012
+test("AC-012: a paused guest shows Continuar, which resumes it", async () => {
   const w = linux({ proxmox: proxmox(single()) });
   const ui = mount("/proxmox", w);
   const row = within((await ui.findAllByRole("row")).find((r) => r.getAttribute("data-guest") === "103")!);
@@ -106,7 +109,7 @@ test("AC-008: a paused guest shows Continuar, which resumes it", async () => {
   await waitFor(() => expect(operations(w).some((op) => op.command.join(" ") === "proxmox guest resume")).toBe(true));
 });
 
-// SPECSFY: SPEC-0121 AC-008
+// SPECSFY: SPEC-0121 US-001 FR-007 NFR-001 AC-008
 test("AC-008: the page of a server has five groups, each at an address that already worked, and the facts left the card", async () => {
   const ui = mount("/proxmox/casa", linux({ proxmox: proxmox(single()) }));
   const groups = within(await ui.findByRole("tablist", { name: "Partes de casa" }));
@@ -122,7 +125,8 @@ test("AC-008: the page of a server has five groups, each at an address that alre
   expect(location.search).toBe("");
 });
 
-test("several servers bring the summary band back, with a cluster listing its nodes inside its card", async () => {
+// SPECSFY: SPEC-0121 US-001 FR-001 FR-002 FR-003 NFR-001 AC-010
+test("AC-010: several servers bring the summary band back, with a cluster listing its nodes inside its card", async () => {
   const cluster = proxmoxConnection({ name: "galpao", state: "connected", access: full, tls: { verify: true, validCertificate: null } });
   const ui = mount("/proxmox", linux({ proxmox: proxmox(single(), cluster) }));
   await ui.findByRole("region", { name: "Resumo dos servidores" });

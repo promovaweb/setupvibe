@@ -124,7 +124,7 @@ async function cli(server: ReturnType<typeof pve>, argv: string[], options: Reco
 const casa = (tokenId = "painel@pve!setupvibe") => addConnection({ name: "casa", url: "https://pve.casa", tokenId, secret: SECRET }, {});
 
 describe("permission of the token", () => {
-  // SPECSFY: SPEC-0121 AC-002
+  // SPECSFY: SPEC-0121 US-002 FR-001 FR-002 FR-004 FR-008 FR-010 NFR-002 AC-002
   test("AC-002 a token without any permission is 'no-permission', with the commands of the token and of its user", async () => {
     const server = pve({});
     const access = await readTokenAccess(transportOf(server));
@@ -137,7 +137,7 @@ describe("permission of the token", () => {
     expect(server.sent()).toEqual([]);
   });
 
-  // SPECSFY: SPEC-0121 AC-006
+  // SPECSFY: SPEC-0121 US-002 FR-004 FR-010 NFR-002 AC-006
   test("AC-006 the root token without privilege separation sees everything: connected, may create and power", async () => {
     const server = pve(FULL, { privsep: 0 });
     const access = await readTokenAccess(transportOf(server, "root@pam!setupvibe"));
@@ -145,36 +145,36 @@ describe("permission of the token", () => {
     expect(stateOf(null, access)).toBe("connected");
   });
 
-  // SPECSFY: SPEC-0121 AC-006
+  // SPECSFY: SPEC-0121 US-002 FR-004 FR-010 NFR-002 AC-006
   test("AC-006 a token without separation takes the rights of its user: the fix is the user only", () => {
     const access = accessOf([], { tokenId: "painel@pve!setupvibe", privsep: false });
     expect(stateOf(null, access)).toBe("no-permission");
     expect(grantCommands(access, "PVEAdmin")).toEqual(["pveum acl modify / --users painel@pve --roles PVEAdmin"]);
   });
 
-  // SPECSFY: SPEC-0121 AC-002
+  // SPECSFY: SPEC-0121 US-002 FR-001 FR-002 FR-004 FR-008 FR-010 NFR-002 AC-002
   test("AC-002 a token that sees one pool only is connected, and zero VMs elsewhere is not a gap", () => {
     const access = accessOf([{ path: "/pool/clientes", privs: ["VM.Audit", "VM.PowerMgmt"] }, { path: "/nodes", privs: ["Sys.Audit"] }, { path: "/storage", privs: ["Datastore.Audit"] }], { tokenId: "ana@pve!painel", privsep: true });
     expect(stateOf(null, access)).toBe("connected");
     expect(access.canCreate).toBe(false);
   });
 
-  // SPECSFY: SPEC-0121 AC-002
-  test("AC-002 a failed read of the permissions claims nothing and a server that fails is 'unreachable'", () => {
+  // SPECSFY: SPEC-0121 US-002 FR-001 FR-008 NFR-002 AC-011
+  test("AC-011 a failed read of the permissions claims nothing and a server that fails is 'unreachable'", () => {
     const unknown = accessOf(null, { tokenId: "painel@pve!setupvibe", privsep: null });
     expect(unknown.checked).toBe(false);
     expect(stateOf(null, unknown)).toBe("connected");
     expect(stateOf(new ProxmoxError("unreachable", "down"), null)).toBe("unreachable");
   });
 
-  // SPECSFY: SPEC-0121 AC-002
+  // SPECSFY: SPEC-0121 US-002 FR-001 FR-002 FR-004 FR-008 FR-010 NFR-002 AC-002
   test("AC-002 'Ver e gerenciar' says what PVEAdmin leaves out", () => {
     expect(ROLE_LEAVES_OUT).toEqual(["Sys.PowerMgmt", "Sys.Modify", "Realm.Allocate", "Permissions.Modify"]);
   });
 });
 
 describe("CLI, API and MCP", () => {
-  // SPECSFY: SPEC-0121 AC-004
+  // SPECSFY: SPEC-0121 US-002 FR-001 FR-004 FR-008 FR-010 FR-011 NFR-002 AC-004
   test("AC-004 connection test says the state, and the API overview brings it with the access and this machine", async () => {
     const server = pve({});
     casa();
@@ -191,7 +191,7 @@ describe("CLI, API and MCP", () => {
     expect(text).not.toContain(SECRET);
   });
 
-  // SPECSFY: SPEC-0121 AC-004
+  // SPECSFY: SPEC-0121 US-002 FR-001 FR-004 FR-008 FR-010 FR-011 NFR-002 AC-004
   test("AC-004 the overview has the state, the access, the certificate and marks this machine by its MAC", async () => {
     const server = pve(FULL, { privsep: 0 });
     const fx: ApiFixture = await startApiFixture({ edition: "server" });
@@ -215,7 +215,7 @@ describe("CLI, API and MCP", () => {
     }
   });
 
-  // SPECSFY: SPEC-0121 AC-005
+  // SPECSFY: SPEC-0121 US-003 FR-005 FR-006 FR-009 NFR-003 AC-005
   test("AC-005 guests lists 'this machine', and its shutdown needs the name typed; the others do not", async () => {
     const server = pve(FULL, { privsep: 0 });
     casa("root@pam!setupvibe");
@@ -244,7 +244,7 @@ describe("CLI, API and MCP", () => {
     expect(typed.code, typed.text).toBe(0);
   });
 
-  // SPECSFY: SPEC-0121 AC-005
+  // SPECSFY: SPEC-0121 US-003 FR-005 FR-006 FR-009 NFR-003 AC-005
   test("AC-005 a batch leaves this machine out, and a node stop refuses while it runs there", async () => {
     const server = pve(FULL, { privsep: 0 });
     const transport = transportOf(server, "root@pam!setupvibe");
@@ -257,8 +257,8 @@ describe("CLI, API and MCP", () => {
     expect(server.sent()).toEqual([]);
   });
 
-  // SPECSFY: SPEC-0121 AC-005
-  test("AC-005 when the configuration cannot be read, nothing that takes a running VM down goes on", async () => {
+  // SPECSFY: SPEC-0121 US-003 FR-005 FR-006 FR-009 NFR-003 AC-009
+  test("AC-009 when the configuration cannot be read, nothing that takes a running VM down goes on", async () => {
     const server = pve(FULL, { privsep: 0, configFails: true });
     casa("root@pam!setupvibe");
     const refused = await cli(server, ["guest", "shutdown", "100"], { yes: true });
@@ -274,8 +274,8 @@ describe("CLI, API and MCP", () => {
     expect(server.sent()).toEqual([]);
   });
 
-  // SPECSFY: SPEC-0121 AC-005
-  test("AC-005 the power of its node and the high availability never take this machine down", async () => {
+  // SPECSFY: SPEC-0121 US-003 FR-005 FR-006 FR-009 NFR-003 AC-009
+  test("AC-009 the power of its node and the high availability never take this machine down", async () => {
     const ha = [{ sid: "vm:100", state: "started", type: "vm" }, { sid: "vm:101", state: "started", type: "vm" }];
     const server = pve(FULL, { privsep: 0, ha });
     const transport = transportOf(server, "root@pam!setupvibe");
@@ -290,7 +290,7 @@ describe("CLI, API and MCP", () => {
     expect(server.sent()).toEqual([]);
   });
 
-  // SPECSFY: SPEC-0121 AC-005
+  // SPECSFY: SPEC-0121 US-003 FR-005 FR-006 FR-009 NFR-003 AC-005
   test("AC-005 the MCP refuses a power action on this machine and lists it marked", async () => {
     const server = pve(FULL, { privsep: 0 });
     casa("root@pam!setupvibe");

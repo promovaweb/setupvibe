@@ -99,7 +99,7 @@ async function fixture({ allowed = true } = {}) {
 }
 
 describe("the state and this machine in the TUI", () => {
-  // SPECSFY: SPEC-0121 AC-004
+  // SPECSFY: SPEC-0121 US-002 FR-001 FR-004 FR-008 FR-010 FR-011 NFR-002 AC-004
   test("AC-004 a token without permission says so with the command, not 'conectado' with nothing", async () => {
     const h = await fixture({ allowed: false });
     await h.see("sem permissão");
@@ -108,15 +108,15 @@ describe("the state and this machine in the TUI", () => {
     await h.see("pveum acl modify / --tokens 'painel@pve!setupvibe' --roles PVEAuditor");
   });
 
-  // SPECSFY: SPEC-0121 AC-008
-  test("AC-008 the parts of a server come in the five groups of the web", async () => {
+  // SPECSFY: SPEC-0121 US-001 FR-007 NFR-001 AC-014
+  test("AC-014 the parts of a server come in the five groups of the web", async () => {
     const h = await fixture();
     await h.see("✓ conectado");
     await h.key("c");
     for (const group of ["Máquinas", "Armazenamento", "Backups", "Rede", "Avançado"]) await h.see(group);
   });
 
-  // SPECSFY: SPEC-0121 AC-005
+  // SPECSFY: SPEC-0121 US-003 FR-005 FR-006 FR-009 NFR-003 AC-005
   test("AC-005 this machine is marked and its shutdown needs its name typed", async () => {
     const h = await fixture();
     await h.see("esta máquina");

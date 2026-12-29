@@ -11,7 +11,7 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `06e9850277cb4afa835b5b38edbcec24312524807c40791a4070235adbbfac07` |
 | Backlog derivado | Nenhum |
-| Spec derivada | Nenhuma |
+| Spec derivada |  |
 
 ## Texto original
 

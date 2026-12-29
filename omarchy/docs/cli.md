@@ -14831,7 +14831,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações nas VMs do nó e o MCP nunca mandam essa opção, então recusam esta máquina. Se a configuração da VM não puder ser lida, a ação para com o erro da leitura.
 
 Quando o sistema da máquina não atende ao pedido, a tarefa falha ou passa do tempo e o comando sai com `NETWORK_OR_API` (5). Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
@@ -14911,7 +14911,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações nas VMs do nó e o MCP nunca mandam essa opção, então recusam esta máquina. Se a configuração da VM não puder ser lida, a ação para com o erro da leitura.
 
 Sem `--confirm` com o mesmo número da máquina: `USAGE` (2), também num terminal interativo. Ctrl+C: `INTERRUPTED` (130). Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
 
@@ -14991,7 +14991,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações nas VMs do nó e o MCP nunca mandam essa opção, então recusam esta máquina. Se a configuração da VM não puder ser lida, a ação para com o erro da leitura.
 
 Máquina parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
@@ -15071,7 +15071,7 @@ O token precisa de `VM.PowerMgmt` na máquina, além de `VM.Audit` e `Sys.Audit`
 
 #### Recusas e exit codes
 
-Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações nas VMs do nó e o MCP nunca mandam essa opção, então recusam esta máquina. Se a configuração da VM não puder ser lida, a ação para com o erro da leitura.
 
 Container LXC: `USAGE` (2), porque a ação só existe para VMs. VM parada: `USAGE` (2), com a indicação de usar `start`. Modelo de VM ou container: `USAGE` (2), porque não tem ação de energia. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta recusada: `INTERRUPTED` (130).
 
@@ -16637,7 +16637,7 @@ O token precisa de `VM.Migrate` na máquina, além de `VM.Audit`, `Datastore.Aud
 
 #### Recusas e exit codes
 
-Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações nas VMs do nó e o MCP nunca mandam essa opção, então recusam esta máquina. Se a configuração da VM não puder ser lida, a ação para com o erro da leitura.
 
 Sem `--target`, destino igual ao nó atual, servidor com um nó só ou `--with-local-disks` num container: `USAGE` (2). VM com disco local e sem `--with-local-disks`: `USAGE` (2), com a lista de discos; com `--dry-run`, o plano aparece com o aviso. VM com um CD local ou nó que o Proxmox não aceita para ela: `USAGE` (2), com o motivo; tire o CD com `proxmox guest media --eject`. Sem `--yes` fora de um terminal interativo: `USAGE` (2). Pergunta respondida com não ou Ctrl+C: `INTERRUPTED` (130). Máquina, nó ou armazenamento inexistente: `NOT_FOUND` (6). Nó offline ou armazenamento inativo: `NETWORK_OR_API` (5).
 
@@ -17324,7 +17324,7 @@ O token precisa de `VM.Snapshot.Rollback` ou `VM.Snapshot` na máquina, além de
 
 #### Recusas e exit codes
 
-Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações no nó e o MCP nunca mandam essa opção, então recusam esta máquina.
+Na VM onde o SetupVibe roda (reconhecida pelo MAC das placas, nunca pelo nome) sem `--this-machine` com o nome dela: `USAGE` (2), com `details.reason` igual a `this-machine`, o `vmid` e o `mac`. Os lotes, as ações nas VMs do nó e o MCP nunca mandam essa opção, então recusam esta máquina. Se a configuração da VM não puder ser lida, a ação para com o erro da leitura.
 
 Sem `--confirm` com o mesmo nome do snapshot: `USAGE` (2), também com `--yes` e num terminal interativo. Ctrl+C: `INTERRUPTED` (130). Snapshot inexistente: `NOT_FOUND` (6), com os nomes que existem. Máquina inexistente: `NOT_FOUND` (6). Máquina num nó offline: `NETWORK_OR_API` (5), com o nome do nó.
 

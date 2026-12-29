@@ -2018,7 +2018,7 @@ Um token com separação de privilégios só tem o que ele recebeu; sem separaç
 
 Quando o SetupVibe roda numa VM do próprio Proxmox, ele a reconhece pelo MAC das placas (a configuração da VM comparada com as placas desta máquina, sem privilégio extra), nunca pelo nome. Ela leva **Esta máquina** na lista, na página da VM, na CLI, na API, no MCP e na TUI.
 
-Desligar, parar, reiniciar, suspender, voltar um snapshot com ela ligada e migrar com reinício pedem o nome digitado (`--this-machine <nome>` na CLI), porque o painel cai e, desligada, ela só volta pelo Proxmox. Os lotes, as ações no nó e o MCP recusam. Ligar as outras máquinas continua igual.
+Desligar, parar, reiniciar, suspender, voltar um snapshot com ela ligada e migrar com reinício pedem o nome digitado (`--this-machine <nome>` na CLI), porque o painel cai e, desligada, ela só volta pelo Proxmox. Os lotes, as ações nas VMs do nó e o MCP recusam. Também são recusados desligar ou reiniciar o nó em que ela está (`proxmox node shutdown` e `reboot`) e a alta disponibilidade que a desliga: o estado `stopped` ou `disabled`, o `relocate` e o `migrate` de um container. Faça essas ações pelo próprio Proxmox. Quando a configuração de uma VM ligada não pode ser lida, não dá para saber se é esta máquina: a ação para com o erro da leitura, e o lote deixa essa VM de fora. Ligar as outras máquinas continua igual.
 
 ## Onde fica o segredo
 
