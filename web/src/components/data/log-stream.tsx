@@ -243,7 +243,7 @@ export function LogStream({
     <Panel data-log-stream="" className={cn("flex min-h-[26rem] min-w-0 flex-1 flex-col overflow-hidden", className)}>
       {/* Controls bar: wraps cleanly on narrow viewports (390 px). */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-paper-2 px-3 py-2.5">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 sm:basis-0">
           <Button
             type="button"
             variant={paused ? "primary" : "outline"}
@@ -345,7 +345,7 @@ export function LogStream({
                     key={`${entry.ts ?? ""}-${index}`}
                     data-stream={entry.stream}
                     className={cn(
-                      "flex min-w-0 items-baseline gap-2 rounded-xs px-1.5 py-0.5 whitespace-pre-wrap break-words",
+                      "flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-xs px-1.5 py-0.5 whitespace-pre-wrap break-words sm:flex-nowrap",
                       isStderr && "border-l-2 border-error bg-error-soft/50 text-error",
                     )}
                   >
@@ -360,7 +360,7 @@ export function LogStream({
                         stderr
                       </span>
                     ) : null}
-                    <span className="min-w-0 flex-1 font-mono">{entry.line}</span>
+                    <span className="min-w-0 flex-1 basis-full font-mono break-words sm:basis-0">{entry.line}</span>
                   </li>
                 );
               })}
