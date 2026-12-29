@@ -8,20 +8,20 @@
  ╭─   ` · pve1 · Resumo · casa ────────────────────────────────────────╮ ╭─   Detalhes · pve1 ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ ◉ Resumo  ○ Serviços  ○ Atualizações  ○ Rede e hora  ○ Certificados  │ │ Versão do Proxmox          8.3.2                                                                                          │
  │ ○ Registros  ○ Tarefas                                               │ │ Kernel em uso              6.8.12-4-pve                                                                                   │
- │ [b] Reiniciar nó  [d] Desligar nó  [o] Outro nó                      │ │ Kernel mais novo instalado 6.8.12-10-pve                                                                                  │
- │ CPU               ━━━━━━━━━━━━━━━━━━━━━━  25%  16 threads            │ │ Ligado há                  1 d 1 h                                                                                        │
- │ Memória           ━━━━━━━━━━━━━━━━━━━━━━  38%  24 GB de 64 GB        │ │ Processador                AMD EPYC 7302P 16-Core Processor                                                               │
- │ Swap              ━━━━━━━━━━━━━━━━━━━━━━  13%  1.0 GB de 8.0 GB      │ │ Núcleos e threads          8 núcleos, 16 threads                                                                          │
- │ Disco do sistema  ━━━━━━━━━━━━━━━━━━━━━━  87%  82 GB de 94 GB        │ │ Carga (1, 5 e 15 min)      0.50 0.40 0.30                                                                                 │
- │                                                                      │ │ Memória                    24 GB de 64 GB                                                                                 │
- │ Avisos                                                               │ │ Swap                       1.0 GB de 8.0 GB                                                                               │
- │ ✗ O serviço postfix falhou →                                         │ │ Disco do sistema           82 GB de 94 GB                                                                                 │
- │ ! O certificado pve-ssl.pem vence em 10 dias →                       │ │ Modo de início             EFI com Secure Boot                                                                            │
- │ ✗ O certificado pveproxy-ssl.pem venceu →                            │ │ Assinatura                 sem assinatura                                                                                 │
- │ ! O kernel 6.8.12-10-pve espera o nó reiniciar                       │ │                                                                                                                           │
- │ ! 3 atualizações pendentes →                                         │ │ Repositórios de pacotes                                                                                                   │
- │ ! Repositório enterprise ligado sem assinatura                       │ │ ! pve-enterprise · bookworm · ligado · pede assinatura                                                                    │
- │                                                                      │ │   https://enterprise.proxmox.com/debian/pve                                                                               │
+ │ [b] Reiniciar nó  [d] Desligar nó  [S] Ligar todas                   │ │ Kernel mais novo instalado 6.8.12-10-pve                                                                                  │
+ │ [x] Desligar todas  [m] Migrar todas  [o] Outro nó                   │ │ Ligado há                  1 d 1 h                                                                                        │
+ │ CPU               ━━━━━━━━━━━━━━━━━━━━━━  25%  16 threads            │ │ Processador                AMD EPYC 7302P 16-Core Processor                                                               │
+ │ Memória           ━━━━━━━━━━━━━━━━━━━━━━  38%  24 GB de 64 GB        │ │ Núcleos e threads          8 núcleos, 16 threads                                                                          │
+ │ Swap              ━━━━━━━━━━━━━━━━━━━━━━  13%  1.0 GB de 8.0 GB      │ │ Carga (1, 5 e 15 min)      0.50 0.40 0.30                                                                                 │
+ │ Disco do sistema  ━━━━━━━━━━━━━━━━━━━━━━  87%  82 GB de 94 GB        │ │ Memória                    24 GB de 64 GB                                                                                 │
+ │                                                                      │ │ Swap                       1.0 GB de 8.0 GB                                                                               │
+ │ Avisos                                                               │ │ Disco do sistema           82 GB de 94 GB                                                                                 │
+ │ ✗ O serviço postfix falhou →                                         │ │ Modo de início             EFI com Secure Boot                                                                            │
+ │ ! O certificado pve-ssl.pem vence em 10 dias →                       │ │ Assinatura                 sem assinatura                                                                                 │
+ │ ✗ O certificado pveproxy-ssl.pem venceu →                            │ │                                                                                                                           │
+ │ ! O kernel 6.8.12-10-pve espera o nó reiniciar                       │ │ Repositórios de pacotes                                                                                                   │
+ │ ! 3 atualizações pendentes →                                         │ │ ! pve-enterprise · bookworm · ligado · pede assinatura                                                                    │
+ │ ! Repositório enterprise ligado sem assinatura                       │ │   https://enterprise.proxmox.com/debian/pve                                                                               │
  │                                                                      │ │ ✓ pve-no-subscription · bookworm · ligado                                                                                 │
  │                                                                      │ │   http://download.proxmox.com/debian/pve                                                                                  │
  │                                                                      │ │                                                                                                                           │

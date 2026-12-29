@@ -260,6 +260,36 @@
     "hash": "2255c6d39109498714090f1e96f825484c9cf4dac00a2cc6b43e73241233425a"
   },
   {
+    "file": "en/linux-proxmox-etiquetas.png",
+    "edition": "linux",
+    "screen": "proxmox",
+    "state": "tags",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "33fe5b6f1e6180fbdfb027b16d517f9d01090d2fe517a7f9156bacd532618b41"
+  },
+  {
+    "file": "en/linux-proxmox-grupo-plano.png",
+    "edition": "linux",
+    "screen": "proxmox",
+    "state": "bulk-plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0757d2d2b22d774d3599160429ae9066c9e74cd91c9dcdc7b21dd994b5cda764"
+  },
+  {
+    "file": "en/linux-proxmox-grupos.png",
+    "edition": "linux",
+    "screen": "proxmox",
+    "state": "groups",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2ea10f8feb3d1344453acd7b43ac74670597f8d5ea720c50c2052465c89a4674"
+  },
+  {
     "file": "en/linux-resultado.png",
     "edition": "linux",
     "screen": "inventory",
@@ -2318,6 +2348,36 @@
     "cols": 100,
     "rows": 30,
     "hash": "5de0506509f443d13d15563cdc8e2f1719c8919e67cec2413106a61b3c39d3d1"
+  },
+  {
+    "file": "linux-proxmox-etiquetas.png",
+    "edition": "linux",
+    "screen": "proxmox",
+    "state": "tags",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5884ff6555013ec0508ceade892f738912abc235c9321813d9351e21541f561d"
+  },
+  {
+    "file": "linux-proxmox-grupo-plano.png",
+    "edition": "linux",
+    "screen": "proxmox",
+    "state": "bulk-plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "721993c7913b2db0fc43a877b29d279d2fe5f15830acec55586dcd46959afb1d"
+  },
+  {
+    "file": "linux-proxmox-grupos.png",
+    "edition": "linux",
+    "screen": "proxmox",
+    "state": "groups",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fe1fb5d8064fce467b0807e4779845af0f788839ae2d84ac21e3074cc01d7f25"
   },
   {
     "file": "linux-resultado.png",

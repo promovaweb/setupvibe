@@ -14,7 +14,7 @@ import type { Line } from "./proxmox-create.ts";
 import { clean, type Tone } from "./virtual-details.ts";
 
 /** `panel` opens the node from the tab; the others only act inside it. The refresh and the restart are of different parts, and so are the guide and the DNS. */
-export const NODE_KEYS = { panel: "`", node: "o", start: "s", stop: "x", restart: "r", reload: "e", refresh: "r", guide: "i", dns: "i", timezone: "z", only: "f", filter: "/", reboot: "b", shutdown: "d" } as const;
+export const NODE_KEYS = { panel: "`", node: "o", start: "s", stop: "x", restart: "r", reload: "e", refresh: "r", guide: "i", dns: "i", timezone: "z", only: "f", filter: "/", reboot: "b", shutdown: "d", guestsStart: "S", guestsStop: "x", guestsMigrate: "m" } as const;
 
 export const NODE_PARTS = ["summary", "services", "updates", "network", "certificates", "log", "tasks"] as const;
 export type NodePart = (typeof NODE_PARTS)[number];

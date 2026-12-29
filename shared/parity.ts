@@ -157,6 +157,8 @@ const ansibleActions = (): ParityAction[] => ANSIBLE_SURFACES.map(({ command, la
 interface GroupSurface {
   /** Words after `proxmox`. */
   command: string;
+  /** Key of the TUI, in the panel of the groups, in the list of guests or in the screen of the node. */
+  key: string;
   label: string;
   /** Route of the API, or `operation` for the ones of the catalog. */
   web: string;
@@ -178,26 +180,26 @@ const GROUP_PERSON = "An agent that takes several machines down at once cannot b
  * them with the owner, as a row of the table with `owner`.
  */
 export const GROUP_SURFACES: readonly GroupSurface[] = Object.freeze([
-  { command: "pool list", label: "resource pools", web: `${PROXMOX_READ}/pools`, mcp: "proxmox_groups pools" },
-  { command: "pool show", label: "one resource pool", web: `${PROXMOX_READ}/pools/detail`, mcp: "proxmox_groups pool" },
-  { command: "pool create", label: "create resource pool", web: "operation", mcp: "proxmox_groups_action pool create" },
-  { command: "pool set", label: "update resource pool", web: "operation", mcp: "proxmox_groups_action pool set" },
-  { command: "pool add", label: "add pool members", web: "operation", mcp: "proxmox_groups_action pool add" },
-  { command: "pool drop", label: "drop pool members", web: "operation", mcp: "proxmox_groups_action pool drop" },
-  { command: "pool remove", label: "remove resource pool", web: "operation", mcpReason: "Removing a pool is left to a person: it is done in the CLI, in the TUI or in the web interface, with its name typed." },
-  { command: "tag list", label: "tags in use", web: `${PROXMOX_READ}/tags`, mcp: "proxmox_groups tags" },
-  { command: "tag show", label: "guests of a tag", web: `${PROXMOX_READ}/tags/detail`, mcp: "proxmox_groups tag" },
-  { command: "tag add", label: "add tag", web: "operation", mcp: "proxmox_groups_action tag add" },
-  { command: "tag remove", label: "remove tag", web: "operation", mcp: "proxmox_groups_action tag remove" },
-  { command: "bulk plan", label: "plan of a group action", web: `${PROXMOX_READ}/bulk/selection`, mcp: "proxmox_groups selection" },
-  { command: "bulk start", label: "start group", web: "operation", mcp: "proxmox_groups_action group start" },
-  { command: "bulk shutdown", label: "shut down group", web: "operation", mcpReason: GROUP_PERSON },
-  { command: "bulk stop", label: "stop group", web: "operation", mcpReason: GROUP_PERSON },
-  { command: "bulk reboot", label: "reboot group", web: "operation", mcpReason: GROUP_PERSON },
-  { command: "bulk suspend", label: "suspend group", web: "operation", mcpReason: GROUP_PERSON },
-  { command: "node guests start", label: "start all guests of node", web: "operation", mcpReason: GROUP_PERSON },
-  { command: "node guests stop", label: "stop all guests of node", web: "operation", mcpReason: GROUP_PERSON },
-  { command: "node guests migrate", label: "migrate all guests of node", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "pool list", key: "#", label: "resource pools", web: `${PROXMOX_READ}/pools`, mcp: "proxmox_groups pools" },
+  { command: "pool show", key: "#", label: "one resource pool", web: `${PROXMOX_READ}/pools/detail`, mcp: "proxmox_groups pool" },
+  { command: "pool create", key: "n", label: "create resource pool", web: "operation", mcp: "proxmox_groups_action pool create" },
+  { command: "pool set", key: "i", label: "update resource pool", web: "operation", mcp: "proxmox_groups_action pool set" },
+  { command: "pool add", key: "e", label: "add pool members", web: "operation", mcp: "proxmox_groups_action pool add" },
+  { command: "pool drop", key: "r", label: "drop pool members", web: "operation", mcp: "proxmox_groups_action pool drop" },
+  { command: "pool remove", key: "d", label: "remove resource pool", web: "operation", mcpReason: "Removing a pool is left to a person: it is done in the CLI, in the TUI or in the web interface, with its name typed." },
+  { command: "tag list", key: "#", label: "tags in use", web: `${PROXMOX_READ}/tags`, mcp: "proxmox_groups tags" },
+  { command: "tag show", key: "#", label: "guests of a tag", web: `${PROXMOX_READ}/tags/detail`, mcp: "proxmox_groups tag" },
+  { command: "tag add", key: "@", label: "add tag", web: "operation", mcp: "proxmox_groups_action tag add" },
+  { command: "tag remove", key: "@", label: "remove tag", web: "operation", mcp: "proxmox_groups_action tag remove" },
+  { command: "bulk plan", key: "S", label: "plan of a group action", web: `${PROXMOX_READ}/bulk/selection`, mcp: "proxmox_groups selection" },
+  { command: "bulk start", key: "S", label: "start group", web: "operation", mcp: "proxmox_groups_action group start" },
+  { command: "bulk shutdown", key: "s", label: "shut down group", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "bulk stop", key: "x", label: "stop group", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "bulk reboot", key: "R", label: "reboot group", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "bulk suspend", key: "z", label: "suspend group", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "node guests start", key: "S", label: "start all guests of node", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "node guests stop", key: "x", label: "stop all guests of node", web: "operation", mcpReason: GROUP_PERSON },
+  { command: "node guests migrate", key: "m", label: "migrate all guests of node", web: "operation", mcpReason: GROUP_PERSON },
 ]);
 
 /** The parity table of section 10 of spec 0034, one row per line. */
@@ -470,10 +472,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("proxmox metrics storage", "%", "GET /api/v1/proxmox/:connection/metrics/storage"),
       read("proxmox metrics top", "%", "GET /api/v1/proxmox/:connection/metrics/top"),
       read("proxmox metrics forecast", "%", "GET /api/v1/proxmox/:connection/metrics/forecast"),
-      // Spec 0108: resource pools, tags and actions on a group. The keys of the TUI come with its screen, in a later batch of the same spec (GROUP_SURFACES).
+      // Spec 0108: resource pools, tags and actions on a group. GROUP_SURFACES has the key of the TUI, the route or the operation and the tool of each one.
       // The removal of a pool and the whole node take `--confirm-name`, and the group actions that are not a start `--confirm-count`: both come from the request, and `--yes` does not replace them.
-      ...GROUP_SURFACES.filter((s) => s.web !== "operation").map((s) => read(`proxmox ${s.command}`, undefined, s.web)),
-      ...GROUP_SURFACES.filter((s) => s.web === "operation").map((s) => op(s.label, undefined, ["proxmox", ...s.command.split(" ")], { required: ["--yes"] })),
+      ...GROUP_SURFACES.filter((s) => s.web !== "operation").map((s) => read(`proxmox ${s.command}`, s.key, s.web)),
+      ...GROUP_SURFACES.filter((s) => s.web === "operation").map((s) => op(s.label, s.key, ["proxmox", ...s.command.split(" ")], { required: ["--yes"] })),
       // Not an operation: the operations are stored and this one carries the token secret.
       { label: "add connection", key: "a", command: ["proxmox", "connection", "add"], route: "POST /api/v1/proxmox/connections", changes: true },
       op("test connection", "t", ["proxmox", "connection", "test"], { changes: false }),
@@ -665,11 +667,11 @@ export function ansibleSurfaces(edition: EditionId): Array<{ command: string; su
  */
 export function groupSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
   if (!PARITY_EDITIONS.includes(edition)) return [];
-  return GROUP_SURFACES.map(({ command, web, mcp, mcpReason }) => ({
+  return GROUP_SURFACES.map(({ command, key, web, mcp, mcpReason }) => ({
     command,
     surfaces: {
       cli: { at: `proxmox ${command}` },
-      tui: { at: "proxmox", owner: "SPEC-0108" },
+      tui: { at: `proxmox [${key}]` },
       web: { at: web === "operation" ? `operation proxmox ${command}` : web, owner: "SPEC-0108" },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },

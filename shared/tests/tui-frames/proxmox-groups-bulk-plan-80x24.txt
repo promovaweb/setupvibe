@@ -1,0 +1,20 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/3  Containers ━━━━━━━━ 0/1   │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  20% RAM ━━━━━━━━  25%   │ │ ▌ 192.0.2.10:8006          │
+ │ pve2  CPU ━━━━━━━━  20% RAM ━━━━━━━━  25%   │ │                            │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━  20%  │ │                            │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━  25%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   g · 4/4 · 4 marcad… ─╮ ╭─   Plano · Ligar grupo · 4 marcadas ─────────╮
+ │ [S] Ligar  [s] Desligar  │ │ Tecle S de novo para confirmar. Qualquer      │
+ │ [x] Parar à força        │ │ outra tecla cancela.                          │
+ │ [R] Reiniciar            │ │ [S] Confirmar  [Esc] Cancelar                 │
+ │ [z] Suspender            │ │ Nada foi alterado ainda.                      │
+ │ [@] etiquetas            │ │ Ação           Ligar grupo                    │
+ │ pve1 · 1/3               │ │ Simultâneas    2                              │
+ │ ▌ ■ web-01     ● ligado  │ │ 101            cache-01 · Container · pve1    │
+ │ ▌ VM 100 · CPU 20%       │ │                · desligado                    │
+ │   ■ cache-… ○ desligado  │ │ 102            db-01 · VM · pve2 ·            │
+ │   Container 101          │ │                desligado                      │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

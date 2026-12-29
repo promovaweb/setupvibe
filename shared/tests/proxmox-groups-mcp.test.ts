@@ -377,7 +377,7 @@ describe("limits, editions and parity", () => {
       }
       const places = groupSurfaces(edition);
       expect(places.map((p) => p.command).sort()).toEqual([...names].sort());
-      for (const place of places) expect(place.surfaces.tui).toMatchObject({ at: "proxmox", owner: "SPEC-0108" });
+      for (const place of places) expect(place.surfaces.tui).toMatchObject({ at: expect.stringMatching(/^proxmox \[.\]$/) });
     }
     for (const edition of WITHOUT) expect(groupSurfaces(edition), edition).toEqual([]);
     const client = await connect();

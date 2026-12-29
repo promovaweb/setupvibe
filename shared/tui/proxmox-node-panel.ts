@@ -31,6 +31,7 @@ import {
   bootText, certificateState, NODE_KEYS, NODE_PARTS, nodeFailure, noticesOf, PART_NEEDS, serviceActions, servicesMatching, serviceState, spanText, nameOf, stopRefusal, subscriptionText, taskName, taskState, warningNotes,
   type LogFilter, type NodeJob, type NodeMore, type NodePart, type NodeReads,
 } from "./proxmox-node.ts";
+import { checkNodeMigrateAll, nodeMigrateAllFields, type GroupsJob } from "./proxmox-groups.ts";
 import { clean, type Tone } from "./virtual-details.ts";
 
 type Color = Theme["text"];
@@ -51,7 +52,7 @@ export interface NodeKit {
   paint(): void;
   /** Reads the servers again. */
   load(): void;
-  begin(job: NodeJob, form?: () => void): void;
+  begin(job: NodeJob | GroupsJob, form?: () => void): void;
   form(look: FormLook, submit: (values: FormValues) => FormProblem | undefined): void;
   shell(node: string): void;
   filter(): void;
@@ -292,6 +293,39 @@ export function createNodePanel(kit: NodeKit) {
     kit.paint();
   }
   const power = (action: PowerAction) => { if (!kit.busy() && value("summary")) kit.begin({ kind: "nodePower", ...target(), action, allow: false }); };
+  const guestsPower = (action: "start" | "stop") => {
+    if (!kit.busy() && value("summary")) kit.begin({ kind: "nodeGuests", connection: connection(), node, action });
+  };
+  function openMigrateAll(filled?: FormValues) {
+    if (kit.busy() || !value("summary")) return;
+    const targets = (server()?.nodes ?? []).filter((n) => n.name !== node && n.status === "online").map((n) => n.name);
+    if (!targets.length) {
+      kit.notice(`! ${tr("px.gr.v.noTarget")}`);
+      kit.paint();
+      return;
+    }
+    const [conn, on] = [connection(), node];
+    kit.settle();
+    kit.form({
+      title: tr("px.gr.f.migrateAll", { name: clean(on) }),
+      fields: nodeMigrateAllFields(targets),
+      initial: filled ?? { target: targets[0]!, maxWorkers: "2", withLocalDisks: "no" },
+    }, (values) => {
+      const problem = checkNodeMigrateAll(targets, values);
+      if (problem) return problem;
+      const maxWorkers = (values.maxWorkers ?? "").trim() ? Number(values.maxWorkers!.trim()) : undefined;
+      kit.begin({
+        kind: "nodeGuests",
+        connection: conn,
+        node: on,
+        action: "migrate",
+        target: values.target!,
+        ...(maxWorkers !== undefined ? { maxWorkers } : {}),
+        withLocalDisks: values.withLocalDisks === "yes",
+      }, () => openMigrateAll(values));
+      return undefined;
+    });
+  }
   const refreshList = () => { if (!kit.busy() && value("updates")) kit.begin({ kind: "nodeRefresh", ...target() }); };
 
   /** `filled` is what the form had when its plan was refused or its change failed. */
@@ -350,7 +384,13 @@ export function createNodePanel(kit: NodeKit) {
   function actionsOf(): Button[] {
     const chosen = service();
     switch (part) {
-      case "summary": return value("summary") ? [button(NODE_KEYS.reboot, "px.nd.a.reboot", () => power("reboot")), button(NODE_KEYS.shutdown, "px.nd.a.shutdown", () => power("shutdown"))] : [];
+      case "summary": return value("summary") ? [
+        button(NODE_KEYS.reboot, "px.nd.a.reboot", () => power("reboot")),
+        button(NODE_KEYS.shutdown, "px.nd.a.shutdown", () => power("shutdown")),
+        button(NODE_KEYS.guestsStart, "px.gr.a.nodeGuests.start", () => guestsPower("start")),
+        button(NODE_KEYS.guestsStop, "px.gr.a.nodeGuests.stop", () => guestsPower("stop")),
+        ...(names().length > 1 ? [button(NODE_KEYS.guestsMigrate, "px.gr.a.nodeGuests.migrate", () => openMigrateAll())] : []),
+      ] : [];
       case "services": return chosen ? serviceActions(chosen).filter((action) => action !== "stop" || !stopRefusal(chosen)).map((action) => button(NODE_KEYS[action], `px.nd.a.${action}`, () => act(action))) : [];
       case "updates": return !value("updates") ? [] : [button(NODE_KEYS.refresh, "px.nd.a.refresh", refreshList), ...(value("updates")!.updates.length ? [guide ? button("Esc", "px.nd.toList", () => showGuide(false)) : button(NODE_KEYS.guide, "px.nd.install", () => showGuide(true))] : [])];
       case "network": return [...(value("network")?.dns ? [button(NODE_KEYS.dns, "px.nd.a.dns", () => openDns())] : []), ...(value("network")?.time ? [button(NODE_KEYS.timezone, "px.nd.a.time", () => openZone())] : [])];
@@ -658,7 +698,13 @@ export function createNodePanel(kit: NodeKit) {
     const scroll = hint("PgUp/Dn", "px.key.scroll");
     if (!usable() || value(part) === undefined) return [...moves, ...rest];
     const chosen = service();
-    const own: ScreenKey[] = part === "summary" ? [hint(NODE_KEYS.reboot, "px.nd.key.reboot", NODE_KEYS.reboot), hint(NODE_KEYS.shutdown, "px.nd.key.shutdown", NODE_KEYS.shutdown)]
+    const own: ScreenKey[] = part === "summary" ? [
+      hint(NODE_KEYS.reboot, "px.nd.key.reboot", NODE_KEYS.reboot),
+      hint(NODE_KEYS.shutdown, "px.nd.key.shutdown", NODE_KEYS.shutdown),
+      hint(NODE_KEYS.guestsStart, "px.gr.key.guestsStart", NODE_KEYS.guestsStart),
+      hint(NODE_KEYS.guestsStop, "px.gr.key.guestsStop", NODE_KEYS.guestsStop),
+      ...(names().length > 1 ? [hint(NODE_KEYS.guestsMigrate, "px.gr.key.guestsMigrate", NODE_KEYS.guestsMigrate)] : []),
+    ]
       : part === "services" ? [...(chosen ? serviceActions(chosen).filter((action) => action !== "stop" || !stopRefusal(chosen)).map((action) => hint(NODE_KEYS[action], `px.nd.key.${action}`, NODE_KEYS[action])) : []), hint(NODE_KEYS.filter, "key.filter", NODE_KEYS.filter)]
       : part === "updates" ? [hint(NODE_KEYS.refresh, "px.nd.key.refresh", NODE_KEYS.refresh), ...(guide ? [hint(CONSOLE_KEY, "px.key.shell", CONSOLE_KEY)] : value("updates")!.updates.length ? [hint(NODE_KEYS.guide, "px.nd.key.guide", NODE_KEYS.guide)] : [])]
       : part === "network" ? [...(value("network")!.dns ? [hint(NODE_KEYS.dns, "px.nd.key.dns", NODE_KEYS.dns)] : []), ...(value("network")!.time ? [hint(NODE_KEYS.timezone, "px.nd.key.time", NODE_KEYS.timezone)] : [])]
@@ -685,6 +731,9 @@ export function createNodePanel(kit: NodeKit) {
     }
     else if (!usable() || value(part) === undefined) return false;
     else if (part === "summary" && (key === NODE_KEYS.reboot || key === NODE_KEYS.shutdown)) power(key === NODE_KEYS.reboot ? "reboot" : "shutdown");
+    else if (part === "summary" && key === NODE_KEYS.guestsStart) guestsPower("start");
+    else if (part === "summary" && key === NODE_KEYS.guestsStop) guestsPower("stop");
+    else if (part === "summary" && key === NODE_KEYS.guestsMigrate) openMigrateAll();
     else if (part === "services" && key === NODE_KEYS.filter) kit.filter();
     else if (part === "services") {
       const action = (["start", "stop", "restart", "reload"] as const).find((name) => NODE_KEYS[name] === key);

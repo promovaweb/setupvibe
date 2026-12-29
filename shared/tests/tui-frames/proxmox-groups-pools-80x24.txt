@@ -1,0 +1,20 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ─────────────────────────────────╮ ╭─   c · Servidores · 1 ────╮
+ │ VMs ━━━━━━━━ 1/3  Containers ━━━━━━━━ 0/1   │ │ ▌ casa        ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━  20% RAM ━━━━━━━━  25%   │ │ ▌ 192.0.2.10:8006          │
+ │ pve2  CPU ━━━━━━━━  20% RAM ━━━━━━━━  25%   │ │                            │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━  20%  │ │                            │
+ ╰─────────────────────────────────────────────╯ ╰────────────────────────────╯
+ ╭─   # · Grupos · Pools · 2 · casa ─────────────────────────────────────────╮
+ │ ◉ Pools  ○ Etiquetas                                                       │
+ │ [n] Criar pool  [i] Editar pool  [e] Pôr membros  [r] Tirar membros        │
+ │ [d] Remover pool                                                           │
+ │ ▌ producao                                                                 │
+ │ ▌ Clientes ativos · 1 VMs · 1 containers · 1 armazenamentos                │
+ │ Pool           producao                                                    │
+ │ Comentário     Clientes ativos                                             │
+ │ Uso somado     3 núcleos · RAM 2.0 GB / 5.0 GB · 12 GB / 40 GB             │
+ │                                                                            │
+ │ Membros                                                                    │
+ │ ● 100 web-01 · VM · pve1 · ligado                                          │
+ ╰────────────────────────────────────────────────────────────────────────────╯

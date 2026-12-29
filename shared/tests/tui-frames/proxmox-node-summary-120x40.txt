@@ -11,24 +11,24 @@
  │ ○ Rede e hora  ○ Certificados  ○ Registros  │ │ Kernel em uso              6.8.12-4-pve                            │
  │ ○ Tarefas                                   │ │ Kernel mais novo instalado 6.8.12-10-pve                           │
  │ [b] Reiniciar nó  [d] Desligar nó           │ │ Ligado há                  1 d 1 h                                 │
- │ [o] Outro nó                                │ │ Processador                AMD EPYC 7302P 16-Core Processor        │
- │ CPU               ━━━━━━━━━━━━━━━  25%      │ │ Núcleos e threads          8 núcleos, 16 threads                   │
- │ Memória           ━━━━━━━━━━━━━━━  38%      │ │ Carga (1, 5 e 15 min)      0.50 0.40 0.30                          │
- │ Swap              ━━━━━━━━━━━━━━━  13%      │ │ Memória                    24 GB de 64 GB                          │
- │ Disco do sistema  ━━━━━━━━━━━━━━━  87%      │ │ Swap                       1.0 GB de 8.0 GB                        │
- │                                             │ │ Disco do sistema           82 GB de 94 GB                          │
- │ Avisos                                      │ │ Modo de início             EFI com Secure Boot                     │
- │ ✗ O serviço postfix falhou →                │ │ Assinatura                 sem assinatura                          │
- │ ! O certificado pve-ssl.pem vence em 10     │ │                                                                    │
- │   dias →                                    │ │ Repositórios de pacotes                                            │
- │ ✗ O certificado pveproxy-ssl.pem venceu     │ │ ! pve-enterprise · bookworm · ligado · pede assinatura             │
- │   →                                         │ │   https://enterprise.proxmox.com/debian/pve                        │
- │ ! O kernel 6.8.12-10-pve espera o nó        │ │ ✓ pve-no-subscription · bookworm · ligado                          │
- │   reiniciar                                 │ │   http://download.proxmox.com/debian/pve                           │
- │ ! 3 atualizações pendentes →                │ │                                                                    │
- │ ! Repositório enterprise ligado sem         │ │ ! Há um repositório enterprise ligado sem assinatura ativa, e a    │
- │   assinatura                                │ │   leitura da lista falha nele. No Proxmox, em Updates,             │
- │                                             │ │   Repositories do nó, desligue-o e adicione o no-subscription.     │
+ │ [S] Ligar todas  [x] Desligar todas         │ │ Processador                AMD EPYC 7302P 16-Core Processor        │
+ │ [m] Migrar todas  [o] Outro nó              │ │ Núcleos e threads          8 núcleos, 16 threads                   │
+ │ CPU               ━━━━━━━━━━━━━━━  25%      │ │ Carga (1, 5 e 15 min)      0.50 0.40 0.30                          │
+ │ Memória           ━━━━━━━━━━━━━━━  38%      │ │ Memória                    24 GB de 64 GB                          │
+ │ Swap              ━━━━━━━━━━━━━━━  13%      │ │ Swap                       1.0 GB de 8.0 GB                        │
+ │ Disco do sistema  ━━━━━━━━━━━━━━━  87%      │ │ Disco do sistema           82 GB de 94 GB                          │
+ │                                             │ │ Modo de início             EFI com Secure Boot                     │
+ │ Avisos                                      │ │ Assinatura                 sem assinatura                          │
+ │ ✗ O serviço postfix falhou →                │ │                                                                    │
+ │ ! O certificado pve-ssl.pem vence em 10     │ │ Repositórios de pacotes                                            │
+ │   dias →                                    │ │ ! pve-enterprise · bookworm · ligado · pede assinatura             │
+ │ ✗ O certificado pveproxy-ssl.pem venceu     │ │   https://enterprise.proxmox.com/debian/pve                        │
+ │   →                                         │ │ ✓ pve-no-subscription · bookworm · ligado                          │
+ │ ! O kernel 6.8.12-10-pve espera o nó        │ │   http://download.proxmox.com/debian/pve                           │
+ │   reiniciar                                 │ │                                                                    │
+ │ ! 3 atualizações pendentes →                │ │ ! Há um repositório enterprise ligado sem assinatura ativa, e a    │
+ │ ! Repositório enterprise ligado sem         │ │   leitura da lista falha nele. No Proxmox, em Updates,             │
+ │   assinatura                                │ │   Repositories do nó, desligue-o e adicione o no-subscription.     │
  │                                             │ │                                                                    │
  │                                             │ │                                                                    │
  │                                             │ │                                                                    │

@@ -42,6 +42,8 @@ const dir = join(folder, "home");
 mkdirSync(dir, { recursive: true });
 const { data, setVirtual, holdVirtual } = await prepareMachine(id, dir);
 process.env.SETUPVIBE_LANG = lang;
+// The images are the same whoever runs this: with TERM=dumb the TUI trades its symbols for letters.
+process.env.TERM = "xterm-256color";
 
 const { edition } = await import("../shared/core/app/edition.ts");
 const { readState, writeState, statePath } = await import("../shared/state/store.ts");
@@ -523,8 +525,91 @@ await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   if (has("docker")) await dockerFlow(ui);
   if (capabilities.includes("migrate")) await migrateFlow(ui);
 });
+/**
+ * Proxmox resource pools, guest tags and bulk actions (spec 0108): captures
+ * the groups screen (pools + members), a bulk start plan and its result over
+ * an injected fake transport without touching any real server or vault.
+ */
+async function proxmoxGroupsFlow() {
+  const { addConnection } = await import("../shared/proxmox/connections.ts");
+  const { openServiceDb } = await import("../shared/service/db.ts");
+  const { proxmoxTuiDeps } = await import("../shared/tui/proxmox-data.ts");
+  const { GROUPS_KEYS } = await import("../shared/tui/proxmox-groups.ts");
+  const { HOME_VARIABLE, MASTER_KEY_VARIABLE } = await import("../shared/core/config/paths.ts");
+
+  const home = join(folder!, "proxmox-groups-home");
+  mkdirSync(home, { recursive: true });
+  const saved = { [HOME_VARIABLE]: process.env[HOME_VARIABLE], [MASTER_KEY_VARIABLE]: process.env[MASTER_KEY_VARIABLE] };
+  process.env[HOME_VARIABLE] = home;
+  delete process.env[MASTER_KEY_VARIABLE];
+
+  const GB = 1024 ** 3;
+  const db = openServiceDb({ path: join(home, "service.db") });
+  const guests: Array<Record<string, any>> = [
+    { vmid: 100, type: "qemu", node: "pve1", name: "web-01", status: "running", pool: "producao", tags: "web;prod", cpu: 0.2, maxcpu: 2, mem: 2 * GB, maxmem: 4 * GB, disk: 10 * GB, maxdisk: 32 * GB, uptime: 3600 },
+    { vmid: 101, type: "lxc", node: "pve1", name: "cache-01", status: "stopped", pool: "producao", tags: "web", cpu: 0, maxcpu: 1, mem: 0, maxmem: GB, disk: 2 * GB, maxdisk: 8 * GB, uptime: 0 },
+    { vmid: 102, type: "qemu", node: "pve2", name: "db-01", status: "stopped", pool: null, tags: "db", cpu: 0, maxcpu: 4, mem: 0, maxmem: 8 * GB, disk: 20 * GB, maxdisk: 64 * GB, uptime: 0 },
+  ];
+  const storages = [
+    { id: "storage/pve1/local-lvm", type: "storage", node: "pve1", storage: "local-lvm", plugintype: "lvmthin", content: "images,rootdir", shared: 0, status: "available", pool: "producao", disk: 100 * GB, maxdisk: 400 * GB },
+  ];
+  const fetchMock = async (url: string, init: { method: string; body?: string }) => {
+    const at = new URL(url);
+    const path = decodeURIComponent(at.pathname.replace("/api2/json", ""));
+    const form = Object.fromEntries(new URLSearchParams(init.body ?? at.search));
+    const ok = (data: unknown = null) => Response.json({ data });
+    if (path === "/nodes") return ok([{ node: "pve1", status: "online", cpu: 0.2, maxcpu: 8, mem: 16 * GB, maxmem: 64 * GB }, { node: "pve2", status: "online", cpu: 0.1, maxcpu: 8, mem: 8 * GB, maxmem: 64 * GB }]);
+    if (path === "/cluster/options") return ok({ "tag-style": "color-map=web:2563eb:ffffff;prod:16a34a:ffffff,ordering=alphabetical", "user-tag-access": "user-allow=free", "registered-tags": "prod;staging" });
+    if (path === "/cluster/ha/resources") return ok([]);
+    if (path === "/access/permissions") return ok({ [form.path ?? "/"]: { "VM.Audit": 1, "Pool.Audit": 1, "Datastore.Audit": 1 } });
+    if (path === "/cluster/resources") return ok(form.type === "storage" ? storages : form.type === "vm" ? guests : [...guests, ...storages]);
+    if (path === "/pools") return ok([{ poolid: "producao", comment: "Clientes ativos", members: [...guests.filter((g) => g.pool === "producao"), ...storages] }]);
+    if (path === "/pools/producao") return ok({ comment: "Clientes ativos", members: [...guests.filter((g) => g.pool === "producao"), ...storages] });
+    if (/\/tasks\/UPID.*\/status$/.test(path)) return ok({ status: "stopped", exitstatus: "OK" });
+    const act = path.match(/^\/nodes\/([^/]+)\/(qemu|lxc)\/(\d+)\/status\/start$/);
+    if (act && init.method === "POST") {
+      const g = guests.find((x) => x.vmid === Number(act[3]));
+      if (g) g.status = "running";
+      return ok(`UPID:${act[1]}:0001A2B3:0C0D0E0F:676E9A00:qmstart:${act[3]}:root@pam:`);
+    }
+    const cfg = path.match(/^\/nodes\/[^/]+\/(qemu|lxc)\/(\d+)\/config$/);
+    if (cfg) {
+      const g = guests.find((x) => x.vmid === Number(cfg[2]));
+      return ok({ name: g?.name, cores: g?.maxcpu ?? 2, memory: 4096, tags: g?.tags ?? "" });
+    }
+    return ok([]);
+  };
+
+  try {
+    const deps = { db, fetch: fetchMock as never, isRoot: () => true, which: () => false, now: () => new Date("2026-12-29T12:00:00.000Z"), clock: () => 0, sleep: async () => {} };
+    addConnection({ name: "casa", url: "https://192.0.2.10", tokenId: "root@pam!setupvibe", secret: "test-secret-0000" }, deps);
+    Object.assign(proxmoxTuiDeps, deps);
+    await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
+      await ui.wait(frame => frame.includes("web-01"), "Proxmox guests");
+      await ui.key(GROUPS_KEYS.panel);
+      await ui.wait(frame => frame.includes("producao") && frame.includes("Clientes ativos"), "Proxmox groups");
+      ui.save("proxmox-grupos", "proxmox", "groups", "producao");
+      await ui.key("ARROW_RIGHT");
+      await ui.wait(frame => frame.includes("web") && frame.includes("#2563eb"), "Proxmox tags");
+      ui.save("proxmox-etiquetas", "proxmox", "tags", "#2563eb");
+      await ui.key("g");
+      await ui.wait(frame => frame.includes("web-01"), "Proxmox guests list");
+      await ui.key(GROUPS_KEYS.selectAll);
+      await ui.key("S");
+      await ui.wait(frame => frame.includes("cache-01") && frame.includes("db-01"), "Proxmox bulk plan");
+      ui.save("proxmox-grupo-plano", "proxmox", "bulk-plan", "cache-01");
+    }, "proxmox");
+  } finally {
+    for (const k of Object.keys(proxmoxTuiDeps)) delete (proxmoxTuiDeps as Record<string, unknown>)[k];
+    db.close();
+    if (saved[HOME_VARIABLE] === undefined) delete process.env[HOME_VARIABLE]; else process.env[HOME_VARIABLE] = saved[HOME_VARIABLE];
+    if (saved[MASTER_KEY_VARIABLE] === undefined) delete process.env[MASTER_KEY_VARIABLE]; else process.env[MASTER_KEY_VARIABLE] = saved[MASTER_KEY_VARIABLE];
+  }
+}
+
 // Ansible does not run on Windows, so the WSL edition has no frames of its tools.
 if (id !== "wsl" && availableScreens().some(screen => screen.id === "ansible")) await ansibleFlow();
+if (id === "linux" && availableScreens().some(screen => screen.id === "proxmox")) await proxmoxGroupsFlow();
 // The narrowest reference size, kept for the Linux guide.
 if (id === "linux") await capture(80, 24, async ui => {
   await open(ui, "logs");

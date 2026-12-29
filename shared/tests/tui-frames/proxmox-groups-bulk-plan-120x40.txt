@@ -1,0 +1,36 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━━━━━━━━━━ 1/3  Containers ━━━━━━━━━━━━━━━━━━━━━━━━ 0/1     │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  20% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  25%     │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━━━━━━━━━━  20% RAM ━━━━━━━━━━━━━━━━━━━━━━━━  25%     │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  20%                                 │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  25%                                 │ │                                  │
+ ╰───────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   g · 4/4 · 4 marcadas ──────────────╮ ╭─   Plano · Ligar grupo · 4 marcadas ───────────────────────────────────╮
+ │ [S] Ligar  [s] Desligar                │ │ Tecle S de novo para confirmar. Qualquer outra tecla cancela.           │
+ │ [x] Parar à força  [R] Reiniciar       │ │ [S] Confirmar  [Esc] Cancelar                                           │
+ │ [z] Suspender  [@] etiquetas           │ │ Nada foi alterado ainda.                                                │
+ │ pve1 · 1/3                             │ │ Ação           Ligar grupo                                              │
+ │ ▌ ■ web-01                   ● ligado  │ │ Simultâneas    2                                                        │
+ │ ▌ VM 100 · CPU 20% · 2.0 GB            │ │ 101            cache-01 · Container · pve1 · desligado                  │
+ │   ■ cache-01              ○ desligado  │ │ 102            db-01 · VM · pve2 · desligado                            │
+ │   Container 101 · 1.0 GB               │ │ De fora        100 web-01 (pve1) · já está nesse estado                 │
+ │   ■ tpl-debian               ◇ modelo  │ │ De fora        900 tpl-debian (pve1) · modelo não entra em ação de      │
+ │   VM 900 · 2.0 GB                      │ │                grupo                                                    │
+ │ pve2 · 0/1                             │ │ Alvo           4 marcadas · casa                                        │
+ │   ■ db-01                 ○ desligado  │ │ Comando        setupvibe linux proxmox bulk start --connection casa --  │
+ │   VM 102 · 8.0 GB                      │ │                vmid 101 --vmid 102 --yes                                │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ │                                        │ ╰─────────────────────────────────────────────────────────────────────────╯
+ │                                        │ ╭─   p · Snapshots · 0 ──────────────────────────────────────────────────╮
+ │                                        │ │ [n] Criar snapshot                                                      │
+ │                                        │ │ ○ Nenhum snapshot ainda                                                 │
+ │                                        │ │ Crie um antes de uma mudança grande para poder voltar.                  │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ │                                        │ │                                                                         │
+ ╰────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────────────────╯

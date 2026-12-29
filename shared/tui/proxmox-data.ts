@@ -25,6 +25,7 @@ import { getConnection, listConnections, openTransport, requireConnection, type 
 import type { ConsoleDeps, ConsoleEnd } from "../proxmox/console.ts";
 import { listDiskPools, listDisks, readDisk, readDiskPool, type DiskInfo, type DiskPool } from "../proxmox/disks.ts";
 import { getClusterOptions, getClusterStatus, getHaStatus, getJoinInfo, listHaGroups, listHaResources, type ClusterStatus, type HaGroup, type JoinInfo } from "../proxmox/cluster.ts";
+import { getPool, getTag, listPools, listTags, type PoolDetail, type PoolSummary, type TagDetail, type TagListResult } from "../proxmox/groups.ts";
 import { listCatalog, type CatalogTemplate } from "../proxmox/images.ts";
 import { ALL_IMAGE_KINDS, listBridges, listImages, listSnippetFiles, type AnyImageKind, type ImageKind, type ProxmoxBridge, type ProxmoxImage } from "../proxmox/provision.ts";
 import { listSnippets, listUploadTargets, readSnippet, snippetsHint, type SnippetList, type UploadTarget } from "../proxmox/files.ts";
@@ -478,7 +479,20 @@ export async function runProxmox(request: CommandRequest, extra: { onProgress?: 
 const quoted = (value: string) => (/^[\w@%+:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`);
 
 /** Options that a command takes many times: their values come together, one in each line. */
-const REPEATED = ["device", "expect-serial", "server"];
+const REPEATED = ["device", "expect-serial", "server", "vmid", "storage", "tag"];
+
+/** Resource pools and guest tags of a connection (spec 0108). */
+export const readGroupPools = async (connection: string): Promise<PoolSummary[]> =>
+  listPools(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps));
+
+export const readGroupPoolDetail = async (connection: string, poolid: string): Promise<PoolDetail> =>
+  getPool(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), poolid);
+
+export const readGroupTags = async (connection: string): Promise<TagListResult> =>
+  listTags(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps));
+
+export const readGroupTagDetail = async (connection: string, tag: string): Promise<TagDetail> =>
+  getTag(openTransport(requireConnection(connection, proxmoxTuiDeps), proxmoxTuiDeps), tag);
 
 /** The CLI command of a request, shown in the plan. */
 export function commandText({ path, args, options }: CommandRequest): string {

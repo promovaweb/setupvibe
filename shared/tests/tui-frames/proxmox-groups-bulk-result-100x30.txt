@@ -1,0 +1,16 @@
+ Atualiza a cada 0 s
+ ╭─   Resumo ───────────────────────────────────────────────╮ ╭─   c · Servidores · 1 ──────────╮
+ │ VMs ━━━━━━━━━━━━━━━ 2/3  Containers ━━━━━━━━━━━━━━━ 1/1   │ │ ▌ casa              ✓ conectado  │
+ │ pve1  CPU ━━━━━━━━━━━━━━━  20% RAM ━━━━━━━━━━━━━━━  25%   │ │ ▌ 192.0.2.10:8006                │
+ │ pve2  CPU ━━━━━━━━━━━━━━━  20% RAM ━━━━━━━━━━━━━━━  25%   │ │                                  │
+ │ local pve1      ━━━━━━━━━━━━━━━━━━━━━━━━  20%             │ │                                  │
+ │ local-lvm pve1  ━━━━━━━━━━━━━━━━━━━━━━━━  25%             │ │                                  │
+ ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+ ╭─   g · 4/4 · 4 marcadas ───────╮ ╭─   Resultado · Ligar grupo · 4 marcadas ──────────────────╮
+ │ [S] Ligar  [s] Desligar         │ │ ✓ Ligar grupo · 4 marcadas · concluído                     │
+ │ [x] Parar à força               │ │ 2 ok · 0 falharam · 2 de fora                              │
+ │ [R] Reiniciar  [z] Suspender    │ │ ✓ 101 cache-01 (pve1) · feito · OK                         │
+ │ [@] etiquetas                   │ │ ✓ 102 db-01 (pve2) · feito · OK                            │
+ │ pve1 · 2/3                      │ │ ○ 100 web-01 (pve1) · de fora · já está nesse estado       │
+ │ ▌ ■ web-01            ● ligado  │ │ ○ 900 tpl-debian (pve1) · de fora · modelo não entra em    │
+ │ ▌ VM 100 · CPU 20% · 2.0 GB     │ │   ação de grupo                                            │

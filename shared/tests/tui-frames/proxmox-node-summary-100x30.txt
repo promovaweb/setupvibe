@@ -8,13 +8,14 @@
  ╰───────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
  ╭─   ` · pve1 · Resumo · casa ──────────────────────────────────────────────────────────────────╮
  │ ◉ Resumo  ○ Serviços  ○ Atualizações  ○ Rede e hora  ○ Certificados  ○ Registros  ○ Tarefas   █│
- │ [b] Reiniciar nó  [d] Desligar nó  [o] Outro nó                                               █│
+ │ [b] Reiniciar nó  [d] Desligar nó  [S] Ligar todas  [x] Desligar todas  [m] Migrar todas      █│
+ │ [o] Outro nó                                                                                  █│
  │ Proxmox VE 8.3.2 · 1 d 1 h                                                                    █│
  │ CPU               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  25%  16 threads                           █│
  │ Memória           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  38%  24 GB de 64 GB                       █│
  │ Swap              ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  13%  1.0 GB de 8.0 GB                     █│
- │ Disco do sistema  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  87%  82 GB de 94 GB                       █│
- │                                                                                               ▀│
+ │ Disco do sistema  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  87%  82 GB de 94 GB                        │
+ │                                                                                                │
  │ Avisos                                                                                         │
  │ ✗ O serviço postfix falhou →                                                                   │
  │ ! O certificado pve-ssl.pem vence em 10 dias →                                                 │
@@ -22,5 +23,4 @@
  │ ! O kernel 6.8.12-10-pve espera o nó reiniciar                                                 │
  │ ! 3 atualizações pendentes →                                                                   │
  │ ! Repositório enterprise ligado sem assinatura                                                 │
- │                                                                                                │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
