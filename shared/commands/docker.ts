@@ -47,6 +47,7 @@ import { DEFAULT_LOG_TAIL, DockerLogsError, MAX_LOG_TAIL, openDockerLogStream, r
 import { deployStack, DockerStackError, getStackDetail, listStacks, planStackDeploy, planStackRemove, removeStack, saveStackFile, type DeployPlan, type RemovePlan } from "../docker/stacks.ts";
 import { adoptStack, findStackCandidates, planStackAdopt, planStackRelease, releaseStack, type AdoptPlan, type ReleasePlan } from "../docker/stack-sources.ts";
 import { buildStackGraph } from "../docker/stack-graph.ts";
+import { dockerNetworkExtraSubcommands, dockerSwarmSubcommands, dockerVolumeExtraSubcommands } from "./docker-swarm.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
 /** Editions with the Docker commands and module: the same four as the service. */
@@ -1114,7 +1115,8 @@ export const dockerCommand: Command = {
       ],
     },
     { name: "image", description: "Remove an image.", subcommands: [actionCommand("image", "remove", "Remove an image that no container uses, without force.")] },
-    { name: "volume", description: "Remove a volume.", subcommands: [actionCommand("volume", "remove", "Remove a volume that no container uses, without force.")] },
-    { name: "network", description: "Remove a network.", subcommands: [actionCommand("network", "remove", "Remove a network without attached containers.")] },
+    { name: "volume", description: "Inspect, create or remove a volume.", subcommands: [...dockerVolumeExtraSubcommands, actionCommand("volume", "remove", "Remove a volume that no container uses, without force.")] },
+    { name: "network", description: "Inspect, create or remove a network.", subcommands: [...dockerNetworkExtraSubcommands, actionCommand("network", "remove", "Remove a network without attached containers.")] },
+    ...dockerSwarmSubcommands,
   ],
 };
