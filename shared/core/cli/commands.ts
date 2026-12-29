@@ -60,6 +60,7 @@ import { hasService, SERVICE_OPTION, serviceCommand } from "../../commands/servi
 import { dockerCommand, hasDocker } from "../../commands/docker.ts";
 import { proxmoxCommand } from "../../commands/proxmox.ts";
 import { ansibleCommand } from "../../commands/ansible.ts";
+import { hasMachines, machinesCommand } from "../../commands/machines.ts";
 import type { Command } from "./registry.ts";
 import { startupCodes } from "../../startup.ts";
 import type { EditionId } from "../app/edition.ts";
@@ -114,6 +115,7 @@ function editionCommands(): Command[] {
     ...(hasDocker(id) ? [dockerCommand] : []),
     ...(has("proxmox") ? [proxmoxCommand] : []),
     ...(has("ansible") ? [ansibleCommand] : []),
+    ...(hasMachines(id) ? [machinesCommand] : []),
     aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root),
   ];
   if (id !== "macos" && id !== "windows") return commands;

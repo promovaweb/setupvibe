@@ -116,6 +116,17 @@ Dono e retenção: a CLI, a API, a TUI e o MCP gravam pela mesma função
 conexão. A tabela guarda só o identificador do token; o segredo fica no
 cofre cifrado, na credencial `proxmox.<nome>`, e sai junto com a conexão.
 
+### Estruturas de Máquinas por SSH (`0011_machines`, spec 0118)
+
+| Estrutura | Tipo | Campos | Chave e índices | Constraints |
+| --- | --- | --- | --- | --- |
+| `machines` | tabela | `name`, `address`, `user`, `port`, `key_path`, `ssh_alias`, `tags`, `host_fingerprint`, `previous_address`, `last_state`, `last_checked_at`, `created_at`, `updated_at` | PK `name`; índice `idx_machines_address_port` (`lower(address)`, `port`) | `port` entre 1 e 65535 (padrão 22); `tags` JSON array; nenhuma coluna de segredo (`key_path` guarda apenas o caminho da chave privada) |
+| `machine_origins` | tabela | `machine`, `kind`, `ref`, `imported_at` | PK (`machine`, `kind`, `ref`) | FK `machine` → `machines.name` (ON DELETE CASCADE); `kind` em `manual`, `ssh-config`, `tailscale`, `swarm`, `ansible`, `proxmox` |
+
+Dono e retenção: a CLI, a API, a TUI e o MCP gravam por
+`shared/machines/store.ts`. Cada máquina fica até a pessoa remover com
+`--confirm-name`; só o último estado conhecido fica em `last_state`.
+
 Os demais dados do SetupVibe continuam em arquivos JSON e TOML de
 `~/.setupvibe/` (estado, credenciais cifradas, configurações), validados por
 `shared/state/schemas.ts`.
