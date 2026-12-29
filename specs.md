@@ -117,9 +117,9 @@
 | 110 | 0111-web-enderecos-sem-query | Complete | — |
 | 111 | 0112-login-registro-terminal | Complete | — |
 | 112 | 0113-ansible-ferramentas | Complete | — |
-| 113 | 0114-swarm-recursos | Draft | — |
-| 114 | 0115-docker-historico-logs | Draft | — |
-| 115 | 0116-windows-revios | Draft | — |
+| 113 | 0114-swarm-recursos | Defined | — |
+| 114 | 0115-docker-historico-logs | Defined | — |
+| 115 | 0116-windows-revios | Defined | — |
 
 ## Marcos
 

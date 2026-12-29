@@ -5,14 +5,14 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0116 |
 | Slug | 0116-windows-revios |
-| Status | Draft |
+| Status | Defined |
 | Effort | 6 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Adiciona o item opcional `revios` ao catálogo nativo da edição Windows (`platforms/native/catalog.ts`), fora de todos os kits, excluído de instalação geral e de atualização geral: módulo de descoberta de releases, download com conferência obrigatória de SHA-256 e abertura controlada do AME Wizard, aviso claro com confirmação digitando `REVIOS`, leitura de sinais documentados no Registro do Windows para o estado (`applied`, `downloaded`, `unknown`), MCP somente leitura, fluxo na aba Inventário da TUI e manuais em pt-BR e en da edição Windows. Sem tabela nova e sem serviço web na edição Windows. |
 | ClickUp Task | |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
+| Definition Gate | Passed |
 | Plan Gate | Pending |
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |

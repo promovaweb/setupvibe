@@ -5,14 +5,14 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0114 |
 | Slug | 0114-swarm-recursos |
-| Status | Draft |
+| Status | Defined |
 | Effort | 9 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Fecha a gestão do Swarm das specs 0087 a 0089 com cinco tipos de objeto: dois módulos de lógica novos, uns vinte e cinco commands, nove rotas de leitura, duas rotas próprias de escrita com valor pelo stdin, as operações com confirmação digitada, duas tools no MCP, três coleções e seis páginas novas na web com mockup e Storybook, três coleções e os formulários na TUI, e manuais de quatro edições em dois idiomas. Esvaziar ou rebaixar o nó errado tira serviços do ar ou o cluster da maioria, e o token de entrada e o valor dos segredos não podem vazar por nenhuma superfície. Sem tabela nova. |
 | ClickUp Task | |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
+| Definition Gate | Passed |
 | Plan Gate | Pending |
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |

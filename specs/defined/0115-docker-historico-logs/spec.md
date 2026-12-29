@@ -5,14 +5,14 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0115 |
 | Slug | 0115-docker-historico-logs |
-| Status | Draft |
+| Status | Defined |
 | Effort | 8 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Estende os logs ao vivo da spec 0087 com guarda local opcional por container ou serviço: migration `0010_docker_log_history.ts` no `service.db`, arquivos de log por fonte e dia em `~/.setupvibe/docker-logs/` (modos 0700 e 0600) com retenção por dias e teto global de tamanho, coletor periódico com cursor e registro de lacunas, commands sob `docker logs history`, rotas de leitura e download na API, operações e tools no MCP (sem desligar nem apagar), páginas web sem query por fonte e por dia com mockup e Storybook, tela na aba Docker da TUI, e manuais de quatro edições em português e inglês. |
 | ClickUp Task | |
 | Milestones | |
 | Especialistas | |
-| Definition Gate | Pending |
+| Definition Gate | Passed |
 | Plan Gate | Pending |
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |
