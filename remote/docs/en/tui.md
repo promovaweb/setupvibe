@@ -1,25 +1,17 @@
 # Remote edition TUI
 
-The TUI uses the same executable as the CLI and serves to operate the machine
-over SSH with an interactive terminal. It opens on the Home, a bento grid with
-one card per module, and shows the version, the detected system and the saved
-edition in the header.
+The TUI uses the same executable as the CLI and serves to operate the machine over SSH with an interactive terminal. It opens on the Home, a bento grid with one card per module, and shows the version, the detected system and the saved edition in the header.
 
 ```bash
 {{bin}}
 {{bin}} tui --tab tailscale
 ```
 
-Without a TTY, the command exits with code 8. For automation, use the CLI with
-`--json`.
+Without a TTY, the command exits with code 8. For automation, use the CLI with `--json`.
 
 ## First use
 
-On the first launch on a headless Debian or Ubuntu machine, the menu suggests
-the Remote edition and saves the choice in `~/.setupvibe/edition.json`. Press
-`E` to change the edition later. The choice applies to the TUI and to commands
-without a prefix. On a VPS, log in over SSH with an interactive terminal: the
-TUI runs where the binary runs.
+On the first launch on a headless Debian or Ubuntu machine, the menu suggests the Remote edition and saves the choice in `~/.setupvibe/edition.json`. Press `E` to change the edition later. The choice applies to the TUI and to commands without a prefix. On a VPS, log in over SSH with an interactive terminal: the TUI runs where the binary runs.
 
 ## Home and modules
 
@@ -37,8 +29,7 @@ TUI runs where the binary runs.
 | 9 Docker | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
 | 0 Service | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
 
-The Home card summarises the state and the recommended next step. A click or
-`Enter` opens the matching module.
+The Home card summarises the state and the recommended next step. A click or `Enter` opens the matching module.
 
 ![Remote TUI Home: module cards with a live summary and the next step](../../../docs/images/tui/en/remote-inicio.png)
 
@@ -110,29 +101,9 @@ In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve
 
 ![Remote Inventory help, with the screen keys](../../../docs/images/tui/en/remote-ajuda.png)
 
-**Kits.** The Inventory opens on the Kits view (spec 0051, updated in
-spec 0058): one card per install kit, such as Base, Laravel, AI or Docker
-and DevOps, with a distinct icon and name in the border, a short description,
-the tools of the kit by id ("N more" when they do not fit) and a summarized
-state with symbol, colour, word and `installed/total` count, without a meter.
-The header of the view shows figures (kits, complete, needing attention and
-not installed) instead of a bar. `Enter` opens the kit screen with a table
-of its tools (tool name, installed version, status with symbol and word, and
-install method); `space` leaves an item out before installing. `i` (install)
-and `U` (update) show the plan (dry run), ask for the same key to confirm,
-follow the progress through the log and end on the result; installing a kit
-installs only the items not installed yet. `v` switches to the categories and
-tools described below.
+**Kits.** The Inventory opens on the Kits view (spec 0051, updated in spec 0058): one card per install kit, such as Base, Laravel, AI or Docker and DevOps, with a distinct icon and name in the border, a short description, the tools of the kit by id ("N more" when they do not fit) and a summarized state with symbol, colour, word and `installed/total` count, without a meter. The header of the view shows figures (kits, complete, needing attention and not installed) instead of a bar. `Enter` opens the kit screen with a table of its tools (tool name, installed version, status with symbol and word, and install method); `space` leaves an item out before installing. `i` (install) and `U` (update) show the plan (dry run), ask for the same key to confirm, follow the progress through the log and end on the result; installing a kit installs only the items not installed yet. `v` switches to the categories and tools described below.
 
-In the **Inventory**, the module bar explains what SetupVibe installs on this
-machine, at pinned versions, and `e` swaps the tool list for the status legend
-with item counts. The detail panel shows only the buttons of the actions the
-status allows plus **Enter Details**, while **Mark visible** and **Filter** do
-with the mouse what `a` and `s` do. Pressing `Enter` (or clicking **Enter
-Details**) opens the full item detail in place of the list, with explained
-status and method, pinned and installed versions, site, other copy and the
-allowed actions; `j` `k` scroll it, `i`/`U`/`r` build the plan in the panel
-below and `Esc` or `Backspace` return to the list on the same item.
+In the **Inventory**, the module bar explains what SetupVibe installs on this machine, at pinned versions, and `e` swaps the tool list for the status legend with item counts. The detail panel shows only the buttons of the actions the status allows plus **Enter Details**, while **Mark visible** and **Filter** do with the mouse what `a` and `s` do. Pressing `Enter` (or clicking **Enter Details**) opens the full item detail in place of the list, with explained status and method, pinned and installed versions, site, other copy and the allowed actions; `j` `k` scroll it, `i`/`U`/`r` build the plan in the panel below and `Esc` or `Backspace` return to the list on the same item.
 
 ![Remote Inventory: categories on the left, tools and item details](../../../docs/images/tui/en/remote-inventario-categorias.png)
 
@@ -156,9 +127,7 @@ below and `Esc` or `Backspace` return to the list on the same item.
 
 ![Remote About: version, executable and credits](../../../docs/images/tui/en/remote-sobre.png)
 
-In Tailscale, when the client is installed and the device is waiting for
-connection, `l` opens the login with URL and QR. Approval in the tailnet is
-still an administration step.
+In Tailscale, when the client is installed and the device is waiting for connection, `l` opens the login with URL and QR. Approval in the tailnet is still an administration step.
 
 ![Remote Tailscale: tailnet state and online machines](../../../docs/images/tui/en/remote-tailscale.png)
 
@@ -166,7 +135,7 @@ Open card 8 or run `{{bin}} tui --tab proxmox`. The module shows the Proxmox VE 
 
 Open the **Ansible** card or run `{{bin}} tui --tab ansible`. The module takes care of the Ansible projects registered in this edition, in ten parts: **Machines**, with the groups and the variables; **Secrets**, with the names, the uses and the open passwords in the files; **Keys**, with the date of the last copy; **Diagnosis**, with the solution of each problem; **Playbooks**, to inspect tasks, tags and hosts, check syntax (`v`), simulate (`s`), run (`r`) or run an ad-hoc command (`a`), with live progress, cancellation (`c`) and quit warning (`q`); **History**, with recorded executions, events, diffs and retrying failed machines (`r`); **Galaxy**, with the roles and collections of the project; **Modules**, with the documentation of each module; **Check**, with the findings of `ansible-lint`; and **Templates**, with ready playbooks. Every change shows the plan, the same key confirms and any other one, except the arrows, cancels. Values, keys and phrases are typed in a hidden field, and the TUI never shows a saved value: use `{{bin}} ansible secret show` in the terminal. The terms and a full example are in the Ansible concept page.
 
-- **Galaxy**: the roles and collections the project asks for in `requirements.yml`, with what is missing first. `i` installs what is missing, `a` upgrades and `d` removes the chosen one. The plan shows the origin and the folder of each one before you confirm. When the internet fails, the screen says the problem is the network.
+- **Galaxy**: the roles and collections the project asks for in `requirements.yml`, with what is missing first. `i` installs what the project asks for, `a` upgrades and `d` removes the chosen one. The plan shows the origin and the folder of each one before you confirm. When the internet fails, the screen says the problem is the network.
 - **Modules**: the modules of Ansible and of the installed collections, in pages (`n` and `p`). `/` searches all of them, and `Enter` opens or closes the options, the accepted values, the default and the examples. The list opens with what was already read and completes by itself.
 - **Check**: `v` looks for errors in the playbooks, the roles and the variables with `ansible-lint`, without changing anything, and shows the totals by severity and the findings of each file. `f` corrects the rules you mark: before writing, the plan shows the difference, what remains and the files that are left out. Without `ansible-lint`, the screen shows the command that installs it.
 - **Templates**: ready playbooks for common tasks. `Enter` shows the warnings, the variables, the secrets and the tasks, and `a` opens the form. Choose the group of machines, fill in the fields and check each file in the plan. If a secret is missing, `x` opens the **Secrets** part; a secret or a private key typed in a field is refused. After writing, `s` opens the simulation of the new playbook and `g` opens Galaxy when collections are missing.
@@ -226,27 +195,17 @@ The run is the registered command, in another process. The status line shows the
 
 ## Language, theme and icons
 
-The `PT · EN` selector in the header and the `L` key switch the language; the
-choice goes to `tui.language`. `T` switches the brightness mode (`night`, `day`
-or `terminal`) and saves it in `tui.theme`. `P` (or `c` in the Service module)
-opens the selector for the 21 truecolor themes and saves to `tui.palette`,
-shared with the web interface. Color theme and brightness mode are
-independent: in `terminal`
+The `PT · EN` selector in the header and the `L` key switch the language; the choice goes to `tui.language`. `T` switches the brightness mode (`night`, `day` or `terminal`) and saves it in `tui.theme`. `P` (or `c` in the Service module) opens the selector for the 21 truecolor themes and saves to `tui.palette`, shared with the web interface. Color theme and brightness mode are independent: in `terminal`
 (ANSI) mode, `tui.palette` is still saved and `T` switches to dark or light
-truecolor. Icons use the Nerd Font, which is an inventory item and does not
-come from `init`. On a terminal without that font, run
-`{{bin}} config set tui.icons false` or export `SETUPVIBE_ICONS=0`.
+truecolor. Icons use the Nerd Font, which is an inventory item and does not come from `init`. On a terminal without that font, run `{{bin}} config set tui.icons false` or export `SETUPVIBE_ICONS=0`.
 
-There are 21 themes in the selector, from `marinho`, the default, to `linho`,
-including `marca`, `promovaweb` and `tokyonight`. The full table, in selector
-order, is in [Os 21 temas](../../../docs/user/04-a-tui.md#os-21-temas).
+There are 21 themes in the selector, from `marinho`, the default, to `linho`, including `marca`, `promovaweb` and `tokyonight`. The full table, in selector order, is in [Os 21 temas](../../../docs/user/04-a-tui.md#os-21-temas).
 
 With icons disabled and `TERM=dumb`, module icons use ASCII.
 
 ## Settings
 
-TUI preferences live in the same `settings.json` as the CLI. The most useful
-ones on a VPS:
+TUI preferences live in the same `settings.json` as the CLI. The most useful ones on a VPS:
 
 ```bash
 {{bin}} config set tui.initialTab inventory
@@ -255,9 +214,7 @@ ones on a VPS:
 {{bin}} config set tui.mouse false
 ```
 
-`tui.initialTab` accepts `overview`, `inventory`, `user`, `doctor`, `logs`,
-`tailscale`, `machine`, `about`, `proxmox`, `ansible`, `docker` and `service`. `--tab` takes
-priority over the preference. With `tui.mouse false`, the interface answers only to the keyboard, which helps in SSH clients that forward clicks unevenly.
+`tui.initialTab` accepts `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `proxmox`, `ansible`, `docker` and `service`. `--tab` takes priority over the preference. With `tui.mouse false`, the interface answers only to the keyboard, which helps in SSH clients that forward clicks unevenly.
 
 ## Limits
 

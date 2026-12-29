@@ -1,24 +1,17 @@
 # TUI da edição Remote
 
-A TUI usa o mesmo executável do CLI e serve para operar a máquina por SSH com
-um terminal interativo. Ela abre no Início, um bento grid com um cartão por
-módulo, e mostra no cabeçalho a versão, o sistema detectado e a edição salva.
+A TUI usa o mesmo executável do CLI e serve para operar a máquina por SSH com um terminal interativo. Ela abre no Início, um bento grid com um cartão por módulo, e mostra no cabeçalho a versão, o sistema detectado e a edição salva.
 
 ```bash
 {{bin}}
 {{bin}} tui --tab tailscale
 ```
 
-Sem TTY, o comando encerra com exit code 8. Para automação, use o CLI com
-`--json`.
+Sem TTY, o comando encerra com exit code 8. Para automação, use o CLI com `--json`.
 
 ## Primeiro uso
 
-Na primeira abertura em uma máquina headless Debian ou Ubuntu, o menu sugere a
-edição Remote e grava a escolha em `~/.setupvibe/edition.json`. Pressione `E`
-para trocar a edição depois. A escolha vale para a TUI e para os comandos sem
-prefixo. Em um VPS, entre por SSH com terminal interativo: a TUI roda onde o
-binário roda.
+Na primeira abertura em uma máquina headless Debian ou Ubuntu, o menu sugere a edição Remote e grava a escolha em `~/.setupvibe/edition.json`. Pressione `E` para trocar a edição depois. A escolha vale para a TUI e para os comandos sem prefixo. Em um VPS, entre por SSH com terminal interativo: a TUI roda onde o binário roda.
 
 ## Início e módulos
 
@@ -36,8 +29,7 @@ binário roda.
 | 9 Docker | containers, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
 | 0 Serviço | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
 
-O cartão do Início resume o estado e o próximo passo recomendado. Um clique ou
-`Enter` abre o módulo correspondente.
+O cartão do Início resume o estado e o próximo passo recomendado. Um clique ou `Enter` abre o módulo correspondente.
 
 ![Início da TUI da edição Remote: cartões dos módulos com o resumo de cada um e o próximo passo](../../docs/images/tui/remote-inicio.png)
 
@@ -111,26 +103,11 @@ No Tailscale, `Tab` troca a visão (spec 0049). **Serviços** lista o que o Serv
 
 **Kits.** O Inventário abre na visão Kits (spec 0051, atualizada na spec
 0058): um cartão por kit de instalação, como Base, Laravel, IA ou Docker e
-DevOps, com ícone distinto e nome na borda, a descrição curta, as ferramentas do kit pelo id (com "mais N" quando não cabem) e o estado resumido com
-símbolo, cor, palavra e contagem `instalados/total`, sem medidor. O cabeçalho
-da visão mostra números (kits, completos, que requerem atenção e não
-instalados) no lugar da barra. `Enter` abre a tela do kit com a tabela das
-ferramentas (nome, versão instalada, estado com símbolo e palavra e método de
-instalação); `espaço` tira um item antes de instalar. `i` (instalar) e `U`
+DevOps, com ícone distinto e nome na borda, a descrição curta, as ferramentas do kit pelo id (com "mais N" quando não cabem) e o estado resumido com símbolo, cor, palavra e contagem `instalados/total`, sem medidor. O cabeçalho da visão mostra números (kits, completos, que requerem atenção e não instalados) no lugar da barra. `Enter` abre a tela do kit com a tabela das ferramentas (nome, versão instalada, estado com símbolo e palavra e método de instalação); `espaço` tira um item antes de instalar. `i` (instalar) e `U`
 (atualizar) mostram o plano (dry run), pedem a mesma tecla para confirmar,
-acompanham o progresso pelo log e terminam no resultado; instalar um kit
-instala só os itens ainda não instalados. `v` troca para as categorias e
-ferramentas descritas abaixo.
+acompanham o progresso pelo log e terminam no resultado; instalar um kit instala só os itens ainda não instalados. `v` troca para as categorias e ferramentas descritas abaixo.
 
-No **Inventário**, a barra do módulo explica o que a SetupVibe instala nesta
-máquina, com versões fixadas, e `e` troca a lista pela legenda dos status com
-contagens. O painel de detalhes mostra só os botões das ações que o status
-permite e o botão **Enter Detalhes**, enquanto **Marcar visíveis** e **Filtro**
-fazem com o mouse o que `a` e `s` fazem. Pressionar `Enter` (ou clicar em
-**Enter Detalhes**) abre o detalhe completo do item ocupando a área da lista,
-com status e método explicados, versões fixada e instalada, site, outra cópia e
-as ações permitidas; `j` `k` rolam, `i`/`U`/`r` montam o plano no painel de
-baixo e `Esc` ou `Backspace` voltam à lista no mesmo item.
+No **Inventário**, a barra do módulo explica o que a SetupVibe instala nesta máquina, com versões fixadas, e `e` troca a lista pela legenda dos status com contagens. O painel de detalhes mostra só os botões das ações que o status permite e o botão **Enter Detalhes**, enquanto **Marcar visíveis** e **Filtro** fazem com o mouse o que `a` e `s` fazem. Pressionar `Enter` (ou clicar em **Enter Detalhes**) abre o detalhe completo do item ocupando a área da lista, com status e método explicados, versões fixada e instalada, site, outra cópia e as ações permitidas; `j` `k` rolam, `i`/`U`/`r` montam o plano no painel de baixo e `Esc` ou `Backspace` voltam à lista no mesmo item.
 
 ![Inventário da edição Remote: categorias à esquerda, ferramentas e detalhes do item](../../docs/images/tui/remote-inventario-categorias.png)
 
@@ -154,9 +131,7 @@ baixo e `Esc` ou `Backspace` voltam à lista no mesmo item.
 
 ![Sobre na edição Remote: versão, executável e créditos](../../docs/images/tui/remote-sobre.png)
 
-No Tailscale, quando o cliente está instalado e o dispositivo aguarda conexão,
-`l` abre o login com URL e QR. A aprovação na tailnet continua sendo uma etapa
-da administração.
+No Tailscale, quando o cliente está instalado e o dispositivo aguarda conexão, `l` abre o login com URL e QR. A aprovação na tailnet continua sendo uma etapa da administração.
 
 ![Tailscale na edição Remote: estado da tailnet e máquinas online](../../docs/images/tui/remote-tailscale.png)
 
@@ -164,7 +139,7 @@ Abra o cartão 8 ou execute `{{bin}} tui --tab proxmox`. O módulo mostra os ser
 
 Abra o cartão **Ansible** ou execute `{{bin}} tui --tab ansible`. O módulo cuida dos projetos Ansible registrados nesta edição, em dez partes: **Máquinas**, com os grupos e as variáveis; **Segredos**, com os nomes, os usos e as senhas abertas nos arquivos; **Chaves**, com a data da última cópia; **Diagnóstico**, com a solução de cada problema; **Playbooks**, para ver tarefas, tags e máquinas, conferir sintaxe (`v`), simular (`s`), executar (`r`) ou rodar comando avulso (`a`), com andamento ao vivo, cancelamento (`c`) e aviso ao sair (`q`); **Histórico**, com as execuções gravadas, eventos, diferenças e repetição nas máquinas que falharam (`r`); **Galaxy**, com as roles e coleções do projeto; **Módulos**, com a documentação de cada módulo; **Conferência**, com os achados do `ansible-lint`; e **Modelos**, com playbooks prontos. Toda mudança mostra o plano, a mesma tecla confirma e qualquer outra, fora as setas, cancela. Valores, chaves e frases são digitados num campo escondido, e a TUI nunca mostra um valor guardado: use `{{bin}} ansible secret show` no terminal. Os termos e um exemplo completo estão na página de conceito Ansible.
 
-- **Galaxy**: as roles e coleções que o projeto pede no `requirements.yml`, com o que falta primeiro. `i` instala o que falta, `a` atualiza e `d` remove a escolhida. O plano mostra a origem e a pasta de cada uma antes de confirmar. Quando a internet falha, a tela diz que o problema é de rede.
+- **Galaxy**: as roles e coleções que o projeto pede no `requirements.yml`, com o que falta primeiro. `i` instala o que o projeto pede, `a` atualiza e `d` remove a escolhida. O plano mostra a origem e a pasta de cada uma antes de confirmar. Quando a internet falha, a tela diz que o problema é de rede.
 - **Módulos**: os módulos do Ansible e das coleções instaladas, em páginas (`n` e `p`). `/` procura em todos, e `Enter` abre ou fecha as opções, os valores aceitos, o padrão e os exemplos. A lista abre com o que já foi lido e se completa sozinha.
 - **Conferência**: `v` procura erros nos playbooks, nas roles e nas variáveis com o `ansible-lint`, sem mudar nada, e mostra os totais por gravidade e os achados de cada arquivo. `f` corrige as regras que você marcar: antes de gravar, o plano mostra a diferença, o que sobra e os arquivos que ficam de fora. Sem o `ansible-lint`, a tela mostra o comando que o instala.
 - **Modelos**: playbooks prontos para tarefas comuns. `Enter` mostra os avisos, as variáveis, os segredos e as tarefas, e `a` abre o formulário. Escolha o grupo de máquinas, preencha os campos e confira cada arquivo no plano. Se faltar um segredo, `x` abre a parte **Segredos**; um segredo ou uma chave privada digitados num campo são recusados. Depois de gravar, `s` abre a simulação do playbook criado e `g` abre o Galaxy quando faltam coleções.
@@ -224,27 +199,17 @@ A execução é o command registrado, em outro processo. A linha de estado mostr
 
 ## Idioma, tema e ícones
 
-O seletor `PT · EN` no cabeçalho e a tecla `L` trocam o idioma; a escolha fica
-em `tui.language`. `T` alterna o modo de brilho (`night`, `day` ou `terminal`) e
-grava em `tui.theme`. `P` (ou `c` no módulo Serviço) abre o seletor dos 21
-temas de cor em truecolor e grava em `tui.palette`, compartilhado com a
-interface web. Tema de cores e modo são independentes: no modo `terminal`
+O seletor `PT · EN` no cabeçalho e a tecla `L` trocam o idioma; a escolha fica em `tui.language`. `T` alterna o modo de brilho (`night`, `day` ou `terminal`) e grava em `tui.theme`. `P` (ou `c` no módulo Serviço) abre o seletor dos 21 temas de cor em truecolor e grava em `tui.palette`, compartilhado com a interface web. Tema de cores e modo são independentes: no modo `terminal`
 (ANSI), a paleta continua sendo salva em `tui.palette` e `T` alterna para
-escuro ou claro em truecolor. Os ícones usam a
-Nerd Font, que é um item do inventário e não entra pelo `init`. Num terminal sem
-essa fonte, rode `{{bin}} config set tui.icons false` ou exporte
-`SETUPVIBE_ICONS=0`.
+escuro ou claro em truecolor. Os ícones usam a Nerd Font, que é um item do inventário e não entra pelo `init`. Num terminal sem essa fonte, rode `{{bin}} config set tui.icons false` ou exporte `SETUPVIBE_ICONS=0`.
 
-São 21 temas no seletor, de `marinho`, o padrão, a `linho`, passando por
-`marca`, `promovaweb` e `tokyonight`. A tabela completa, na ordem do seletor,
-está em [Os 21 temas](../../docs/user/04-a-tui.md#os-21-temas).
+São 21 temas no seletor, de `marinho`, o padrão, a `linho`, passando por `marca`, `promovaweb` e `tokyonight`. A tabela completa, na ordem do seletor, está em [Os 21 temas](../../docs/user/04-a-tui.md#os-21-temas).
 
 Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 
 ## Ajustes
 
-As preferências da TUI ficam no mesmo `settings.json` do CLI. As mais úteis em
-uma VPS:
+As preferências da TUI ficam no mesmo `settings.json` do CLI. As mais úteis em uma VPS:
 
 ```bash
 {{bin}} config set tui.initialTab inventory
@@ -253,11 +218,7 @@ uma VPS:
 {{bin}} config set tui.mouse false
 ```
 
-`tui.initialTab` aceita `overview`, `inventory`, `user`, `doctor`, `logs`,
-`tailscale`, `machine`, `about`, `proxmox`, `ansible`, `docker` e `service`. `--tab` tem
-prioridade sobre a preferência.
-Com `tui.mouse false`, a interface responde só ao teclado, o que ajuda em
-clientes SSH que repassam cliques de forma irregular.
+`tui.initialTab` aceita `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `proxmox`, `ansible`, `docker` e `service`. `--tab` tem prioridade sobre a preferência. Com `tui.mouse false`, a interface responde só ao teclado, o que ajuda em clientes SSH que repassam cliques de forma irregular.
 
 ## Limites
 
