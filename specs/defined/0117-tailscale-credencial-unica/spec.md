@@ -13,7 +13,7 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
+| Plan Gate | Passed |
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (visões Credencial e Rede no módulo Tailscale da web e da TUI, páginas de conectar e remover a credencial, de preparar a rede, de máquina da rede, de remover máquina e de entrar com a credencial, e a explicação de entrada em Esta máquina) |
@@ -1411,7 +1411,7 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Gate do Ato II — Plano
 
-- **Resultado**: Pending
+- **Resultado**: Passed (2026-12-29, por claude-code)
 - **Comando**: `specsfy gate tasks 0117 --project setupvibe`
 - **Achados**: Pending.
 
@@ -1751,22 +1751,22 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 - [x] T040 [CODE] [US-007] Implementar a visão Credencial em `web/src/modules/tailscale/CredentialView.tsx`, o formulário de criar ao conectar a credencial em `CredentialConnectPage.tsx` e a ação de apagar em `CredentialRemovePage.tsx`, a página de entrar em `EnrollPage.tsx` e a explicação em Esta máquina, com os componentes `CredentialSummary`, `CredentialForm` e `CliCommandCard` em `web/src/components/tailscale/`, as stories, as visões em `web/src/app/modules.ts`, as rotas em `web/src/app/App.tsx`, os textos em `network-messages.ts` e o mockup em `mockup/data/tailscale.ts` e `mockup/routes.json` — Refs: AC-015, AC-026, AC-028, US-004, US-007, FR-003, FR-006, FR-012, FR-013, FR-014, NFR-004, NFR-006 — Depends: T026, T027, T028
   <!-- specsfy:evidence {"task":"T040","refs":["AC-015","AC-026","AC-028","US-004","US-007","FR-003","FR-006","FR-012","FR-013","FR-014","NFR-004","NFR-006"],"files":["web/src/modules/tailscale/CredentialView.tsx","web/src/modules/tailscale/CredentialConnectPage.tsx","web/src/modules/tailscale/CredentialRemovePage.tsx","web/src/modules/tailscale/EnrollPage.tsx","web/src/components/tailscale/CliCommandCard.stories.tsx","web/src/components/tailscale/CliCommandCard.tsx","web/src/components/tailscale/CredentialForm.stories.tsx","web/src/app/modules.ts","web/src/app/App.tsx","mockup/data/tailscale.ts","mockup/routes.json"],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/tailscale-network.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [x] T041 [CODE] [US-007] Implementar a visão Rede em `web/src/modules/tailscale/NetworkView.tsx` com DataGrid e coluna ID para listar e a linha como link para consultar, a página da máquina em `NetworkDevicePage.tsx` com o formulário de editar aprovação e vencimento, a ação de apagar em `NetworkDeviceRemovePage.tsx`, `NetworkPreparePage.tsx` e `NetworkKeyPage.tsx`, com `NetworkDevicesTable` e `PolicyDiff`, as stories, o mockup e o registro em `INTERFACE.md` — Refs: AC-027, AC-028, US-007, FR-008, FR-012, NFR-004, NFR-006 — Depends: T026, T027, T028
   <!-- specsfy:evidence {"task":"T041","refs":["AC-027","AC-028","US-007","FR-008","FR-012","NFR-004","NFR-006"],"files":["web/src/modules/tailscale/NetworkView.tsx","web/src/modules/tailscale/NetworkDevicePage.tsx","web/src/modules/tailscale/NetworkDeviceRemovePage.tsx","web/src/modules/tailscale/NetworkPreparePage.tsx","web/src/modules/tailscale/NetworkKeyPage.tsx","INTERFACE.md"],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/tailscale-network.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2b — TUI
 

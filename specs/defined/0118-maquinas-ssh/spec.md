@@ -13,7 +13,7 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
+| Plan Gate | Passed |
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (módulo Máquinas da web e da TUI, com as visões Lista e Chaves, as páginas de máquina, adicionar, editar, remover, importar por origem, confirmar a identidade, instalar e tirar chave, e instalar o Tailscale numa ou em várias) |
@@ -1728,7 +1728,7 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Gate do Ato II — Plano
 
-- **Resultado**: Pending
+- **Resultado**: Passed (2026-12-29, por claude-code)
 - **Comando**: `specsfy gate tasks 0118 --project setupvibe`
 - **Achados**: Pending.
 
@@ -2111,7 +2111,7 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
-  <!-- specsfy:evidence {"task":"T046","refs":["US-001","US-002","FR-001","FR-002","FR-004","NFR-001","NFR-005","AC-001","AC-004","AC-009"],"files":["migrations/service/0011_machines.ts","migrations/service/index.ts",".specsfy/DATABASE.md"],"commands":[{"run":"bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts shared/tests/service-db.test.ts","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T046","refs":["US-001","US-002","FR-001","FR-002","FR-004","NFR-001","NFR-005","AC-001","AC-004","AC-009"],"files":["migrations/service/0011_machines.ts","migrations/service/index.ts",".specsfy/DATABASE.md"],"commands":[{"run":"SETUPVIBE_HOME=<pasta temporária> bun run main.ts server service status --json","exit":0},{"run":"SETUPVIBE_HOME=<pasta temporária> bun -e \"openServiceDb, schemaVersion e PRAGMA table_info\"","exit":0},{"run":"bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts shared/tests/service-db.test.ts","exit":0}]} -->
 
 - [x] T047 [CODE] [US-001] Implementar a validação, a leitura e a gravação de máquinas, origens e vínculos em `shared/machines/store.ts`, sem coluna de segredo — Refs: US-001, FR-001, FR-002, FR-015, NFR-001, NFR-003, NFR-005, AC-001, AC-002, AC-003, AC-004 — Depends: T046, T001, T002, T003, T004
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -2217,22 +2217,22 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 - [x] T058 [CODE] [US-009] Implementar a visão Lista em `web/src/modules/machines/MachinesView.tsx` com DataGrid e coluna ID para listar e a linha como link para consultar, a página da máquina em `MachinePage.tsx`, o formulário de criar em `MachineNewPage.tsx`, o formulário de editar em `MachineEditPage.tsx` e a ação de apagar em `MachineRemovePage.tsx`, com `MachinesTable`, `MachineStatePanel` e `MachineLinks` em `web/src/components/machines/`, as stories, o item e as visões em `web/src/app/modules.ts`, as rotas em `web/src/app/App.tsx`, os textos em `messages.ts`, o mockup em `mockup/data/machines.ts` e `mockup/routes.json` e o registro em `INTERFACE.md` — Refs: US-009, FR-018, NFR-006, NFR-007, AC-036, AC-038 — Depends: T056, T036, T038
   <!-- specsfy:evidence {"task":"T058","refs":["US-009","FR-018","NFR-006","NFR-007","AC-036","AC-038"],"files":["web/src/modules/machines/MachinesView.tsx","web/src/modules/machines/MachinePage.tsx","web/src/modules/machines/MachineNewPage.tsx","web/src/modules/machines/MachineEditPage.tsx","web/src/modules/machines/MachineRemovePage.tsx","web/src/components/machines/HostFingerprint.stories.tsx","web/src/components/machines/HostFingerprint.tsx","web/src/components/machines/ImportPreview.stories.tsx","web/src/app/modules.ts","web/src/app/App.tsx","mockup/data/machines.ts","mockup/routes.json","INTERFACE.md"],"commands":[{"run":"bun test web/tests/modules/machines.test.tsx (16 pass)","exit":0},{"run":"bunx tsc --noEmit -p web (0 erros)","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/machines.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machines.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [x] T059 [CODE] [US-009] Implementar a visão Chaves em `MachineKeysView.tsx`, `MachineKeyNewPage.tsx`, `MachineKeyInstallPage.tsx`, `MachineKeyRemovePage.tsx`, `MachinesImportPage.tsx`, `MachinesImportSourcePage.tsx`, `MachineTrustPage.tsx`, `MachinesTailscalePage.tsx` e `MachineTailscalePage.tsx` em `web/src/modules/machines/`, com `HostFingerprint`, `ImportPreview`, `MachinePlan` e `LocalKeysTable`, as stories e o mockup — Refs: US-008, US-009, FR-006, FR-007, FR-014, FR-016, FR-018, FR-019, NFR-006, NFR-007, AC-030, AC-037, AC-038 — Depends: T058, T030, T037, T038
   <!-- specsfy:evidence {"task":"T059","refs":["US-008","US-009","FR-006","FR-007","FR-014","FR-016","FR-018","FR-019","NFR-006","NFR-007","AC-030","AC-037","AC-038"],"files":["web/src/modules/machines/MachineEditPage.tsx","web/src/modules/machines/MachineKeyInstallPage.tsx","web/src/modules/machines/MachineKeyNewPage.tsx"],"commands":[{"run":"bun test web/tests/modules/machines.test.tsx (16 pass)","exit":0},{"run":"bunx tsc --noEmit -p web (0 erros)","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/machines.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machines.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2b — TUI
 
