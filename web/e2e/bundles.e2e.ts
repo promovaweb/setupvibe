@@ -1,26 +1,27 @@
 /**
- * Bundles tab of the Inventory against the real service (spec 0051, T034):
- * the Inventory opens on the bento, the grid has no hole at 1366, 1920 and
- * 2560 px and one column at 390, no name is cut, the Laravel detail leaves
- * an item out and the install goes through the operation dialog. The plan is
- * the real dry run of `bundle install`; the confirmed run is answered by a
- * fake executor in the browser (the request is recorded, nothing runs), so
- * nothing is installed. The old tabs keep their list.
+ * Kits tab and kit detail page of the Inventory against the real service
+ * (specs 0051, 0053, 0058): the Inventory opens on the Kits tab with the
+ * uniform 1/2/3-column card grid ([data-bundle-grid]), every card shows its
+ * cover ([data-kit-cover]) with loaded drawings, has no list of tools, no
+ * cut title, cards on the same row share the same height, the page has no
+ * horizontal scroll, and the top strip of figures ([data-inv-summary]) has
+ * no meter or bar across all four widths (390, 1366, 1920, 2560 px) and both
+ * themes (dark and light).
  *
- * Spec 0053 (AC-011): no cell carries a meter, an installed/total count or the
- * "Parcial" badge, every cell names its tools, and the top of the Inventory
- * is a strip of figures (data-strip-figure) with no bar, in every width and
- * theme and in the old tabs.
+ * The kit detail journey opens `/inventory/kit-laravel-php`, excludes one
+ * missing item via its switch and runs `bundle install` through the operation
+ * dialog. The plan is the real dry run; the confirmed run is answered by a
+ * fake executor in the browser (the request is recorded, nothing runs), so
+ * nothing is installed. The old list tabs keep their table and top strip.
  *
  * Sample data: a selection.json and a finished init in the isolated HOME of
- * the service give the bundles mixed states (complete, partial, missing,
- * attention). The captures go to `SV_E2E_EVIDENCE` (or e2e/captures/bundles/)
- * and the guide gets docs/images/web/inventario-pacotes.png and
- * inventario-pacote.png (1366×768, dark).
+ * the service give the kits mixed states (complete, partial, missing,
+ * attention). Evidence captures go to `SV_E2E_EVIDENCE` (or
+ * e2e/captures/bundles/). Guide captures are taken by `guide.e2e.ts`.
  */
 // SPECSFY: SPEC-0051 AC-022 US-001 US-002 FR-006 NFR-002
 // SPECSFY: SPEC-0053 AC-011 US-001 US-002 FR-002 FR-003 FR-004 FR-006 NFR-001
-import sharp from "sharp";
+// SPECSFY: SPEC-0058 AC-001 AC-002 AC-004 AC-005 US-001 US-002 FR-001 FR-002 FR-003 FR-004 NFR-002
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext, Page } from "playwright";
@@ -28,7 +29,6 @@ import { config } from "../playwright.config.ts";
 import { expect, open, type Journey } from "./harness.ts";
 
 const EVIDENCE = process.env.SV_E2E_EVIDENCE ?? join(config.captures, "bundles");
-const DOCS = new URL("../../docs/images/web/", import.meta.url).pathname;
 const SIZES = [
   [390, 844],
   [1366, 768],
@@ -73,105 +73,146 @@ async function context(journey: Journey, width: number, height: number, theme: "
   return made;
 }
 
-/** Points of the grid (column and row centres) that no cell covers. */
-async function holes(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const grid = document.querySelector<HTMLElement>("[data-bundle-bento]");
-    if (!grid) return -1;
-    const style = getComputedStyle(grid);
-    const columns = style.gridTemplateColumns.split(/\s+/).map(parseFloat);
-    const rows = style.gridTemplateRows.split(/\s+/).map(parseFloat);
-    const gap = parseFloat(style.columnGap) || 0;
-    const rowGap = parseFloat(style.rowGap) || 0;
-    const box = grid.getBoundingClientRect();
-    const cells = [...grid.querySelectorAll<HTMLElement>("[data-bundle-cell]")].map((cell) => cell.getBoundingClientRect());
-    let missing = 0;
-    let y = box.top;
-    for (const height of rows) {
-      let x = box.left;
-      for (const width of columns) {
-        const cx = x + width / 2;
-        const cy = y + height / 2;
-        if (!cells.some((r) => cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom)) missing += 1;
-        x += width + gap;
-      }
-      y += height + rowGap;
-    }
-    return missing;
-  });
-}
-
-/** Names whose text does not fit their box. */
-async function cut(page: Page): Promise<string[]> {
-  return page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-bundle-name]")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent ?? ""));
-}
-
-/** What spec 0053 takes out of the cells and the top: meters, counts, the Parcial badge and the bar; and the figures that stay. */
-async function noProgress(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+/**
+ * Checks the uniform kit grid, card covers and drawings, absence of tool lists,
+ * action columns, uncut titles, equal row heights, absence of horizontal scroll
+ * and the top strip of figures.
+ */
+async function inspectKitGrid(page: Page, width: number): Promise<string[]> {
+  return page.evaluate((viewportWidth) => {
     const problems: string[] = [];
-    for (const cell of document.querySelectorAll<HTMLElement>("[data-bundle-cell]")) {
-      const id = cell.dataset.bundleCell;
-      if (cell.querySelector('[role="meter"]')) problems.push(`${id}: medidor`);
-      if (/\d+\s*\/\s*\d+/.test(cell.textContent ?? "")) problems.push(`${id}: contagem`);
-      if ((cell.textContent ?? "").includes("Parcial")) problems.push(`${id}: Parcial`);
-      if (!cell.querySelector("[data-bundle-tools] code")) problems.push(`${id}: sem ferramentas`);
+    const grid = document.querySelector<HTMLElement>("[data-bundle-grid]");
+    if (!grid) return ["sem grade de kits ([data-bundle-grid])"];
+
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length;
+    if (viewportWidth < 600 && columns !== 1) problems.push(`${columns} colunas no celular`);
+    if (viewportWidth >= 1366 && (columns < 2 || columns > 3)) problems.push(`${columns} colunas em ${viewportWidth} px`);
+
+    const cells = [...grid.querySelectorAll<HTMLElement>("[data-bundle-cell]")];
+    if (cells.length < 10) problems.push(`grade com apenas ${cells.length} cartões`);
+
+    const rows: Array<{ top: number; heights: number[]; ids: string[] }> = [];
+    for (const cell of cells) {
+      const id = cell.dataset.bundleCell ?? "sem-id";
+
+      // Cover with loaded SVG drawings.
+      const cover = cell.querySelector<HTMLElement>("[data-kit-cover]");
+      if (!cover) {
+        problems.push(`${id}: sem capa`);
+      } else {
+        const svgs = [...cover.querySelectorAll("svg")];
+        if (svgs.length === 0) {
+          problems.push(`${id}: capa sem desenho`);
+        } else {
+          for (const svg of svgs) {
+            const box = svg.getBoundingClientRect();
+            if (svg.childElementCount === 0 || box.width === 0 || box.height === 0) {
+              problems.push(`${id}: desenho não carregado`);
+              break;
+            }
+          }
+          for (const path of cover.querySelectorAll("path")) {
+            if (!path.getAttribute("d")?.trim()) {
+              problems.push(`${id}: traço vazio na capa`);
+              break;
+            }
+          }
+        }
+      }
+
+      // No tool list and no progress meter on the card.
+      if (cell.querySelector("[data-bundle-tools], [data-bundle-tool-tag], ul, ol")) problems.push(`${id}: lista de ferramentas no cartão`);
+      if (cell.querySelector('[role="meter"]')) problems.push(`${id}: medidor no cartão`);
+
+      // Uncut title.
+      const name = cell.querySelector<HTMLElement>("[data-bundle-name]");
+      if (!name || !name.textContent?.trim()) problems.push(`${id}: sem título`);
+      else if (name.scrollWidth > name.clientWidth + 1) problems.push(`${id}: rótulo cortado (${name.textContent.trim()})`);
+
+      // Actions in two columns when both primary action and Details are shown.
+      const actions = cell.querySelector<HTMLElement>("[data-bundle-actions]");
+      if (!actions) {
+        problems.push(`${id}: sem faixa de ações`);
+      } else {
+        const controls = actions.querySelectorAll("a, button").length;
+        const actionCols = getComputedStyle(actions).gridTemplateColumns.split(/\s+/).filter(Boolean).length;
+        if (controls === 2 && actionCols !== 2) problems.push(`${id}: ações em ${actionCols} coluna(s)`);
+      }
+
+      const rect = cell.getBoundingClientRect();
+      const row = rows.find((entry) => Math.abs(entry.top - rect.top) <= 2);
+      if (row) {
+        row.heights.push(rect.height);
+        row.ids.push(id);
+      } else {
+        rows.push({ top: rect.top, heights: [rect.height], ids: [id] });
+      }
     }
+
+    // Cards on the same row must share the same height.
+    for (const row of rows) {
+      if (row.heights.length < 2) continue;
+      const diff = Math.max(...row.heights) - Math.min(...row.heights);
+      if (diff > 1) problems.push(`alturas diferentes na linha (${row.ids.join(", ")}: diferença de ${diff.toFixed(1)} px)`);
+    }
+
+    // No horizontal scroll on the document.
+    if (document.documentElement.scrollWidth > window.innerWidth) {
+      problems.push(`rolagem lateral de ${document.documentElement.scrollWidth - window.innerWidth} px`);
+    }
+
+    // Top strip of figures without meters or distribution bar.
     const summary = document.querySelector("[data-inv-summary]");
-    if (!summary) problems.push("sem faixa no topo");
-    else {
+    if (!summary) {
+      problems.push("sem faixa de números no topo");
+    } else {
       if (summary.querySelector('[role="meter"], [data-chart="distribution"]')) problems.push("barra no topo");
       const figures = summary.querySelectorAll("[data-strip-figure]").length;
       if (figures < 5 || figures > 6) problems.push(`${figures} números no topo`);
     }
+
     return problems;
-  });
+  }, width);
 }
 
 export default async function bundles(journey: Journey): Promise<void> {
   mkdirSync(EVIDENCE, { recursive: true });
   plantSample();
 
-  await journey.check("o Inventário abre na aba Pacotes com o bento", async () => {
+  await journey.check("o Inventário abre na aba Kits com a grade de cartões", async () => {
     const made = await context(journey, 1366, 768, "dark");
     const page = await made.newPage();
     await open(page, "/inventory");
-    await page.locator("[data-bundle-bento]").waitFor();
-    const tab = page.getByRole("tab", { name: /^Pacotes/ });
-    expect((await tab.getAttribute("aria-selected")) === "true", "a aba Pacotes não está ativa");
+    await page.locator("[data-bundle-grid]").waitFor();
+    await page.locator("[data-kit-cover] path[d]").first().waitFor();
+    const tab = page.getByRole("tab", { name: /^Kits/ });
+    expect((await tab.getAttribute("aria-selected")) === "true", "a aba Kits não está ativa");
     const count = await page.locator("[data-bundle-cell]").count();
-    expect(count >= 10, `bento com ${count} células`);
+    expect(count >= 10, `grade com ${count} cartões`);
     await made.close();
   });
 
   for (const [width, height] of SIZES) {
     for (const theme of THEMES) {
-      await journey.check(`bento em ${width} px, ${theme}: sem buraco, sem rótulo cortado, sem progresso e com a faixa de números`, async () => {
+      await journey.check(`kits em ${width} px, ${theme}: aba ativa, capas carregadas, sem lista de ferramentas, sem corte, alturas iguais, sem rolagem lateral e faixa de números`, async () => {
         const made = await context(journey, width, height, theme);
         const page = await made.newPage();
         await open(page, "/inventory");
-        await page.locator("[data-bundle-cell]").first().waitFor();
+        await page.locator("[data-bundle-grid] [data-bundle-cell]").first().waitFor();
+        await page.locator("[data-kit-cover] path[d]").first().waitFor();
+        await page.locator("[data-inv-summary] [data-strip-figure]").nth(5).waitFor();
         await page.waitForTimeout(300);
-        await page.screenshot({ path: join(EVIDENCE, `pacotes-${width}-${theme}.png`), fullPage: true });
-        // The guide keeps indexed PNG (documentation-images.test.ts), like the other captures of the web.
-        if (width === 1366 && theme === "dark") await sharp(await page.screenshot()).png({ palette: true, colours: 256, dither: 1, compressionLevel: 9 }).toFile(join(DOCS, "inventario-pacotes.png"));
-        const missing = await holes(page);
-        expect(missing === 0, `${missing} buraco(s) na grade`);
-        const left = await noProgress(page);
-        expect(left.length === 0, left.join(", "));
-        if (width >= 1366) {
-          const clipped = await cut(page);
-          expect(clipped.length === 0, `cortados: ${clipped.join(", ")}`);
-        } else {
-          const columns = await page.locator("[data-bundle-bento]").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(/\s+/).length);
-          expect(columns === 1, `${columns} colunas no celular`);
-        }
+        const tab = page.getByRole("tab", { name: /^Kits/ });
+        expect((await tab.getAttribute("aria-selected")) === "true", "a aba Kits não está ativa");
+        await page.screenshot({ path: join(EVIDENCE, `kits-${width}-${theme}.png`), fullPage: true });
+        const problems = await inspectKitGrid(page, width);
+        expect(problems.length === 0, problems.join(", "));
         await made.close();
       });
     }
   }
 
-  await journey.check("detalhe de Laravel: tirar um item e instalar pelo diálogo", async () => {
+  await journey.check("detalhe de Laravel PHP: tirar um item e instalar pelo diálogo", async () => {
     const made = await context(journey, 1366, 768, "dark");
     const page = await made.newPage();
     const confirmed: Array<Record<string, unknown>> = [];
@@ -185,29 +226,29 @@ export default async function bundles(journey: Journey): Promise<void> {
       return route.continue();
     });
     await page.route("**/api/v1/operations/run-falso", (route) => route.fulfill({ json: { ok: true, data: { id: "run-falso", mode: "run", status: "succeeded", exit_code: 0, result: { ok: true, data: { results: [] } }, events: [] } } }));
-    await open(page, "/inventory?bundle=laravel");
-    const detail = page.getByRole("complementary", { name: "Laravel" });
-    await detail.waitFor();
-    await page.screenshot({ path: join(EVIDENCE, "pacote-laravel-1366-dark.png") });
-    await sharp(await page.screenshot()).png({ palette: true, colours: 256, dither: 1, compressionLevel: 9 }).toFile(join(DOCS, "inventario-pacote.png"));
+    await open(page, "/inventory/kit-laravel-php");
+    await page.locator('[data-kit-page="laravel-php"]').waitFor();
+    await page.getByRole("heading", { level: 1, name: "Laravel PHP" }).waitFor();
+    await page.getByRole("grid", { name: "Ferramentas do kit" }).waitFor();
+    await page.screenshot({ path: join(EVIDENCE, "kit-laravel-php-1366-dark.png") });
     // composer is missing on the sample machine (php is installed): leave it out.
     const item = "composer";
-    const toggle = detail.getByRole("switch", { name: `Instalar ${item}` });
+    const toggle = page.getByRole("switch", { name: `Instalar ${item}` });
     await toggle.waitFor();
     await toggle.click();
-    await detail.getByRole("button", { name: "Instalar", exact: true }).click();
+    await page.getByRole("button", { name: "Instalar", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
     await dialog.getByRole("button", { name: "Confirmar" }).waitFor({ timeout: 30_000 });
-    await page.screenshot({ path: join(EVIDENCE, "pacote-plano-1366-dark.png") });
+    await page.screenshot({ path: join(EVIDENCE, "kit-plano-1366-dark.png") });
     await dialog.getByRole("button", { name: "Confirmar" }).click();
     await page.waitForTimeout(800);
     expect(confirmed.length === 1, `confirmações: ${confirmed.length}`);
     const body = confirmed[0]!;
     expect(JSON.stringify(body.command) === JSON.stringify(["bundle", "install"]), `command ${JSON.stringify(body.command)}`);
-    expect(JSON.stringify(body.args) === JSON.stringify(["laravel"]), `args ${JSON.stringify(body.args)}`);
+    expect(JSON.stringify(body.args) === JSON.stringify(["laravel-php"]), `args ${JSON.stringify(body.args)}`);
     expect((body.options as Record<string, string>).exclude === item, `exclude ${JSON.stringify(body.options)} ≠ ${item}`);
-    await page.screenshot({ path: join(EVIDENCE, "pacote-resultado-1366-dark.png") });
+    await page.screenshot({ path: join(EVIDENCE, "kit-resultado-1366-dark.png") });
     await made.close();
   });
 
@@ -217,8 +258,8 @@ export default async function bundles(journey: Journey): Promise<void> {
       const page = await made.newPage();
       await open(page, `/inventory?status=${status}`);
       await page.getByRole("grid", { name: "Itens" }).waitFor();
-      expect((await page.locator("[data-bundle-bento]").count()) === 0, "o bento apareceu numa aba antiga");
-      // The bundles are read apart from the list: the sixth figure (Pacotes) arrives with them.
+      expect((await page.locator("[data-bundle-grid]").count()) === 0, "a grade de kits apareceu numa aba antiga");
+      // The kits are read apart from the list: the sixth figure (Kits) arrives with them.
       await page.locator("[data-inv-summary] [data-strip-figure]").nth(5).waitFor();
       const figures = await page.locator("[data-inv-summary] [data-strip-figure]").count();
       expect(figures === 6, `${figures} números no topo da aba ${name}`);

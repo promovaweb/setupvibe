@@ -16,7 +16,7 @@ import { installE2eTailscale } from "./fake-tailscale.ts";
 // "migration" plants a SetupVibe 1 in the isolated HOME and migrates it, so it runs last (spec 0048).
 // "tailscale" (spec 0049) runs the writes of the Tailscale module against the fake client of fake-tailscale.ts.
 // "api" (spec 0050) opens the API screen, runs GET /api/v1/system with "Try it out" and watches every request of the browser.
-// "bundles" (spec 0051) plants sample data in the isolated HOME and checks the Bundles tab of the Inventory; its confirmed run is answered in the browser.
+// "bundles" (specs 0051, 0058) plants sample data in the isolated HOME and checks the Kits tab and kit detail page of the Inventory; its confirmed run is answered in the browser.
 // "item-drawer" (spec 0052) plants sample data and checks the drawer of an item in three states, sizes and themes; the install is planned and cancelled.
 // "guide" takes the captures of the user guide that no feature journey takes (dashboard, configuracoes, inventario); run it after "bundles" for the sample data.
 const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules", "layout", "tailscale", "api", "bundles", "item-drawer", "guide", "migration"] as const;
