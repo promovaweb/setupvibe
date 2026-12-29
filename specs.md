@@ -111,12 +111,15 @@
 | 104 | 0105-proxmox-discos | Complete | — |
 | 105 | 0106-proxmox-no | Complete | — |
 | 106 | 0107-proxmox-historico | Complete | — |
-| 107 | 0109-ansible-projetos-segredos | Complete | — |
-| 108 | 0110-ansible-execucao | Complete | — |
-| 109 | 0111-web-enderecos-sem-query | Complete | — |
-| 110 | 0112-login-registro-terminal | Complete | — |
-| 111 | 0113-ansible-ferramentas | Complete | — |
-| 112 | 0108-proxmox-grupos | Implementing | — |
+| 107 | 0108-proxmox-grupos | Complete | — |
+| 108 | 0109-ansible-projetos-segredos | Complete | — |
+| 109 | 0110-ansible-execucao | Complete | — |
+| 110 | 0111-web-enderecos-sem-query | Complete | — |
+| 111 | 0112-login-registro-terminal | Complete | — |
+| 112 | 0113-ansible-ferramentas | Complete | — |
+| 113 | 0114-swarm-recursos | Draft | — |
+| 114 | 0115-docker-historico-logs | Draft | — |
+| 115 | 0116-windows-revios | Draft | — |
 
 ## Marcos
 

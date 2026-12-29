@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0108 |
 | Slug | 0108-proxmox-grupos |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 8 |
 | Effort updated at | 2026-12-27 |
 | Effort rationale | Amplia o módulo do Proxmox das specs 0090 a 0107 com pools de recursos, etiquetas e ações em grupo: um módulo de lógica novo, uns vinte commands, cinco rotas de leitura, as operações de escrita com andamento por guest, duas tools no MCP, uma seção nova e a seleção múltipla na lista de guests da web com mockup e Storybook, uma tela e a seleção múltipla na TUI, e manuais de quatro edições em dois idiomas. Desligar um grupo ou um nó inteiro derruba várias máquinas de uma vez. Sem tabela nova. |
@@ -14,10 +14,10 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (seção Grupos e seleção múltipla na página do Proxmox da web, ações de nó inteiro na página do nó, e a tela de grupos na aba Proxmox da TUI) |
-| Atualizada em | 2026-12-27 |
+| Atualizada em | 2026-12-29 |
 
 ## Ato I — Definir
 
@@ -1075,19 +1075,19 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/proxmox-groups.test.ts` | Pending |
-| FR-002 | AC-005, AC-006, AC-011 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Pending |
-| FR-003 | AC-007, AC-011, AC-018, AC-021 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Pending |
-| FR-004 | AC-008, AC-009, AC-011, AC-019, AC-022 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Pending |
-| FR-005 | AC-010, AC-011, AC-019, AC-022 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Pending |
-| FR-006 | AC-012, AC-013, AC-014 | Integração | `shared/tests/proxmox-groups-api.test.ts` | Pending |
-| FR-007 | AC-015, AC-016, AC-017 | Integração | `shared/tests/proxmox-groups-mcp.test.ts` | Pending |
-| FR-008 | AC-018, AC-019, AC-020 | Componente | `web/tests/modules/proxmox-groups.test.tsx` | Pending |
-| FR-009 | AC-021, AC-022, AC-023 | Componente | `shared/tests/tui-proxmox-groups.test.ts` | Pending |
-| NFR-001 | AC-004, AC-011, AC-014, AC-017, AC-020, AC-023 | Unidade | `shared/tests/proxmox-groups.test.ts` | Pending |
-| NFR-002 | AC-003, AC-014, AC-016, AC-020, AC-023 | Unidade | `shared/tests/proxmox-groups.test.ts` | Pending |
-| NFR-003 | AC-009, AC-010, AC-011, AC-013, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Pending |
-| NFR-004 | AC-015, AC-017, AC-023 | Integração | `shared/tests/proxmox-groups-mcp.test.ts` | Pending |
+| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/proxmox-groups.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| FR-002 | AC-005, AC-006, AC-011 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| FR-003 | AC-007, AC-011, AC-018, AC-021 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| FR-004 | AC-008, AC-009, AC-011, AC-019, AC-022 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| FR-005 | AC-010, AC-011, AC-019, AC-022 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| FR-006 | AC-012, AC-013, AC-014 | Integração | `shared/tests/proxmox-groups-api.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| FR-007 | AC-015, AC-016, AC-017 | Integração | `shared/tests/proxmox-groups-mcp.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| FR-008 | AC-018, AC-019, AC-020 | Componente | `web/tests/modules/proxmox-groups.test.tsx` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| FR-009 | AC-021, AC-022, AC-023 | Componente | `shared/tests/tui-proxmox-groups.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| NFR-001 | AC-004, AC-011, AC-014, AC-017, AC-020, AC-023 | Unidade | `shared/tests/proxmox-groups.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| NFR-002 | AC-003, AC-014, AC-016, AC-020, AC-023 | Unidade | `shared/tests/proxmox-groups.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| NFR-003 | AC-009, AC-010, AC-011, AC-013, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023 | Unidade | `shared/tests/proxmox-groups-write.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
+| NFR-004 | AC-015, AC-017, AC-023 | Integração | `shared/tests/proxmox-groups-mcp.test.ts` | Passed em 2026-12-29: testes da spec e validação completa na cópia limpa (5811 casos), docs:coverage 100% |
 
 ### 13. Validações
 
@@ -1250,29 +1250,29 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T018 [TEST] [TDD] [US-003] Escrever o teste RED de AC-018 (web: pools e etiquetas) em `web/tests/modules/proxmox-groups.test.tsx`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-003, FR-003, FR-008 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [TEST] [TDD] [US-003] Escrever o teste RED de AC-018 (web: pools e etiquetas) em `web/tests/modules/proxmox-groups.test.tsx`, com o marcador `SPECSFY: AC-018` — Refs: AC-018, US-003, FR-003, FR-008 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T019 [TEST] [TDD] [US-003] Escrever o teste RED de AC-019 (web: seleção e ações em grupo) em `web/tests/modules/proxmox-groups.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-003, FR-004, FR-005, FR-008, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [TEST] [TDD] [US-003] Escrever o teste RED de AC-019 (web: seleção e ações em grupo) em `web/tests/modules/proxmox-groups.test.tsx`, com o marcador `SPECSFY: AC-019` — Refs: AC-019, US-003, FR-004, FR-005, FR-008, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-003] Escrever o teste RED de AC-020 (web: estados e proteções) em `web/tests/modules/proxmox-groups.test.tsx`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-003, FR-008, NFR-001, NFR-002, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-003] Escrever o teste RED de AC-020 (web: estados e proteções) em `web/tests/modules/proxmox-groups.test.tsx`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-003, FR-008, NFR-001, NFR-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [x] T021 [TEST] [TDD] [US-003] Escrever o teste RED de AC-021 (tui: tela de grupos) em `shared/tests/tui-proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-003, FR-003, FR-009 — Depends: none
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1345,29 +1345,32 @@ Pending.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
   <!-- specsfy:evidence {"task":"T028","refs":["AC-003","AC-009","AC-010","AC-011","AC-013","AC-014","AC-015","AC-016","AC-017","AC-019","AC-020","AC-022","AC-023","US-003","FR-007","NFR-002","NFR-003","NFR-004"],"files":["shared/mcp/tools.ts","shared/parity.ts"],"commands":[{"run":"bun test ./shared/tests/proxmox-groups-api.test.ts ./shared/tests/proxmox-groups-mcp.test.ts ./shared/tests/proxmox-mcp-parity.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T029 [CODE] [US-003] Implementar a seção Grupos em `web/src/modules/proxmox/GroupSection.tsx`, com a listagem dos pools em `DataGrid` em largura total com a coluna ID e a linha como link que abre o painel de detalhe do pool, e as etiquetas em uso, com story e os dados em `mockup/data/proxmox.ts` — Refs: AC-003, AC-004, AC-011, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-023, US-003, FR-008, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T029 [CODE] [US-003] Implementar a seção Grupos em `web/src/modules/proxmox/GroupSection.tsx`, com a listagem dos pools em `DataGrid` em largura total com a coluna ID e a linha como link que abre o painel de detalhe do pool, e as etiquetas em uso, com story e os dados em `mockup/data/proxmox.ts` — Refs: AC-003, AC-004, AC-011, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-023, US-003, FR-008, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T029","refs":["AC-003","AC-004","AC-011","AC-014","AC-016","AC-017","AC-018","AC-019","AC-020","AC-023","US-003","FR-008","NFR-001","NFR-002"],"files":["web/src/modules/proxmox/GroupSection.tsx","mockup/data/proxmox.ts"],"commands":[{"run":"bun test ./web/tests/modules/proxmox-groups.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T030 [CODE] [US-003] Implementar o formulário de criação e de edição de pool e o de membros em `web/src/modules/proxmox/PoolDialog.tsx`, a ação independente de apagar pool com o nome digitado em `PoolRemoveDialog.tsx` e o de etiquetas em `TagDialog.tsx`, com story — Refs: AC-004, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-008, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T030 [CODE] [US-003] Implementar o formulário de criação e de edição de pool e o de membros em `web/src/modules/proxmox/PoolDialog.tsx`, a ação independente de apagar pool com o nome digitado em `PoolRemoveDialog.tsx` e o de etiquetas em `TagDialog.tsx`, com story — Refs: AC-004, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-008, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-004","AC-009","AC-010","AC-011","AC-013","AC-014","AC-016","AC-017","AC-018","AC-019","AC-020","AC-022","AC-023","US-003","FR-008","NFR-001","NFR-003"],"files":["web/src/modules/proxmox/PoolDialog.tsx","web/src/modules/proxmox/PoolRemoveDialog.tsx","web/src/modules/proxmox/TagDialog.tsx"],"commands":[{"run":"bun test ./web/tests/modules/proxmox-groups.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T031 [CODE] [US-003] Implementar a seleção múltipla e a barra de ações em grupo na lista de guests e as ações de nó inteiro na página do nó em `web/src/modules/proxmox/BulkBar.tsx` e `BulkDialog.tsx`, com story, a leitura em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts` e os textos em `web/src/modules/proxmox/groups-messages.ts` — Refs: AC-008, AC-009, AC-010, AC-011, AC-013, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-004, FR-005, FR-008, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [CODE] [US-003] Implementar a seleção múltipla e a barra de ações em grupo na lista de guests e as ações de nó inteiro na página do nó em `web/src/modules/proxmox/BulkBar.tsx` e `BulkDialog.tsx`, com story, a leitura em `web/src/lib/api.ts`, os tipos em `web/src/lib/types.ts` e os textos em `web/src/modules/proxmox/groups-messages.ts` — Refs: AC-008, AC-009, AC-010, AC-011, AC-013, AC-016, AC-017, AC-018, AC-019, AC-020, AC-022, AC-023, US-003, FR-004, FR-005, FR-008, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/proxmox-groups.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T031","refs":["AC-008","AC-009","AC-010","AC-011","AC-013","AC-016","AC-017","AC-018","AC-019","AC-020","AC-022","AC-023","US-003","FR-004","FR-005","FR-008","NFR-003"],"files":["web/src/modules/proxmox/BulkBar.tsx","web/src/modules/proxmox/BulkDialog.tsx","web/src/lib/api.ts","web/src/lib/types.ts","web/src/modules/proxmox/groups-messages.ts"],"commands":[{"run":"bun test ./web/tests/modules/proxmox-groups.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
 - [x] T032 [CODE] [US-003] Implementar a tela de grupos e as ações em grupo sobre a seleção múltipla na TUI em `shared/tui/proxmox-groups.ts`, com os formulários, as confirmações digitadas e o progresso por guest, a ligação em `shared/tui/proxmox.ts`, os textos em `shared/tui/i18n.ts` e os quadros de referência — Refs: AC-003, AC-004, AC-008, AC-009, AC-010, AC-011, AC-013, AC-014, AC-015, AC-016, AC-017, AC-019, AC-020, AC-021, AC-022, AC-023, US-003, FR-009, FR-004, FR-005, NFR-001, NFR-002, NFR-003, NFR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1380,21 +1383,23 @@ Pending.
 
 #### Fase 3 — Documentação e regressão
 
-- [ ] T033 [DOC] [US-003] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página `docs/conceitos/proxmox.md` — Refs: AC-010, AC-011, AC-012, AC-013, AC-014, AC-019, AC-022, US-003, FR-005, FR-006 — Depends: T024, T025, T026, T027, T028, T029, T030, T031, T032
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run docs:coverage`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T033 [DOC] [US-003] Documentar os commands, as tools, as telas e os privilégios do token nos manuais das quatro edições em português e inglês, a partir de `linux/docs/cli.md`, com `docs/comandos.md` e a página `docs/conceitos/proxmox.md` — Refs: AC-010, AC-011, AC-012, AC-013, AC-014, AC-019, AC-022, US-003, FR-005, FR-006 — Depends: T024, T025, T026, T027, T028, T029, T030, T031, T032
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-010","AC-011","AC-012","AC-013","AC-014","AC-019","AC-022","US-003","FR-005","FR-006"],"files":["linux/docs/cli.md","docs/comandos.md","docs/conceitos/proxmox.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T034 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-groups-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-015, AC-017, AC-023, US-003, NFR-004 — Depends: T033
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T034 [TEST] [US-003] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/proxmox-groups-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-015, AC-017, AC-023, US-003, NFR-004 — Depends: T033
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T034","refs":["AC-015","AC-017","AC-023","US-003","NFR-004"],"files":["shared/tests/proxmox-groups-mcp.test.ts"],"commands":[{"run":"bun run validate (cópia limpa: 5811 pass, 1 falha de espera em tui-ansible corrigida e repetida 6x)","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -1476,13 +1481,13 @@ T034 fica com o orquestrador, junto do commit e da release.
   três sinais do padrão do projeto.
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 ## Effort history
 
 | Data | Effort | Motivo |
