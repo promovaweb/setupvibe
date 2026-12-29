@@ -1,7 +1,8 @@
 /**
  * Logs of the web (`/logs`, spec 0034, US-004; spec 0111): full-width list of
  * all runs that changed the machine, newest first, in a `DataGrid` where the
- * entire row opens the dedicated run page (`/logs/:run`). A run that ends
+ * entire row opens the dedicated run page (`/logs/:run`), which shows the file
+ * name. The log of the service has no date and stays at the end. A run that ends
  * while the page is open arrives through the `operations` topic and enters the
  * list without a reload.
  *
@@ -27,16 +28,23 @@ import { parseRun, type RunName } from "./model.ts";
 
 addWebMessages({
   "pt-BR": {
-    "logs.c.date": "Data",
-    "logs.c.command": "Comando",
-    "logs.c.file": "Arquivo",
+    "logs.about": "O que o SetupVibe fez nesta máquina. Abra uma linha para ver cada passo e os erros.",
+    "logs.c.date": "Quando",
+    "logs.c.command": "O que foi executado",
+    "logs.service": "Registro do serviço",
+    "logs.serviceAlways": "Contínuo",
   },
   en: {
-    "logs.c.date": "Date",
-    "logs.c.command": "Command",
-    "logs.c.file": "File",
+    "logs.about": "What SetupVibe did on this machine. Open a line to see each step and the errors.",
+    "logs.c.date": "When",
+    "logs.c.command": "What ran",
+    "logs.service": "Log of the service",
+    "logs.serviceAlways": "Continuous",
   },
 });
+
+/** Runs in the order they came, with the logs that have no date after them. */
+const dated = (runs: RunName[]) => [...runs.filter((run) => run.at), ...runs.filter((run) => !run.at)];
 
 export function LogsPage() {
   const { t, language } = useI18n();
@@ -51,7 +59,7 @@ export function LogsPage() {
     if (ended) reload();
   }, [ended, reload]);
 
-  const runs = useMemo(() => (data.data?.runs ?? []).map(parseRun), [data.data?.runs]);
+  const runs = useMemo(() => dated((data.data?.runs ?? []).map(parseRun)), [data.data?.runs]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -74,7 +82,7 @@ export function LogsPage() {
           return (
             <span className="num inline-flex items-center gap-1.5">
               <FileClock size={13} aria-hidden="true" className="shrink-0 text-muted" />
-              <span>{run.at ? dateTime(run.at, language) : run.file}</span>
+              <span>{run.at ? dateTime(run.at, language) : run.command === "service" ? t("logs.serviceAlways") : run.file}</span>
             </span>
           );
         },
@@ -84,14 +92,10 @@ export function LogsPage() {
         header: t("logs.c.command"),
         accessorKey: "command",
         grow: true,
-        cell: (cell) => <span className="font-mono text-sm">{cell.row.original.command}</span>,
-      },
-      {
-        id: "file",
-        header: t("logs.c.file"),
-        accessorKey: "file",
-        wide: true,
-        cell: (cell) => <span className="font-mono text-xs text-ink-2">{cell.row.original.file}</span>,
+        cell: (cell) => {
+          const run = cell.row.original;
+          return !run.at && run.command === "service" ? <span>{t("logs.service")}</span> : <span className="font-mono text-sm break-words">{run.command.replaceAll("-", " ")}</span>;
+        },
       },
     ],
     [t, language],
@@ -101,7 +105,7 @@ export function LogsPage() {
     <>
       <PageHeader
         title={t("tab.logs")}
-        description={t("sub.logs")}
+        description={t("logs.about")}
         actions={
           <Button onClick={reload}>
             <RefreshCw size={16} aria-hidden="true" />
@@ -113,7 +117,7 @@ export function LogsPage() {
         loading={data.loading}
         failed={data.failed}
         ready={!!data.data}
-        skeleton={<GridSkeleton columns={3} rows={8} />}
+        skeleton={<GridSkeleton columns={2} rows={8} />}
         error={t("logs.error")}
         onRetry={reload}
         empty={!runs.length}

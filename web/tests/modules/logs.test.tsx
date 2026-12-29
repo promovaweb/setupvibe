@@ -37,6 +37,19 @@ test("AC-010: /logs lists every run in a full-width DataGrid and clicking a row 
   expect(failed.nextElementSibling?.textContent).toContain("apt-get exited with 100");
 });
 
+// SPECSFY: SPEC-0034 AC-010 US-004 FR-006
+test("AC-010: the list names each run without repeating the file name and keeps the log of the service at the end", async () => {
+  const data = logs();
+  data.runs.unshift("service.log", "2026-12-29T11-32-29-613Z-proxmox-connection-add.log");
+  const ui = mount("/logs", world({ logs: data }));
+  const list = within(await ui.findByRole("grid", { name: "Execuções" }));
+  expect(list.getAllByRole("columnheader").length).toBe(2);
+  const rows = list.getAllByRole("row").filter((row) => row.hasAttribute("data-row"));
+  expect(rows[0]!.textContent).toContain("proxmox connection add");
+  expect(rows[0]!.textContent).not.toContain(".log");
+  expect(rows.at(-1)!.textContent).toContain("Registro do serviço");
+});
+
 // SPECSFY: SPEC-0034 AC-011 US-004 FR-006
 test("AC-011: without a run the module explains what a log is and points at the Inventory", async () => {
   const ui = mount("/logs", world({ logs: { runs: [], events: {} } }));
