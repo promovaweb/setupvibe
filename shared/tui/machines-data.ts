@@ -38,16 +38,31 @@ export interface MachinesHooks {
   sudo?: ReadonlyMap<string, string>;
   /** The screen is suspended: the command may use the terminal. */
   terminal?: boolean;
+  /** Password of the new account of `remote-init --password-stdin`, for this run only (spec 0119). */
+  account?: string;
+  /** The screen asks the passwords itself: a plan does not refuse a machine whose sudo asks for one. */
+  prompts?: boolean;
 }
 
 /** Runs the registered `machines` command in this process. */
 export async function runMachinesCommand(request: MachinesRequest, hooks: MachinesHooks = {}): Promise<Result> {
   const sudo = hooks.sudo;
+  const account = hooks.account;
   const deps: MachinesCommandDeps = {
     ...machinesTuiDeps.command,
-    ...(hooks.terminal || sudo ? { interactive: true } : {}),
-    // The command asks `sudo password for <user>@<machine>`: the answer comes from the map, never from a prompt.
-    ...(sudo ? { promptSecret: async (label: string) => [...sudo].find(([name]) => label.endsWith(`@${name}`))?.[1] ?? "" } : {}),
+    // Every action of this screen is recorded with origin tui (spec 0119, FR-007).
+    origin: "tui",
+    ...(hooks.terminal || sudo || account || hooks.prompts ? { interactive: true } : {}),
+    // The command asks `sudo password for <user>@<machine>` and `Account password for <user> on <machine>`:
+    // the answers come from what the screen typed for this run, never from a prompt of the terminal.
+    ...(sudo || account || hooks.prompts
+      ? {
+          promptSecret: async (label: string) => {
+            if (label.startsWith("Account password for ")) return account ?? "";
+            return [...(sudo ?? [])].find(([name]) => label.endsWith(`@${name}`))?.[1] ?? "";
+          },
+        }
+      : {}),
   };
   let command: Command = createMachinesCommand(deps);
   for (const name of request.path) {
@@ -77,10 +92,12 @@ export const machinesTuiDeps = {
 /** For tests: whether a typed sudo password waits in memory. */
 export const machinesTuiProbe = { holdsValue: (): boolean => false };
 
-/** Keys of DEC-010. `E`, `L`, `T`, `P` and `M` stay global. */
+/** Keys of DEC-010 of specs 0118 and 0119. `E`, `L`, `T`, `P` and `M` stay global. */
 export const MACHINES_KEYS = {
   add: "n", import: "i", edit: "e", remove: "R", trust: "c", status: "u", mark: "space", markAll: "a",
   tailscale: "t", address: "w", installKey: "k", detail: "enter", go: "g", newKey: "n", removeKey: "X",
+  // Spec 0119, DEC-010: the daily actions on the List.
+  terminal: "s", command: "x", update: "U", reboot: "B", remoteInit: "I", inventory: "G", history: "h",
 } as const;
 
 /** Text of a third party: no control sequence, one line, at most `max` characters. */

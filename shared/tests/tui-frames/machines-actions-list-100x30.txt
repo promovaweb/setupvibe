@@ -1,0 +1,28 @@
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  [  List ]    Keys
+  Answering ━━━━━━━━━━ 3/5  ·  ✗ No answer 1  ·  ○ No identity 1  ·  ● With Tailscale 0
+  ╭─   List · 5 ────────────────────────────────────────╮  ╭─   app-4 ─────────────────────────╮
+  │     NAME                  STATE                      │  │ Address    198.51.100.8:22         │
+  │ ▌ □ app-4                 ! identity changed         │  │ User       ops                     │
+  │   □ db-2                  ✗ no answer                │  │ State      ! identity changed      │
+  │   □ evil-3                ● answers                  │  │ Identity   ! changed               │
+  │   □ main-0                ● answers                  │  │ SHA256:+DiY3wvvV6TuJJhbpZisF/      │
+  │   □ web-1                 ● answers                  │  │ zLDA0zPMSvHdkr4UvCOqU              │
+  │                                                      │  │ ! The SSH identity of app-4        │
+  │                                                      │  │ changed.                           │
+  │                                                      │  │ Read at    2026-12-28 09:30        │
+  │                                                      │  │                                    │
+  │                                                      │  │ Enter opens the detail with the    │
+  │                                                      │  │ links.                             │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  │                                                      │  │                                    │
+  ╰──────────────────────────────────────────────────────╯  ╰────────────────────────────────────╯
+  Tab  view   ↑↓  item   enter  detail   space  mark   a  all   u  state  │   ?  help   q  quit

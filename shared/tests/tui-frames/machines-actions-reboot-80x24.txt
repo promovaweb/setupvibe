@@ -1,0 +1,21 @@
+────────────────────────────────────────────────────────────────────────────────
+  [  List ]    Keys
+  Answering ━━━━━━ 3/5 · ✗ No answer 1 · ○ No identity 1 · ● With Tailscale 0
+  ╭─   Reboot 4 machines ───────────────────────────────────────────────────╮
+  │ → Press B again to confirm; any other key cancels.                       │
+  │                                                                          │
+  │ Each accepted machine asks for its name typed before the reboot.         │
+  │                                                                          │
+  │ ! db-2           left out · Swarm quorum                                 │
+  │     Rebooting these together would take every Swarm manager down and the │
+  │     cluster off the air. Reboot one manager at a time.                   │
+  │ • evil-3         reboots · asks for a password                           │
+  │ ! main-0         left out · this machine                                 │
+  │     This is the machine that runs SetupVibe: rebooting or updating it    │
+  │     from here would take this screen down. Use its own commands.         │
+  │ • web-1          reboots · Swarm manager · without a password            │
+  │ 4 machines: db-2, evil-3, main-0, web-1                                  │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  ╰──────────────────────────────────────────────────────────────────────────╯

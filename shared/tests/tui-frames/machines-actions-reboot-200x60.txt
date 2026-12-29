@@ -1,0 +1,57 @@
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [  List ]    Keys
+  Answering ━━━━━━━━━━ 3/5  ·  ✗ No answer 1  ·  ○ No identity 1  ·  ● With Tailscale 0
+  ╭─   List · 5 · 4 marked ──────────────────────────────────────────────────────────────────────╮  ╭─   Reboot 4 machines ────────────────────────────────────────────────────────────────────────╮
+  │     NAME             STATE              ADDRESS         IDENTITY     SYSTEM                   │  │ → Press B again to confirm; any other key cancels.                                            │
+  │   □ app-4            ! identity changed 198.51.100.8    ! changed    -                        │  │                                                                                               │
+  │   ■ db-2             ✗ no answer        203.0.113.20    ○ to confirm -                        │  │ Each accepted machine asks for its name typed before the reboot.                              │
+  │   ■ evil-3           ● answers          198.51.100.7    ✓ confirmed  evilRED-xxxxxxxxxxxx…    │  │                                                                                               │
+  │ ▌ ■ main-0           ● answers          192.0.2.1       ✓ confirmed  Ubuntu 26.04 LTS         │  │ ! db-2           left out · Swarm quorum                                                      │
+  │   ■ web-1            ● answers          203.0.113.10    ✓ confirmed  Debian GNU/Linux 13 …    │  │     Rebooting these together would take every Swarm manager down and the cluster off the air. │
+  │                                                                                               │  │     Reboot one manager at a time.                                                             │
+  │                                                                                               │  │ • evil-3         reboots · asks for a password                                                │
+  │                                                                                               │  │ ! main-0         left out · this machine                                                      │
+  │                                                                                               │  │     This is the machine that runs SetupVibe: rebooting or updating it from here would take    │
+  │                                                                                               │  │     this screen down. Use its own commands.                                                   │
+  │                                                                                               │  │ • web-1          reboots · Swarm manager · without a password                                 │
+  │                                                                                               │  │ 4 machines: db-2, evil-3, main-0, web-1                                                       │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  │                                                                                               │  │                                                                                               │
+  ╰───────────────────────────────────────────────────────────────────────────────────────────────╯  ╰───────────────────────────────────────────────────────────────────────────────────────────────╯

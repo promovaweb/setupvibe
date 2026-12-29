@@ -1,0 +1,21 @@
+────────────────────────────────────────────────────────────────────────────────
+  [  List ]    Keys
+  Answering ━━━━━━ 3/5 · ✗ No answer 1 · ○ No identity 1 · ● With Tailscale 0
+  ╭─   History · 2 ─────────────────────────────────────────────────────────╮
+  │   WHEN             NAME                 STATE                            │
+  │ ▌ 2026-12-29 09:30 web-1                ✓ ok                             │
+  │     update · from tui · code 0 · 3 packages upgraded; reboot required.   │
+  │   2026-12-29 08:05 db-2                 ✗ failed                         │
+  │     command · from cli · code 255 · ssh: connect to host 203.0.113.20…   │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  ╰──────────────────────────────────────────────────────────────────────────╯

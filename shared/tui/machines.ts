@@ -29,6 +29,12 @@
  * themselves; the screen comes back whatever the end. The sudo password is a
  * hidden field, goes only to the run that needs it and is dropped when it is
  * sent, when it fails, when it is cancelled and when the screen closes.
+ *
+ * Spec 0119 adds the daily actions of `machines-actions.ts` on the List: `s`
+ * terminal, `x` command, `U` update, `B` reboot, `I` SetupVibe remote,
+ * `G` Ansible inventory and `h` the history panel (arrows walk it, `esc`
+ * or `h` close it). The output of a command scrolls with the arrows, the
+ * page keys, Home and End.
  */
 import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, type CliRenderer, type TextChunk } from "@opentui/core";
 import { manifest } from "../core/app/manifest.ts";
@@ -40,44 +46,17 @@ import type { Theme } from "../core/tui/theme.ts";
 import type { Machine } from "../machines/store.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { icon } from "./icons.ts";
+import { createMachineActions, isFixed, isIndented, type HistoryRead, type Job, type Seg, type Tone } from "./machines-actions.ts";
 import { failureOf, LINK_MODULE, linkText, MACHINES_KEYS as K, machinesTuiDeps, machinesTuiProbe, progressOf, safe, STATE_LOOK, stateOf, summaryOf, type Failure, type ListRead, type MachinesRequest } from "./machines-data.ts";
 import { fit } from "./model.ts";
 import { proxmoxForm, type FormValues } from "./proxmox-form.ts";
 import { meter } from "./style.ts";
 
 type Row = Record<string, any>;
-type Tone = "text" | "strong" | "dim" | "ok" | "warn" | "error" | "accent";
-type Seg = [string, Tone];
 type View = "list" | "keys";
 
 /** From this width on, the detail and the plan stay beside the list. */
 const SPLIT = 100;
-
-interface Job {
-  key: string;
-  title: string;
-  /** Request of the plan; absent when the plan is the command itself. */
-  plan?: MachinesRequest;
-  run: (data: Row) => MachinesRequest;
-  facts: (data: Row) => Seg[][];
-  done: (data: Row, result: Result) => Seg[][];
-  /** Name typed to confirm. */
-  confirmName?: string;
-  /** Machines of a batch, for the progress of each one. */
-  names?: string[];
-  /** The run gets the terminal: the screen is suspended. */
-  terminal?: boolean;
-  /** Sudo passwords typed for this run. */
-  sudo?: Map<string, string>;
-  /** Machines whose sudo asks for a password, read from the plan. */
-  asks?: (data: Row) => string[];
-  /** A failure that leads to another plan (the terminal for a key). */
-  retry?: (failure: Failure, data: Row) => Job | undefined;
-  /** The plan said there is nothing to do. */
-  noop?: (data: Row) => string | undefined;
-  /** No plan: the run only reads (the state of the machines). */
-  direct?: true;
-}
 
 type Phase =
   | { kind: "idle" }
@@ -119,13 +98,36 @@ export function createMachinesScreen(): Screen {
   let ticker: ReturnType<typeof setInterval> | undefined;
   let turn = 0;
   let root: BoxRenderable | undefined;
+  /** The history panel of spec 0119, when it is open. */
+  let history: HistoryRead | undefined;
+  /** Lines the output of a result scrolled. */
+  let outScroll = 0;
 
   const jobOf = () => ("job" in phase ? phase.job : undefined);
-  machinesTuiProbe.holdsValue = () => secretOpen || Boolean(jobOf()?.sudo?.size);
+  const actions = createMachineActions({
+    context: () => context,
+    keys: () => (keys?.keys ?? []).filter((k) => !k.privateOnly),
+    start: (job) => start(job),
+    form: () => form,
+    setForm: (f) => {
+      form = f;
+    },
+    releaseForm: () => releaseForm(),
+    paint: () => paint(),
+    cancelled: () => {
+      toIdle();
+      notice = { text: tr("mq.cancelled"), tone: "dim" };
+      paint();
+    },
+  });
+  machinesTuiProbe.holdsValue = () => secretOpen || actions.holds() || Boolean(jobOf()?.sudo?.size) || Boolean(jobOf()?.account);
   const wipe = () => {
     const job = jobOf();
     job?.sudo?.clear();
-    if (job) job.sudo = undefined;
+    if (job) {
+      job.sudo = undefined;
+      job.account = undefined;
+    }
   };
   const stop = () => {
     if (ticker) clearInterval(ticker);
@@ -153,6 +155,7 @@ export function createMachinesScreen(): Screen {
     form?.close();
     form = undefined;
     secretOpen = false;
+    actions.reset();
   };
 
   /* ----------------------------------------------------------- Reads */
@@ -174,10 +177,14 @@ export function createMachinesScreen(): Screen {
     list = { loading: true, ...(list?.machines ? { machines: list.machines } : {}) };
     keys = { loading: true, ...(keys?.keys ? { keys: keys.keys } : {}) };
     const mine = ++turn;
+    // The selection stays on the same machine, as after the terminal.
+    const keep = selected()?.name;
     void call(req(["list"])).then(({ result, failure }) => {
       if (mine !== turn && list?.machines) return;
       list = failure ? { loading: false, failure, ...(list?.machines ? { machines: list.machines } : {}) } : { loading: false, machines: ((result!.data as Row)?.machines ?? []) as Machine[] };
       for (const name of [...marked]) if (!machines().some((m) => m.name === name)) marked.delete(name);
+      const again = keep ? machines().findIndex((m) => m.name === keep) : -1;
+      if (again >= 0) row = again;
       row = Math.max(0, Math.min(row, machines().length - 1));
       if (detail) readDetail(detail.name, detail.link);
       paint();
@@ -214,7 +221,13 @@ export function createMachinesScreen(): Screen {
   function start(job: Job) {
     notice = undefined;
     typed = "";
+    outScroll = 0;
     stop();
+    if (job.blocked) {
+      phase = { kind: "failed", job, lines: job.blocked };
+      refreshKeys();
+      return paint();
+    }
     if (job.direct) return execute(job, {});
     if (!job.plan) {
       phase = { kind: "plan", job, data: {} };
@@ -224,13 +237,18 @@ export function createMachinesScreen(): Screen {
     phase = { kind: "planning", job };
     refreshKeys();
     paint();
-    void call(job.plan).then(({ result, failure }) => {
+    void call(job.plan, job.prompts ? { prompts: true } : undefined).then(({ result, failure }) => {
       if (phase.kind !== "planning" || phase.job !== job) return;
       if (failure) phase = { kind: "failed", job, lines: failedLines(failure) };
       else {
         const data = (result!.data ?? {}) as Row;
         const nothing = job.noop?.(data);
-        phase = nothing ? { kind: "done", job, lines: [[["✓ ", "ok"], [nothing, "strong"]]] } : { kind: "plan", job, data };
+        // A plan that left every machine out stays on the screen with the reason of each one.
+        const refused = nothing ? undefined : job.refused?.(data);
+        phase = nothing ? { kind: "done", job, lines: [[["✓ ", "ok"], [nothing, "strong"]]] }
+          : refused ? { kind: "failed", job, lines: [[["! ", "warn"], [refused, "warn"]], [["", "text"]], ...job.facts(data)] }
+          : { kind: "plan", job, data };
+        if (refused) wipe();
       }
       refreshKeys();
       paint();
@@ -239,6 +257,22 @@ export function createMachinesScreen(): Screen {
 
   /** The plan was confirmed: ask the sudo passwords the plan needs, then run. */
   function confirm(job: Job, data: Row) {
+    if (job.namesOf) job.names = job.namesOf(data);
+    if (job.gate) {
+      const gate = job.gate;
+      // The form of the gate answers once; the run goes on without it.
+      job.gate = undefined;
+      return gate(data, (more) => {
+        if (phase.kind !== "plan" || phase.job !== job) return;
+        phase = { kind: "plan", job, data: more };
+        confirm(job, more);
+      }, () => {
+        if (phase.kind !== "plan" || phase.job !== job) return;
+        toIdle();
+        notice = { text: tr("mq.cancelled"), tone: "dim" };
+        paint();
+      });
+    }
     const asks = job.asks?.(data) ?? [];
     if (asks.length) {
       job.sudo = new Map();
@@ -295,8 +329,10 @@ export function createMachinesScreen(): Screen {
     phase = { kind: "running", job, data, started, progress };
     // The values go to this run only and leave the job at once.
     const sudo = job.sudo?.size ? new Map(job.sudo) : undefined;
+    let account = job.account;
     job.sudo?.clear();
     job.sudo = undefined;
+    job.account = undefined;
     ticker = setInterval(() => paint(), 1000);
     ticker.unref?.();
     refreshKeys();
@@ -316,10 +352,13 @@ export function createMachinesScreen(): Screen {
             paint();
           },
           ...(sudo ? { sudo } : {}),
+          ...(account ? { account } : {}),
+          ...(job.prompts ? { prompts: true } : {}),
           ...(job.terminal ? { terminal: true } : {}),
         });
       } finally {
         sudo?.clear();
+        account = undefined;
         if (away && renderer && !renderer.isDestroyed) await renderer.resume().catch(() => undefined);
       }
     };
@@ -668,7 +707,16 @@ export function createMachinesScreen(): Screen {
     const body = area(renderer, theme);
     box.add(body);
     // Lines of a plan are short; a fingerprint or a command never breaks in the middle.
-    const add = (segs: Seg[], wrap = !segs.some(([text]) => /^SHA256:|^setupvibe /.test(text))) => body.add(lineOf(renderer, theme, segs, wrap));
+    // Output and the difference of a file stay on one line, cut at the width of the panel.
+    const room = panelWidth(renderer);
+    const add = (segs: Seg[], wrap = !segs.some(([text]) => /^SHA256:|^setupvibe /.test(text))) => {
+      if (isIndented(segs)) {
+        const hang = new BoxRenderable(renderer, { paddingLeft: 4, flexShrink: 0 });
+        hang.add(lineOf(renderer, theme, segs));
+        return body.add(hang);
+      }
+      body.add(lineOf(renderer, theme, isFixed(segs) ? cutTo(segs, room) : segs, isFixed(segs) ? false : wrap));
+    };
     if (phase.kind === "planning") add([[`… ${tr("mq.planning")}`, "dim"]]);
     else if (phase.kind === "plan" || phase.kind === "secret") {
       const { job, data } = phase;
@@ -713,15 +761,38 @@ export function createMachinesScreen(): Screen {
     } else {
       for (const l of phase.lines) add(l);
       add([["", "text"]]);
-      add([[tr("mq.anyKey"), "dim"]]);
+      add([[tr(phase.job.scroll && phase.kind === "done" ? "mx.scroll" : "mq.anyKey"), "dim"]]);
+      if (outScroll) body.scrollTo(outScroll);
     }
     parent.add(box);
     return true;
   }
 
+  /** Room for the text of the panel beside the list, or of the panel alone below 100 columns. */
+  function panelWidth(renderer: CliRenderer) {
+    // Margins, borders, padding and the bar of the scroll come out of the width.
+    return renderer.width >= SPLIT ? Math.floor((renderer.width - 8) / 2) - 5 : renderer.width - 10;
+  }
+
+  /** A line of segments cut at `width` characters, with … where it was cut. */
+  function cutTo(segs: Seg[], width: number): Seg[] {
+    const out: Seg[] = [];
+    let used = 0;
+    for (const [text, tone] of segs) {
+      if (used + text.length <= width) {
+        out.push([text, tone]);
+        used += text.length;
+        continue;
+      }
+      out.push([`${text.slice(0, Math.max(0, width - used - 1))}…`, tone]);
+      break;
+    }
+    return out;
+  }
+
   /** Room for the columns of a list: beside a plan the two panels share the width, beside a detail the list takes three fifths. */
   function innerWidth(renderer: CliRenderer, wide: boolean) {
-    const share = phase.kind === "idle" ? 0.6 : 0.5;
+    const share = phase.kind === "idle" && !history ? 0.6 : 0.5;
     return Math.max(24, (wide ? Math.floor((renderer.width - 6) * share) : renderer.width - 4) - 10);
   }
 
@@ -770,7 +841,7 @@ export function createMachinesScreen(): Screen {
   function listPanel(renderer: CliRenderer, theme: Theme, wide: boolean): BoxRenderable {
     const all = machines();
     const title = `${icon("network")}  ${tr("mq.view.list")} · ${all.length}${marked.size ? ` · ${tr("mq.marked", { n: marked.size })}` : ""}`;
-    const box = panel(renderer, theme, { title, flexGrow: 3, flexBasis: 0, active: phase.kind === "idle" && !detail });
+    const box = panel(renderer, theme, { title, flexGrow: 3, flexBasis: 0, active: phase.kind === "idle" && !detail && !history });
     const say = (segs: Seg[]) => box.add(lineOf(renderer, theme, segs));
     if (!list?.machines && (list?.loading || !list)) {
       say([[`… ${tr("mq.loading")}`, "dim"]]);
@@ -961,10 +1032,28 @@ export function createMachinesScreen(): Screen {
     into.add(body);
     if (view === "keys") return keysView(renderer, theme, body, wide);
     const rowBox = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, flexGrow: 1, minHeight: 0 });
-    const side = phase.kind !== "idle" || detail;
+    const side = phase.kind !== "idle" || detail || history;
     if (wide || !side) rowBox.add(listPanel(renderer, theme, wide));
-    if (!phasePanel(renderer, theme, rowBox) && (wide || detail)) rowBox.add(detailPanel(renderer, theme));
+    if (phasePanel(renderer, theme, rowBox)) {
+      // A plan or a result takes the side of the panel.
+    } else if (history) rowBox.add(actions.historyPanel(renderer, theme, history, panelWidth(renderer), (tone) => colorOf(theme, tone)));
+    else if (wide || detail) rowBox.add(detailPanel(renderer, theme));
     body.add(rowBox);
+  }
+
+  /** `h`: the history of the actions, read again each time it opens. */
+  function openHistory() {
+    detail = undefined;
+    notice = undefined;
+    history = { loading: true, row: 0 };
+    const mine = history;
+    void call(req(["runs"], [], { limit: "200" })).then(({ result, failure }) => {
+      if (history !== mine) return;
+      history = failure ? { loading: false, failure, row: 0 } : { loading: false, runs: (((result!.data as Row)?.runs ?? []) as Row[]), row: 0 };
+      paint();
+    });
+    refreshKeys();
+    paint();
   }
 
   /* ------------------------------------------------------------ Keys */
@@ -973,16 +1062,25 @@ export function createMachinesScreen(): Screen {
     if (phase.kind === "plan" && !phase.job.confirmName) return [keyOf(phase.job.key, "mq.k.confirm"), keyOf("esc", "mq.k.cancel", "escape")];
     if (phase.kind === "plan" || phase.kind === "secret") return [keyOf("enter", "mq.k.confirm", "return"), keyOf("esc", "mq.k.cancel", "escape")];
     if (phase.kind === "planning" || phase.kind === "running") return [];
+    if (phase.kind === "done" && phase.job.scroll) return [{ key: "↑↓", action: tr("mx.k.scroll"), press: "down" }, keyOf("End", "mx.k.end", "end"), keyOf("esc", "mq.k.close", "escape")];
     const tab = keyOf("Tab", "mq.k.view", "tab");
     const move = { key: "↑↓", action: tr("key.item"), press: "down" };
     if (view === "keys") return [tab, move, keyOf(K.newKey, "mq.k.newKey"), keyOf(K.removeKey, "mq.k.removeKey")];
     if (detail) return [keyOf(K.go, "mq.k.go"), { key: "j", action: tr("mq.k.link"), press: "j" }, keyOf("esc", "mq.k.close", "escape")];
+    if (history) return [{ key: "↑↓", action: tr("key.item"), press: "down" }, keyOf(K.history, "mq.k.close"), keyOf("esc", "mq.k.close", "escape")];
     return [
       tab, move,
       keyOf(K.detail, "mq.k.detail", "return"),
       keyOf(K.mark, "mq.k.mark", "space"),
       keyOf(K.markAll, "mq.k.markAll"),
       keyOf(K.status, "mq.k.status"),
+      keyOf(K.terminal, "mx.k.ssh"),
+      keyOf(K.command, "mx.k.run"),
+      keyOf(K.update, "mx.k.update"),
+      keyOf(K.reboot, "mx.k.reboot"),
+      keyOf(K.remoteInit, "mx.k.remoteInit"),
+      keyOf(K.inventory, "mx.k.inventory"),
+      keyOf(K.history, "mx.k.history"),
       keyOf(K.tailscale, "mq.k.tailscale"),
       keyOf(K.add, "mq.k.add"),
       keyOf(K.import, "mq.k.import"),
@@ -1015,6 +1113,13 @@ export function createMachinesScreen(): Screen {
       paint();
       return true;
     }
+    if (phase.kind === "done" && phase.job.scroll && ["up", "down", "j", "pageup", "pagedown", "home", "end"].includes(name)) {
+      const step = Math.max(1, (context?.renderer.height ?? 24) - 10);
+      const most = phase.lines.length + 2;
+      outScroll = name === "home" ? 0 : name === "end" ? most : Math.max(0, Math.min(most, outScroll + (name === "up" ? -1 : name === "pageup" ? -step : name === "pagedown" ? step : 1)));
+      paint();
+      return true;
+    }
     if (phase.kind === "done" || phase.kind === "failed") {
       toIdle();
       notice = undefined;
@@ -1025,6 +1130,7 @@ export function createMachinesScreen(): Screen {
     if (name === "tab") {
       view = view === "list" ? "keys" : "list";
       detail = undefined;
+      history = undefined;
       refreshKeys();
       paint();
       return true;
@@ -1040,6 +1146,28 @@ export function createMachinesScreen(): Screen {
       } else return false;
       paint();
       return true;
+    }
+    if (history) {
+      const runs = history.runs ?? [];
+      // h on a history that could not be read reads it again.
+      if (name === K.history && history.failure && !history.runs) {
+        openHistory();
+        return true;
+      }
+      if (name === "escape" || name === K.history) {
+        history = undefined;
+        refreshKeys();
+        paint();
+        return true;
+      }
+      if (name === "down" || name === "j" || name === "up") {
+        history.row = name === "up" ? Math.max(0, history.row - 1) : Math.min(history.row + 1, Math.max(0, runs.length - 1));
+        paint();
+        return true;
+      }
+      // Any other key closes the history and acts on the list.
+      history = undefined;
+      refreshKeys();
     }
     if (detail) {
       const m = detail.machine;
@@ -1088,8 +1216,12 @@ export function createMachinesScreen(): Screen {
       importForm();
       return true;
     }
+    if (name === K.history) {
+      openHistory();
+      return true;
+    }
     const m = selected();
-    const needs = [K.detail, "return", K.edit, K.remove, K.trust, K.status, K.mark, " ", K.markAll, K.tailscale, K.address, K.installKey];
+    const needs = [K.detail, "return", K.edit, K.remove, K.trust, K.status, K.mark, " ", K.markAll, K.tailscale, K.address, K.installKey, K.terminal, K.command, K.update, K.reboot, K.remoteInit, K.inventory];
     if (needs.includes(name as never) && !m) return warn("mq.select");
     if (!m) return false;
     switch (name) {
@@ -1129,6 +1261,27 @@ export function createMachinesScreen(): Screen {
       case K.installKey:
         keyPickForm(m);
         return true;
+      case K.terminal:
+        start(actions.terminalJob(m));
+        return true;
+      case K.command:
+        notice = undefined;
+        actions.runForm(targets());
+        return true;
+      case K.update:
+        start(actions.updateJob(targets()));
+        return true;
+      case K.reboot:
+        start(actions.rebootJob(targets()));
+        return true;
+      case K.remoteInit:
+        notice = undefined;
+        actions.remoteInitForm(m);
+        return true;
+      case K.inventory:
+        notice = undefined;
+        actions.inventoryForm(targets());
+        return true;
       default:
         return false;
     }
@@ -1155,6 +1308,7 @@ export function createMachinesScreen(): Screen {
       keyRow = 0;
       marked.clear();
       detail = undefined;
+      history = undefined;
       notice = undefined;
       root = new BoxRenderable(ctx.renderer, { flexDirection: "column", flexGrow: 1, minHeight: 0, paddingLeft: 1, paddingRight: 1, gap: 0 });
       return root;
@@ -1172,6 +1326,7 @@ export function createMachinesScreen(): Screen {
       if (phase.kind !== "running") toIdle();
       else wipe();
       detail = undefined;
+      history = undefined;
       notice = undefined;
     },
     onKey,
