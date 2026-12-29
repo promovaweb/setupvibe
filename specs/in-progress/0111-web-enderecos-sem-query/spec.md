@@ -504,14 +504,14 @@ Cada lote registra no relatório o RED observado e o GREEN de cada cenário.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003 | Componente | `web/tests/page-addresses.test.tsx` | Pending |
-| FR-002 | AC-003, AC-004, AC-005 | Componente | `web/tests/page-addresses.test.tsx` | Pending |
-| FR-003 | AC-004, AC-005, AC-006, AC-009, AC-012 | Componente | `web/tests/page-addresses-modules.test.tsx` | Pending |
-| FR-004 | AC-006, AC-007, AC-008 | Componente | `web/tests/page-addresses-docker.test.tsx` | Pending |
-| FR-005 | AC-009, AC-010, AC-011 | Componente | `web/tests/page-addresses-proxmox.test.tsx` | Pending |
-| FR-006 | AC-012, AC-013, AC-014 | Componente | `web/tests/page-addresses-ansible.test.tsx` | Pending |
-| NFR-001 | AC-001, AC-003, AC-008, AC-011, AC-014 | Componente | `web/tests/page-addresses.test.tsx` | Pending |
-| NFR-002 | AC-002, AC-004, AC-005, AC-007, AC-010, AC-013 | Componente | `web/tests/page-addresses-modules.test.tsx` | Pending |
+| FR-001 | AC-001, AC-002, AC-003 | Componente | `web/tests/page-addresses.test.tsx` | Passed em 2026-12-29: 1048 testes da web, 0 falhas, e visita num navegador a 263 páginas de 175 tipos, em 1440 e 390 px, sem query string nem rolagem lateral (74815875) |
+| FR-002 | AC-003, AC-004, AC-005 | Componente | `web/tests/page-addresses.test.tsx` | Passed em 2026-12-29: 1048 testes da web, 0 falhas, e visita num navegador a 263 páginas de 175 tipos, em 1440 e 390 px, sem query string nem rolagem lateral (74815875) |
+| FR-003 | AC-004, AC-005, AC-006, AC-009, AC-012 | Componente | `web/tests/page-addresses-modules.test.tsx` | Passed em 2026-12-29: 1048 testes da web, 0 falhas, e visita num navegador a 263 páginas de 175 tipos, em 1440 e 390 px, sem query string nem rolagem lateral (74815875) |
+| FR-004 | AC-006, AC-007, AC-008 | Componente | `web/tests/page-addresses-docker.test.tsx` | Passed em 2026-12-29: 1048 testes da web, 0 falhas, e visita num navegador a 263 páginas de 175 tipos, em 1440 e 390 px, sem query string nem rolagem lateral (74815875) |
+| FR-005 | AC-009, AC-010, AC-011 | Componente | `web/tests/page-addresses-proxmox.test.tsx` | Passed em 2026-12-29: 1048 testes da web, 0 falhas, e visita num navegador a 263 páginas de 175 tipos, em 1440 e 390 px, sem query string nem rolagem lateral (74815875) |
+| FR-006 | AC-012, AC-013, AC-014 | Componente | `web/tests/page-addresses-ansible.test.tsx` | Passed em 2026-12-29: 1048 testes da web, 0 falhas, e visita num navegador a 263 páginas de 175 tipos, em 1440 e 390 px, sem query string nem rolagem lateral (74815875) |
+| NFR-001 | AC-001, AC-003, AC-008, AC-011, AC-014 | Componente | `web/tests/page-addresses.test.tsx` | Passed em 2026-12-29: 1048 testes da web, 0 falhas, e visita num navegador a 263 páginas de 175 tipos, em 1440 e 390 px, sem query string nem rolagem lateral (74815875) |
+| NFR-002 | AC-002, AC-004, AC-005, AC-007, AC-010, AC-013 | Componente | `web/tests/page-addresses-modules.test.tsx` | Passed em 2026-12-29: 1048 testes da web, 0 falhas, e visita num navegador a 263 páginas de 175 tipos, em 1440 e 390 px, sem query string nem rolagem lateral (74815875) |
 
 ### 13. Validações
 
@@ -537,159 +537,164 @@ Pending.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (Nenhum endereço com parâmetro) em `web/tests/page-addresses.test.tsx`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (Nenhum endereço com parâmetro) em `web/tests/page-addresses.test.tsx`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (Entrar volta para onde estava) em `web/tests/page-addresses.test.tsx`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (Entrar volta para onde estava) em `web/tests/page-addresses.test.tsx`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (Controle da tela fora do endereço) em `web/tests/page-addresses.test.tsx`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-001, FR-002, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (Controle da tela fora do endereço) em `web/tests/page-addresses.test.tsx`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-001, FR-002, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (Inventário por caminho) em `web/tests/page-addresses-modules.test.tsx`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-002, FR-003, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-modules.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (Inventário por caminho) em `web/tests/page-addresses-modules.test.tsx`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-002, FR-003, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-modules.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [TEST] [TDD] [US-001] Escrever o teste RED de AC-005 (Detalhes em página inteira nos módulos) em `web/tests/page-addresses-modules.test.tsx`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-001, US-002, FR-002, FR-003, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-modules.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [TEST] [TDD] [US-001] Escrever o teste RED de AC-005 (Detalhes em página inteira nos módulos) em `web/tests/page-addresses-modules.test.tsx`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-001, US-002, FR-002, FR-003, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-modules.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (Docker por caminho) em `web/tests/page-addresses-docker.test.tsx`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-002, FR-003, FR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-docker.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (Docker por caminho) em `web/tests/page-addresses-docker.test.tsx`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-002, FR-003, FR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-docker.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (Logs do container sem nome no endereço) em `web/tests/page-addresses-docker.test.tsx`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-004, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-docker.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (Logs do container sem nome no endereço) em `web/tests/page-addresses-docker.test.tsx`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-004, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-docker.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (Docker: estados da página) em `web/tests/page-addresses-docker.test.tsx`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-004, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-docker.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (Docker: estados da página) em `web/tests/page-addresses-docker.test.tsx`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-004, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-docker.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (Servidor Proxmox em página) em `web/tests/page-addresses-proxmox.test.tsx`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-003, FR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-proxmox.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (Servidor Proxmox em página) em `web/tests/page-addresses-proxmox.test.tsx`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-003, FR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-proxmox.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (Proxmox: nó e máquina) em `web/tests/page-addresses-proxmox.test.tsx`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-002, FR-005, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-proxmox.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (Proxmox: nó e máquina) em `web/tests/page-addresses-proxmox.test.tsx`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-002, FR-005, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-proxmox.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T011 [TEST] [TDD] [US-002] Escrever o teste RED de AC-011 (Proxmox: celular e estados) em `web/tests/page-addresses-proxmox.test.tsx`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-002, FR-005, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-proxmox.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T011 [TEST] [TDD] [US-002] Escrever o teste RED de AC-011 (Proxmox: celular e estados) em `web/tests/page-addresses-proxmox.test.tsx`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-002, FR-005, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-proxmox.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T012 [TEST] [TDD] [US-002] Escrever o teste RED de AC-012 (Projeto do Ansible por caminho) em `web/tests/page-addresses-ansible.test.tsx`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-002, FR-003, FR-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-ansible.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T012 [TEST] [TDD] [US-002] Escrever o teste RED de AC-012 (Projeto do Ansible por caminho) em `web/tests/page-addresses-ansible.test.tsx`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-002, FR-003, FR-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-ansible.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T013 [TEST] [TDD] [US-002] Escrever o teste RED de AC-013 (Ansible: trocar de ambiente) em `web/tests/page-addresses-ansible.test.tsx`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-002, FR-006, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-ansible.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T013 [TEST] [TDD] [US-002] Escrever o teste RED de AC-013 (Ansible: trocar de ambiente) em `web/tests/page-addresses-ansible.test.tsx`, com o marcador `SPECSFY: AC-013` — Refs: AC-013, US-002, FR-006, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-ansible.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T014 [TEST] [TDD] [US-002] Escrever o teste RED de AC-014 (Ansible: ambiente ou item que não existe) em `web/tests/page-addresses-ansible.test.tsx`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-002, FR-006, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-ansible.test.tsx`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T014 [TEST] [TDD] [US-002] Escrever o teste RED de AC-014 (Ansible: ambiente ou item que não existe) em `web/tests/page-addresses-ansible.test.tsx`, com o marcador `SPECSFY: AC-014` — Refs: AC-014, US-002, FR-006, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-ansible.test.tsx`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código, por história
 
-- [ ] T015 [CODE] [US-001] Trocar o estado do endereço pelo estado do histórico em `web/src/lib/url.ts` e `web/src/lib/location.ts`, com o login em `web/src/app/App.tsx` e `web/src/app/state.tsx` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-008, AC-011, AC-014, US-001, FR-001, FR-002, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T015 [CODE] [US-001] Trocar o estado do endereço pelo estado do histórico em `web/src/lib/url.ts` e `web/src/lib/location.ts`, com o login em `web/src/app/App.tsx` e `web/src/app/state.tsx` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-008, AC-011, AC-014, US-001, FR-001, FR-002, NFR-001 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T015","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-008","AC-011","AC-014","US-001","FR-001","FR-002","NFR-001"],"files":["web/src/lib/url.ts","web/src/lib/location.ts","web/src/app/App.tsx","web/src/app/state.tsx"],"commands":[{"run":"bun test ./web/tests","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T016 [CODE] [US-001] Dar caminho próprio às telas de `web/src/modules/inventory/`, `users/`, `doctor/`, `logs/`, `qemu/`, `tailscale/` e `machine/`, com a listagem em `DataGrid` em largura total com a coluna ID e a linha inteira como link que abre a tela de detalhe em página inteira — Refs: AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-009, AC-010, AC-012, AC-013, US-001, FR-002, FR-003, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-modules.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T016 [CODE] [US-001] Dar caminho próprio às telas de `web/src/modules/inventory/`, `users/`, `doctor/`, `logs/`, `qemu/`, `tailscale/` e `machine/`, com a listagem em `DataGrid` em largura total com a coluna ID e a linha inteira como link que abre a tela de detalhe em página inteira — Refs: AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-009, AC-010, AC-012, AC-013, US-001, FR-002, FR-003, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-modules.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T016","refs":["AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-009","AC-010","AC-012","AC-013","US-001","FR-002","FR-003","NFR-002"],"files":["web/src/modules/inventory/BundleBento.tsx","web/src/modules/inventory/BundlePage.tsx","web/src/modules/inventory/CategoryList.tsx","web/src/modules/users/CreateUserForm.tsx","web/src/modules/users/GrantSudoDialog.tsx","web/src/modules/users/NewUserPage.tsx","web/src/modules/doctor/DoctorPage.tsx","web/src/modules/doctor/findingText.ts","web/src/modules/logs/LogRunPage.tsx","web/src/modules/logs/LogsPage.tsx","web/src/modules/logs/model.ts","web/src/modules/qemu/QemuPage.tsx","web/src/modules/qemu/QemuVmPage.tsx","web/src/modules/qemu/VmForm.tsx","web/src/modules/tailscale/FunnelView.tsx","web/src/modules/tailscale/NetcheckPanel.tsx","web/src/modules/tailscale/PanelView.tsx","web/src/modules/machine/ForecastChart.tsx","web/src/modules/machine/MachinePage.tsx"],"commands":[{"run":"bun test ./web/tests","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T017 [CODE] [US-002] Dar página a cada recurso em `web/src/modules/docker/` — Refs: AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-012, US-002, FR-003, FR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T016
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-docker.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [CODE] [US-002] Dar página a cada recurso em `web/src/modules/docker/` — Refs: AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-012, US-002, FR-003, FR-004 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T016
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-docker.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T017","refs":["AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-012","US-002","FR-003","FR-004"],"files":["web/src/modules/docker/DockerPage.tsx","web/src/modules/docker/DockerResourcePage.tsx","web/src/modules/docker/LogsPage.tsx"],"commands":[{"run":"bun test ./web/tests","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T018 [CODE] [US-002] Dar página a cada servidor, seção e item em `web/src/modules/proxmox/` — Refs: AC-004, AC-005, AC-006, AC-009, AC-010, AC-011, AC-012, US-002, FR-003, FR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T017
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-proxmox.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [CODE] [US-002] Dar página a cada servidor, seção e item em `web/src/modules/proxmox/` — Refs: AC-004, AC-005, AC-006, AC-009, AC-010, AC-011, AC-012, US-002, FR-003, FR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T017
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-proxmox.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T018","refs":["AC-004","AC-005","AC-006","AC-009","AC-010","AC-011","AC-012","US-002","FR-003","FR-005"],"files":["web/src/modules/proxmox/AccessDetail.tsx","web/src/modules/proxmox/AccessDetailPage.tsx","web/src/modules/proxmox/AccessDialog.tsx"],"commands":[{"run":"bun test ./web/tests","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T019 [CODE] [US-002] Pôr ambiente, aba e item no caminho em `web/src/modules/ansible/` — Refs: AC-004, AC-005, AC-006, AC-009, AC-012, AC-013, AC-014, US-002, FR-003, FR-006 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T018
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/page-addresses-ansible.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T019 [CODE] [US-002] Pôr ambiente, aba e item no caminho em `web/src/modules/ansible/` — Refs: AC-004, AC-005, AC-006, AC-009, AC-012, AC-013, AC-014, US-002, FR-003, FR-006 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T018
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/page-addresses-ansible.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 390, 1024 e 1440 px, nos dois temas.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T019","refs":["AC-004","AC-005","AC-006","AC-009","AC-012","AC-013","AC-014","US-002","FR-003","FR-006"],"files":["web/src/modules/ansible/AnsibleOperation.tsx","web/src/modules/ansible/AnsiblePage.tsx","web/src/modules/ansible/ConnectionDialog.tsx"],"commands":[{"run":"bun test ./web/tests","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 

@@ -1197,6 +1197,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T032","refs":["AC-001","AC-002","AC-003","AC-004","US-001","FR-001","NFR-003","NFR-001","NFR-002"],"files":["shared/ansible/galaxy.ts","shared/ansible/run.ts","shared/ansible/projects.ts"],"commands":[{"run":"bun test shared/tests/ansible-galaxy.test.ts shared/tests/ansible-modules.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 - [x] T033 [CODE] [US-001] Criar a leitura da documentação em `shared/ansible/modules.ts`, com a lista em memória e a busca em páginas — Refs: AC-005, AC-006, AC-007, US-001, FR-002, NFR-001, NFR-002 — Depends: T005, T006, T007, T032
   - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
@@ -1205,6 +1206,7 @@ Pending.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-005","AC-006","AC-007","US-001","FR-002","NFR-001","NFR-002"],"files":["shared/ansible/modules.ts"],"commands":[{"run":"bun test shared/tests/ansible-galaxy.test.ts shared/tests/ansible-modules.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 - [ ] T034 [CODE] [US-002] Criar a conferência e a correção em `shared/ansible/lint.ts` e o item `ansible-lint` nos três `inventory.json`, com o guia e o manual — Refs: AC-008, AC-009, AC-010, AC-011, AC-012, AC-013, US-002, FR-003, NFR-001, FR-004, NFR-003, NFR-002 — Depends: T008, T009, T010, T011, T012, T013, T033
   - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
