@@ -72,6 +72,10 @@ export interface AnsibleRunRecord extends AnsibleRunSummary {
 export interface HistoryDeps extends Pick<AnsibleDeps, "db" | "now"> {
   /** Overrides liveness check for running records in tests. */
   processAlive?: (pid: number, expectedStartedAt: string | null) => boolean;
+  /** Overrides OS process signaling in cancel tests. */
+  signalProcess?: (pid: number, signal: NodeJS.Signals) => void;
+  /** Max wait in ms when cancelling a run (default 5000 ms). */
+  cancelWaitMs?: number;
 }
 
 export interface CreateRunInput {

@@ -394,7 +394,13 @@ const realExec: AnsibleExec = async (call) => {
     else call.signal.addEventListener("abort", onAbort, { once: true });
   }
   process.once("exit", hardKill);
-  if (streaming) for (const name of END_SIGNALS) process.on(name, onAbort);
+  // Suspend any global SIGINT exit handler (e.g. shared/core/run.ts) so Ansible
+  // and its history row close cleanly with status "cancelled" instead of exiting immediately.
+  const savedInt = streaming ? (process.listeners("SIGINT") as NodeJS.SignalsListener[]) : [];
+  if (streaming) {
+    for (const fn of savedInt) process.removeListener("SIGINT", fn);
+    for (const name of END_SIGNALS) process.on(name, onAbort);
+  }
   try {
     const [stdout, stderr, code] = await Promise.all([
       readStreamLines(child.stdout, call.onStdoutLine),
@@ -409,7 +415,10 @@ const realExec: AnsibleExec = async (call) => {
     if (graceTimer !== undefined) clearTimeout(graceTimer);
     // The program left, but something of its group that closed the output may still be there.
     if (terminating && detached) signalGroup("SIGKILL");
-    if (streaming) for (const name of END_SIGNALS) process.removeListener(name, onAbort);
+    if (streaming) {
+      for (const name of END_SIGNALS) process.removeListener(name, onAbort);
+      for (const fn of savedInt) process.on("SIGINT", fn);
+    }
     call.signal?.removeEventListener("abort", onAbort);
     process.removeListener("exit", hardKill);
   }

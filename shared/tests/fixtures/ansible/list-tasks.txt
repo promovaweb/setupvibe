@@ -1,0 +1,11 @@
+
+playbook: playbooks/site.yml
+
+  play #1 (web): Configure web servers	TAGS: []
+    tasks:
+      Install nginx	TAGS: [packages, web]
+      Deploy config	TAGS: [config]
+
+  play #2 (db): Configure database	TAGS: []
+    tasks:
+      Check database	TAGS: [db]

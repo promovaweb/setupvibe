@@ -5,7 +5,7 @@
  */
 import { EnvironmentFiles } from "./inventory.ts";
 import { listProjects, projectExists, readEnvironments } from "./projects.ts";
-import { environmentKey, type AnsibleDeps } from "./run.ts";
+import { environmentKey, isReference, looksSecret, type AnsibleDeps } from "./run.ts";
 import { formatOf } from "./scan.ts";
 
 /** Shorter texts are too common to say that they are a secret; `ansible var set` uses the same limit. */
@@ -24,4 +24,25 @@ export function holdsSecret(text: string, where: { project?: string; environment
     if (environments.some((e) => { const key = environmentKey(project.name, e.name); return key !== undefined && text.includes(key); })) return true;
     return narrow(environments, where.environment).some((environment) => new EnvironmentFiles(project, environment).masker.text(text) !== text);
   });
+}
+
+/** Looked at without being consumed, so a pair inside another value is found too. */
+const VALUE = String.raw`(?=(\{\{[^{}]*\}\}|"[^"]*"|'[^']*'|[^\s,}&;|]+))`;
+/** `name=value`, `--name=value`, `name: value` and `"name": "value"`, also inside an address. */
+const PAIR = new RegExp(String.raw`(?:^|[\s"'{,;&|?(])-{0,2}([A-Za-z_][\w.-]*)["']?\s*[=:]\s*${VALUE}`, "g");
+/** `--name value`, as most programs take their options. */
+const LONG_OPTION = new RegExp(String.raw`(?:^|\s)--([A-Za-z][\w-]*)\s+(?!-)${VALUE}`, "g");
+
+/**
+ * True when an ad-hoc `--args` string carries a secret value, or gives a value
+ * to a name that looks like a secret. A `{{ reference }}` is not a value.
+ */
+export function holdsSecretInArgs(args: string, where: { project?: string; environment?: string } = {}, deps: AnsibleDeps = {}): boolean {
+  if (holdsSecret(args, where, deps)) return true;
+  return [PAIR, LONG_OPTION].some((pattern) =>
+    [...args.matchAll(pattern)].some((match) => {
+      const value = match[2]!.replace(/^(["'])(.*)\1$/, "$2");
+      return looksSecret(match[1]!) && value.trim() !== "" && !isReference(value);
+    }),
+  );
 }

@@ -16,6 +16,7 @@ import { manifest } from "../core/app/manifest.ts";
 import { homedir } from "../system/home.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
 import { isInside } from "./files.ts";
+import { deleteProjectRuns, listRuns } from "./history.ts";
 import { environmentKey, type AnsibleDeps } from "./run.ts";
 
 export const PROJECT_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -416,9 +417,13 @@ export function keptKeys(project: AnsibleProject): string[] {
   return readEnvironments(project.path).environments.map((e) => e.name).filter((name) => environmentKey(project.name, name) !== undefined);
 }
 
-/** Takes a project out of the list. The folder and the keys stay. */
+/** Takes a project out of the list and deletes its run history. The folder and the keys stay. */
 export function removeProject(name: string, deps: AnsibleDeps = {}): AnsibleProject {
   const project = requireProject(name, deps);
+  if (listRuns({ project: name, status: "running" }, deps).length) {
+    throw error.usage(`${name} has an execution in progress. Wait for it or cancel it with ansible playbook cancel first.`, { project: name, reason: "execution-running" });
+  }
+  deleteProjectRuns(name, deps);
   writing(deps, (db) => db.query("DELETE FROM ansible_projects WHERE name = ?").run(name));
   return project;
 }

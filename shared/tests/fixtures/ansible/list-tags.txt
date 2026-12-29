@@ -1,0 +1,8 @@
+
+playbook: playbooks/site.yml
+
+  play #1 (web): Configure web servers	TAGS: []
+      TASK TAGS: [config, packages, web]
+
+  play #2 (db): Configure database	TAGS: []
+      TASK TAGS: [db]

@@ -1,6 +1,7 @@
 /**
  * Ansible execution history and migration 0009 (spec 0110, AC-011 and AC-012).
  */
+import "../../main.ts";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -293,6 +294,163 @@ describe("ansible run history", () => {
       expect(countProjectRuns("keep", deps)).toBe(1);
     } finally {
       db.close();
+    }
+  });
+});
+
+describe("CLI history, retry and project remove integration", () => {
+  // SPECSFY: AC-008
+  test("AC-008 playbook retry runs the same playbook with the same options only on failed/unreachable hosts and records parentRunId", async () => {
+    const { Lab, fixture } = await import("./fixtures/ansible/harness");
+    const lab = new Lab();
+    try {
+      await lab.registered();
+      lab.exec = (call) => {
+        if (call.argv.includes("--list-tasks")) return { stdout: fixture("list-tasks.txt") };
+        if (call.argv.includes("--list-tags")) return { stdout: fixture("list-tags.txt") };
+        if (call.argv.includes("--list-hosts")) return { stdout: fixture("list-hosts.txt") };
+        if (call.argv[0]!.endsWith("ansible-playbook")) {
+          const recap = JSON.stringify({
+            setupvibe: "ansible",
+            type: "recap",
+            hosts: { "web-01": { ok: 1, changed: 0, unreachable: 0, failed: 0, skipped: 0, rescued: 0, ignored: 0 } },
+          });
+          return { code: 0, stdout: `${recap}\n` };
+        }
+        return undefined;
+      };
+
+      const source = createRun({
+        project: "infra",
+        environment: "producao",
+        kind: "run",
+        target: "playbooks/site.yml",
+        options: { tags: ["web"], vars: { release: "v1" } },
+        actor: "cli",
+      });
+      finishRun(source.id, {
+        status: "failed",
+        exitCode: 2,
+        hosts: {
+          "web-01": { ok: 1, changed: 0, failed: 1, unreachable: 0, skipped: 0, status: "failed", failedTask: "Deploy", message: "boom" },
+          "web-02": { ok: 2, changed: 0, failed: 0, unreachable: 0, skipped: 0, status: "ok" },
+          "db-01": { ok: 0, changed: 0, failed: 0, unreachable: 1, skipped: 0, status: "unreachable", message: "down" },
+        },
+      });
+
+      const retried = await lab.run("playbook retry", [source.id], { yes: true });
+      expect(retried.code).toBe(0);
+      expect(retried.data.parentRunId).toBe(source.id);
+      const runCall = lab.calls.find((c) => c.argv[0]!.endsWith("ansible-playbook") && !c.argv.includes("--list-tasks") && !c.argv.includes("--list-tags") && !c.argv.includes("--list-hosts"))!;
+      expect(runCall.argv).toContain("--limit=web-01,db-01");
+      expect(runCall.argv).toContain("--tags");
+      expect(runCall.argv).toContain("web");
+    } finally {
+      lab.close();
+    }
+  });
+
+  // SPECSFY: AC-011
+  test("AC-011 history list and show return stored runs newest first with filters and masked events", async () => {
+    const { Lab } = await import("./fixtures/ansible/harness");
+    const lab = new Lab();
+    try {
+      await lab.registered();
+      const r1 = createRun({ project: "infra", environment: "producao", kind: "run", target: "playbooks/site.yml", options: {}, actor: "cli" });
+      finishRun(r1.id, { status: "succeeded", exitCode: 0, events: [sampleEvent(1)] });
+      const r2 = createRun({ project: "infra", environment: "producao", kind: "simulate", target: "playbooks/site.yml", options: {}, actor: "cli" });
+      finishRun(r2.id, { status: "failed", exitCode: 2, events: [sampleEvent(2)] });
+
+      const listed = await lab.run("history list", [], { project: "infra" });
+      expect(listed.code).toBe(0);
+      expect(listed.data.runs.map((r: { id: string }) => r.id)).toEqual([r2.id, r1.id]);
+
+      const failedOnly = await lab.run("history list", [], { project: "infra", status: "failed" });
+      expect(failedOnly.data.runs.map((r: { id: string }) => r.id)).toEqual([r2.id]);
+
+      const shown = await lab.run("history show", [r1.id]);
+      expect(shown.code).toBe(0);
+      expect(shown.data.run.id).toBe(r1.id);
+      expect(shown.data.run.events).toHaveLength(1);
+    } finally {
+      lab.close();
+    }
+  });
+
+  // SPECSFY: AC-012
+  test("AC-012 project remove reports run count in plan and deletes runs of the project", async () => {
+    const { Lab } = await import("./fixtures/ansible/harness");
+    const lab = new Lab();
+    try {
+      await lab.registered();
+      for (const kind of ["run", "simulate"] as const) {
+        const run = createRun({ project: "infra", environment: "producao", kind, target: "playbooks/site.yml", options: {}, actor: "cli" });
+        finishRun(run.id, { status: "succeeded", exitCode: 0 });
+      }
+
+      const plan = await lab.run("project remove", ["infra"], { "dry-run": true });
+      expect(plan.code).toBe(0);
+      expect(plan.data.runsToRemove).toBe(2);
+      expect(plan.text).toContain("2");
+
+      const removed = await lab.run("project remove", ["infra"], { yes: true });
+      expect(removed.code).toBe(0);
+      expect(removed.data.runsRemoved).toBe(2);
+      expect(countProjectRuns("infra")).toBe(0);
+    } finally {
+      lab.close();
+    }
+  });
+
+  // SPECSFY: AC-015
+  test("AC-015 retry refuses a run with no failures, warns when playbook changed, and drops removed hosts with warning", async () => {
+    const { Lab, fixture } = await import("./fixtures/ansible/harness");
+    const lab = new Lab();
+    try {
+      await lab.registered();
+      lab.exec = (call) => {
+        if (call.argv.includes("--list-tasks")) return { stdout: fixture("list-tasks.txt") };
+        if (call.argv.includes("--list-tags")) return { stdout: fixture("list-tags.txt") };
+        if (call.argv.includes("--limit=web-01") && call.argv.includes("--list-hosts")) return { stdout: "  play #1 (all): site\n    pattern: ['all']\n    hosts (1):\n      web-01\n" };
+        if (call.argv.includes("--list-hosts")) return { stdout: fixture("list-hosts.txt") };
+        return undefined;
+      };
+
+      const okRun = createRun({ project: "infra", environment: "producao", kind: "run", target: "playbooks/site.yml", options: {}, actor: "cli" });
+      finishRun(okRun.id, {
+        status: "succeeded",
+        exitCode: 0,
+        hosts: { "web-01": { ok: 1, changed: 0, failed: 0, unreachable: 0, skipped: 0, status: "ok" } },
+      });
+      const noFail = await lab.run("playbook retry", [okRun.id], { "dry-run": true });
+      expect(noFail.code).toBe(2);
+
+      const changedRun = createRun({
+        project: "infra",
+        environment: "producao",
+        kind: "run",
+        target: "playbooks/site.yml",
+        playbookHash: "old-hash-that-no-longer-matches",
+        options: {},
+        actor: "cli",
+      });
+      finishRun(changedRun.id, {
+        status: "failed",
+        exitCode: 2,
+        hosts: {
+          "web-01": { ok: 0, changed: 0, failed: 1, unreachable: 0, skipped: 0, status: "failed" },
+          "gone-99": { ok: 0, changed: 0, failed: 1, unreachable: 0, skipped: 0, status: "failed" },
+        },
+      });
+      const retryPlan = await lab.run("playbook retry", [changedRun.id], { "dry-run": true });
+      expect(retryPlan.code).toBe(0);
+      expect(retryPlan.data.plan.playbookChanged).toBe(true);
+      expect(retryPlan.data.plan.droppedHosts).toEqual(["gone-99"]);
+      expect(retryPlan.data.plan.hosts).toEqual(["web-01"]);
+      expect(retryPlan.data.plan.warnings.some((w: string) => /changed/i.test(w))).toBe(true);
+      expect(retryPlan.data.plan.warnings.some((w: string) => w.includes("gone-99"))).toBe(true);
+    } finally {
+      lab.close();
     }
   });
 });

@@ -1,0 +1,4 @@
+[ERROR]: YAML parsing failed: While parsing a flow sequence did not find expected ',' or ']'.
+Origin: /project/playbooks/broken.yml:7:1
+
+(source not shown: file truncated)

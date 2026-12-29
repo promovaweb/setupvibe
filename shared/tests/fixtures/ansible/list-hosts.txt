@@ -1,0 +1,13 @@
+
+playbook: playbooks/site.yml
+
+  play #1 (web): Configure web servers	TAGS: []
+    pattern: ['web']
+    hosts (2):
+      web-01
+      web-02
+
+  play #2 (db): Configure database	TAGS: []
+    pattern: ['db']
+    hosts (1):
+      db-01

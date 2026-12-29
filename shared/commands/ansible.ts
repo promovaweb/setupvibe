@@ -29,11 +29,15 @@
  * Ansible, project, environment, machine, group, variable, secret or key not
  * found, 7 no permission on a file, 130 confirmation declined.
  */
+import { DEFAULT_ADHOC_MODULE, executeAdhoc, planAdhoc, type AdhocPlan } from "../ansible/adhoc.ts";
+import type { AnsibleEvent } from "../ansible/callback.ts";
 import { diagnose, pingHosts, readFacts, type HostCheck, type HostFacts } from "../ansible/connect.ts";
 import { requireExpectedPlan } from "../ansible/files.ts";
+import { countProjectRuns, getRun, listRuns, type AnsibleHostSummary, type AnsibleRunStatus } from "../ansible/history.ts";
 import { addGroup, addHost, applyEdit, planEdit, removeGroup, removeHost, removeVariable, setHost, setVariable, type InventoryEdit, type VariableScope } from "../ansible/inventory-edit.ts";
 import { EnvironmentFiles, readInventory, type EnvironmentInventory, type InventoryGroup, type InventoryHostDetail } from "../ansible/inventory.ts";
 import { checkGenerate, exportFirst, exportKey, generateKey, importKey, listKeys, MIN_PHRASE, openKeyFile, planExport, planKey, planRemoveKey, planRotation, readKeyFile, removeKey, rotateKey, saveKey } from "../ansible/keys.ts";
+import { cancelPlaybookRun, checkPlaybookSyntax, DEFAULT_TIMEOUT_SECONDS, executePlaybook, listPlaybooks, MAX_TIMEOUT_SECONDS, planPlaybook, planRetry, showPlaybook, type ExecutionResult, type PlaybookDeps, type PlaybookPlan } from "../ansible/playbooks.ts";
 import { addHint, addProject, createProject, DEFAULT_ENVIRONMENT, keptKeys, listProjects, planNewProject, planProject, projectAt, projectDetail, projectExists, readEnvironments, removeProject, requireFolder, requireProject, resolveEnvironment, resolveProject, touchProject, type AnsibleEnvironment, type AnsibleProject } from "../ansible/projects.ts";
 import { emitKeyAndExit, environmentKey, nextKey, requireProgram, vaultLabel, type AnsibleDeps } from "../ansible/run.ts";
 import { scanProject, type FindingReason } from "../ansible/scan.ts";
@@ -56,7 +60,7 @@ const CONNECT_CODES = [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NETWORK_O
 const EDIT_CODES = [...READ_CODES, ExitCode.INTERRUPTED];
 
 const PROJECT_OPTION: OptionDefinition = { name: "--project", aliases: ["-p"], description: "Project to use; optional when there is only one.", argument: { name: "name" } };
-const ENV_OPTION: OptionDefinition = { name: "--env", aliases: ["-e"], description: "Environment to use; optional when the project has only one.", argument: { name: "name" } };
+const ENV_OPTION: OptionDefinition = { name: "--env", aliases: ["-e", "--environment"], description: "Environment to use; optional when the project has only one.", argument: { name: "name" } };
 const TARGET_OPTIONS = [PROJECT_OPTION, ENV_OPTION];
 const YES_OPTION: OptionDefinition = { name: "--yes", aliases: ["-y"], description: "Do not ask for confirmation." };
 const EXPECT_OPTION: OptionDefinition = { name: "--expect", description: "Digest of the plan that was read; refuses to write when the files changed since.", argument: { name: "digest" } };
@@ -177,15 +181,17 @@ function runProjectShow(ctx: Context, deps: AnsibleDeps): Result {
   };
 }
 
-async function runProjectRemove(ctx: Context, deps: AnsibleDeps): Promise<Result> {
+async function runProjectRemove(ctx: Context, deps: PlaybookDeps): Promise<Result> {
   const project = requireProject(ctx.args[0]!, deps);
   const keysKept = keptKeys(project);
+  const runsToRemove = countProjectRuns(project.name, deps);
   const keys = keysKept.length ? ` The ${keysKept.length === 1 ? "key" : "keys"} of ${keysKept.join(", ")} ${keysKept.length === 1 ? "stays" : "stay"} in the vault.` : "";
-  const description = `Take ${project.name} out of the list; the folder ${project.path} stays.${keys}`;
-  if (ctx.options["dry-run"]) return { data: { dryRun: true, name: project.name, keysKept, steps: [{ id: "ansible-project-remove", description }] }, text: `• ${description}` };
+  const runsNote = runsToRemove > 0 ? ` ${many(runsToRemove, "stored execution")} will also be removed.` : "";
+  const description = `Take ${project.name} out of the list; the folder ${project.path} stays.${keys}${runsNote}`;
+  if (ctx.options["dry-run"]) return { data: { dryRun: true, name: project.name, keysKept, runsToRemove, steps: [{ id: "ansible-project-remove", description }] }, text: `• ${description}` };
   if (!(await confirmed(ctx, `Take ${project.name} out of the list?`))) return CANCELLED;
   const { log } = await logged(ctx, "project remove", project.name, () => removeProject(project.name, deps));
-  return { data: { name: project.name, removed: true, keysKept, log }, text: `${color.ok("✓")} Removed ${project.name} from the list. The folder was not changed.${keys}` };
+  return { data: { name: project.name, removed: true, keysKept, runsRemoved: runsToRemove, log }, text: `${color.ok("✓")} Removed ${project.name} from the list. The folder was not changed.${keys}${runsToRemove > 0 ? ` Removed ${many(runsToRemove, "execution")} from history.` : ""}` };
 }
 
 function projectCommand(deps: AnsibleDeps): Command {
@@ -848,8 +854,408 @@ function runKeyClient(ctx: Context, deps: AnsibleDeps): Result {
   return { data: {}, text: "" };
 }
 
+/* --------------------------------------------------------------- Playbooks */
+
+const RUN_STATUSES: readonly AnsibleRunStatus[] = ["running", "succeeded", "failed", "cancelled", "timed_out", "interrupted"];
+const PLAYBOOK_CODES = [...CONNECT_CODES, ExitCode.INTERRUPTED];
+
+const PLAYBOOK_RUN_OPTIONS: OptionDefinition[] = [
+  ...TARGET_OPTIONS,
+  { name: "--limit", aliases: ["-l"], description: "Only these machines or groups, such as web or web:!web-02.", argument: { name: "pattern" } },
+  { name: "--tag", aliases: ["-t"], description: "Run only tasks with this tag; repeat for more than one.", argument: { name: "tag" }, repeatable: true },
+  { name: "--skip-tag", description: "Skip tasks with this tag; repeat for more than one.", argument: { name: "tag" }, repeatable: true },
+  { name: "--var", description: "Extra variable as name=value; repeat for more than one. Secrets are refused.", argument: { name: "name=value" }, repeatable: true },
+  { name: "--start-at", description: "Start the playbook at the task with this exact name.", argument: { name: "task" } },
+  { name: "--timeout", description: `Timeout in seconds (default ${DEFAULT_TIMEOUT_SECONDS}, max ${MAX_TIMEOUT_SECONDS}).`, argument: { name: "seconds" } },
+  DRY_RUN_OPTION,
+  YES_OPTION,
+];
+
+function formatPlaybookPlan(plan: PlaybookPlan): string {
+  const vars = Object.entries(plan.vars).map(([k, v]) => `${k}=${v}`);
+  return [
+    `${plan.kind === "simulate" ? "Simulate" : "Run"} ${plan.file} in ${plan.project} / ${plan.environment}`,
+    `Machines (${plan.hostCount}): ${plan.hosts.join(", ")}`,
+    `Tasks (${plan.tasks.length}): ${plan.tasks.map((t) => t.name).join(", ") || "-"}`,
+    `Tags: ${plan.tags.join(", ") || "-"}`,
+    ...(plan.selectedTags.length ? [`Selected tags: ${plan.selectedTags.join(", ")}`] : []),
+    ...(plan.skipTags.length ? [`Skipped tags: ${plan.skipTags.join(", ")}`] : []),
+    ...(plan.limit ? [`Limit: ${plan.limit}`] : []),
+    ...(plan.startAt ? [`Start at: ${plan.startAt}`] : []),
+    ...(vars.length ? [`Variables: ${vars.join(", ")}`] : []),
+    ...(plan.parentRunId ? [`Retry of: ${plan.parentRunId}`] : []),
+    ...plan.warnings.map((w) => `! ${w}`),
+  ].join("\n");
+}
+
+function formatAdhocPlan(plan: AdhocPlan): string {
+  return [
+    `Ad-hoc ${plan.module} on ${plan.target} in ${plan.project} / ${plan.environment}`,
+    `Machines (${plan.hostCount}): ${plan.hosts.join(", ")}`,
+    `Module: ${plan.module}`,
+    ...(plan.args ? [`Args: ${plan.args}`] : []),
+    ...plan.warnings.map((w) => `! ${w}`),
+  ].join("\n");
+}
+
+function formatHostMark(status: AnsibleHostSummary["status"]): string {
+  if (status === "ok" || status === "changed") return color.ok("✓");
+  if (status === "skipped") return color.dim("-");
+  return color.error("✗");
+}
+
+function formatExecutionSummary(res: ExecutionResult): string {
+  const entries = Object.entries(res.hosts);
+  const failed = entries.filter(([, h]) => h.status === "failed" || h.status === "unreachable");
+  const others = entries.filter(([, h]) => h.status !== "failed" && h.status !== "unreachable");
+  const ordered = [...failed, ...others];
+  const width = ordered.length ? Math.max(...ordered.map(([name]) => name.length)) : 0;
+  const lines = ordered.flatMap(([host, h]) => [
+    `${formatHostMark(h.status)} ${host.padEnd(width)}  ${h.status.padEnd(11)}  ok=${h.ok} changed=${h.changed} skipped=${h.skipped} failed=${h.failed} unreachable=${h.unreachable}`,
+    ...(h.failedTask ? [`    task: ${h.failedTask}`] : []),
+    ...(h.message ? [`    ${color.dim(h.message)}`] : []),
+  ]);
+  return [
+    ...lines,
+    ...(res.run.eventsTruncated ? ["! Output was truncated in history due to size limits."] : []),
+    `Run ${res.run.id}  ${res.run.status}`,
+  ].join("\n");
+}
+
+function attachEventStream(ctx: Context, action: string) {
+  const log = openRunLog(`ansible-${action.replaceAll(" ", "-")}`, { json: ctx.json });
+  const onEvent = (event: AnsibleEvent) => {
+    if (event.type === "play_start") {
+      log.event({ action, status: "info", item: event.play, play: event.play, message: `Play: ${event.play}` });
+      if (!ctx.json) ctx.stdout(`Play: ${event.play}`);
+    } else if (event.type === "task_start") {
+      log.event({ action, status: "start", item: event.task, task: event.task, message: event.task });
+      if (!ctx.json) ctx.stdout(`Task: ${event.task}`);
+    } else if (event.type === "host_result") {
+      const logStatus = event.status === "failed" || event.status === "unreachable" ? "fail" : event.status === "skipped" ? "skip" : "ok";
+      log.event({
+        action,
+        status: logStatus,
+        item: event.host,
+        host: event.host,
+        task: event.task,
+        hostStatus: event.status,
+        changed: event.changed,
+        ...(event.durationMs !== null ? { durationMs: event.durationMs } : {}),
+        ...(event.message ? { message: event.message } : {}),
+        ...(event.diff ? { diff: event.diff } : {}),
+      });
+      if (!ctx.json) {
+        const mark = formatHostMark(event.status);
+        const detail = event.message ?? event.stdout?.split(/\r?\n/)[0] ?? "";
+        ctx.stdout(`  ${mark} ${event.host}  ${event.status}${detail ? `  ${detail}` : ""}`);
+      }
+    } else if (event.type === "recap") {
+      log.event({ action, status: "info", item: "recap", message: "Recap" });
+    }
+  };
+  return { log, onEvent };
+}
+
+function runPlaybookList(ctx: Context, deps: PlaybookDeps): Result {
+  const project = resolveProject(ctx.args[0] ?? textOption(ctx, "project"), deps);
+  const res = listPlaybooks(project);
+  touchProject(project.name, deps);
+  return {
+    data: res,
+    text: res.playbooks.length
+      ? table(
+        ["FILE", "PLAYS", "TARGET", "ERROR"],
+        res.playbooks.map((p) => [
+          p.file,
+          p.error ? "-" : String(p.plays.length),
+          p.error ? "-" : p.plays.map((pl) => pl.hosts ?? pl.importPlaybook ?? "-").join(", ") || "-",
+          p.error ?? "",
+        ]),
+      )
+      : `No playbook found in ${project.name}.`,
+  };
+}
+
+async function runPlaybookShow(ctx: Context, deps: PlaybookDeps): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const detail = await showPlaybook(project, environment, ctx.args[0]!, deps);
+  touchProject(project.name, deps);
+  return {
+    data: detail,
+    text: [
+      `${detail.file} in ${detail.project} / ${detail.environment}`,
+      `Machines (${detail.hosts.length}): ${detail.hosts.join(", ") || "-"}`,
+      `Tags: ${detail.tags.join(", ") || "-"}`,
+      ...(detail.tasks.length ? ["", table(["PLAY", "TASK", "TAGS"], detail.tasks.map((t) => [t.play, t.name, t.tags.join(", ") || "-"]))] : []),
+      ...detail.warnings.map((w) => `! ${w}`),
+    ].join("\n"),
+  };
+}
+
+async function runPlaybookSyntax(ctx: Context, deps: PlaybookDeps): Promise<Result> {
+  const project = resolveProject(textOption(ctx, "project"), deps);
+  const envName = textOption(ctx, "env");
+  const { environments } = readEnvironments(project.path);
+  const environment = envName !== undefined || environments.length === 1
+    ? resolveEnvironment(project, envName)
+    : environments.length > 1
+      ? resolveEnvironment(project, undefined)
+      : undefined;
+  const res = await checkPlaybookSyntax(project, environment, ctx.args[0]!, deps);
+  if (res.valid) {
+    return { data: res, text: `${color.ok("✓")} ${res.file}: syntax is valid.` };
+  }
+  const where = res.line !== null ? `${res.file}:${res.line}${res.column !== null ? `:${res.column}` : ""}` : res.file;
+  return { code: ExitCode.CONFIG, data: res, text: `${color.error("✗")} ${where}: ${res.cause}` };
+}
+
+function playbookOptionsFromCtx(ctx: Context) {
+  const rawTimeout = textOption(ctx, "timeout");
+  return {
+    limit: textOption(ctx, "limit"),
+    tags: listOption(ctx, "tag"),
+    skipTags: listOption(ctx, "skip-tag"),
+    rawVars: listOption(ctx, "var"),
+    startAt: textOption(ctx, "start-at"),
+    timeoutSeconds: rawTimeout === undefined ? undefined : Number(rawTimeout),
+    diff: ctx.options.diff === true,
+  };
+}
+
+async function confirmPlanOrRefuse(ctx: Context, plan: PlaybookPlan | AdhocPlan, planText: string, question: string): Promise<Result | null> {
+  if (ctx.options.yes === true) return null;
+  if (!ctx.interactive) {
+    return {
+      code: ExitCode.USAGE,
+      data: { dryRun: true, confirmed: false, plan },
+      text: `${planText}\n\n${question} Confirmation required: pass --yes in non-interactive runs, or --dry-run to only view the plan.`,
+    };
+  }
+  ctx.stderr(planText);
+  return (await confirm(question)) ? null : CANCELLED;
+}
+
+async function runPlaybookExecution(ctx: Context, deps: PlaybookDeps, kind: "run" | "simulate"): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const plan = await planPlaybook(project, environment, ctx.args[0]!, kind, playbookOptionsFromCtx(ctx), deps);
+  const planText = formatPlaybookPlan(plan);
+  if (ctx.options["dry-run"]) {
+    return { data: { dryRun: true, plan }, text: planText };
+  }
+  const needsConfirm = kind === "run" || plan.checkModeDisabled.length > 0;
+  if (needsConfirm) {
+    const question = kind === "simulate"
+      ? `Simulate ${plan.file} on ${many(plan.hostCount, "machine")} (tasks with check_mode disabled will still run)?`
+      : `Run ${plan.file} on ${many(plan.hostCount, "machine")} in ${environment.name}?`;
+    const refused = await confirmPlanOrRefuse(ctx, plan, planText, question);
+    if (refused) return refused;
+  }
+  const { log, onEvent } = attachEventStream(ctx, `playbook ${kind}`);
+  const exec = await executePlaybook(plan, { onEvent }, deps);
+  touchProject(project.name, deps);
+  return {
+    ...(exec.exitCode ? { code: exec.exitCode } : {}),
+    data: { id: exec.run.id, kind: exec.run.kind, status: exec.run.status, project: exec.run.project, environment: exec.run.environment, target: exec.run.target, parentRunId: exec.run.parentRunId, hosts: exec.hosts, failedHosts: exec.failedHosts, events: exec.run.events, eventsTruncated: exec.run.eventsTruncated, log: log.path },
+    text: formatExecutionSummary(exec),
+  };
+}
+
+async function runPlaybookRetry(ctx: Context, deps: PlaybookDeps): Promise<Result> {
+  const rawTimeout = textOption(ctx, "timeout");
+  const plan = await planRetry(ctx.args[0]!, { timeoutSeconds: rawTimeout === undefined ? undefined : Number(rawTimeout) }, deps);
+  const planText = formatPlaybookPlan(plan);
+  if (ctx.options["dry-run"]) {
+    return { data: { dryRun: true, plan }, text: planText };
+  }
+  const refused = await confirmPlanOrRefuse(ctx, plan, planText, `Retry ${plan.file} on ${many(plan.hostCount, "machine")} in ${plan.environment}?`);
+  if (refused) return refused;
+  const { log, onEvent } = attachEventStream(ctx, "playbook retry");
+  const exec = await executePlaybook(plan, { onEvent }, deps);
+  return {
+    ...(exec.exitCode ? { code: exec.exitCode } : {}),
+    data: { id: exec.run.id, kind: exec.run.kind, status: exec.run.status, project: exec.run.project, environment: exec.run.environment, target: exec.run.target, parentRunId: exec.run.parentRunId, hosts: exec.hosts, failedHosts: exec.failedHosts, events: exec.run.events, eventsTruncated: exec.run.eventsTruncated, log: log.path },
+    text: formatExecutionSummary(exec),
+  };
+}
+
+async function runPlaybookCancel(ctx: Context, deps: PlaybookDeps): Promise<Result> {
+  const res = await cancelPlaybookRun(ctx.args[0]!, deps);
+  const text = res.alreadyFinished
+    ? `Execution ${res.id} has already finished (${res.status}).`
+    : res.status === "cancelled"
+      ? `${color.ok("✓")} Cancelled execution ${res.id}.`
+      : `Sent cancel signal to execution ${res.id} (current status: ${res.status}).`;
+  return { data: res, text };
+}
+
+async function runAdhocCommand(ctx: Context, deps: PlaybookDeps): Promise<Result> {
+  const { project, environment } = targetOf(ctx, deps);
+  const rawTimeout = textOption(ctx, "timeout");
+  const plan = await planAdhoc(project, environment, ctx.args[0]!, {
+    module: textOption(ctx, "module") ?? DEFAULT_ADHOC_MODULE,
+    args: textOption(ctx, "args"),
+    timeoutSeconds: rawTimeout === undefined ? undefined : Number(rawTimeout),
+  }, deps);
+  const planText = formatAdhocPlan(plan);
+  if (ctx.options["dry-run"]) {
+    return { data: { dryRun: true, plan }, text: planText };
+  }
+  const refused = await confirmPlanOrRefuse(ctx, plan, planText, `Run ${plan.module} on ${many(plan.hostCount, "machine")} in ${environment.name}?`);
+  if (refused) return refused;
+  const { log, onEvent } = attachEventStream(ctx, "adhoc");
+  const exec = await executeAdhoc(plan, { onEvent }, deps);
+  touchProject(project.name, deps);
+  return {
+    ...(exec.exitCode ? { code: exec.exitCode } : {}),
+    data: { id: exec.run.id, kind: exec.run.kind, status: exec.run.status, project: exec.run.project, environment: exec.run.environment, target: exec.run.target, hosts: exec.hosts, failedHosts: exec.failedHosts, events: exec.run.events, eventsTruncated: exec.run.eventsTruncated, log: log.path },
+    text: formatExecutionSummary(exec),
+  };
+}
+
+function runHistoryList(ctx: Context, deps: PlaybookDeps): Result {
+  const project = textOption(ctx, "project");
+  const status = textOption(ctx, "status") as AnsibleRunStatus | undefined;
+  const rawLimit = textOption(ctx, "limit");
+  const limit = rawLimit === undefined ? undefined : Number(rawLimit);
+  if (rawLimit !== undefined && (!Number.isInteger(limit) || limit! < 1)) {
+    throw error.usage(`Invalid --limit "${rawLimit}". Use a positive integer.`, { option: "--limit" });
+  }
+  const runs = listRuns({ project, status, limit }, deps);
+  return {
+    data: { runs },
+    text: runs.length
+      ? table(
+        ["ID", "PROJECT", "ENV", "KIND", "TARGET", "STATUS", "ACTOR", "STARTED"],
+        runs.map((r) => [r.id, r.project, r.environment, r.kind, r.target, r.status, r.actor, r.startedAt.slice(0, 19).replace("T", " ")]),
+      )
+      : "No Ansible execution recorded yet.",
+  };
+}
+
+function runHistoryShow(ctx: Context, deps: PlaybookDeps): Result {
+  const run = getRun(ctx.args[0]!, deps);
+  if (!run) throw error.notFound(`No Ansible execution "${ctx.args[0]}" found in history.`, { id: ctx.args[0] });
+  const hostEntries = Object.entries(run.hosts);
+  const lines = [
+    `${run.id}  ${run.status}  (${run.kind})`,
+    `Project  ${run.project} / ${run.environment}`,
+    `Target   ${run.target}`,
+    `Actor    ${run.actor}`,
+    `Started  ${run.startedAt}${run.finishedAt ? `  Finished  ${run.finishedAt}` : ""}`,
+    ...(run.parentRunId ? [`Retry of ${run.parentRunId}`] : []),
+    ...(hostEntries.length ? ["", table(["MACHINE", "STATUS", "OK", "CHANGED", "FAILED", "UNREACHABLE", "SKIPPED"], hostEntries.map(([name, h]) => [name, h.status, String(h.ok), String(h.changed), String(h.failed), String(h.unreachable), String(h.skipped)]))] : []),
+    ...(run.eventsTruncated ? ["! Events were truncated due to size limits."] : []),
+  ];
+  return { data: { run }, text: lines.join("\n") };
+}
+
+function playbookCommand(deps: PlaybookDeps): Command {
+  const bin = `${manifest.bin} ansible playbook`;
+  const FILE_ARG = { name: "file", description: "Playbook file path inside the project.", required: true } as const;
+  const RUN_ARG = { name: "execution", description: "Execution identifier from ansible history list.", required: true } as const;
+  return {
+    name: "playbook",
+    description: "List, inspect, check syntax, simulate, run, retry or cancel Ansible playbooks.",
+    subcommands: [
+      {
+        name: "list",
+        description: "List playbooks in the project with their plays and targets, reading only the files.",
+        arguments: [{ name: "project", description: "Project name; optional when there is only one." }],
+        options: [PROJECT_OPTION],
+        exitCodes: PROJECT_CODES,
+        examples: [`${bin} list --project infra`, `${bin} list --json`],
+        run: (ctx) => runPlaybookList(ctx, deps),
+      },
+      {
+        name: "show",
+        description: "Show tasks in order, tags and reached machines using --list-tasks, --list-tags and --list-hosts.",
+        arguments: [FILE_ARG],
+        options: TARGET_OPTIONS,
+        exitCodes: READ_CODES,
+        examples: [`${bin} show playbooks/site.yml --project infra --environment production`],
+        run: (ctx) => runPlaybookShow(ctx, deps),
+      },
+      {
+        name: "syntax",
+        description: "Check playbook syntax without connecting to any machine.",
+        arguments: [FILE_ARG],
+        options: TARGET_OPTIONS,
+        exitCodes: READ_CODES,
+        examples: [`${bin} syntax playbooks/site.yml --project infra`],
+        run: (ctx) => runPlaybookSyntax(ctx, deps),
+      },
+      {
+        name: "simulate",
+        description: "Run a playbook in check mode with diffs (--check --diff) without applying changes.",
+        arguments: [FILE_ARG],
+        options: PLAYBOOK_RUN_OPTIONS,
+        exitCodes: PLAYBOOK_CODES,
+        examples: [`${bin} simulate playbooks/site.yml --project infra`, `${bin} simulate playbooks/site.yml --dry-run`],
+        run: (ctx) => runPlaybookExecution(ctx, deps, "simulate"),
+      },
+      {
+        name: "run",
+        description: "Run a playbook with live per-machine progress and history.",
+        arguments: [FILE_ARG],
+        options: [{ name: "--diff", description: "Show file differences during execution." }, ...PLAYBOOK_RUN_OPTIONS],
+        exitCodes: PLAYBOOK_CODES,
+        examples: [`${bin} run playbooks/site.yml --dry-run`, `${bin} run playbooks/site.yml --project infra --yes`],
+        run: (ctx) => runPlaybookExecution(ctx, deps, "run"),
+      },
+      {
+        name: "retry",
+        description: "Re-run a previous playbook execution only on the machines that failed or were unreachable.",
+        arguments: [RUN_ARG],
+        options: [{ name: "--timeout", description: `Timeout in seconds (default ${DEFAULT_TIMEOUT_SECONDS}, max ${MAX_TIMEOUT_SECONDS}).`, argument: { name: "seconds" } }, DRY_RUN_OPTION, YES_OPTION],
+        exitCodes: PLAYBOOK_CODES,
+        examples: [`${bin} retry <id> --dry-run`, `${bin} retry <id> --yes`],
+        run: (ctx) => runPlaybookRetry(ctx, deps),
+      },
+      {
+        name: "cancel",
+        description: "Cancel a running Ansible execution on this machine.",
+        arguments: [RUN_ARG],
+        exitCodes: [ExitCode.NOT_FOUND, ExitCode.CONFIG],
+        examples: [`${bin} cancel <id>`],
+        run: (ctx) => runPlaybookCancel(ctx, deps),
+      },
+    ],
+  };
+}
+
+function historyCommand(deps: PlaybookDeps): Command {
+  const bin = `${manifest.bin} ansible history`;
+  return {
+    name: "history",
+    description: "List and inspect stored Ansible executions.",
+    subcommands: [
+      {
+        name: "list",
+        description: "List recorded executions newest first, filtered by project or status.",
+        options: [
+          PROJECT_OPTION,
+          { name: "--status", description: "Filter by execution status.", argument: { name: "status", values: [...RUN_STATUSES] } },
+          { name: "--limit", description: "Maximum number of executions to show.", argument: { name: "number" } },
+        ],
+        exitCodes: [ExitCode.CONFIG],
+        examples: [`${bin} list`, `${bin} list --project infra --status failed`],
+        run: (ctx) => runHistoryList(ctx, deps),
+      },
+      {
+        name: "show",
+        description: "Show one execution with per-machine totals and masked events.",
+        arguments: [{ name: "execution", description: "Execution identifier.", required: true }],
+        exitCodes: [ExitCode.NOT_FOUND, ExitCode.CONFIG],
+        examples: [`${bin} show <id>`, `${bin} show <id> --json`],
+        run: (ctx) => runHistoryShow(ctx, deps),
+      },
+    ],
+  };
+}
+
 /** The `ansible` command; the tests pass a fake executor and terminal in `deps`. */
-export function createAnsibleCommand(deps: AnsibleDeps = {}): Command {
+export function createAnsibleCommand(deps: PlaybookDeps = {}): Command {
   const bin = `${manifest.bin} ansible`;
   return {
     name: "ansible",
@@ -876,6 +1282,24 @@ export function createAnsibleCommand(deps: AnsibleDeps = {}): Command {
       groupCommand(deps),
       varCommand(deps),
       secretCommand(deps),
+      playbookCommand(deps),
+      {
+        name: "adhoc",
+        description: "Run an Ansible module on a host pattern with plan, confirmation and history.",
+        arguments: [{ name: "target", description: "Machine or group pattern, such as all, web or web-01.", required: true }],
+        options: [
+          { name: "--module", aliases: ["-m"], description: `Ansible module to run (default ${DEFAULT_ADHOC_MODULE}).`, argument: { name: "module" } },
+          { name: "--args", aliases: ["-a"], description: "Arguments passed to the module. Secrets are refused.", argument: { name: "args" } },
+          ...TARGET_OPTIONS,
+          { name: "--timeout", description: `Timeout in seconds (default ${DEFAULT_TIMEOUT_SECONDS}, max ${MAX_TIMEOUT_SECONDS}).`, argument: { name: "seconds" } },
+          DRY_RUN_OPTION,
+          YES_OPTION,
+        ],
+        exitCodes: PLAYBOOK_CODES,
+        examples: [`${bin} adhoc web --args uptime --dry-run`, `${bin} adhoc web --args uptime --yes`, `${bin} adhoc web --module service --args "name=nginx state=restarted" --yes`],
+        run: (ctx) => runAdhocCommand(ctx, deps),
+      },
+      historyCommand(deps),
       {
         name: "ping",
         description: "Test the connection with the machines, each with its state and reason.",

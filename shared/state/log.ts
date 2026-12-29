@@ -23,6 +23,13 @@ export interface LogEvent {
   status: EventStatus;
   durationMs?: number;
   message?: string;
+  /** Optional Ansible execution fields (spec 0110). */
+  host?: string;
+  task?: string;
+  hostStatus?: "ok" | "changed" | "failed" | "unreachable" | "skipped";
+  play?: string;
+  changed?: boolean;
+  diff?: unknown;
 }
 
 /** Environment variables whose values must never reach a log. */

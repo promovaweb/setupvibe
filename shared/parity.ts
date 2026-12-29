@@ -122,6 +122,16 @@ export const ANSIBLE_SURFACES: readonly AnsibleSurface[] = Object.freeze([
   { command: "key export", label: "export key", key: "s", web: "POST /api/v1/ansible/projects/:project/keys/:environment/export", mcpReason: NO_KEY },
   { command: "key import", label: "import key", key: "i", web: "POST /api/v1/ansible/projects/:project/keys/:environment/import", mcpReason: NO_KEY },
   { command: "key remove", label: "remove key", key: "d", web: "operation", mcpReason: NO_KEY },
+  { command: "playbook list", label: "playbooks", web: `${ANSIBLE_READ}/:project/playbooks`, mcp: "ansible_projects playbooks", changes: false },
+  { command: "playbook show", label: "one playbook", key: "enter", web: `${ANSIBLE_READ}/:project/playbooks/detail`, mcp: "ansible_projects playbook", changes: false },
+  { command: "playbook syntax", label: "check syntax", key: "v", web: "operation", mcp: "ansible_action playbook syntax", changes: false },
+  { command: "playbook simulate", label: "simulate playbook", key: "s", web: "operation", mcp: "ansible_action playbook simulate", changes: false },
+  { command: "playbook run", label: "run playbook", key: "r", web: "operation", mcp: "ansible_action playbook run", required: YES },
+  { command: "playbook retry", label: "retry failed machines", key: "r", web: "operation", mcp: "ansible_action playbook retry", required: YES },
+  { command: "playbook cancel", label: "cancel execution", key: "c", web: "operation", mcp: "ansible_action playbook cancel" },
+  { command: "adhoc", label: "ad-hoc command", key: "a", web: "operation", mcp: "ansible_action adhoc run", required: YES },
+  { command: "history list", label: "history", web: `${ANSIBLE_READ}/:project/runs`, mcp: "ansible_projects runs", changes: false },
+  { command: "history show", label: "one execution", key: "enter", web: `${ANSIBLE_READ}/:project/runs/:id`, mcp: "ansible_projects run", changes: false },
 ]);
 
 /** The actions of the Ansible module, from the table above. */

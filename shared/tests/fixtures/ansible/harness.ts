@@ -20,6 +20,7 @@ import type { Command, Result } from "../../../core/cli/registry";
 import { setCredential } from "../../../core/config/credentials";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE } from "../../../core/config/paths";
 import { keyCredentialName, type AnsibleCall, type AnsibleDeps } from "../../../ansible/run";
+import type { PlaybookDeps } from "../../../ansible/playbooks";
 import type { Executor } from "../../../service/api/runtime";
 
 export const KEY = "lab-key-0000";
@@ -149,7 +150,7 @@ export class Lab {
   }
 
   /** What a command receives in the place of the machine, for the routes and the tools too. */
-  deps(extra: AnsibleDeps = {}): AnsibleDeps {
+  deps(extra: PlaybookDeps = {}): PlaybookDeps {
     return {
       which: (program) => (this.missing ? null : `/usr/bin/${program}`),
       exec: async (call) => {
@@ -197,7 +198,7 @@ export class Lab {
   });
 
   /** Runs one `ansible` command in process, as the CLI does. */
-  async run(path: string, args: string[] = [], options: Record<string, string | boolean> = {}, extra: { deps?: AnsibleDeps; edition?: EditionId; missing?: boolean; stdin?: string; json?: boolean } = {}) {
+  async run(path: string, args: string[] = [], options: Record<string, string | boolean> = {}, extra: { deps?: PlaybookDeps; edition?: EditionId; missing?: boolean; stdin?: string; json?: boolean } = {}) {
     const printed: string[] = [];
     const deps = this.deps({ ...(extra.missing ? { which: () => null } : {}), readStdin: async () => extra.stdin ?? "", ...extra.deps });
     const id = extra.edition ?? "linux";
