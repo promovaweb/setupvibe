@@ -38,6 +38,8 @@ import { manifest } from "../../../core/app/manifest.ts";
 import { DockerSwarmError, getNodeDetail, getSwarmJoinInfo, listNodes } from "../../../docker/nodes.ts";
 import { getConfigDetail, getNetworkDetail, getSecretDetail, getVolumeDetail, listConfigs, listSecrets, MAX_SWARM_OBJECT_BYTES, validateLabelsRecord, validateSwarmObjectName } from "../../../docker/swarm-objects.ts";
 import { Answer, type ApiInput } from "../runtime.ts";
+import type { LogStreamKind } from "../../../docker/logs.ts";
+import { DockerLogHistoryError, iterateLogHistoryExport, listLogHistorySources, MAX_HISTORY_READ_LIMIT, parseTimeBound, readLogHistory, SENSITIVE_DATA_WARNING, showLogHistorySource, validateDay, validateKind, validateStream } from "../../../docker/log-history.ts";
 
 /** What the reads need from the runtime: the API passes its own, the docker commands a local one. */
 export type DockerReadRuntime = Pick<ApiRuntime, "db" | "docker" | "dockerEnabled">;
@@ -449,6 +451,189 @@ async function createSwarmObject(kind: "secret" | "config", { ctx, runtime }: Ap
   throw new ApiError("cli_error", message, code ? { code } : undefined, {}, 502);
 }
 
+/** Turns a failure of the log history into the answer of the API; no message has a line of the history. */
+function asHistoryApiError(error: unknown, cursorSent: boolean): never {
+  if (error instanceof DockerLogHistoryError) {
+    if (error.code === "not_found") throw apiError("not_found", error.message);
+    // Every other field was checked before: what the core still refuses is the cursor, said without repeating it.
+    if (error.code === "invalid_argument" && cursorSent) throw apiError("invalid_argument", "The cursor is not one this API answered: start again without it.", { field: "cursor" });
+    if (error.code === "invalid_argument") throw apiError("invalid_argument", error.message);
+    throw new ApiError("history_unreadable", "The saved log history could not be read.", { cause: error.code }, {}, 500);
+  }
+  throw error;
+}
+
+/** Filters of a history read, checked one by one so a refusal names its field (spec 0115, AC-014). */
+interface HistoryRequest {
+  kind: LogTargetKind;
+  ref: string;
+  filters: { from?: string; to?: string; day?: string; query?: string; stream?: LogStreamKind };
+  limit?: number;
+  cursor?: string;
+}
+
+const HISTORY_QUERY_MAX = 512;
+
+function historyRequest(runtime: DockerReadRuntime, params: Record<string, string>, query: Record<string, unknown>, paged: boolean): HistoryRequest {
+  if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+  const field = <T>(name: string, check: () => T): T => {
+    try {
+      return check();
+    } catch (error) {
+      if (error instanceof DockerLogHistoryError) throw apiError("invalid_argument", error.message, { field: name });
+      throw error;
+    }
+  };
+  const text = (name: string) => (typeof query[name] === "string" && (query[name] as string).trim() ? (query[name] as string).trim() : undefined);
+  const kind = field("kind", () => validateKind(params.kind ?? ""));
+  const ref = params.ref ?? "";
+  const filters: HistoryRequest["filters"] = {};
+  const day = text("day");
+  if (day) filters.day = field("day", () => validateDay(day));
+  const from = text("from");
+  const to = text("to");
+  const fromTs = from ? field("from", () => parseTimeBound(from)) : undefined;
+  const toTs = to ? field("to", () => parseTimeBound(to)) : undefined;
+  if (fromTs && toTs && fromTs > toTs) throw apiError("invalid_argument", "The start of the period is after its end.", { field: "from" });
+  if (from) filters.from = from;
+  if (to) filters.to = to;
+  const stream = text("stream");
+  if (stream) filters.stream = field("stream", () => validateStream(stream));
+  const search = text("query");
+  if (search && search.length > HISTORY_QUERY_MAX) throw apiError("invalid_argument", `The text to find has at most ${HISTORY_QUERY_MAX} characters.`, { field: "query" });
+  if (search) filters.query = search;
+  const out: HistoryRequest = { kind, ref, filters };
+  if (paged) {
+    const limit = text("limit");
+    if (limit !== undefined) {
+      const n = /^\d{1,6}$/.test(limit) ? Number(limit) : Number.NaN;
+      if (!(n >= 1 && n <= MAX_HISTORY_READ_LIMIT)) throw apiError("invalid_argument", `limit is a whole number from 1 to ${MAX_HISTORY_READ_LIMIT}.`, { field: "limit", max: MAX_HISTORY_READ_LIMIT });
+      out.limit = n;
+    }
+    const cursor = text("cursor");
+    if (cursor) {
+      if (cursor.length > 256 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw apiError("invalid_argument", "The cursor is not one this API answered: start again without it.", { field: "cursor" });
+      out.cursor = cursor;
+    }
+  }
+  return out;
+}
+
+/** Sources with the history on or off, totals and the global cap (`docker logs history sources --json`). */
+export function dockerLogHistorySources(runtime: DockerReadRuntime) {
+  if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+  return listLogHistorySources(runtime.db());
+}
+
+/** One source with its days and gaps (`docker logs history show --json`). */
+export function dockerLogHistorySource(runtime: DockerReadRuntime, params: Record<string, string>) {
+  const { kind, ref } = historyRequest(runtime, params, {}, false);
+  try {
+    return showLogHistorySource(runtime.db(), kind, ref);
+  } catch (error) {
+    asHistoryApiError(error, false);
+  }
+}
+
+/** One page of saved lines (`docker logs history read --json`). */
+export function dockerLogHistoryEntries(runtime: DockerReadRuntime, params: Record<string, string>, query: Record<string, unknown>) {
+  const request = historyRequest(runtime, params, query, true);
+  try {
+    return readLogHistory(runtime.db(), request.kind, request.ref, { ...request.filters, limit: request.limit, cursor: request.cursor });
+  } catch (error) {
+    asHistoryApiError(error, request.cursor !== undefined);
+  }
+}
+
+/** A name for `Content-Disposition` with only letters, digits, `.`, `_` and `-`. */
+export function historyFileName(kind: string, sourceKey: string, day?: string): string {
+  const safe = sourceKey.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/\.{2,}/g, "_").replace(/^[._-]+/, "").slice(0, 80) || "source";
+  return `setupvibe-logs-${kind}-${safe}${day ? `-${day}` : ""}.log`;
+}
+
+/** Lines handed to the client in one piece of the download. */
+const DOWNLOAD_BATCH_LINES = 256;
+
+/**
+ * The cut of the history as plain text, one line at a time from the files
+ * (spec 0115, FR-006 and NFR-004). The days are read from the database before
+ * the first byte, so the stream holds only the file it is reading; it pulls
+ * the next piece only when the client takes the last one, and closes the file
+ * when the client goes away.
+ */
+export function dockerLogHistoryDownload(ctx: ApiInput["ctx"], runtime: DockerReadRuntime, params: Record<string, string>, query: Record<string, unknown>): Response {
+  const request = historyRequest(runtime, params, query, false);
+  let lines: Generator<string>;
+  let first: IteratorResult<string>;
+  let sourceKey: string;
+  try {
+    sourceKey = showLogHistorySource(runtime.db(), request.kind, request.ref).source.source_key;
+    lines = iterateLogHistoryExport(runtime.db(), request.kind, request.ref, request.filters);
+    first = lines.next();
+  } catch (error) {
+    asHistoryApiError(error, false);
+  }
+  ctx.server?.timeout(ctx.request, 0);
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    lines.return(undefined);
+  };
+  ctx.request.signal.addEventListener("abort", close, { once: true });
+  const encoder = new TextEncoder();
+  let pending: IteratorResult<string> | undefined = first;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (closed) return;
+      try {
+        let piece = "";
+        for (let i = 0; i < DOWNLOAD_BATCH_LINES; i++) {
+          const next = pending ?? lines.next();
+          pending = undefined;
+          if (next.done) {
+            close();
+            break;
+          }
+          piece += `${next.value}\n`;
+        }
+        if (piece) controller.enqueue(encoder.encode(piece));
+        if (closed) controller.close();
+      } catch {
+        close();
+        controller.error(new Error("The saved log history could not be read."));
+      }
+    },
+    cancel() {
+      close();
+    },
+  }, { highWaterMark: 0 });
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${historyFileName(request.kind, sourceKey, request.filters.day)}"`,
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-SetupVibe-Warning": SENSITIVE_DATA_WARNING,
+    },
+  });
+}
+
+const historyFilters = {
+  from: z.string().optional().describe("Start of the period: ISO 8601, Unix seconds or a duration back from now (10m, 2h, 1d)."),
+  to: z.string().optional().describe("End of the period, in the same forms as from."),
+  day: z.string().optional().describe("One UTC day, YYYY-MM-DD."),
+  query: z.string().optional().describe(`Text to find in the line or in the task name, without case (at most ${HISTORY_QUERY_MAX} characters).`),
+  stream: z.string().optional().describe("Output: stdout, stderr or tty."),
+};
+const historyPageQuery = z.object({
+  ...historyFilters,
+  limit: z.string().optional().describe(`Lines in the page, 1 to ${MAX_HISTORY_READ_LIMIT}; 200 by default.`),
+  cursor: z.string().optional().describe("Opaque cursor of the next page, as next_cursor answered it."),
+});
+const historyErrors = [400, 403, 404, 500];
+
 const swarmRead200 = z.record(z.string(), z.unknown());
 const swarmErrors = [400, 403, 404, 502, 503];
 const swarmCreateErrors = [400, 401, 403, 409, 502];
@@ -596,6 +781,11 @@ export const dockerRoutes: ApiRoute[] = [
   },
   { method: "POST", path: "/api/v1/docker/secrets", summary: "Create a Swarm secret from a signed-in session; the value goes to the stdin of `docker secret create` and nowhere else.", tag: "docker", body: secretBody, success: 201, data: swarmRead200, errors: swarmCreateErrors, handler: (input) => createSwarmObject("secret", input) },
   { method: "POST", path: "/api/v1/docker/configs", summary: "Create a Swarm config from a signed-in session; the content goes to the stdin of `docker config create` and is not stored.", tag: "docker", body: configBody, success: 201, data: swarmRead200, errors: swarmCreateErrors, handler: (input) => createSwarmObject("config", input) },
+  // Spec 0115: the local history of the logs. Turning it on and off and clearing it are operations of the catalog.
+  { method: "GET", path: "/api/v1/docker/logs/history", summary: "Sources of the local log history with retention, lines, size, the global cap and the warning that logs may hold sensitive data.", tag: "docker", data: swarmRead200, errors: [403, 500], handler: ({ runtime }) => dockerLogHistorySources(runtime) },
+  { method: "GET", path: "/api/v1/docker/logs/history/:kind/:ref", summary: "One source of the log history with its days, gaps and the warning.", tag: "docker", data: swarmRead200, errors: historyErrors, handler: ({ runtime, params }) => dockerLogHistorySource(runtime, params) },
+  { method: "GET", path: "/api/v1/docker/logs/history/:kind/:ref/entries", summary: "One page of the saved lines of a source, filtered by period, text and output, with the cursor of the next page.", tag: "docker", query: historyPageQuery, data: swarmRead200, errors: historyErrors, handler: ({ runtime, params, query }) => dockerLogHistoryEntries(runtime, params, query) },
+  { method: "GET", path: "/api/v1/docker/logs/history/:kind/:ref/download", summary: "The filtered cut of the saved lines as a plain text attachment, sent in pieces.", tag: "docker", query: z.object(historyFilters), raw: "text/plain", errors: historyErrors, handler: ({ ctx, runtime, params, query }) => dockerLogHistoryDownload(ctx, runtime, params, query) },
   {
     method: "GET",
     path: "/api/v1/docker/logs",

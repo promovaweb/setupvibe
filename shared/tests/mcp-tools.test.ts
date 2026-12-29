@@ -176,7 +176,7 @@ describe("tool handlers (task 16)", () => {
     expect(Object.keys(handlers).sort()).toEqual([
       "ansible_action", "ansible_projects", "bundle_install", "bundles", "check",
       "docker_container_remove", "docker_container_restart", "docker_container_start", "docker_container_stop", "docker_containers",
-      "docker_image_remove", "docker_images", "docker_info", "docker_logs",
+      "docker_image_remove", "docker_images", "docker_info", "docker_log_history_enable", "docker_log_history_read", "docker_log_history_sources", "docker_logs",
       "docker_network_remove", "docker_networks",
       "docker_service_remove", "docker_service_restart", "docker_service_scale", "docker_services",
       "docker_stack_adopt", "docker_stack_candidates", "docker_stack_deploy", "docker_stack_graph", "docker_stack_release", "docker_stack_remove", "docker_stack_save", "docker_stack_show", "docker_stacks",
@@ -211,7 +211,8 @@ describe("tool handlers (task 16)", () => {
     // Spec 0107: 1 more, for the history of use, which only reads.
     // Spec 0108: 2 more, for the reads and the changes of the pools, the tags and the groups, without what takes several machines down.
     // Spec 0109: 2 more, for the reads and the changes of the Ansible projects.
-    expect(catalog.tools.length).toBe(106);
+    // Spec 0115: 3 more, for the sources, the read and turning on the local log history, without turning it off or clearing it.
+    expect(catalog.tools.length).toBe(109);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

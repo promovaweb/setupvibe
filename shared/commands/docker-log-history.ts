@@ -113,6 +113,8 @@ async function confirmYes(ctx: Context, prompt: string, what: string): Promise<R
 }
 
 async function runSources(): Promise<Result> {
+  // The saved lines need the same access as the live logs (spec 0115, NFR-001).
+  requireDockerAccess();
   return withHistoryDb((db) => {
     const data = listLogHistorySources(db);
     const rows = data.sources.map((s) => [
@@ -136,6 +138,7 @@ async function runSources(): Promise<Result> {
 async function runShow(ctx: Context): Promise<Result> {
   const [rawKind, ref] = ctx.args;
   if (!rawKind || !ref) throw error.usage("Give the target kind (container or service) and its id or name.");
+  requireDockerAccess();
   try {
     const kind = validateKind(rawKind);
     return withHistoryDb((db) => {
@@ -305,6 +308,7 @@ async function runDisable(ctx: Context): Promise<Result> {
 async function runRead(ctx: Context): Promise<Result> {
   const [rawKind, ref] = ctx.args;
   if (!rawKind || !ref) throw error.usage("Give the target kind (container or service) and its id or name.");
+  requireDockerAccess();
   try {
     const kind = validateKind(rawKind);
     const streamRaw = parseStringOption(ctx.options.stream);
@@ -340,6 +344,7 @@ async function runRead(ctx: Context): Promise<Result> {
 async function runExport(ctx: Context): Promise<Result> {
   const [rawKind, ref] = ctx.args;
   if (!rawKind || !ref) throw error.usage("Give the target kind (container or service) and its id or name.");
+  requireDockerAccess();
   try {
     const kind = validateKind(rawKind);
     const streamRaw = parseStringOption(ctx.options.stream);

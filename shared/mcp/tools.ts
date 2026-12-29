@@ -75,6 +75,7 @@ import { REVIOS_ID, REVIOS_URLS } from "../windows/revios.ts";
 /** Why the install tool of the MCP refuses ReviOS (spec 0116). */
 export const REVIOS_MCP_REFUSAL = "revios is downloaded and opened only by the CLI or the TUI, after its warning and the typed REVIOS confirmation; the MCP only reads its state with windows_revios_status.";
 import { registerTailscaleManage } from "./tailscale-manage.ts";
+import { registerDockerLogHistoryTools } from "./docker-log-history.ts";
 import { registerDockerSwarmTools } from "./docker-swarm.ts";
 import { managedRead } from "../tailscale/manage.ts";
 import { migrationStatus } from "../legacy/migration.ts";
@@ -314,6 +315,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   registerTailscaleManage({ server, catalog, defaultEdition }, runCli, mcpEdition);
   // Spec 0114: the two tools of the Swarm resources, in the modes all and actions.
   registerDockerSwarmTools({ server, catalog, defaultEdition }, runCli, mcpEdition, options.docker ?? "all");
+  // Spec 0115: the three tools of the local log history, in the modes all and actions.
+  registerDockerLogHistoryTools({ server, catalog, defaultEdition }, runCli, mcpEdition, options.docker ?? "all");
 
   command({
     name: "system", path: ["system"], title: "Detected system",

@@ -79,6 +79,18 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "docker_swarm_action",
     },
     {
+      "description": "Lists the containers and Swarm services whose logs are saved locally, with retention, lines, size, the last collection and the global cap; with kind and ref, one source with its days and the gaps where the Engine had already dropped lines. Saved logs may hold sensitive data.",
+      "name": "docker_log_history_sources",
+    },
+    {
+      "description": "Reads saved log lines of one source, oldest first: filter by period (from, to or day), text and output, at most 1000 lines per call (200 by default), with next_cursor for the next page and the gaps of the period. Saved logs may hold sensitive data: show only what the user asked for.",
+      "name": "docker_log_history_read",
+    },
+    {
+      "description": "Turns on the local log history of a container or a Swarm service, or changes its retention (1 to 90 days, 7 by default). Returns the plan by default, with the retention, the global cap and the warning that saved logs may hold sensitive data; the change needs dry_run: false and confirm: true. Turning it off and clearing it are not in the MCP. It stops or erases the history a person relies on to look into a failure, and an agent cannot bring it back: a person does it in the CLI, in the TUI or in the web interface.",
+      "name": "docker_log_history_enable",
+    },
+    {
       "description": "Detected system, version, architecture, WSL, headless and public IP flags, and the machine variant.",
       "name": "system",
     },

@@ -217,6 +217,44 @@ export const SWARM_SURFACES: readonly SwarmSurface[] = Object.freeze([
   { command: "config create", key: "n", label: "create config", web: "POST /api/v1/docker/configs", mcp: "docker_swarm_action config create" },
   { command: "config remove", key: "x", label: "remove config", web: "operation", mcpReason: "A service may still need the config after it is gone: a person removes it in the CLI, in the TUI or in the web interface." },
 ]);
+/** Where a command of the Docker log history is outside the CLI (spec 0115, FR-006 to FR-009). */
+interface LogHistorySurface {
+  /** Words after `docker`. */
+  command: string;
+  /** Key of the TUI, in the history screen of the Docker tab; none where the TUI does not have it. */
+  key?: string;
+  label: string;
+  /** Route of the API, or `operation` for the ones of the catalog. */
+  web: string;
+  /** Name of the MCP tool. */
+  mcp?: string;
+  /** Why the MCP does not have it (DEC-006). */
+  mcpReason?: string;
+  /** Why the TUI does not have it. */
+  tuiReason?: string;
+}
+
+const HISTORY_READ = "GET /api/v1/docker/logs/history";
+/** Why the MCP leaves turning the history off and clearing it to a person (spec 0115, DEC-006). */
+const HISTORY_PERSON = "It stops or erases the history a person relies on to look into a failure, and an agent cannot bring it back: a person does it in the CLI, in the TUI or in the web interface.";
+
+/**
+ * Every command of the Docker log history of spec 0115 and its place in the
+ * TUI, the web and the MCP. The rows of the parity table and
+ * `logHistorySurfaces` come from here.
+ */
+export const LOG_HISTORY_SURFACES: readonly LogHistorySurface[] = Object.freeze([
+  { command: "sources", key: "H", label: "log history sources", web: HISTORY_READ, mcp: "docker_log_history_sources" },
+  { command: "show", key: "enter", label: "log history source", web: `${HISTORY_READ}/:kind/:ref`, mcp: "docker_log_history_sources" },
+  { command: "read", key: "enter", label: "log history lines", web: `${HISTORY_READ}/:kind/:ref/entries`, mcp: "docker_log_history_read" },
+  { command: "export", label: "download log history", web: `${HISTORY_READ}/:kind/:ref/download`, mcpReason: "An agent reads the history in pages with docker_log_history_read; the whole cut as a file is a download for a person in the CLI or in the web interface.", tuiReason: "The TUI pages the lines; the cut as a file comes from the CLI or the web interface." },
+  { command: "enable", key: "e", label: "turn on log history", web: "operation", mcp: "docker_log_history_enable" },
+  { command: "disable", key: "d", label: "turn off log history", web: "operation", mcpReason: HISTORY_PERSON },
+  { command: "clear", key: "x", label: "clear log history", web: "operation", mcpReason: HISTORY_PERSON },
+]);
+/** History commands that take `--yes` when the web runs them; `clear` has no prompt, only `--confirm-name`. */
+const HISTORY_NO_YES: readonly string[] = Object.freeze(["clear"]);
+
 /** Swarm commands that take `--yes` when the web runs them; `node remove` has no prompt, only `--confirm-name`. */
 const SWARM_NO_YES: readonly string[] = Object.freeze(["node remove"]);
 
@@ -415,6 +453,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       ...SWARM_SURFACES.filter((s) => s.web.startsWith("GET ")).map((s) => read(s.label, s.key, s.web)),
       ...SWARM_SURFACES.filter((s) => s.web === "operation").map((s) => op(s.label, s.key, ["docker", ...s.command.split(" ")], SWARM_NO_YES.includes(s.command) ? {} : { required: ["--yes"] })),
       ...SWARM_SURFACES.filter((s) => s.web.startsWith("POST ")).map((s): ParityAction => ({ label: s.label, key: s.key, command: ["docker", ...s.command.split(" ")], route: s.web, changes: true })),
+      // Spec 0115: the local history of the logs. LOG_HISTORY_SURFACES has the key of the TUI, the route or the operation and the tool of each one.
+      ...LOG_HISTORY_SURFACES.filter((s) => s.web.startsWith("GET ")).map((s) => read(s.label, s.key, s.web)),
+      ...LOG_HISTORY_SURFACES.filter((s) => s.web === "operation").map((s) => op(s.label, s.key, ["docker", "logs", "history", s.command], HISTORY_NO_YES.includes(s.command) ? {} : { required: ["--yes"] })),
       op("install Docker", undefined, ["install"]),
     ],
   },
@@ -746,6 +787,27 @@ export function swarmSurfaces(edition: EditionId): Array<{ command: string; surf
       cli: { at: `docker ${command}` },
       tui: { at: `docker [${key}]`, owner: SWARM_LATER },
       web: { at: web === "operation" ? `operation docker ${command}` : web, owner: SWARM_LATER },
+      mcp: mcp ? { at: mcp } : { reason: mcpReason! },
+    },
+  }));
+}
+
+/** The TUI screen and the web pages of the log history come in the batches 3 and 4 of spec 0115. */
+const HISTORY_LATER = "SPEC-0115";
+
+/**
+ * Where each command of the Docker log history is in the four surfaces of an
+ * edition (spec 0115, AC-017 and NFR-005), with the reason of each absence.
+ * Empty in the editions without the service.
+ */
+export function logHistorySurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
+  if (!PARITY_EDITIONS.includes(edition)) return [];
+  return LOG_HISTORY_SURFACES.map(({ command, key, web, mcp, mcpReason, tuiReason }) => ({
+    command: `logs history ${command}`,
+    surfaces: {
+      cli: { at: `docker logs history ${command}` },
+      tui: key ? { at: `docker [H] [${key}]`, owner: HISTORY_LATER } : { reason: tuiReason! },
+      web: { at: web === "operation" ? `operation docker logs history ${command}` : web, owner: HISTORY_LATER },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

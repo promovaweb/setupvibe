@@ -142,6 +142,10 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/docker/configs/{id}": "Read one Swarm config with its content",
   "POST /api/v1/docker/secrets": "Create a Swarm secret from a signed-in session",
   "POST /api/v1/docker/configs": "Create a Swarm config from a signed-in session",
+  "GET /api/v1/docker/logs/history": "List the sources of the local log history",
+  "GET /api/v1/docker/logs/history/{kind}/{ref}": "Read one source of the log history with its days and gaps",
+  "GET /api/v1/docker/logs/history/{kind}/{ref}/entries": "Read one page of the saved log lines of a source",
+  "GET /api/v1/docker/logs/history/{kind}/{ref}/download": "Download the filtered saved log lines as plain text",
   "GET /api/v1/proxmox": "Read every Proxmox connection with its resources",
   "GET /api/v1/proxmox/{connection}/guests/{vmid}": "Read one Proxmox VM or container",
   "GET /api/v1/proxmox/{connection}/guests/{vmid}/snapshots": "List the snapshots of a Proxmox VM or container",
@@ -361,6 +365,10 @@ const MORE: Record<string, string> = {
   "DELETE /api/v1/operations/{id}": "Sends SIGINT to the command of the running operation and waits up to 5 seconds for it to end.",
   "GET /api/v1/events": "The stream sends `event: <topic>` lines with JSON data; pick the topics with `?topics=stats,docker`.",
   "GET /api/v1/docker/logs": "Returns the trailing lines (`tail`, default 200, max 5000) of a container or Swarm service with `stream` (`stdout`, `stderr`, `tty`), optional `ts`, and `task`/`node` for Swarm services. Lines longer than 16 KiB are truncated.",
+  "GET /api/v1/docker/logs/history": "Returns the data of `docker logs history sources --json`: each source with `kind`, `source_key`, `enabled`, `retention_days`, lines, bytes, days, the last collection and the last error, the total, `max_mb` and `max_bytes` of `service.docker_logs_max_mb`, and `sensitive_data_warning`. Needs the Docker access on, as the live logs (403 `docker_disabled`). Turning a source on and off and clearing it go through `POST /api/v1/operations` with `docker logs history enable`, `disable` and `clear` (the last one takes `confirm-name` equal to the source name, checked by the command).",
+  "GET /api/v1/docker/logs/history/{kind}/{ref}": "Returns the data of `docker logs history show <kind> <ref> --json`: the source, its `days` (`day`, lines, bytes, first and last timestamp) and its `gaps` (`from_ts`, `to_ts`, `reason`), with the warning. `kind` is `container` or `service` (400 `invalid_argument` with `details.field` otherwise); a source without history answers 404 `not_found`.",
+  "GET /api/v1/docker/logs/history/{kind}/{ref}/entries": "Returns the data of `docker logs history read --json`: `entries` (`ts`, `stream`, `line`, and for a Swarm service `task`, `task_id` and `node`), `next_cursor` (null on the last page), the `gaps` of the period, `corrupt_lines` and the warning. `limit` goes from 1 to 5000 (200 by default). A wrong `from`, `to`, `day`, `stream`, `query`, `limit` or `cursor` answers 400 `invalid_argument` with `details.field`; the cursor is opaque, and one that was changed is refused without being repeated. The lines may hold sensitive data: they never go to the log of the service, the audit or an error message.",
+  "GET /api/v1/docker/logs/history/{kind}/{ref}/download": "Answers `text/plain; charset=utf-8` as an attachment (`Content-Disposition` with a name of letters, digits, `.`, `_` and `-`), one line per entry: `<ts> [<stream>] [<task>@<node>] <line>`, empty when nothing matches. Takes the filters of `entries` without `limit` and `cursor`. The text is read from the files in pieces as the client takes it and stops when the client goes away. The header `X-SetupVibe-Warning` carries the warning about sensitive data.",
   "GET /api/v1/docker/logs/stream": "Streams `event: line` JSON frames and a final `event: end` when the target stops or vanishes. At most 4 streams may stay open per session (429 `too_many_streams`).",
   "GET /api/v1/docker/stacks": "Lists active Swarm stacks (grouped by `com.docker.stack.namespace`) merged with `managed_stacks` in `service.db`, including source path, SHA-256, deploy timestamp and drift status. Answers 409 `swarm_inactive` outside a Swarm manager.",
   "GET /api/v1/docker/stacks/candidates": "Scans `docker.stackSearchPaths` (depth 3, 5 s budget) for Compose YAML files matching running Swarm services and returns up to 5 ranked candidates per stack.",
@@ -427,6 +435,9 @@ const RESPONSE_EXAMPLES: Record<string, unknown> = {
 /** Secret-free request body examples for operations. */
 const REQUEST_EXAMPLES: Record<string, Record<string, { summary: string; value: unknown }>> = {
   "POST /api/v1/operations": {
+    dockerLogHistoryEnable: { summary: "Plan keeping the log history of a Swarm service for 14 days", value: { command: ["docker", "logs", "history", "enable"], args: ["service", "app_web"], options: { "retention-days": 14 }, dry_run: true } },
+    dockerLogHistoryDisable: { summary: "Plan turning the log history of a container off; the saved files stay", value: { command: ["docker", "logs", "history", "disable"], args: ["container", "web-1"], dry_run: true } },
+    dockerLogHistoryClear: { summary: "Clear the log history of a source: the name of the source, typed again", value: { command: ["docker", "logs", "history", "clear"], args: ["service", "app_web"], options: { "confirm-name": "app_web" }, confirm: true, plan_id: "01a2c0fb-d8fe-738a-94e4-8f4b2671f7ec" } },
     proxmoxPoolCreate: { summary: "Plan creating a Proxmox resource pool", value: { command: ["proxmox", "pool", "create"], args: ["producao"], options: { connection: "casa", comment: "Clientes" }, dry_run: true } },
     proxmoxTagAdd: { summary: "Plan putting a tag on the guests of a pool", value: { command: ["proxmox", "tag", "add"], args: ["web"], options: { connection: "casa", pool: "producao" }, dry_run: true } },
     proxmoxBulkStart: { summary: "Plan starting every guest with two tags, three at a time", value: { command: ["proxmox", "bulk", "start"], options: { connection: "casa", tag: ["web", "prod"], parallel: 3 }, dry_run: true } },
@@ -464,6 +475,8 @@ function operation(route: ApiRoute) {
   const responseExample = RESPONSE_EXAMPLES[key];
   const content = route.raw === "text/event-stream"
     ? { "text/event-stream": { schema: { type: "string", description: "Server-sent events." } } }
+    : route.raw === "text/plain"
+    ? { "text/plain": { schema: { type: "string", description: "Plain text in UTF-8, one line per entry, sent in pieces." } } }
     : { "application/json": { schema: { type: "object", required: ["ok", "data"], properties: { ok: { const: true }, data: route.data ? json(route.data) : { type: "object", additionalProperties: true } } }, ...(responseExample !== undefined ? { example: responseExample } : {}) } };
   const responses: Record<string, unknown> = { [success]: { description: "Success", content } };
   if (route.method === "POST" && route.path === "/api/v1/operations") responses["202"] = { description: "Run started", content };

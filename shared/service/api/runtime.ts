@@ -101,7 +101,7 @@ export interface ApiRoute {
   /** Success status. Default 200. */
   success?: 200 | 201 | 202;
   /** Response outside the envelope: the media type of the success answer. */
-  raw?: "application/json" | "text/event-stream";
+  raw?: "application/json" | "text/event-stream" | "text/plain";
   /** Error statuses the route answers besides the guard ones, for the OpenAPI document. */
   errors?: number[];
   handler(input: ApiInput): unknown;

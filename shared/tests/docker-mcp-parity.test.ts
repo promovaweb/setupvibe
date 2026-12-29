@@ -20,7 +20,7 @@ import { HOME_VARIABLE } from "../core/config/paths";
 import { buildServer } from "../core/mcp/server";
 import { registerSetupVibeTools } from "../mcp/tools";
 import { openServiceDb } from "../service/db";
-import { SWARM_SURFACES } from "../parity";
+import { LOG_HISTORY_SURFACES, SWARM_SURFACES } from "../parity";
 
 const EXPECTED_DOCKER_TOOLS = [
   "docker_info",
@@ -52,6 +52,10 @@ const EXPECTED_DOCKER_TOOLS = [
   // Spec 0114: the 22 commands of the Swarm resources are in two grouped tools (SWARM_SURFACES).
   "docker_swarm",
   "docker_swarm_action",
+  // Spec 0115: the seven commands of the log history are in three tools (LOG_HISTORY_SURFACES); turning it off and clearing it are left to a person.
+  "docker_log_history_sources",
+  "docker_log_history_read",
+  "docker_log_history_enable",
 ] as const;
 
 const EXPECTED_STACK_TOOLS = [
@@ -239,8 +243,9 @@ describe("Docker MCP parity", () => {
 
     const commands = registeredDockerCommands();
     // The Swarm resources of spec 0114 are grouped: each command has its place in docker_swarm or docker_swarm_action, or the reason, in SWARM_SURFACES.
-    const grouped = new Set(SWARM_SURFACES.map((s) => `docker ${s.command}`));
-    const expectedFromCommands = [...commands.filter((c) => !grouped.has(c)).map((c) => c.replace(/\s+/g, "_")), "docker_swarm", "docker_swarm_action"].sort();
+    const grouped = new Set([...SWARM_SURFACES.map((s) => `docker ${s.command}`), ...LOG_HISTORY_SURFACES.map((s) => `docker logs history ${s.command}`)]);
+    const historyTools = [...new Set(LOG_HISTORY_SURFACES.flatMap((s) => (s.mcp ? [s.mcp] : [])))];
+    const expectedFromCommands = [...commands.filter((c) => !grouped.has(c)).map((c) => c.replace(/\s+/g, "_")), "docker_swarm", "docker_swarm_action", ...historyTools].sort();
     expect(dockerTools).toEqual(expectedFromCommands);
 
     const socket = join(dir, "docker.sock");
