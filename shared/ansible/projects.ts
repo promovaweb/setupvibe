@@ -269,7 +269,7 @@ export function resolveEnvironment(project: AnsibleProject, name: string | undef
     return found;
   }
   if (!environments.length) throw error.notFound(`The project ${project.name} has no inventory: create inventory/<environment>/hosts.yml.`, { project: project.name });
-  if (environments.length > 1) throw error.usage(`Choose the environment with --env <name>: ${names.join(", ")}.`, { environments: names });
+  if (environments.length > 1) throw error.usage(`Choose the environment with --env <name>: ${names.join(", ")}.`, { project: project.name, environments: names });
   return environments[0]!;
 }
 

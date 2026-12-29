@@ -472,6 +472,118 @@
       "actions": []
     },
     {
+      "path": "/machines",
+      "page": "machines-index",
+      "data": "machines.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/keys",
+      "page": "machines-keys",
+      "data": "machines.keys",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/keys/new",
+      "page": "machines-key-new",
+      "data": "machines.keyNew",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/new",
+      "page": "machines-new",
+      "data": "machines.create",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/import",
+      "page": "machines-import",
+      "data": "machines.importList",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/import/:source",
+      "page": "machines-import-source",
+      "data": "machines.importSource",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/tailscale",
+      "page": "machines-tailscale",
+      "data": "machines.tailscaleBatch",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name",
+      "page": "machines-detail",
+      "data": "machines.detail",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/edit",
+      "page": "machines-edit",
+      "data": "machines.edit",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/remove",
+      "page": "machines-remove",
+      "data": "machines.remove",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/trust",
+      "page": "machines-trust",
+      "data": "machines.trust",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/keys/install",
+      "page": "machines-key-install",
+      "data": "machines.keyInstall",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/keys/remove",
+      "page": "machines-key-remove",
+      "data": "machines.keyRemove",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/tailscale",
+      "page": "machines-tailscale-single",
+      "data": "machines.tailscaleSingle",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/users",
       "page": "users",
       "data": "users.index",

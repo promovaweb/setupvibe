@@ -245,14 +245,21 @@ describe("AC-033 API: operações e recusas", () => {
     // trust without --fingerprint is refused on confirm
     const trustPlan = await plan({ command: ["machines", "trust"], args: ["web-untrusted"] });
     expect(trustPlan.status).toBe(201);
+    // The plan of the web carries the keys the host presented and writes nothing.
+    expect(trustPlan.json.data.plan, trustPlan.text).toMatchObject({ preview: true, data: { alreadyTrusted: false, trusted: false } });
+    expect(trustPlan.json.data.plan.data.keys.map((k: { fingerprint: string }) => k.fingerprint)).toContain(HOST_KEY_FP);
+    expect(readFileSync(lab!.knownHosts, "utf8")).not.toContain("203.0.113.12");
+    const changedPlan = await plan({ command: ["machines", "trust"], args: ["web-changed"] });
+    expect(changedPlan.json.data.status, changedPlan.text).toBe("failed");
+    expect(changedPlan.json.data.result.error.details.reason).toBe("identity-changed");
     const trustNoFp = await call("POST", "/api/v1/operations", { body: { command: ["machines", "trust"], args: ["web-untrusted"], confirm: true, plan_id: trustPlan.json.data.id } });
     expect(trustNoFp.status).toBe(400);
     expect(trustNoFp.json.error.code).toBe("invalid_argument");
 
     // trust with wrong fingerprint fails and leaves known_hosts untouched
     const khBefore = readFileSync(lab!.knownHosts, "utf8");
-    const wrongTrust = await operate({ command: ["machines", "trust"], args: ["web-untrusted"], options: { fingerprint: "SHA256:WrongFingerprint000000000000000000000000000" } });
-    expect(wrongTrust.status).toBe("failed");
+    const wrongTrust = await plan({ command: ["machines", "trust"], args: ["web-untrusted"], options: { fingerprint: "SHA256:WrongFingerprint000000000000000000000000000" } });
+    expect(wrongTrust.json.data.status, wrongTrust.text).toBe("failed");
     expect(readFileSync(lab!.knownHosts, "utf8")).toBe(khBefore);
 
     // trust with matching fingerprint writes known_hosts
@@ -262,8 +269,8 @@ describe("AC-033 API: operações e recusas", () => {
 
     // trust on identity-changed is refused and known_hosts is untouched
     const khBeforeChanged = readFileSync(lab!.knownHosts, "utf8");
-    const changedTrust = await operate({ command: ["machines", "trust"], args: ["web-changed"], options: { fingerprint: HOST_KEY_FP } });
-    expect(changedTrust.status).toBe("failed");
+    const changedTrust = await plan({ command: ["machines", "trust"], args: ["web-changed"], options: { fingerprint: HOST_KEY_FP } });
+    expect(changedTrust.json.data.status, changedTrust.text).toBe("failed");
     expect(readFileSync(lab!.knownHosts, "utf8")).toBe(khBeforeChanged);
 
     // import, keys install, keys remove and tailscale use-address are in the catalog

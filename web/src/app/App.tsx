@@ -28,6 +28,7 @@ import { MigratePage } from "../modules/migrate/MigratePage.tsx";
 import { ApiPage } from "../features/api/ApiPage.tsx";
 import { MachinePage } from "../modules/machine/MachinePage.tsx";
 import { ofAnsible } from "../modules/ansible/gate.tsx";
+import { ofMachines } from "../modules/machines/gate.tsx";
 import { ofProxmox } from "../modules/proxmox/gate.tsx";
 import { TailscalePage } from "../modules/tailscale/TailscalePage.tsx";
 import { TailscalePeerPage } from "../modules/tailscale/TailscalePeerPage.tsx";
@@ -122,6 +123,22 @@ const TailscaleNetworkPreparePage = onDemand(() => import("../modules/tailscale/
 const TailscaleNetworkKeyPage = onDemand(() => import("../modules/tailscale/NetworkKeyPage.tsx").then((module) => ({ default: module.NetworkKeyPage })));
 const TailscaleEnrollPage = onDemand(() => import("../modules/tailscale/EnrollPage.tsx").then((module) => ({ default: module.EnrollPage })));
 
+// Managed SSH machines pages (spec 0118) load on demand.
+const MachinesView = onDemand(() => import("../modules/machines/MachinesView.tsx").then((module) => ({ default: module.MachinesView })));
+const MachineKeysView = onDemand(() => import("../modules/machines/MachineKeysView.tsx").then((module) => ({ default: module.MachineKeysView })));
+const MachineKeyNewPage = onDemand(() => import("../modules/machines/MachineKeyNewPage.tsx").then((module) => ({ default: module.MachineKeyNewPage })));
+const MachineNewPage = onDemand(() => import("../modules/machines/MachineNewPage.tsx").then((module) => ({ default: module.MachineNewPage })));
+const MachinesImportPage = onDemand(() => import("../modules/machines/MachinesImportPage.tsx").then((module) => ({ default: module.MachinesImportPage })));
+const MachinesImportSourcePage = onDemand(() => import("../modules/machines/MachinesImportSourcePage.tsx").then((module) => ({ default: module.MachinesImportSourcePage })));
+const MachinesTailscalePage = onDemand(() => import("../modules/machines/MachinesTailscalePage.tsx").then((module) => ({ default: module.MachinesTailscalePage })));
+const ManagedMachinePage = onDemand(() => import("../modules/machines/MachinePage.tsx").then((module) => ({ default: module.MachinePage })));
+const MachineEditPage = onDemand(() => import("../modules/machines/MachineEditPage.tsx").then((module) => ({ default: module.MachineEditPage })));
+const MachineRemovePage = onDemand(() => import("../modules/machines/MachineRemovePage.tsx").then((module) => ({ default: module.MachineRemovePage })));
+const MachineTrustPage = onDemand(() => import("../modules/machines/MachineTrustPage.tsx").then((module) => ({ default: module.MachineTrustPage })));
+const MachineKeyInstallPage = onDemand(() => import("../modules/machines/MachineKeyInstallPage.tsx").then((module) => ({ default: module.MachineKeyInstallPage })));
+const MachineKeyRemovePage = onDemand(() => import("../modules/machines/MachineKeyRemovePage.tsx").then((module) => ({ default: module.MachineKeyRemovePage })));
+const MachineTailscalePage = onDemand(() => import("../modules/machines/MachineTailscalePage.tsx").then((module) => ({ default: module.MachineTailscalePage })));
+
 /** Page of each module (spec 0034, spec 0111); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [
   ["/inventory", ofEdition("inventory", InventoryPage)],
@@ -195,6 +212,23 @@ const MODULE_ROUTES = [
   ["/ansible/:project/:environment/templates/:template", ofAnsible(AnsibleTemplatePage)],
   ["/ansible/:project/:environment?/:tab?", ofAnsible(AnsibleProjectPage)],
   ["/ansible", ofAnsible(AnsiblePage)],
+  // Spec 0118: managed SSH machines; fixed subroutes precede /:name.
+  ["/machines/keys/new", ofMachines(MachineKeyNewPage)],
+  ["/machines/keys", ofMachines(MachineKeysView)],
+  ["/machines/new", ofMachines(MachineNewPage)],
+  ["/machines/import/:source/:scope/:environment", ofMachines(MachinesImportSourcePage)],
+  ["/machines/import/:source/:scope", ofMachines(MachinesImportSourcePage)],
+  ["/machines/import/:source", ofMachines(MachinesImportSourcePage)],
+  ["/machines/import", ofMachines(MachinesImportPage)],
+  ["/machines/tailscale", ofMachines(MachinesTailscalePage)],
+  ["/machines/:name/edit", ofMachines(MachineEditPage)],
+  ["/machines/:name/remove", ofMachines(MachineRemovePage)],
+  ["/machines/:name/trust", ofMachines(MachineTrustPage)],
+  ["/machines/:name/keys/install", ofMachines(MachineKeyInstallPage)],
+  ["/machines/:name/keys/remove", ofMachines(MachineKeyRemovePage)],
+  ["/machines/:name/tailscale", ofMachines(MachineTailscalePage)],
+  ["/machines/:name", ofMachines(ManagedMachinePage)],
+  ["/machines", ofMachines(MachinesView)],
   ["/docker/logs/history/:kind/:ref/:day", ofEdition("docker", DockerLogHistoryDayPage)],
   ["/docker/logs/history/:kind/:ref", ofEdition("docker", DockerLogHistorySourcePage)],
   ["/docker/logs/history", ofEdition("docker", DockerLogHistorySourcesPage)],

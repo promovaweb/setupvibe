@@ -300,6 +300,12 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       const node = /^proxmox node (service|update|dns|time|power) /.test(command) && activeNode ? proxmoxNodeAnswer(activeNode, command.split(" "), body.args as string[], body.options as Record<string, string | true>) : undefined;
       // Spec 0108: and the ones of the pools, the tags and the actions on a group.
       const groups = activeGroups && isGroupsCommand(body.command as string[]) ? proxmoxGroupsAnswer(activeGroups, body.command as string[], body.args as string[], body.options as Record<string, string | true>) : undefined;
+      if (body.dry_run && command === "machines trust" && w.machinesTrustPlan) {
+        return ok({ id: "op-mockup-1", status: "planned", plan: { preview: true, data: w.machinesTrustPlan }, expires_at: "2026-12-18T12:10:00.000Z" }, 201);
+      }
+      if (body.dry_run && command === "machines tailscale install" && w.machinesInstallPlan) {
+        return ok({ id: "op-mockup-1", status: "planned", plan: { preview: true, data: { applied: false, plan: w.machinesInstallPlan } }, expires_at: "2026-12-18T12:10:00.000Z" }, 201);
+      }
       const plan = groups?.plan ?? files ?? node?.plan ?? disks?.plan ?? storage?.plan ?? access?.plan ?? firewall?.plan ?? cluster?.plan ?? PROXMOX_PLANS[command];
       const refused = groups?.refused ?? node?.refused ?? disks?.refused ?? storage?.refused ?? access?.refused ?? firewall?.refused ?? cluster?.refused;
       if (body.dry_run && refused) return ok({ id: "op-mockup-1", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: refused } }, expires_at: null }, 201);
@@ -438,6 +444,34 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
 
   if (method === "GET" && pathname.startsWith("/api/v1/operations/") && activeAnsible && ranAnsible) {
     return ok({ id: "op-mockup-1", events: [], ...ansibleOutcome(activeAnsible, ranAnsible.command, ranAnsible.args, ranAnsible.options) });
+  }
+  if (method === "GET" && pathname === "/api/v1/machines") {
+    return w.machines ? ok(w.machines) : fail(503, "generic_error");
+  }
+  if (method === "GET" && pathname === "/api/v1/machines/keys") {
+    return w.machinesKeys ? ok(w.machinesKeys) : fail(503, "generic_error");
+  }
+  if (method === "GET" && pathname.startsWith("/api/v1/machines/import/")) {
+    const source = decodeURIComponent(pathname.slice("/api/v1/machines/import/".length));
+    const preview = w.machinesImport?.[source];
+    return preview ? ok(preview) : fail(503, "generic_error");
+  }
+  if (method === "GET" && pathname.startsWith("/api/v1/machines/")) {
+    const rest = pathname.slice("/api/v1/machines/".length);
+    const isStatus = rest.endsWith("/status");
+    const name = decodeURIComponent(isStatus ? rest.slice(0, -"/status".length) : rest);
+    if (!w.machines) return fail(503, "generic_error");
+    const found = w.machines.machines.find((m) => m.name === name);
+    if (!found) return fail(404, "not_found");
+    if (isStatus) {
+      return ok({
+        machine: found.name,
+        lastState: found.lastState,
+        lastCheckedAt: found.lastCheckedAt,
+        hostFingerprint: found.hostFingerprint,
+      });
+    }
+    return ok({ machine: found });
   }
   if (method === "GET" && pathname.startsWith("/api/v1/tailscale/network/devices/")) {
     const id = decodeURIComponent(pathname.slice("/api/v1/tailscale/network/devices/".length));

@@ -291,6 +291,17 @@ async function runTrust(ctx: Context, deps: MachinesCommandDeps): Promise<Result
   const machine = requireMachine(ctx.args[0]!, deps);
   const fingerprint = textOption(ctx, "fingerprint");
 
+  // The preview of the API and the web: the keys the host presents now, checked against --fingerprint when it came, and known_hosts untouched.
+  if (ctx.options["dry-run"]) {
+    const scanned = await trustMachine(machine, { fingerprint, confirmed: false }, deps);
+    return {
+      data: { ...scanned, dryRun: true },
+      text: scanned.alreadyTrusted
+        ? `${color.ok("✓")} ${machine.name} is already trusted (${scanned.fingerprint}).`
+        : [`Host keys presented by ${machine.name} (${machine.address}:${machine.port}):`, ...scanned.keys.map((k) => `  ${k.type}  ${k.fingerprint}`), "Nothing was written to known_hosts."].join("\n"),
+    };
+  }
+
   // Non-interactive trust ALWAYS requires an explicit --fingerprint (never blind --yes)
   if (!ctx.interactive && !fingerprint) {
     if (ctx.options.yes === true) {
@@ -651,6 +662,7 @@ export function createMachinesCommand(given: MachinesCommandDeps = {}): Command 
         options: [
           { name: "--fingerprint", description: "Expected SHA256:... fingerprint to confirm non-interactively.", argument: { name: "sha256" } },
           YES_OPTION,
+          DRY_RUN_OPTION,
         ],
         exitCodes: [ExitCode.CONFIG, ExitCode.NETWORK_OR_API, ExitCode.NOT_FOUND, ExitCode.INTERRUPTED],
         examples: [`${bin} trust web-1`, `${bin} trust web-1 --fingerprint SHA256:...`],

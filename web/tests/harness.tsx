@@ -30,6 +30,9 @@ import type {
   LiveStats,
   LogEvent,
   MachineData,
+  MachineImportPreviewData,
+  ManagedLocalKeysData,
+  ManagedMachinesListData,
   ModuleEntry,
   NetcheckResult,
   OperationStatus,
@@ -156,6 +159,14 @@ export interface World {
   tailscaleNetworkKey?: TailscaleNetworkKeyData | { status: number; code: string; message?: string };
   /** Answer of GET /api/v1/tailscale/enroll (spec 0117). */
   tailscaleEnrollRecord?: TailscaleEnrollRecordData | { status: number; code: string; message?: string };
+  /** Managed SSH machines list for GET /api/v1/machines (spec 0118). */
+  machines?: ManagedMachinesListData | { status: number; code: string; message?: string };
+  /** Local SSH keys for GET /api/v1/machines/keys (spec 0118). */
+  machinesKeys?: ManagedLocalKeysData | { status: number; code: string; message?: string };
+  /** Passive import previews by source for GET /api/v1/machines/import/:source (spec 0118). */
+  machinesImport?: Record<string, MachineImportPreviewData | { status: number; code: string; message?: string; details?: Record<string, unknown> }>;
+  /** Explicit error override for GET /api/v1/machines/:name (spec 0118). */
+  machinesDetailError?: Record<string, { status: number; code: string; message?: string }>;
   netcheck?: NetcheckResult;
   machine?: MachineData;
   qemu?: QemuData;
@@ -319,9 +330,16 @@ const ok = (data: unknown, status = 200) => json(status, { ok: true, data });
 const fail = (status: number, code: string, headers: Record<string, string> = {}, details?: Record<string, unknown>) =>
   json(status, { ok: false, error: { code, message: code, ...(details ? { details } : {}) } }, headers);
 
+/** What each plan of a world was made for. */
+const planKeys = new WeakMap<World, Map<string, string>>();
+
 /** POST /api/v1/operations of spec 0031: a dry run answers the plan, a confirmed plan starts the run. */
 function operate(w: World, body: any): Response {
   const ops = w.ops;
+  // As in the service, a run takes only the plan of the same command, arguments and options.
+  const key = JSON.stringify([body.command, body.args ?? [], Object.entries(body.options ?? {}).sort(([a], [b]) => a.localeCompare(b))]);
+  const keys = (planKeys.get(w) ?? planKeys.set(w, new Map()).get(w))!;
+  if (!body.confirm) keys.set(`plan-${ops.count + 1}`, key);
   if (ops.locked) return fail(409, "locked", {}, { running: ops.locked });
   if (!body.confirm) {
     ops.count += 1;
@@ -337,6 +355,7 @@ function operate(w: World, body: any): Response {
   // The service keeps every plan until it expires: any id it gave is good (spec 0091 reads a plan before the dialog does).
   const planned = Number(/^plan-(\d+)$/.exec(String(body.plan_id))?.[1]);
   if (!(planned >= 1 && planned <= ops.count)) return fail(409, "plan_mismatch");
+  if (keys.has(String(body.plan_id)) && keys.get(String(body.plan_id)) !== key) return fail(409, "plan_mismatch");
   // Spec 0036: a refused sudo password keeps the plan, and too many of them answer 429.
   if (body.sudo_secret !== undefined && ops.sudoWait) return fail(429, "too_many_attempts", { "Retry-After": String(ops.sudoWait) });
   if (body.sudo_secret !== undefined && ops.sudoPassword !== undefined && body.sudo_secret !== ops.sudoPassword) return fail(403, "sudo_denied");
@@ -565,6 +584,19 @@ function answer(w: World, call: Call): Response {
       return w.netcheck ? ok(w.netcheck) : fail(503, "generic_error");
     case "GET /api/v1/machine":
       return w.machine ? ok(w.machine) : fail(500, "generic_error");
+    case "GET /api/v1/machines": {
+      const value = w.machines;
+      if (!value) return ok({ machines: [] });
+      if ("status" in value) return json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code } });
+      const tag = call.query.get("tag");
+      const list = tag ? value.machines.filter((m) => m.tags.includes(tag)) : value.machines;
+      return ok({ machines: list });
+    }
+    case "GET /api/v1/machines/keys": {
+      const value = w.machinesKeys;
+      if (!value) return ok({ keys: [] });
+      return "status" in value ? json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code } }) : ok(value);
+    }
     case "GET /api/v1/qemu":
       return w.qemu && w.edition === "omarchy" ? ok(w.qemu) : fail(404, "not_found");
     case "GET /api/v1/proxmox":
@@ -580,6 +612,32 @@ function answer(w: World, call: Call): Response {
       return ok({ id: "op-1", status: "running" }, 202);
     case "GET /api/v1/operations/op-1":
       return ok({ id: "op-1", status: "succeeded", result: { edition: w.defaultEdition } });
+  }
+  if (call.method === "GET" && call.path.startsWith("/api/v1/machines/import/")) {
+    const source = decodeURIComponent(call.path.slice("/api/v1/machines/import/".length));
+    const asked = call.query.size ? `${source}?${call.query}` : source;
+    const value = w.machinesImport?.[asked] ?? w.machinesImport?.[source];
+    if (!value) return ok({ source, available: true, reason: null, warnings: [], candidates: [] });
+    return "status" in value ? json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code, ...(value.details ? { details: value.details } : {}) } }) : ok(value);
+  }
+  if (call.method === "GET" && call.path.startsWith("/api/v1/machines/")) {
+    const rest = call.path.slice("/api/v1/machines/".length);
+    const isStatus = rest.endsWith("/status");
+    const name = decodeURIComponent(isStatus ? rest.slice(0, -"/status".length) : rest);
+    const err = w.machinesDetailError?.[name];
+    if (err) return json(err.status, { ok: false, error: { code: err.code, message: err.message ?? err.code } });
+    const list = w.machines && !("status" in w.machines) ? w.machines.machines : [];
+    const found = list.find((m) => m.name === name);
+    if (!found) return fail(404, "not_found");
+    if (isStatus) {
+      return ok({
+        machine: found.name,
+        lastState: found.lastState,
+        lastCheckedAt: found.lastCheckedAt,
+        hostFingerprint: found.hostFingerprint,
+      });
+    }
+    return ok({ machine: found });
   }
   if (call.method === "GET" && call.path.startsWith("/api/v1/tailscale/network/devices/")) {
     const id = decodeURIComponent(call.path.slice("/api/v1/tailscale/network/devices/".length));

@@ -24,6 +24,11 @@ import type {
   LiveStats,
   LogEvent,
   MachineData,
+  MachineImportPreviewData,
+  MachineInstallPlanData,
+  MachineTrustPlanData,
+  ManagedLocalKeysData,
+  ManagedMachinesListData,
   MigrationStatus,
   ModuleEntry,
   NetcheckResult,
@@ -92,6 +97,11 @@ export interface MockupWorldData {
   tailscaleNetworkPolicy?: TailscaleNetworkPolicyData | null;
   tailscaleNetworkKey?: TailscaleNetworkKeyData | null;
   tailscaleEnrollRecord?: TailscaleEnrollRecordData | null;
+  machines?: ManagedMachinesListData | null;
+  machinesKeys?: ManagedLocalKeysData | null;
+  machinesImport?: Record<string, MachineImportPreviewData> | null;
+  machinesTrustPlan?: MachineTrustPlanData | null;
+  machinesInstallPlan?: MachineInstallPlanData | null;
   netcheck: NetcheckResult | null;
   machine: MachineData | null;
   qemu: QemuData | null;

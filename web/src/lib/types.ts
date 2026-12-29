@@ -3381,3 +3381,180 @@ export interface DockerLogHistoryReadParams {
   limit?: number;
   cursor?: string;
 }
+
+/* Managed SSH machines (spec 0118): exact shapes of GET /api/v1/machines* and operations. */
+
+export type ManagedMachineOriginKind = "manual" | "ssh-config" | "tailscale" | "swarm" | "ansible" | "proxmox";
+export type MachineImportSource = "ssh-config" | "tailscale" | "swarm" | "ansible" | "proxmox";
+
+export interface ManagedMachineOrigin {
+  machine: string;
+  kind: ManagedMachineOriginKind;
+  ref: string;
+  importedAt: string;
+}
+
+export type ManagedMachineLink =
+  | { kind: "swarm"; ref: string; nodeId?: string; webPath: string }
+  | { kind: "ansible"; ref: string; project?: string; environment?: string; host?: string; webPath: string }
+  | { kind: "proxmox"; ref: string; connection?: string; node?: string; vmid?: number; webPath: string }
+  | { kind: "tailscale"; ref: string; nodeId?: string; webPath: string };
+
+export interface ManagedMachineTailscaleState {
+  installed: boolean;
+  state: string | null;
+  nodeId: string | null;
+  version: string | null;
+  ips: string[];
+  dnsName: string | null;
+  tailnet: string | null;
+}
+
+export interface ManagedMachineStatus {
+  machine?: string;
+  status?: "up" | "down" | "refused" | "failed" | "cancelled" | (string & {});
+  reason?: string | null;
+  message?: string | null;
+  hint?: string | null;
+  checkedAt?: string;
+  system?: { id: string | null; version: string | null; name: string | null; codename: string | null } | null;
+  kernel?: string | null;
+  uptimeSeconds?: number | null;
+  cpu?: { cores: number | null; load: number[] | null } | null;
+  memory?: { totalKb: number; availableKb: number } | null;
+  disk?: { totalKb: number; usedKb: number; availableKb: number } | null;
+  updates?: number | null;
+  docker?: { installed: boolean; version: string | null } | null;
+  swarm?: string | null;
+  tailscale?: ManagedMachineTailscaleState | null;
+  missing?: Record<string, string>;
+}
+
+export interface ManagedMachine {
+  name: string;
+  address: string;
+  user: string;
+  port: number;
+  keyPath: string | null;
+  sshAlias: string | null;
+  tags: string[];
+  hostFingerprint: string | null;
+  previousAddress: string | null;
+  lastState: ManagedMachineStatus | null;
+  lastCheckedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  origins: ManagedMachineOrigin[];
+  links: ManagedMachineLink[];
+  warnings?: string[];
+}
+
+export interface ManagedMachinesListData {
+  machines: ManagedMachine[];
+}
+
+export interface ManagedMachineDetailData {
+  machine: ManagedMachine;
+}
+
+export interface ManagedMachineStatusData {
+  machine: string;
+  lastState: ManagedMachineStatus | null;
+  lastCheckedAt: string | null;
+  hostFingerprint: string | null;
+}
+
+export interface ManagedLocalKey {
+  name: string;
+  privatePath: string | null;
+  publicPath: string;
+  type: string;
+  fingerprint: string;
+  comment: string | null;
+  hasPassphrase: boolean | null;
+  inAgent: boolean;
+  publicOnly: boolean;
+  machines: string[];
+}
+
+export interface ManagedLocalKeysData {
+  keys: ManagedLocalKey[];
+}
+
+export interface MachineImportCandidate {
+  name: string;
+  originalName: string;
+  address: string | null;
+  addressSource?: string;
+  user: string | null;
+  port: number;
+  keyPath: string | null;
+  sshAlias: string | null;
+  originKind: ManagedMachineOriginKind;
+  originRef: string;
+  tailscaleNodeId?: string | null;
+  tailscaleAddresses?: string[];
+  tailscaleDnsName?: string | null;
+  role?: string;
+  vmid?: number;
+  node?: string;
+  jumpHost?: boolean;
+  warnings: string[];
+  status: "new" | "existing" | "no-address" | "name-conflict";
+  matchedMachine?: string;
+}
+
+export interface MachineImportPreviewData {
+  source: MachineImportSource;
+  available: boolean;
+  reason?: string | null;
+  warnings?: string[];
+  candidates?: MachineImportCandidate[];
+  applied?: boolean;
+}
+
+export interface MachineHostKeyEntry {
+  type: string;
+  fingerprint: string;
+  line: string;
+}
+
+export interface MachineTrustPlanData {
+  alreadyTrusted?: boolean;
+  fingerprint?: string | null;
+  keys?: MachineHostKeyEntry[];
+}
+
+export interface MachineInstallPlanEntry {
+  machine: string;
+  address: string;
+  action: "install" | "enter" | "skip" | "refuse";
+  reason: string | null;
+  message: string;
+  hint: string | null;
+  system: { id: string; codename: string; name: string } | null;
+  method: string | null;
+  sudo: "root" | "nopasswd" | "password" | "none" | null;
+  tag: string;
+  keyExpiry: string;
+  nodeId: string | null;
+  steps: string[];
+}
+
+export interface MachineInstallPlanData {
+  credential: { available: boolean; tailnet: string | null; reason: string | null; next: string | null };
+  machines: MachineInstallPlanEntry[];
+  untouched: string[];
+}
+
+export interface MachineInstallResultEntry {
+  machine: string;
+  address: string;
+  status: "connected" | "skipped" | "refused" | "failed" | "cancelled";
+  reason: string | null;
+  message: string;
+  hint: string | null;
+  nodeId: string | null;
+  ips: string[];
+  dnsName: string | null;
+}

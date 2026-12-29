@@ -119,6 +119,7 @@ export const CONCEPT_ICONS = {
   logs: ScrollText,
   tailscale: Network,
   machine: Cpu,
+  machines: Server,
   about: Info,
   qemu: MonitorCog,
   proxmox: ServerCog,

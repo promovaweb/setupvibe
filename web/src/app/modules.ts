@@ -24,6 +24,10 @@ addWebMessages({
     "dk.logHistory": "Histórico de logs",
     "view.tailscale.credential": "Credencial",
     "view.tailscale.network": "Rede",
+    "tab.machines": "Máquinas",
+    "sub.machines": "Outras máquinas que você gerencia por SSH",
+    "view.machines.list": "Lista",
+    "view.machines.keys": "Chaves",
   },
   en: {
     "dk.nodes": "Nodes",
@@ -32,6 +36,10 @@ addWebMessages({
     "dk.logHistory": "Log history",
     "view.tailscale.credential": "Credential",
     "view.tailscale.network": "Network",
+    "tab.machines": "Machines",
+    "sub.machines": "Other machines you manage over SSH",
+    "view.machines.list": "List",
+    "view.machines.keys": "Keys",
   },
 });
 
@@ -98,6 +106,10 @@ const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string
     ["containers", "view.machine.containers", "containers"],
     ["processes", "view.machine.processes", "processes"],
   ],
+  machines: [
+    ["", "view.machines.list", "machines"],
+    ["keys", "view.machines.keys", "key"],
+  ],
   docker: [
     ["", "dk.containers", "containers"],
     ["services", "dk.services", "services"],
@@ -126,6 +138,9 @@ export const PROXMOX_EDITIONS: ReadonlySet<string> = new Set(["remote", "omarchy
 
 /** Editions that manage Ansible projects (capability `ansible`, spec 0109): every one but Windows, where Ansible does not run. */
 export const ANSIBLE_EDITIONS: ReadonlySet<string> = new Set(["remote", "macos", "wsl", "omarchy", "linux", "server"]);
+
+/** Editions that manage SSH machines (spec 0118, DEC-002): Remote, Server, Linux and Omarchy. */
+export const MACHINES_EDITIONS: ReadonlySet<string> = new Set(["remote", "server", "linux", "omarchy"]);
 
 /** The views of a module at its route, or none; `edition` picks the Tailscale views of a manager edition. */
 export function viewsOf(id: string, route: string, edition?: string): NavView[] | undefined {
@@ -177,6 +192,7 @@ const GROUPS: Record<string, NavGroup> = {
   qemu: "virtual",
   proxmox: "virtual",
   ansible: "virtual",
+  machines: "virtual",
   wsl: "virtual",
   docker: "docker",
   settings: "service",
@@ -224,10 +240,14 @@ export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean
   if (edition && ANSIBLE_EDITIONS.has(edition) && !numbered.some((item) => item.id === "ansible")) {
     numbered.push({ id: "ansible", route: "/ansible", labelKey: "tab.ansible", subKey: "sub.ansible", icon: conceptIcon("ansible") });
   }
+  // Spec 0118: managed SSH machines, without a digit key so existing shortcuts stay unchanged.
+  if (edition && MACHINES_EDITIONS.has(edition) && !numbered.some((item) => item.id === "machines")) {
+    numbered.push({ id: "machines", route: "/machines", labelKey: "tab.machines", subKey: "sub.machines", icon: conceptIcon("machines") });
+  }
   numbered.push({ id: "docker", route: "/docker", labelKey: "nav.docker", subKey: "sub.docker", icon: conceptIcon("docker"), disabled: !dockerEnabled });
   numbered.push({ id: "settings", route: "/settings", labelKey: "nav.settings", subKey: "settings.sub", icon: conceptIcon("settings") });
-  // Ten digits for the keys, and none moves when a module arrives: Ansible (spec 0109) takes one only after all the others, and with more than ten of them (Omarchy, spec 0090) Proxmox stays without.
-  const older = numbered.filter((item) => item.id !== "ansible");
+  // Ten digits for the keys, and none moves when a module arrives: Ansible (spec 0109) takes one only after all the others, and with more than ten of them (Omarchy, spec 0090) Proxmox stays without; Machines (spec 0118) stays without a digit.
+  const older = numbered.filter((item) => item.id !== "ansible" && item.id !== "machines");
   const keyed = older.length > 10 ? older.filter((item) => item.id !== "proxmox") : [...older, ...numbered.filter((item) => item.id === "ansible")].slice(0, 10);
   let group: NavGroup = "env";
   return [

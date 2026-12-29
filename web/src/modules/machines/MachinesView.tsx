@@ -1,0 +1,188 @@
+/**
+ * Machines list view (`/machines`, spec 0118, T058, AC-036).
+ *
+ * Displays the summary strip (responding, not responding, untrusted, with
+ * Tailscale), multi-select `MachinesTable`, and primary actions: Add, Import,
+ * Read status, and Install Tailscale on selected machines.
+ */
+import { useState } from "react";
+import { Download, Network, Plus, RefreshCw, Server } from "lucide-react";
+import { Link } from "wouter";
+import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
+import { MachinesTable } from "../../components/machines/MachinesTable.tsx";
+import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
+import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
+import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
+import { Button } from "../../components/ui/button.tsx";
+import { Skeleton } from "../../components/ui/misc.tsx";
+import { Distribution } from "../../components/viz/Distribution.tsx";
+import { useResource } from "../../features/dashboard/useResource.ts";
+import { api } from "../../lib/api.ts";
+import { conceptIcon } from "../../lib/icons.ts";
+import { useI18n } from "../../lib/i18n.tsx";
+import { navigate } from "../../lib/location.ts";
+import { machineSummary } from "./model.ts";
+import "./messages.ts";
+
+function MachinesSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4">
+      <Skeleton className="h-24 w-full" />
+      <div className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4">
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-9 w-full" />
+      </div>
+    </div>
+  );
+}
+
+export function MachinesView() {
+  const { t } = useI18n();
+  const data = useResource(() => api.machines(), []);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [ask, setAsk] = useState<OperationAsk>();
+
+  const machines = data.data?.machines ?? [];
+  const summary = machineSummary(machines);
+  const selectedList = [...selected].filter((name) => machines.some((m) => m.name === name));
+
+  const readStatus = () => {
+    setAsk({
+      title: t("mach.refresh"),
+      request: selectedList.length
+        ? { command: ["machines", "status"], args: selectedList }
+        : { command: ["machines", "status"], options: { all: true } },
+      done: t("mach.status.done"),
+      expected: { 10: t("mach.status.done") },
+    });
+  };
+
+  const openTailscaleBatch = () => {
+    const targets = selectedList.length ? selectedList : machines.map((m) => m.name);
+    navigate("/machines/tailscale", { state: { selected: targets } });
+  };
+
+  return (
+    <>
+      <PageHeader
+        title={t("mach.title")}
+        description={t("mach.sub")}
+        icon={Server}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {machines.length > 0 ? (
+              <>
+                <Button type="button" variant="outline" onClick={readStatus}>
+                  <RefreshCw size={16} aria-hidden="true" />
+                  <ActionText>{t("mach.refresh")}</ActionText>
+                </Button>
+                <Button type="button" variant="outline" onClick={openTailscaleBatch}>
+                  <Network size={16} aria-hidden="true" />
+                  <ActionText>
+                    {selectedList.length > 0
+                      ? `${t("mach.tailscale")} (${selectedList.length})`
+                      : t("mach.tailscale")}
+                  </ActionText>
+                </Button>
+              </>
+            ) : null}
+            <Button variant="outline" asChild>
+              <Link href="/machines/import">
+                <Download size={16} aria-hidden="true" />
+                <ActionText>{t("mach.import")}</ActionText>
+              </Link>
+            </Button>
+            <Button variant="primary" asChild>
+              <Link href="/machines/new">
+                <Plus size={16} aria-hidden="true" />
+                {t("mach.add")}
+              </Link>
+            </Button>
+          </div>
+        }
+      />
+
+      <RegionState
+        loading={data.loading}
+        failed={data.failed}
+        ready={Boolean(data.data)}
+        skeleton={<MachinesSkeleton />}
+        error={t("mach.error")}
+        onRetry={data.reload}
+      >
+        {machines.length > 0 ? (
+          <div data-layout="fluid" className="flex flex-col gap-gutter">
+            <SummaryStrip
+              label={t("strip.label", { name: t("mach.title") })}
+              style={enter(1)}
+              className="enter-rise"
+              figures={[
+                { label: t("mach.sum.up"), icon: conceptIcon("ok"), value: summary.up, tone: "ok" },
+                {
+                  label: t("mach.sum.down"),
+                  icon: conceptIcon("error"),
+                  value: summary.down,
+                  tone: summary.down > 0 ? "error" : undefined,
+                },
+                {
+                  label: t("mach.sum.untrusted"),
+                  icon: conceptIcon("warn"),
+                  value: summary.untrusted,
+                  tone: summary.untrusted > 0 ? "warn" : undefined,
+                },
+                { label: t("mach.sum.tailscale"), icon: conceptIcon("network"), value: summary.withTailscale },
+              ]}
+            >
+              <Distribution
+                label={t("mach.title")}
+                parts={[
+                  { key: "up", label: t("mach.sum.up"), value: summary.up, tone: "ok" },
+                  { key: "down", label: t("mach.sum.down"), value: summary.down, tone: "error" },
+                  { key: "never", label: t("mach.state.never"), value: summary.total - summary.up - summary.down, tone: "off" },
+                ]}
+              />
+            </SummaryStrip>
+
+            <div style={enter(2)} className="enter-rise min-w-0">
+              <MachinesTable machines={machines} selected={selected} onSelectChange={setSelected} />
+            </div>
+          </div>
+        ) : (
+          <EmptyNote
+            className="max-w-none"
+            icon={Server}
+            title={t("mach.emptyTitle")}
+            body={t("mach.emptyBody")}
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="primary" asChild>
+                  <Link href="/machines/new">
+                    <Plus size={16} aria-hidden="true" />
+                    {t("mach.add")}
+                  </Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/machines/import">
+                    <Download size={16} aria-hidden="true" />
+                    {t("mach.import")}
+                  </Link>
+                </Button>
+              </div>
+            }
+          />
+        )}
+      </RegionState>
+
+      {ask ? (
+        <OperationDialog
+          ask={ask}
+          onClose={(changed) => {
+            setAsk(undefined);
+            if (changed) data.reload();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}

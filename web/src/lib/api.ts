@@ -52,6 +52,12 @@ import type {
   BundleDetailData,
   LogsData,
   MachineData,
+  MachineImportPreviewData,
+  MachineImportSource,
+  ManagedLocalKeysData,
+  ManagedMachineDetailData,
+  ManagedMachinesListData,
+  ManagedMachineStatusData,
   NetcheckResult,
   TailscaleCredentialConnectRequest,
   TailscaleCredentialConnectResult,
@@ -306,6 +312,22 @@ export const api = {
   tailscaleNetworkKey: () => request<TailscaleNetworkKeyData>("GET", "/tailscale/network/key"),
   /** Result of the background `tailscale enroll --after` run, without the key (spec 0117). */
   tailscaleEnrollRecord: () => request<TailscaleEnrollRecordData>("GET", "/tailscale/enroll"),
+  /** Managed SSH machines list (spec 0118). */
+  machines: (tag?: string) => request<ManagedMachinesListData>("GET", tag ? `/machines?${query({ tag })}` : "/machines"),
+  /** One managed SSH machine with host fingerprint, origins, links and warnings (spec 0118). */
+  machineDetail: (name: string) => request<ManagedMachineDetailData>("GET", `/machines/${encodeURIComponent(name)}`),
+  /** Last saved status of one managed SSH machine without opening SSH (spec 0118). */
+  machineStatus: (name: string) => request<ManagedMachineStatusData>("GET", `/machines/${encodeURIComponent(name)}/status`),
+  /** Local SSH keys in ~/.ssh without private key bytes (spec 0118). */
+  machineKeys: () => request<ManagedLocalKeysData>("GET", "/machines/keys"),
+  /** Passive import preview from ssh-config, tailscale, swarm, ansible or proxmox (spec 0118). */
+  machineImportPreview: (source: MachineImportSource, params?: { project?: string; environment?: string; connection?: string }) => {
+    const clean = params
+      ? (Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== "")) as Record<string, string>)
+      : {};
+    const qs = query(clean);
+    return request<MachineImportPreviewData>("GET", `/machines/import/${encodeURIComponent(source)}${qs ? `?${qs}` : ""}`);
+  },
   machine: () => request<MachineData>("GET", "/machine"),
   qemu: () => request<QemuData>("GET", "/qemu"),
   /** Every Proxmox connection with its nodes, guests and storage (spec 0090); one that fails carries its own error. */
