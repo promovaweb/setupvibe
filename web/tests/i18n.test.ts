@@ -2,6 +2,7 @@
  * Plurals of the texts shared with the TUI (finish review of spec 0033): the
  * web resolves the optional ending the TUI writes as `(s)` or `(ns)`.
  */
+import "./dom.ts";
 import { expect, test } from "bun:test";
 import { plural, translate } from "../src/lib/i18n.tsx";
 

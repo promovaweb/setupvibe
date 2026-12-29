@@ -4,6 +4,7 @@
  * switch row icons and thumb check, step rail progress, reduced motion, zero
  * injected `<style>` elements or external URLs, and Hallmark stamp.
  */
+import "./dom.ts";
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Button } from "../src/components/ui/button.tsx";

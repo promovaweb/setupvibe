@@ -5,6 +5,7 @@
  * INTERFACE.md. Since spec 0052 both paths (the old address of the item and
  * the row of the list) open the drawer, whose long description keeps it.
  */
+import "../dom.ts";
 import { afterEach, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, mount, reset, waitFor, within, world } from "../harness.tsx";

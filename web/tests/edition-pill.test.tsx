@@ -2,6 +2,7 @@
  * Edition pill in breadcrumb with OS/distro icon, clean sidebar brand,
  * TUI OS icon and Máquina -> Sistema rename (spec 0073).
  */
+import "./dom.ts";
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { icon, osIconKey, resetIcons } from "../../shared/tui/icons.ts";

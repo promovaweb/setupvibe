@@ -5,6 +5,7 @@
  * the Painel without cut labels or holes. Contrast is measured here, from the
  * tokens of app.css, with the WCAG 2 formula.
  */
+import "./dom.ts";
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
