@@ -1,0 +1,54 @@
+ │ [ worker ]    manager                                                                                                                                                                              │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │ Manager: 10.0.0.1:2377  ·  TCP port 2377                                                                                                                                                           │
+ │ 1. Open TCP port 2377 of the manager to the new machine, and ports 7946 (TCP and UDP) and 4789 (UDP) between the machines.                                                                         │
+ │ 2. In a terminal of this manager, run the command below to see the join command:                                                                                                                   │
+ │    setupvibe linux docker swarm join worker --reveal                                                                                                                                               │
+ │ 3. On the new machine, run the command it prints.                                                                                                                                                  │
+ │ The token is not shown in the TUI: only the CLI command, in a terminal, shows it.                                                                                                                  │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ │                                                                                                                                                                                                    │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+ ╭─ Join the cluster ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │                                                                                                                                                                                                    │
+ │ Tab switches worker and manager · r rotates the token · Esc goes back.                                                                                                                             │
+ │                                                                                                                                                                                                    │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

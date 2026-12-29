@@ -938,7 +938,7 @@ Feature: Nós na TUI
     Then a lista mostra o nome, o papel, a disponibilidade, o estado e a versão, e o painel mostra as etiquetas e as tarefas do nó selecionado
 
   Scenario: ações
-    Then "a" muda a disponibilidade, "p" promove, "D" rebaixa, "L" põe ou tira etiqueta e "x" remove, cada uma com plano, confirmação, progresso e resultado
+    Then "a" muda a disponibilidade, "p" promove, "D" rebaixa, "e" põe ou tira etiqueta e "x" remove, cada uma com plano, confirmação, progresso e resultado
 
   Scenario: nome digitado
     Then esvaziar, rebaixar e remover pedem o nome do nó digitado
@@ -1774,7 +1774,7 @@ DEC-009, que o lote 4 implementa sem mudar a tabela.
   Swarm, o motivo e, num worker, o endereço dos managers; a API responde 200
   com o mesmo corpo. As mudanças recusam com o motivo.
 - **DEC-009**: as teclas da TUI na tela Docker: na coleção Nós, `a`
-  disponibilidade, `p` promover, `D` rebaixar, `L` pôr ou tirar etiqueta e
+  disponibilidade, `p` promover, `D` rebaixar, `e` pôr ou tirar etiqueta (`L` já troca o idioma) e
   `x` remover; `J` abre o painel de entrada e `r` nele troca o token; `n`
   cria nas coleções Redes, Volumes, Segredos e Configs; `x` remove segredo e
   config; `enter` abre o detalhe e, na config, mostra o conteúdo.

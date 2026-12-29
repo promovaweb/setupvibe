@@ -274,6 +274,14 @@ export function progressBar(part: number, total: number, width = 20): string {
   return "█".repeat(filled) + "░".repeat(width - filled);
 }
 
+/** Text of someone else (a config, a log line) without terminal sequences nor control characters; a tab becomes two spaces. */
+export function plainText(text: string): string {
+  return text
+    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[PX^_][\s\S]*?(?:\x1b\\|$)|(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|\x1b[ -/]*[0-~]/g, "")
+    .replace(/\t/g, "  ")
+    .replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, "");
+}
+
 /** Shortens a text to `width` cells with an ellipsis. */
 export function fit(text: string, width: number): string {
   return text.length <= width ? text.padEnd(width) : `${text.slice(0, Math.max(0, width - 1))}…`;

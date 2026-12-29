@@ -359,7 +359,7 @@ describe("limites do Swarm no MCP", () => {
 
   // SPECSFY: SPEC-0114 AC-024 US-005 FR-008 NFR-005
   test("AC-024 a linha docker da paridade tem a tecla de DEC-009 e a rota ou a operação de cada command novo, e segredo e config com valor só pela rota", () => {
-    const keys: Record<string, string> = { "node availability": "a", "node promote": "p", "node demote": "D", "node label add": "L", "node label remove": "L", "node remove": "x", "swarm join": "J", "swarm rotate": "r", "network create": "n", "volume create": "n", "secret create": "n", "config create": "n", "secret remove": "x", "config remove": "x" };
+    const keys: Record<string, string> = { "node availability": "a", "node promote": "p", "node demote": "D", "node label add": "e", "node label remove": "e", "node remove": "x", "swarm join": "J", "swarm rotate": "r", "network create": "n", "volume create": "n", "secret create": "n", "config create": "n", "secret remove": "x", "config remove": "x" };
     for (const edition of WITH) {
       const docker = parityRows(edition).find((row) => row.tui === "docker")!;
       for (const surface of SWARM_SURFACES) {

@@ -1,0 +1,18 @@
+ │ ‹     Images 0   [  Nodes 4 ]    Secrets 1     Configs 1               │
+ │                                                                            │
+ │   NODE                  ROLE                AVAILABILITY    STATE          │
+ │   web-1 *               manager (leader)    ● active        ● ready      █ │
+ │ ▶ web-2                 worker              ● active        ● ready      ▀ │
+ │   web-3                 worker              ! drained       ✗ down         │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+
+ ╭─ Plan · Drain · web-2 ─────────────────────────────────────────────────────╮
+ │                                                                            │
+ │ Type web-2 and press Enter to confirm; Esc cancels.                        │
+ │ Availability: active → drained                                             │
+ │ Tasks that leave the node (2): app_api.1, app_web.2                        │
+ │ Command: setupvibe linux docker node availability web-2 drain --confirm-   │
+ │ name web-2                                                                 │
+ │                                                                            │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯

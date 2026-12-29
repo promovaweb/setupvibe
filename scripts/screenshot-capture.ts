@@ -329,7 +329,10 @@ async function virtualFlow(ui: Driver, provider: "wsl" | "qemu") {
   ui.save(`${provider}-filtro`, provider, "filter", "1/2");
 }
 
-/** Docker (spec 0034): the containers, the plan of a stop and the warning with the access off, from fixed collections. */
+/**
+ * Docker (spec 0034): the containers, the plan of a stop and the warning with the access off, from fixed collections.
+ * Spec 0114 adds the Swarm nodes, the plan of a drain with the typed name and the form of a new secret.
+ */
 async function dockerFlow(ui: Driver) {
   const { dockerTuiDeps } = await import("../shared/tui/docker.ts");
   const saved = { ...dockerTuiDeps };
@@ -345,7 +348,16 @@ async function dockerFlow(ui: Driver) {
   };
   dockerTuiDeps.access = () => true;
   dockerTuiDeps.read = async (collection) => collections[collection] as never;
-  dockerTuiDeps.run = async (args) => ({ code: 0, out: JSON.stringify({ ok: true, data: { dryRun: true, steps: [{ id: "docker", description: (lang === "en" ? "Stop container " : "Parar o container ") + "web-1 (a1b2c3d4e5f6)" }] } }) });
+  const node = (n: number, role: string, availability: string, state: string, extra: Record<string, unknown> = {}) => ({ id: `n${n}${"x".repeat(24)}`, short_id: `n${n}xxxxxxxxxxx`, hostname: `vps-${n}`, role, availability, state, engine_version: "29.7.2", addr: `10.0.0.${n}`, leader: false, reachability: role === "manager" ? "reachable" : null, local: false, version: 10 + n, labels: {}, ...extra });
+  const nodes = [node(1, "manager", "active", "ready", { leader: true, local: true, labels: { zone: "sp" } }), node(2, "worker", "active", "ready"), node(3, "worker", "drain", "down", { engine_version: "29.6.0" })];
+  const summary = { total_nodes: 3, active_nodes: 2, managers: 1, reachable_managers: 1, quorum_needed: 1, has_quorum: true };
+  dockerTuiDeps.readSwarm = async (collection) => ({ available: true, state: "manager", managers: ["10.0.0.1:2377"], rows: (collection === "nodes" ? nodes : collection === "secrets" ? [{ id: "s1".padEnd(25, "a"), short_id: "s1aaaaaaaaaa", name: "db_password", labels: {}, created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z", version: 3, services_count: 1 }] : []) as never, summary: collection === "nodes" ? summary : undefined });
+  const ok = (data: unknown) => ({ code: 0, out: JSON.stringify({ ok: true, data }) });
+  dockerTuiDeps.run = async (args) => {
+    if (args[1] === "node" && args[2] === "show") return ok({ node: nodes.find((n) => n.id === args[3]), tasks: args[3] === nodes[1]!.id ? [{ service: "app_api", replica: "app_api.1", state: "running", image: "node:24-alpine" }, { service: "app_web", replica: "app_web.2", state: "running", image: "nginx:1.27" }] : [] });
+    if (args[1] === "node" && args[2] === "availability") return ok({ dryRun: true, hostname: "vps-2", from: "active", to: "drain", version: 12, tasks_to_evict: [{ replica: "app_api.1" }, { replica: "app_web.2" }], warnings: [], requires_confirm_name: true, steps: [] });
+    return ok({ dryRun: true, steps: [{ id: "docker", description: (lang === "en" ? "Stop container " : "Parar o container ") + "web-1 (a1b2c3d4e5f6)" }] });
+  };
   try {
     await open(ui, "docker");
     await ui.wait(frame => frame.includes("db-1"), "the container list");
@@ -354,6 +366,27 @@ async function dockerFlow(ui: Driver) {
     await ui.wait(frame => frame.includes(tr("dk.plan")), "the stop plan");
     ui.save("docker-plano", "docker", "plan", tr("dk.plan"));
     await ui.key("k");
+    // The Swarm collections come after Images: Nodes, then the plan of a drain, then a new secret.
+    for (let i = 0; i < 6; i++) await ui.key("TAB");
+    await ui.wait(frame => frame.includes("vps-3"), "the Swarm nodes");
+    ui.save("docker-nos", "docker", "nodes", ["vps-1", tr("dks.sum.managers")]);
+    await ui.key("j");
+    await ui.key("a");
+    await ui.key("ARROW_RIGHT");
+    await ui.key("ARROW_RIGHT");
+    await ui.key("RETURN");
+    await ui.wait(frame => frame.includes("vps-2 drain"), "the drain plan");
+    ui.save("docker-esvaziar", "docker", "drain", "vps-2 drain");
+    await ui.key("ESCAPE");
+    await ui.key("TAB");
+    await ui.wait(frame => frame.includes("db_password"), "the secrets");
+    await ui.key("n");
+    await ui.wait(frame => frame.includes(tr("dks.f.secret")), "the secret form");
+    await ui.type("api_key");
+    await ui.key("TAB");
+    await ui.type("s3nh4-do-exemplo");
+    ui.save("docker-segredo", "docker", "secret", tr("dks.f.secret"));
+    await ui.key("ESCAPE");
     dockerTuiDeps.access = () => false;
     await open(ui, "docker");
     await ui.wait(frame => frame.includes(tr("dk.off")), "the access warning");

@@ -1,0 +1,18 @@
+ │ ‹     Images 0   [  Nodes 4 ]    Secrets 1     Configs 1               │
+ │                                                                            │
+ │   NODE                  ROLE                AVAILABILITY    STATE          │
+ │ ▶ web-1 *               manager (leader)    ● active        ● ready      █ │
+ │   web-2                 worker              ● active        ● ready      █ │
+ │   web-3                 worker              ! drained       ✗ down       ▀ │
+ │   web-4                 manager             ● active        ● ready        │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+
+ ╭─ Details ──────────────────────────────────────────────────────────────────╮
+ │                                                                            │
+ │ web-1  · this machine                                                      │
+ │ manager (leader)  ·  ● active  ·  ● ready  ·  10.0.0.1  ·  Engine 29.7.2   │
+ │ Labels: zone=sp                                                            │
+ │ No task runs on this node.                                                 │
+ │                                                                            │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯

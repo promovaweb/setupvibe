@@ -19,7 +19,9 @@
  * the TUI, the web and the CLI share one code path. The collections are read
  * again every 5 s while the module is open, like the `docker` channel of
  * the web. With the Docker access of the service off the module shows the
- * warning of the web and never opens the socket.
+ * warning of the web and never opens the socket. The Swarm collections
+ * (Nodes, Secrets and Configs), the join panel, who uses a network or a
+ * volume and the forms of creation come from `docker-swarm.ts` (spec 0114).
  */
 import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, t, type CliRenderer } from "@opentui/core";
 import { selfArgv } from "../commands/auto.ts";
@@ -52,21 +54,22 @@ import {
   type TempStackFile,
 } from "./docker-stacks.ts";
 import { setDockerAccess, setDockerCounts, type DockerCounts } from "./docker-summary.ts";
+import { createSwarmPart, isSwarmCollection, readSwarmCollection, SWARM_COLLECTIONS, SWARM_PRIORITY, swarmCells, swarmCellMark, swarmColumns, type SwarmCollection, type SwarmEntry, type SwarmParts, type SwarmRead } from "./docker-swarm.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import { fit, planFromEnvelope } from "./model.ts";
 
 type Row = Record<string, any>;
 
-/** Runs the CLI of this edition in a subprocess: exit code and stdout. */
-async function runCli(args: string[]): Promise<{ code: number; out: string }> {
-  const proc = Bun.spawn([...selfArgv(), manifest.edition, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+/** Runs the CLI of this edition in a subprocess: exit code and stdout. `input`, the value of a secret or a config, goes only to its stdin. */
+async function runCli(args: string[], input?: string): Promise<{ code: number; out: string }> {
+  const proc = Bun.spawn([...selfArgv(), manifest.edition, ...args], { stdin: input === undefined ? "ignore" : new Blob([input]), stdout: "pipe", stderr: "pipe" });
   const out = await new Response(proc.stdout).text();
   return { code: await proc.exited, out };
 }
 
-export type TuiDockerCollection = DockerCollection | "stacks";
-export const TUI_DOCKER_COLLECTIONS: readonly TuiDockerCollection[] = ["containers", "services", "stacks", "networks", "volumes", "images"];
+export type TuiDockerCollection = DockerCollection | "stacks" | SwarmCollection;
+export const TUI_DOCKER_COLLECTIONS: readonly TuiDockerCollection[] = ["containers", "services", "stacks", "networks", "volumes", "images", ...SWARM_COLLECTIONS];
 
 /** Replaceable parts of the module, for tests: the access switch, the reads, the CLI, live logs and external editor. */
 export const dockerTuiDeps = {
@@ -80,9 +83,11 @@ export const dockerTuiDeps = {
       if (errCode === "swarm_inactive") throw new AppError(ExitCode.NETWORK_OR_API, "swarm_inactive");
       throw new AppError(ExitCode.NETWORK_OR_API, env?.error?.message ?? (out.trim() || "Failed to read stacks."));
     }
-    return readDocker(collection);
+    return readDocker(collection as DockerCollection);
   },
-  run: runCli,
+  run: runCli as (args: string[], input?: string) => Promise<{ code: number; out: string }>,
+  /** Nodes, secrets or configs, or why this machine cannot read them; through `run`. */
+  readSwarm: (collection: SwarmCollection): Promise<SwarmRead> => readSwarmCollection((args, input) => dockerTuiDeps.run(args, input), collection),
   openLogs: (kind: LogTargetKind, ref: string, options?: ReadLogsOptions): Promise<{ lines: AsyncGenerator<LogLine>; close(): void }> =>
     openDockerLogStream(new DockerClient(dockerSocketPath()), kind, ref, options),
   editFile: (filePath: string, renderer: CliRenderer): Promise<EditorLaunchResult> => launchTerminalEditor(filePath, renderer),
@@ -92,7 +97,10 @@ export const dockerTuiDeps = {
 setDockerAccess(() => dockerTuiDeps.access());
 
 type Verb = "stop" | "start" | "restart" | "remove" | "scale" | "deploy";
-const KIND: Record<TuiDockerCollection, "container" | "service" | "stack" | "image" | "volume" | "network"> = {
+const KIND: Record<TuiDockerCollection, "container" | "service" | "stack" | "image" | "volume" | "network" | "node" | "secret" | "config"> = {
+  nodes: "node",
+  secrets: "secret",
+  configs: "config",
   containers: "container",
   services: "service",
   stacks: "stack",
@@ -214,6 +222,7 @@ const dash = (v: unknown) => (v === null || v === undefined || v === "" ? "-" : 
 /** Column headers and cells of each collection: the columns of FR-011, the same as the web. */
 function columns(collection: TuiDockerCollection): Array<[string, number]> {
   const h = (key: TextKey) => tr(key).toLocaleUpperCase();
+  if (isSwarmCollection(collection)) return swarmColumns(collection);
   switch (collection) {
     case "containers":
       return [["ID", 14], [h("dk.col.name"), 24], [h("dk.col.image"), 26], [h("dk.col.state"), 14], [h("dk.col.status"), 22], [h("dk.col.ports"), 20], ["CPU", 8], [h("dk.col.memory"), 11], [h("dk.col.created"), 11]];
@@ -231,6 +240,7 @@ function columns(collection: TuiDockerCollection): Array<[string, number]> {
 }
 
 function cells(collection: TuiDockerCollection, row: Row): string[] {
+  if (isSwarmCollection(collection)) return swarmCells(collection, row);
   switch (collection) {
     case "containers":
       return [String(row.short_id ?? String(row.id).slice(0, 12)), String(row.name), String(row.image), "", String(row.status ?? ""), portText(row.ports) || "-", typeof row.cpu_percent === "number" ? `${row.cpu_percent.toFixed(1)}%` : "-", typeof row.mem_bytes === "number" ? formatBytes(row.mem_bytes) : "-", day(row.created)];
@@ -272,7 +282,11 @@ const PRIORITY: Record<TuiDockerCollection, number[]> = {
   networks: [1, 2, 4, 3, 0],
   volumes: [0, 3, 1, 4, 2],
   images: [1, 2, 4, 0, 3],
+  ...SWARM_PRIORITY,
 };
+
+/** Name of a collection in the chips and the title. */
+const collectionName = (c: TuiDockerCollection) => tr(isSwarmCollection(c) ? (`dks.${c}` as TextKey) : (`dk.${c}` as TextKey));
 
 /** Indexes of the columns that fit `width`, in their table order. */
 function visibleColumns(collection: TuiDockerCollection, all: Array<[string, number]>, width: number): number[] {
@@ -318,6 +332,43 @@ export function createDockerScreen(): Screen {
   let activeEditor: InputRenderable | undefined;
   let refresh = () => {};
   const current = (): Row | undefined => rows.get(collection)?.[row];
+  /** Last read of each Swarm collection, with the reason when this machine is not a manager. */
+  const swarmEntries = new Map<SwarmCollection, SwarmEntry>();
+  let parts: SwarmParts | undefined;
+  const swarm = createSwarmPart({
+    run: (args, input) => dockerTuiDeps.run(args, input),
+    context: () => (screenCtx ? { renderer: screenCtx.renderer, theme: screenCtx.theme } : undefined),
+    entry: (c) => swarmEntries.get(c),
+    refresh: () => {
+      if (visible) refresh();
+    },
+    reload: () => load(),
+    refreshKeys: () => screenCtx?.refreshKeys?.(),
+  });
+
+  /** The Swarm collections are read apart: a slow or refused read never holds the others. */
+  const loadSwarm = (id: number) => {
+    for (const c of SWARM_COLLECTIONS) {
+      swarmEntries.set(c, { ...swarmEntries.get(c), loading: true });
+      void dockerTuiDeps.readSwarm(c).then(
+        (read) => {
+          if (id !== request) return;
+          swarmEntries.set(c, { read });
+          if (read.available) rows.set(c, read.rows);
+          else rows.delete(c);
+          swarm.stale();
+          if (collection === c) row = Math.min(row, Math.max(0, read.rows.length - 1));
+          if (visible) refresh();
+        },
+        (e: unknown) => {
+          if (id !== request) return;
+          swarmEntries.set(c, { error: e instanceof Error ? e.message : String(e) });
+          rows.delete(c);
+          if (visible) refresh();
+        },
+      );
+    }
+  };
 
   const clearRetryEdit = () => {
     if (!retryEdit) return;
@@ -349,8 +400,9 @@ export function createDockerScreen(): Screen {
     }
     loading = !rows.size;
     refresh();
+    loadSwarm(id);
     void Promise.all(
-      TUI_DOCKER_COLLECTIONS.map(async (c) => {
+      TUI_DOCKER_COLLECTIONS.filter((c) => !isSwarmCollection(c)).map(async (c) => {
         if (c === "stacks") {
           try {
             const list = await dockerTuiDeps.read(c);
@@ -890,6 +942,8 @@ export function createDockerScreen(): Screen {
           { key: "Esc", action: tr("dk.logs.key.back"), press: "escape" },
         ];
       }
+      const own = swarm.keys(collection);
+      if (own) return own;
       if (collection === "stacks") {
         return [
           { key: "Tab", action: tr("dk.collection"), press: "tab" },
@@ -964,6 +1018,7 @@ export function createDockerScreen(): Screen {
       let showingLogs = false;
       root.add(list);
       root.add(detail);
+      parts = { renderer, theme, list, tabs, header, body, detail, detailText, slot: detailInputSlot };
 
       const dim = fg(theme.textDim);
       const strong = fg(theme.textStrong);
@@ -1159,6 +1214,9 @@ export function createDockerScreen(): Screen {
         }
 
         setRootView(false);
+        // The Swarm part grows the detail and colors its border by the state of a plan.
+        detail.height = 9;
+        detail.borderColor = theme.border;
         for (const child of body.getChildren()) body.remove(child);
         status.content = message ? t`${fg(message.level === "ok" ? theme.ok : message.level === "error" ? theme.error : theme.textStrong)(message.text)}` : "";
 
@@ -1365,17 +1423,41 @@ export function createDockerScreen(): Screen {
           return;
         }
 
-        const name = tr(`dk.${collection}` as TextKey);
-        const colKey = (c: TuiDockerCollection) => (c === "containers" ? "containers" : c === "services" ? "services" : c === "stacks" ? "bundles" : c === "networks" ? "network" : c === "volumes" ? "volumes" : "images");
+        const name = collectionName(collection);
+        const colKey = (c: TuiDockerCollection) => (c === "containers" ? "containers" : c === "services" ? "services" : c === "stacks" ? "bundles" : c === "networks" ? "network" : c === "volumes" ? "volumes" : c === "nodes" ? "service" : c === "secrets" ? "key" : c === "configs" ? "documents" : "images");
         const colIcon = icon(colKey(collection));
         list.title = ` ${colIcon || icon("docker")}  Docker · ${name} `;
         const count = (c: TuiDockerCollection) => (rows.has(c) ? ` ${rows.get(c)!.length}` : "");
-        const chip = (c: TuiDockerCollection) => {
+        const chipText = (c: TuiDockerCollection) => {
           const g = icon(colKey(c));
-          const text = `${g ? `${g} ` : ""}${tr(`dk.${c}` as TextKey)}${count(c)}`;
-          return c === collection ? bold(bg(theme.keyBackground)(fg(theme.keyText)(`[ ${text} ]`))) : fg(theme.textDim)(` ${text} `);
+          return `${g ? `${g} ` : ""}${collectionName(c)}${count(c)}`;
         };
-        tabs.content = new StyledText(TUI_DOCKER_COLLECTIONS.flatMap((c, i) => (i ? [fg(theme.textDim)("  "), chip(c)] : [chip(c)])) as never);
+        const chip = (c: TuiDockerCollection) => (c === collection ? bold(bg(theme.keyBackground)(fg(theme.keyText)(`[ ${chipText(c)} ]`))) : fg(theme.textDim)(` ${chipText(c)} `));
+        // Nine chips do not fit a narrow terminal: a window around the active one, with ‹ and › where more are.
+        const all9 = TUI_DOCKER_COLLECTIONS;
+        const chipWidth = (i: number) => chipText(all9[i]!).length + (all9[i] === collection ? 4 : 2);
+        const room = renderer.width - 8;
+        const at = all9.indexOf(collection);
+        let lo = at;
+        let hi = at;
+        let used = chipWidth(at);
+        const fits = (extra: number, l: number, r: number) => used + extra + (l > 0 ? 4 : 0) + (r < all9.length - 1 ? 4 : 0) <= room;
+        for (let grew = true; grew; ) {
+          grew = false;
+          if (hi < all9.length - 1 && fits(2 + chipWidth(hi + 1), lo, hi + 1)) {
+            used += 2 + chipWidth(++hi);
+            grew = true;
+          }
+          if (lo > 0 && fits(2 + chipWidth(lo - 1), lo - 1, hi)) {
+            used += 2 + chipWidth(--lo);
+            grew = true;
+          }
+        }
+        tabs.content = new StyledText([
+          ...(lo > 0 ? [fg(theme.accent)("‹ "), fg(theme.textDim)("  ")] : []),
+          ...all9.slice(lo, hi + 1).flatMap((c, i) => (i ? [fg(theme.textDim)("  "), chip(c)] : [chip(c)])),
+          ...(hi < all9.length - 1 ? [fg(theme.textDim)("  "), fg(theme.accent)(" ›")] : []),
+        ] as never);
         tabs.fg = theme.textDim;
 
         if (blocked) {
@@ -1393,6 +1475,11 @@ export function createDockerScreen(): Screen {
           detailText.content = t`${dim(tr("dk.loading"))}`;
           return;
         }
+        if (swarm.joinOpen() && parts) {
+          swarm.paintJoin(parts);
+          swarm.paintDetail(parts, collection, current());
+          return;
+        }
         // Columns that fit the panel, in the priority order of the collection; the rest leave on narrow terminals.
         const all = columns(collection);
         const shown = visibleColumns(collection, all, renderer.width - 8);
@@ -1400,6 +1487,15 @@ export function createDockerScreen(): Screen {
         header.content = t`${dim(`  ${cols.map(([title, width]) => cell(title, width)).join("")}`)}`;
         const items = rows.get(collection) ?? [];
         row = Math.min(row, Math.max(0, items.length - 1));
+        if (isSwarmCollection(collection) && parts && swarm.paintBody(parts, collection)) {
+          header.content = "";
+          if (!swarm.paintDetail(parts, collection, undefined)) {
+            clearSlots();
+            detail.title = ` ${icon("details")}  ${tr("dk.details")} `;
+            detailText.content = "";
+          }
+          return;
+        }
         if (!items.length) {
           const empty = line(renderer, theme, 1);
           empty.content = t`${dim(`  ${tr(collection === "stacks" && stacksSwarmInactive ? "dk.stack.swarmInactive" : "dk.empty")}`)}`;
@@ -1413,10 +1509,8 @@ export function createDockerScreen(): Screen {
           // The first column stands out, the state of a container has its symbol and color, the rest is dim.
           const chunks = shown.map((c, n) => {
             const width = all[c]![1];
-            if (collection === "containers" && c === 3) {
-              const mark = stateMark(theme, String(item.state ?? ""));
-              return fg(mark.color)(cell(mark.text, width));
-            }
+            const mark = collection === "containers" && c === 3 ? stateMark(theme, String(item.state ?? "")) : swarmCellMark(theme, collection, c, item);
+            if (mark) return fg(mark.color)(cell(mark.text, width));
             return n === 0 ? fg(active ? theme.textStrong : theme.text)(cell(values[c] ?? "", width)) : dim(cell(values[c] ?? "", width));
           });
           l.content = new StyledText([fg(theme.accent)(active ? "▶ " : "  "), ...chunks]);
@@ -1431,6 +1525,7 @@ export function createDockerScreen(): Screen {
           body.add(l);
           if (active) selected = l;
         });
+        if (isSwarmCollection(collection) && parts) swarm.paintAfterRows(parts, collection);
         if (selected) body.scrollChildIntoView(selected);
 
         if (scalePrompt) {
@@ -1466,6 +1561,7 @@ export function createDockerScreen(): Screen {
           mountRemoveStackEditor(stackRemove);
           return;
         }
+        if (parts && swarm.paintDetail(parts, collection, current())) return;
         clearSlots();
 
         if (pending) {
@@ -1506,13 +1602,17 @@ export function createDockerScreen(): Screen {
       conflictReload = undefined;
       clearRetryEdit();
       closeLogs();
+      swarm.reset();
+      // A new visit reads the Swarm again: the role of this machine may have changed since.
+      swarmEntries.clear();
+      for (const c of SWARM_COLLECTIONS) rows.delete(c);
       message = undefined;
       ctx.refreshKeys?.();
       load();
       if (timer) clearInterval(timer);
       // Like the docker channel of the web: every 5 s while the module is open.
       timer = setInterval(() => {
-        if (!busy && !pending && !scalePrompt && !newStackPrompt && !stackSources && !stackDeploy && !stackRemove && !logsState) load();
+        if (!busy && !pending && !scalePrompt && !newStackPrompt && !stackSources && !stackDeploy && !stackRemove && !logsState && !swarm.busy()) load();
       }, 5000);
       timer.unref?.();
     },
@@ -1528,6 +1628,8 @@ export function createDockerScreen(): Screen {
       conflictReload = undefined;
       clearRetryEdit();
       closeLogs();
+      // A secret value or a typed config content waiting in a plan goes with the screen.
+      swarm.reset();
       if (timer) clearInterval(timer);
       timer = undefined;
     },
@@ -1793,6 +1895,9 @@ export function createDockerScreen(): Screen {
         }
         return false;
       }
+
+      // Swarm collections, the join panel, who uses and the forms of creation (spec 0114).
+      if (swarm.onKey(name, collection, current())) return true;
 
       if (collection === "stacks") {
         if (name === "return" || name === "enter") {

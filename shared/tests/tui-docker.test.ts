@@ -28,7 +28,8 @@ const docker = (await import("../tui/docker.ts").catch(() => ({}))) as {
   dockerTuiDeps?: {
     access: () => boolean;
     read: (collection: string) => Promise<unknown[]>;
-    run: (args: string[]) => Promise<{ code: number; out: string }>;
+    run: (args: string[], input?: string) => Promise<{ code: number; out: string }>;
+    readSwarm: (collection: string) => Promise<{ available: boolean; state: string; managers: string[]; rows: unknown[] }>;
     openLogs: (
       kind: "container" | "service",
       ref: string,
@@ -81,6 +82,8 @@ async function fixture(access: boolean, width = 160, height = 48) {
     reads.push(collection);
     return COLLECTIONS[collection] ?? [];
   };
+  // The Swarm collections (spec 0114) have their own test; here this machine is outside a Swarm.
+  deps.readSwarm = async () => ({ available: false, state: "inactive", managers: [], rows: [] });
   deps.editFile = async (filePath) => {
     editedFiles.push({ path: filePath, before: readFileSync(filePath, "utf8") });
     if (editorWrite !== undefined) {
@@ -313,6 +316,12 @@ describe("Docker module of the TUI", () => {
     expect(h.frame()).toContain("measuring");
     await h.key("TAB");
     expect(h.frame()).toContain("181 MB");
+    // Nodes, Secrets and Configs come after Images (spec 0114); outside a Swarm they explain why.
+    for (const name of ["Nodes", "Secrets", "Configs"]) {
+      await h.key("TAB");
+      expect(h.frame()).toMatch(new RegExp(`\\[ \\S* ?${name} ?\\]`));
+      expect(h.frame()).toContain("is not in a Swarm");
+    }
     await h.key("TAB");
     expect(h.frame()).toContain("web-1");
   }, 30_000);
