@@ -480,8 +480,8 @@ export function StackSourcesPage({
   if (reading.state === "off") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={t("dk.sources.title")} description={t("dk.sources.subtitle")} icon={FolderSearch} />
+        {breadcrumb}
         <EmptyNote
           icon={Lock}
           title={t("dk.off")}
@@ -500,8 +500,8 @@ export function StackSourcesPage({
   if (reading.state === "missing") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={t("dk.sources.title")} description={t("dk.sources.subtitle")} icon={FolderSearch} />
+        {breadcrumb}
         <EmptyNote icon={Unplug} title={t("dk.missing")} body={t("dk.missingBody")} />
       </div>
     );
@@ -510,8 +510,8 @@ export function StackSourcesPage({
   if (reading.state === "swarm_inactive") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={t("dk.sources.title")} description={t("dk.sources.subtitle")} icon={FolderSearch} />
+        {breadcrumb}
         <EmptyNote
           icon={Boxes}
           title={t("dk.stack.swarmInactive")}
@@ -530,8 +530,8 @@ export function StackSourcesPage({
   if (reading.state === "loading") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={t("dk.sources.title")} description={t("dk.sources.subtitle")} icon={FolderSearch} />
+        {breadcrumb}
         <p role="status" className="flex items-center gap-2 text-sm text-ink-2">
           <Loader2 size={16} aria-hidden="true" className="animate-spin" />
           {t("dk.sources.scanning")}
@@ -544,8 +544,8 @@ export function StackSourcesPage({
   if (reading.state === "error") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={t("dk.sources.title")} description={t("dk.sources.subtitle")} icon={FolderSearch} />
+        {breadcrumb}
         <ErrorNote message={t("dk.error")} hint={reading.message} retryLabel={t("app.retry")} onRetry={() => setTurn((v) => v + 1)} />
       </div>
     );
@@ -556,8 +556,6 @@ export function StackSourcesPage({
 
   return (
     <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter pb-20">
-      {breadcrumb}
-
       <PageHeader
         title={t("dk.sources.title")}
         description={t("dk.sources.subtitle")}
@@ -575,6 +573,7 @@ export function StackSourcesPage({
           </div>
         }
       />
+      {breadcrumb}
 
       {reading.candidates.partial ? (
         <div role="note" className="flex items-start gap-2 rounded-lg border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn">

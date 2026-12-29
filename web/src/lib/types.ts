@@ -3128,3 +3128,89 @@ export interface ProxmoxGroupsReads {
   "tags/detail": { connection: string; tag: string; color: ProxmoxTagColor | null; registered: boolean; guests: ProxmoxGuest[] };
   "bulk/selection": { connection: string; plan: ProxmoxBulkPlan };
 }
+
+/* ---------------------------------------- Docker log history (spec 0115) */
+
+export type DockerLogHistoryKind = "container" | "service";
+
+export interface DockerLogHistorySource {
+  id: number;
+  kind: DockerLogHistoryKind;
+  source_key: string;
+  target_id: string | null;
+  enabled: boolean;
+  retention_days: number;
+  cursor_ts: string | null;
+  last_collected_at: string | null;
+  last_error: string | null;
+  total_lines: number;
+  total_bytes: number;
+  days_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DockerLogHistorySourcesData {
+  sources: DockerLogHistorySource[];
+  total_bytes: number;
+  max_bytes: number;
+  max_mb: number;
+  sensitive_data_warning: string;
+}
+
+export interface DockerLogHistoryDay {
+  day: string;
+  file_rel: string;
+  line_count: number;
+  size_bytes: number;
+  first_ts: string | null;
+  last_ts: string | null;
+  updated_at: string;
+}
+
+export interface DockerLogHistoryGap {
+  id: number;
+  from_ts: string;
+  to_ts: string;
+  reason: string;
+  recorded_at: string;
+}
+
+export interface DockerLogHistorySourceDetail {
+  source: DockerLogHistorySource;
+  days: DockerLogHistoryDay[];
+  gaps: DockerLogHistoryGap[];
+  max_bytes: number;
+  max_mb: number;
+  sensitive_data_warning: string;
+}
+
+export interface DockerLogHistoryEntry {
+  ts: string | null;
+  stream: "stdout" | "stderr" | "tty";
+  line: string;
+  truncated?: boolean;
+  task?: string | null;
+  task_id?: string | null;
+  node?: string | null;
+}
+
+export interface DockerLogHistoryEntriesData {
+  kind: DockerLogHistoryKind;
+  source_key: string;
+  entries: DockerLogHistoryEntry[];
+  next_cursor: string | null;
+  gaps: DockerLogHistoryGap[];
+  corrupt_lines: number;
+  sensitive_data_warning: string;
+}
+
+export interface DockerLogHistoryReadParams {
+  from?: string;
+  to?: string;
+  day?: string;
+  query?: string;
+  stream?: "stdout" | "stderr" | "tty";
+  limit?: number;
+  cursor?: string;
+}

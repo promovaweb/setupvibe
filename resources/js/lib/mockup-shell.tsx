@@ -79,6 +79,8 @@ let activeMetrics: ProxmoxMetricsSample | null = null;
 let activeNode: ProxmoxNodeSample | null = null;
 /** Docker Swarm sample data (spec 0114), given by the Docker Swarm mockup pages. */
 let activeSwarm: Record<string, unknown> | null = null;
+/** Docker local log history sample data (spec 0115), given by the log history mockup pages. */
+let activeLogHistory: Record<string, unknown> | null = null;
 export function setMockupNode(node: ProxmoxNodeSample | null): void {
   activeNode = node;
 }
@@ -439,6 +441,30 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
     if (!w.settings.dockerEnabled) return fail(403, "docker_disabled");
     if (w.dockerCause) return fail(503, "docker_unavailable", {}, { cause: w.dockerCause });
     const rest = pathname.slice("/api/v1/docker/".length);
+    if (rest === "logs/history" || rest.startsWith("logs/history/")) {
+      if (!activeLogHistory) return fail(404, "not_found");
+      if (activeLogHistory.error) return fail(500, "history_unreadable");
+      if (rest === "logs/history") return ok(activeLogHistory.sources);
+      // The entries and the download answer the same filtered slice, as the service does.
+      const data = activeLogHistory.entries as { entries: Array<{ ts?: string | null; line: string; task?: string | null; stream: string }> } & Record<string, unknown>;
+      const q = (query.get("query") ?? "").trim().toLowerCase();
+      const stream = query.get("stream") ?? "";
+      const filtered = data.entries.filter(
+        (entry) => (!stream || entry.stream === stream) && (!q || entry.line.toLowerCase().includes(q) || (entry.task ?? "").toLowerCase().includes(q)),
+      );
+      if (rest.endsWith("/entries")) return ok({ ...data, entries: filtered });
+      if (rest.endsWith("/download")) {
+        const text = filtered.map((entry) => `${entry.ts ?? "-"} [${entry.stream}] ${entry.line}\n`).join("");
+        return new Response(text, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="setupvibe-logs-service-app_web-2026-12-28.log"',
+          },
+        });
+      }
+      return ok(activeLogHistory.sourceDetail);
+    }
     if (activeSwarm) {
       if (activeSwarm.error) return fail(502, "docker_error");
       if (rest === "nodes") return ok(activeSwarm.nodes);
@@ -641,7 +667,7 @@ export function MockupScreen({
   chrome?: "shell" | "auth";
   children: ReactNode;
 }) {
-  const page = usePage<{ world?: MockupWorldData; swarm?: Record<string, unknown> | null; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; cluster?: ProxmoxClusterSample | null; groups?: ProxmoxGroupsSample | null; files?: ProxmoxFilesSample | null; disks?: ProxmoxDisksSample | null; metrics?: ProxmoxMetricsSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
+  const page = usePage<{ world?: MockupWorldData; swarm?: Record<string, unknown> | null; logHistory?: Record<string, unknown> | null; snapshots?: ProxmoxSnapshotsData | null; backups?: ProxmoxBackupsData | null; jobs?: ProxmoxBackupJobsData | null; uncovered?: ProxmoxUncoveredData | null; images?: ProxmoxImagesData | null; catalog?: ProxmoxCatalogData | null; bridges?: ProxmoxBridgesData | null; network?: ProxmoxNetworkData | null; storages?: ProxmoxStoragesData | null; access?: ProxmoxAccessSample | null; firewall?: ProxmoxFirewallSample | null; cluster?: ProxmoxClusterSample | null; groups?: ProxmoxGroupsSample | null; files?: ProxmoxFilesSample | null; disks?: ProxmoxDisksSample | null; metrics?: ProxmoxMetricsSample | null; dumps?: Record<ProxmoxCloudInitDumpType, ProxmoxCloudInitDump> | null }>();
   const world = page.props.world;
 
   if (!world) {
@@ -653,6 +679,7 @@ export function MockupScreen({
   activeOverrides = overrides;
   activeWorld = world;
   activeSwarm = page.props.swarm ?? null;
+  activeLogHistory = page.props.logHistory ?? null;
   activeSnapshots = page.props.snapshots ?? null;
   activeBackups = page.props.backups ?? null;
   activeJobs = page.props.jobs ?? null;

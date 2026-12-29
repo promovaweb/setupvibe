@@ -1,5 +1,5 @@
 {
-  "note": "Runtime dependencies and API routes at the close of spec 0046: the new information architecture adds none (NFR-004). The bundle of the web stays under bundleLimitKb, gzip. Spec 0050 (DEC-002) adds swagger-ui-dist, the Swagger UI of the API screen. Spec 0051 added GET /bundles. Spec 0052 added GET /inventory/:id. Spec 0058 added GET /bundles/:id. Spec 0059 added GET /stats/forecast and GET /stats/items. Spec 0088 added GET /docker/stacks, GET /docker/stacks/:name, GET /docker/stacks/:name/export and PUT /docker/stacks/:name/file. Spec 0089 replaced /export with /candidates, /graph and /source. Spec 0090 added GET /proxmox, GET /proxmox/:connection/guests/:vmid and POST /proxmox/connections. Spec 0109 adds yaml, which the service uses to read and write the Ansible files; the web does not import it. Spec 0110 added GET /operations and DELETE /operations/:id. Spec 0114 added Docker Swarm read and secret/config create routes.",
+  "note": "Runtime dependencies and API routes at the close of spec 0046: the new information architecture adds none (NFR-004). The bundle of the web stays under bundleLimitKb, gzip. Spec 0050 (DEC-002) adds swagger-ui-dist, the Swagger UI of the API screen. Spec 0051 added GET /bundles. Spec 0052 added GET /inventory/:id. Spec 0058 added GET /bundles/:id. Spec 0059 added GET /stats/forecast and GET /stats/items. Spec 0088 added GET /docker/stacks, GET /docker/stacks/:name, GET /docker/stacks/:name/export and PUT /docker/stacks/:name/file. Spec 0089 replaced /export with /candidates, /graph and /source. Spec 0090 added GET /proxmox, GET /proxmox/:connection/guests/:vmid and POST /proxmox/connections. Spec 0109 adds yaml, which the service uses to read and write the Ansible files; the web does not import it. Spec 0110 added GET /operations and DELETE /operations/:id. Spec 0114 added Docker Swarm read and secret/config create routes. Spec 0115 added GET /docker/logs/history and GET /docker/logs/history/:kind/:ref with its entries; the download goes by fetch.",
   "dependencies": [
     "@modelcontextprotocol/sdk",
     "@opentui/core",
@@ -82,7 +82,9 @@
     "POST /settings/pin",
     "POST /setup",
     "PUT /docker/stacks/",
-    "PUT /proxmox/"
+    "PUT /proxmox/",
+    "GET /docker/logs/history",
+    "GET /docker/logs/history/"
   ],
   "bundleLimitKb": 255
 }

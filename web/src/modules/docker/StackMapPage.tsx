@@ -216,8 +216,8 @@ export function StackMapPage({
   if (reading.state === "off") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.map.title")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote
           icon={Lock}
           title={t("dk.off")}
@@ -236,8 +236,8 @@ export function StackMapPage({
   if (reading.state === "missing") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.map.title")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote icon={Unplug} title={t("dk.missing")} body={t("dk.missingBody")} />
       </div>
     );
@@ -246,8 +246,8 @@ export function StackMapPage({
   if (reading.state === "swarm_inactive") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.map.title")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote
           icon={Boxes}
           title={t("dk.stack.swarmInactive")}
@@ -266,8 +266,8 @@ export function StackMapPage({
   if (reading.state === "not_found") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.map.title")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote
           icon={Boxes}
           title={t("dk.stack.notFound")}
@@ -286,8 +286,8 @@ export function StackMapPage({
   if (reading.state === "loading") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.map.title")} icon={Boxes} />
+        {breadcrumb}
         <GridSkeleton columns={4} />
       </div>
     );
@@ -296,8 +296,8 @@ export function StackMapPage({
   if (reading.state === "error") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.map.title")} icon={Boxes} />
+        {breadcrumb}
         <ErrorNote message={t("dk.error")} hint={reading.message} retryLabel={t("app.retry")} onRetry={() => setTurn((v) => v + 1)} />
       </div>
     );
@@ -316,8 +316,6 @@ export function StackMapPage({
 
   return (
     <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-      {breadcrumb}
-
       <PageHeader
         title={graph.stack}
         icon={Boxes}
@@ -347,6 +345,7 @@ export function StackMapPage({
           </div>
         }
       />
+      {breadcrumb}
 
       {/* Stack sub-navigation tabs */}
       <nav aria-label={t("dk.map.title")} className="flex flex-wrap items-center gap-2 border-b border-rule pb-2">

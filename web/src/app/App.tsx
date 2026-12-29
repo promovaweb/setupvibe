@@ -35,13 +35,8 @@ import { TailscaleServicePage } from "../modules/tailscale/TailscaleServicePage.
 import { NewUserPage } from "../modules/users/NewUserPage.tsx";
 import { UserDetailPage } from "../modules/users/UserDetailPage.tsx";
 import { UsersPage } from "../modules/users/UsersPage.tsx";
-import { addWebMessages } from "../i18n/web-messages.ts";
 import { I18nProvider, useI18n } from "../lib/i18n.tsx";
 
-addWebMessages({
-  "pt-BR": { "dk.nodes": "Nós", "dk.secrets": "Segredos", "dk.configs": "Configs" },
-  en: { "dk.nodes": "Nodes", "dk.secrets": "Secrets", "dk.configs": "Configs" },
-});
 import { navigate, readHistoryState, useBrowserPath, useStripQuery } from "../lib/location.ts";
 import { safeNext } from "../lib/validate.ts";
 import { AppProvider, useApp } from "./state.tsx";
@@ -103,6 +98,9 @@ const QemuVmPage = onDemand(() => import("../modules/qemu/QemuVmPage.tsx").then(
 // Docker screens and Swarm resources load on demand so the initial bundle stays under 400 KB gzip (spec 0111, spec 0114).
 const DockerPage = onDemand(() => import("../modules/docker/DockerPage.tsx").then((module) => ({ default: module.DockerPage })));
 const DockerLogsPage = onDemand(() => import("../modules/docker/LogsPage.tsx").then((module) => ({ default: module.DockerLogsPage })));
+const DockerLogHistorySourcesPage = onDemand(() => import("../modules/docker/LogHistorySourcesPage.tsx").then((module) => ({ default: module.LogHistorySourcesPage })));
+const DockerLogHistorySourcePage = onDemand(() => import("../modules/docker/LogHistorySourcePage.tsx").then((module) => ({ default: module.LogHistorySourcePage })));
+const DockerLogHistoryDayPage = onDemand(() => import("../modules/docker/LogHistoryDayPage.tsx").then((module) => ({ default: module.LogHistoryDayPage })));
 const StackEditorPage = onDemand(() => import("../modules/docker/StackEditorPage.tsx").then((module) => ({ default: module.StackEditorPage })));
 const StackSourcesPage = onDemand(() => import("../modules/docker/StackSourcesPage.tsx").then((module) => ({ default: module.StackSourcesPage })));
 const StacksPage = onDemand(() => import("../modules/docker/StacksPage.tsx").then((module) => ({ default: module.StacksPage })));
@@ -178,6 +176,9 @@ const MODULE_ROUTES = [
   ["/ansible/:project/:environment/templates/:template", ofAnsible(AnsibleTemplatePage)],
   ["/ansible/:project/:environment?/:tab?", ofAnsible(AnsibleProjectPage)],
   ["/ansible", ofAnsible(AnsiblePage)],
+  ["/docker/logs/history/:kind/:ref/:day", ofEdition("docker", DockerLogHistoryDayPage)],
+  ["/docker/logs/history/:kind/:ref", ofEdition("docker", DockerLogHistorySourcePage)],
+  ["/docker/logs/history", ofEdition("docker", DockerLogHistorySourcesPage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],
   ["/docker/stacks/sources", ofEdition("docker", StackSourcesPage)],
   ["/docker/stacks/new", ofEdition("docker", StackEditorPage)],

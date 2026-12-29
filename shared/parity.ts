@@ -806,8 +806,8 @@ export function logHistorySurfaces(edition: EditionId): Array<{ command: string;
     command: `logs history ${command}`,
     surfaces: {
       cli: { at: `docker logs history ${command}` },
-      tui: key ? { at: `docker [H] [${key}]`, owner: HISTORY_LATER } : { reason: tuiReason! },
-      web: { at: web === "operation" ? `operation docker logs history ${command}` : web, owner: HISTORY_LATER },
+      tui: key ? { at: `docker [H] [${key}]` } : { reason: tuiReason! },
+      web: { at: web === "operation" ? `operation docker logs history ${command}` : web },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

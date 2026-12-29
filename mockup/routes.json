@@ -193,6 +193,30 @@
       "actions": []
     },
     {
+      "path": "/docker/logs/history",
+      "page": "docker-log-history",
+      "data": "docker.logHistorySources",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/logs/history/:kind/:ref",
+      "page": "docker-log-history-source",
+      "data": "docker.logHistorySource",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/docker/logs/history/:kind/:ref/:day",
+      "page": "docker-log-history-day",
+      "data": "docker.logHistoryDay",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/doctor",
       "page": "doctor",
       "data": "doctor.index",

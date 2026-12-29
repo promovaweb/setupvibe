@@ -9,7 +9,7 @@
  * permission state without opening a stream.
  */
 import { useEffect, useState } from "react";
-import { ArrowLeft, ScrollText } from "lucide-react";
+import { ArrowLeft, History, ScrollText } from "lucide-react";
 import { Link, useParams } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { LogStream, type LogStreamProps } from "../../components/data/log-stream.tsx";
@@ -19,6 +19,8 @@ import { buttonVariants } from "../../components/ui/button.tsx";
 import { api, API_PREFIX } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { decodeSegment } from "../../lib/url.ts";
+import { logHistorySourceHref } from "./routes.ts";
+import "./log-history-messages.ts";
 
 export interface DockerLogsPageProps {
   /** Override target kind (used by mockup pages and tests). */
@@ -84,6 +86,30 @@ export function DockerLogsPage({ kind: kindProp, refId: refProp, name: nameProp,
 
   return (
     <div data-layout="fluid" className="flex min-w-0 flex-1 flex-col gap-gutter">
+      <PageHeader
+        title={title}
+        icon={ScrollText}
+        meta={
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone="ok">{t(`dk.logs.kind.${kind}`)}</StatusBadge>
+            {ref && ref !== name ? <span className="font-mono text-xs text-ink-2">{ref.slice(0, 12)}</span> : null}
+          </div>
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {name ? (
+              <Link href={logHistorySourceHref(kind, name)} data-hit className={buttonVariants({ className: "no-underline" })}>
+                <History size={16} aria-hidden="true" />
+                {t("dk.lh.viewHistory")}
+              </Link>
+            ) : null}
+            <Link href={backHref} data-hit className={buttonVariants({ className: "no-underline" })}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              {t("dk.logs.back")}
+            </Link>
+          </div>
+        }
+      />
       <nav aria-label={t("top.breadcrumb")} className="text-sm text-ink-2">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
@@ -107,23 +133,6 @@ export function DockerLogsPage({ kind: kindProp, refId: refProp, name: nameProp,
           </li>
         </ol>
       </nav>
-
-      <PageHeader
-        title={title}
-        icon={ScrollText}
-        meta={
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone="ok">{t(`dk.logs.kind.${kind}`)}</StatusBadge>
-            {ref && ref !== name ? <span className="font-mono text-xs text-ink-2">{ref.slice(0, 12)}</span> : null}
-          </div>
-        }
-        actions={
-          <Link href={backHref} data-hit className={buttonVariants({ className: "no-underline" })}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            {t("dk.logs.back")}
-          </Link>
-        }
-      />
 
       <div style={enter(1)} className="enter-rise flex min-w-0 flex-1 flex-col">
         <LogStream

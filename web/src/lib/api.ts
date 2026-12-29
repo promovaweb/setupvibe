@@ -20,6 +20,11 @@ import type {
   DockerConfigDetail,
   DockerConfigsList,
   DockerImage,
+  DockerLogHistoryEntriesData,
+  DockerLogHistoryKind,
+  DockerLogHistoryReadParams,
+  DockerLogHistorySourceDetail,
+  DockerLogHistorySourcesData,
   DockerNetwork,
   DockerNetworkDetail,
   DockerNodeDetail,
@@ -386,6 +391,52 @@ export const api = {
     request<DockerSwarmCreatePlan | DockerSwarmCreateResult>("POST", "/docker/secrets", { body }),
   dockerCreateConfig: (body: { name: string; content: string; labels?: Record<string, string>; dry_run?: boolean }) =>
     request<DockerSwarmCreatePlan | DockerSwarmCreateResult>("POST", "/docker/configs", { body }),
+  dockerLogHistorySources: () => request<DockerLogHistorySourcesData>("GET", "/docker/logs/history"),
+  dockerLogHistorySource: (kind: DockerLogHistoryKind, ref: string) =>
+    request<DockerLogHistorySourceDetail>("GET", `/docker/logs/history/${kind}/${encodeURIComponent(ref)}`),
+  dockerLogHistoryEntries: (kind: DockerLogHistoryKind, ref: string, params: DockerLogHistoryReadParams = {}, signal?: AbortSignal) => {
+    const clean = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== "")) as Record<string, string | number>;
+    const qs = query(clean);
+    return request<DockerLogHistoryEntriesData>("GET", `/docker/logs/history/${kind}/${encodeURIComponent(ref)}/entries${qs ? `?${qs}` : ""}`, { signal });
+  },
+  dockerLogHistoryDownload: async (
+    kind: DockerLogHistoryKind,
+    ref: string,
+    params: Omit<DockerLogHistoryReadParams, "limit" | "cursor"> = {},
+    signal?: AbortSignal,
+  ): Promise<{ blob: Blob; filename: string; warning: string | null }> => {
+    const clean = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== "")) as Record<string, string | number>;
+    const qs = query(clean);
+    let response: Response;
+    try {
+      response = await fetch(`${API_PREFIX}/docker/logs/history/${kind}/${encodeURIComponent(ref)}/download${qs ? `?${qs}` : ""}`, {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { Accept: "text/plain, application/json" },
+        signal,
+      });
+    } catch {
+      throw new ApiError(0, "network", "The service did not answer.");
+    }
+    if (!response.ok) {
+      let envelope: Envelope<unknown> = {};
+      try {
+        envelope = (await response.json()) as Envelope<unknown>;
+      } catch {
+        envelope = {};
+      }
+      if (response.status === 401) notifyUnauthorized();
+      throw failure(response.status, envelope, response.headers.get("Retry-After"));
+    }
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const matched = /filename="([^"]+)"/.exec(disposition);
+    const fallback = `setupvibe-logs-${kind}-${ref.replace(/[^A-Za-z0-9._-]+/g, "_")}${params.day ? `-${params.day}` : ""}.log`;
+    return {
+      blob: await response.blob(),
+      filename: matched?.[1] ?? fallback,
+      warning: response.headers.get("X-SetupVibe-Warning"),
+    };
+  },
 
   /* Operations: the plan of a command and the run of a confirmed plan. */
   plan: (ask: OperationRequest | RepeatableRequest) => request<OperationView>("POST", "/operations", { body: { command: ask.command, args: ask.args ?? [], options: ask.options ?? {}, dry_run: true } }),

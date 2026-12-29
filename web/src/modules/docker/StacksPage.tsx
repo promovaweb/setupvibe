@@ -209,8 +209,8 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   if (reading.state === "off") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.stacks")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote
           icon={Lock}
           title={t("dk.off")}
@@ -229,8 +229,8 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   if (reading.state === "missing") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.stacks")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote icon={Unplug} title={t("dk.missing")} body={t("dk.missingBody")} />
       </div>
     );
@@ -239,8 +239,8 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   if (reading.state === "swarm_inactive") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.stacks")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote
           icon={Boxes}
           title={t("dk.stack.swarmInactive")}
@@ -259,8 +259,8 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   if (reading.state === "not_found") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.stacks")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote
           icon={Boxes}
           title={t("dk.stack.notFound")}
@@ -279,8 +279,8 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   if (reading.state === "loading") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.stacks")} icon={Boxes} />
+        {breadcrumb}
         <GridSkeleton columns={5} />
       </div>
     );
@@ -289,8 +289,8 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
   if (reading.state === "error") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={name || t("dk.stacks")} icon={Boxes} />
+        {breadcrumb}
         <ErrorNote message={t("dk.error")} hint={reading.message} retryLabel={t("app.retry")} onRetry={() => setTurn((v) => v + 1)} />
       </div>
     );
@@ -310,8 +310,6 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
 
   return (
     <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-      {breadcrumb}
-
       <PageHeader
         title={detail.name}
         icon={Boxes}
@@ -368,6 +366,7 @@ export function StacksPage({ stackName, staticDetail, staticState, staticError }
           </div>
         }
       />
+      {breadcrumb}
 
       {/* Sub-navigation tabs: Services | Map | Source file */}
       <nav aria-label={detail.name} className="flex flex-wrap items-center gap-2 border-b border-rule pb-2">

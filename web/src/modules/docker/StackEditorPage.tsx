@@ -334,8 +334,8 @@ export function StackEditorPage({
   if ((!enabled && !isStatic) || loadState === "off") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={isEdit ? t("dk.stack.editTitle", { name: routeName }) : t("dk.stack.newTitle")} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote
           icon={Lock}
           title={t("dk.off")}
@@ -354,8 +354,8 @@ export function StackEditorPage({
   if (loadState === "unmanaged" || loadState === "source_missing") {
     return (
       <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
-        {breadcrumb}
         <PageHeader title={t("dk.stack.editTitle", { name: routeName })} icon={Boxes} />
+        {breadcrumb}
         <EmptyNote
           icon={FolderSearch}
           title={loadState === "source_missing" ? t("dk.stack.sourceMissingTitle") : t("dk.stack.noFileTitle")}
@@ -377,8 +377,6 @@ export function StackEditorPage({
 
   return (
     <div data-layout="fluid" className="flex min-w-0 flex-1 flex-col gap-gutter">
-      {breadcrumb}
-
       <PageHeader
         title={isEdit ? t("dk.stack.editTitle", { name: routeName }) : t("dk.stack.newTitle")}
         description={sourcePath ? `${sourcePath}${baseSha256 ? ` · ${baseSha256.slice(0, 12)}` : ""}` : undefined}
@@ -404,6 +402,7 @@ export function StackEditorPage({
           </div>
         }
       />
+      {breadcrumb}
 
       {loadState === "loading" ? (
         <div role="status" aria-busy="true" className="flex flex-col gap-3">

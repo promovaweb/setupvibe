@@ -10,9 +10,16 @@
  * 1 to 9 and 0 never move.
  */
 import type { LucideIcon } from "lucide-react";
+import { addWebMessages } from "../i18n/web-messages.ts";
 import { conceptIcon } from "../lib/icons.ts";
 import { keyForIndex } from "../lib/shortcuts.ts";
 import type { ModuleEntry } from "../lib/types.ts";
+
+// Labels of the Docker views added by specs 0114 and 0115, next to the views, so every screen that draws the sidebar (the app and the mockup) has them.
+addWebMessages({
+  "pt-BR": { "dk.nodes": "Nós", "dk.secrets": "Segredos", "dk.configs": "Configs", "dk.logHistory": "Histórico de logs" },
+  en: { "dk.nodes": "Nodes", "dk.secrets": "Secrets", "dk.configs": "Configs", "dk.logHistory": "Log history" },
+});
 
 export interface NavItem {
   id: string;
@@ -85,6 +92,7 @@ const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string
     ["nodes", "dk.nodes", "host"],
     ["secrets", "dk.secrets", "secrets"],
     ["configs", "dk.configs", "files"],
+    ["logs/history", "dk.logHistory", "runs"],
   ],
   settings: [
     ["", "view.settings.access", "security"],
@@ -112,6 +120,9 @@ export function viewsOf(id: string, route: string, edition?: string): NavView[] 
 /** The view of a path inside an item: the exact route of a child, a subpage under it, or the first view. */
 export function viewForPath(item: NavItem | undefined, path: string): NavView | undefined {
   if (!item?.views) return undefined;
+  if (item.id === "docker" && path.startsWith("/docker/logs/history")) {
+    return item.views.find((view) => view.id === "logs/history") ?? item.views[0];
+  }
   if (item.id === "docker" && path.startsWith("/docker/logs/service/")) {
     return item.views.find((view) => view.id === "services") ?? item.views[0];
   }

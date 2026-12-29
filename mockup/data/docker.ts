@@ -430,3 +430,179 @@ export function swarmConfig(rawVariant = "default", context: MockupDataContext =
   const seed = context.seed ?? DEFAULT_SEED;
   return { world: buildWorld("docker", "/docker/configs/cfg01abcdef1234567890", variant, seed), swarm: swarmSample(variant) };
 }
+
+/** Sample local log history data for mockup routes (spec 0115). */
+function logHistorySample(variant: "default" | "empty" | "error") {
+  const warning = "Logs may contain sensitive data (tokens, headers, query parameters).";
+  if (variant === "error") {
+    return { error: "Could not read log history store" };
+  }
+  const empty = variant === "empty";
+  const sources = empty
+    ? []
+    : [
+        {
+          id: 1,
+          kind: "service" as const,
+          source_key: "app_web",
+          target_id: "svc_app_web",
+          enabled: true,
+          retention_days: 14,
+          cursor_ts: "2026-12-28T23:50:00.000000000Z",
+          last_collected_at: "2026-12-28T23:55:00.000Z",
+          last_error: null,
+          total_lines: 420,
+          total_bytes: 128 * 1024 * 1024,
+          days_count: 2,
+          created_at: "2026-12-20T10:00:00.000Z",
+          updated_at: "2026-12-28T23:55:00.000Z",
+        },
+        {
+          id: 2,
+          kind: "container" as const,
+          source_key: "web-1",
+          target_id: "c1",
+          enabled: false,
+          retention_days: 7,
+          cursor_ts: "2026-12-27T12:00:00.000000000Z",
+          last_collected_at: "2026-12-27T12:05:00.000Z",
+          last_error: "container not found in Engine",
+          total_lines: 80,
+          total_bytes: 12 * 1024 * 1024,
+          days_count: 1,
+          created_at: "2026-12-21T10:00:00.000Z",
+          updated_at: "2026-12-27T12:05:00.000Z",
+        },
+      ];
+
+  const days = empty
+    ? []
+    : [
+        {
+          day: "2026-12-28",
+          file_rel: "service/app_web/2026-12-28.jsonl",
+          line_count: 300,
+          size_bytes: 90 * 1024 * 1024,
+          first_ts: "2026-12-28T00:01:00.000Z",
+          last_ts: "2026-12-28T23:50:00.000Z",
+          updated_at: "2026-12-28T23:55:00.000Z",
+        },
+        {
+          day: "2026-12-27",
+          file_rel: "service/app_web/2026-12-27.jsonl",
+          line_count: 120,
+          size_bytes: 38 * 1024 * 1024,
+          first_ts: "2026-12-27T01:00:00.000Z",
+          last_ts: "2026-12-27T23:40:00.000Z",
+          updated_at: "2026-12-27T23:45:00.000Z",
+        },
+      ];
+
+  const gaps = empty
+    ? []
+    : [
+        {
+          id: 1,
+          from_ts: "2026-12-28T08:00:00.000Z",
+          to_ts: "2026-12-28T09:15:00.000Z",
+          reason: "engine_log_rotated",
+          recorded_at: "2026-12-28T09:16:00.000Z",
+        },
+      ];
+
+  const entries = empty
+    ? []
+    : [
+        {
+          ts: "2026-12-28T07:55:00.000Z",
+          stream: "stdout" as const,
+          task: "app_web.1.aaa111",
+          node: "mgr-1",
+          line: "Server listening on port 8080",
+        },
+        {
+          ts: "2026-12-28T09:20:00.000Z",
+          stream: "stderr" as const,
+          task: "app_web.1.bbb222",
+          node: "wrk-1",
+          line: "upstream timeout after 5000ms while waiting for backend worker pool",
+          truncated: true,
+        },
+        {
+          ts: "2026-12-28T09:21:00.000Z",
+          stream: "stdout" as const,
+          task: "app_web.1.bbb222",
+          node: "wrk-1",
+          line: `Long diagnostic payload: ${"payload-chunk-".repeat(24)}done`,
+        },
+        {
+          ts: "2026-12-28T09:22:00.000Z",
+          stream: "stderr" as const,
+          task: "app_web.2.ccc333",
+          node: "wrk-2",
+          // A colored line and an unbroken token: the screen drops the ANSI codes and wraps inside its width.
+          line: `\x1b[31mERROR\x1b[0m token=${"a1b2c3d4".repeat(256)}`,
+        },
+      ];
+
+  return {
+    error: null,
+    sources: {
+      sources,
+      total_bytes: empty ? 0 : 140 * 1024 * 1024,
+      max_bytes: 500 * 1024 * 1024,
+      max_mb: 500,
+      sensitive_data_warning: warning,
+    },
+    sourceDetail: {
+      source: sources[0] ?? {
+        id: 1,
+        kind: "service" as const,
+        source_key: "app_web",
+        target_id: "svc_app_web",
+        enabled: true,
+        retention_days: 14,
+        cursor_ts: null,
+        last_collected_at: null,
+        last_error: null,
+        total_lines: 0,
+        total_bytes: 0,
+        days_count: 0,
+        created_at: "2026-12-20T10:00:00.000Z",
+        updated_at: "2026-12-20T10:00:00.000Z",
+      },
+      days,
+      gaps,
+      max_bytes: 500 * 1024 * 1024,
+      max_mb: 500,
+      sensitive_data_warning: warning,
+    },
+    entries: {
+      kind: "service" as const,
+      source_key: "app_web",
+      entries,
+      next_cursor: null,
+      gaps,
+      corrupt_lines: empty ? 0 : 1,
+      sensitive_data_warning: warning,
+    },
+  };
+}
+
+export function logHistorySources(rawVariant = "default", context: MockupDataContext = {}) {
+  const variant = normalizeVariant(rawVariant);
+  const seed = context.seed ?? DEFAULT_SEED;
+  return { world: buildWorld("docker", "/docker/logs/history", variant, seed), logHistory: logHistorySample(variant) };
+}
+
+export function logHistorySource(rawVariant = "default", context: MockupDataContext = {}) {
+  const variant = normalizeVariant(rawVariant);
+  const seed = context.seed ?? DEFAULT_SEED;
+  return { world: buildWorld("docker", "/docker/logs/history/service/app_web", variant, seed), logHistory: logHistorySample(variant) };
+}
+
+export function logHistoryDay(rawVariant = "default", context: MockupDataContext = {}) {
+  const variant = normalizeVariant(rawVariant);
+  const seed = context.seed ?? DEFAULT_SEED;
+  return { world: buildWorld("docker", "/docker/logs/history/service/app_web/2026-12-28", variant, seed), logHistory: logHistorySample(variant) };
+}
