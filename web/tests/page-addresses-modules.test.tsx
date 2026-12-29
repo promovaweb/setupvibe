@@ -7,13 +7,13 @@
  */
 import { afterEach, expect, test } from "bun:test";
 import { fireEvent, mount, reset, waitFor, within, world } from "./harness.tsx";
-import { bundles, doctor, inventory, itemInfo, logs, qemu, tailscale, tailscalePrefs, users } from "./modules/fixtures.ts";
+import { bundles, doctor, inventory, logs, qemu, tailscale, tailscalePrefs, users } from "./modules/fixtures.ts";
 
 afterEach(reset);
 
 // SPECSFY: SPEC-0111 AC-004 US-001 FR-002 FR-003 NFR-002
 test("AC-004: Inventory tabs and categories use paths and ToolPage returns to the origin list via history.state", async () => {
-  const w = world({ inventory: inventory(), bundles: bundles(), itemInfo: { jq: itemInfo("jq") } });
+  const w = world({ inventory: inventory(), bundles: bundles() });
   const ui = mount("/inventory", w);
   fireEvent.click(await ui.findByRole("tab", { name: /Instalados/ }));
   await waitFor(() => {
@@ -31,7 +31,7 @@ test("AC-004: Inventory tabs and categories use paths and ToolPage returns to th
 
   // Open a tool from /inventory/list/actionable -> URL has no ?from= and Back returns to /inventory/list/actionable.
   reset();
-  const w2 = world({ inventory: inventory(), bundles: bundles(), itemInfo: { jq: itemInfo("jq") } });
+  const w2 = world({ inventory: inventory(), bundles: bundles() });
   const ui2 = mount("/inventory/list/actionable", w2);
   const jqLink = await ui2.findByRole("link", { name: "Jq" });
   expect(jqLink.getAttribute("href")).toBe("/inventory/jq");
