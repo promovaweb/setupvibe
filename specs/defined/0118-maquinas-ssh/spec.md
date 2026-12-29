@@ -1742,149 +1742,149 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (adicionar uma máquina à mão) em `shared/tests/machines-store.test.ts`, com o marcador `SPECSFY: AC-001` e o executor de SSH, o transporte e o relógio falsos — Refs: US-001, FR-001, FR-002, NFR-005, AC-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (adicionar uma máquina à mão) em `shared/tests/machines-store.test.ts`, com o marcador `SPECSFY: AC-001` e o executor de SSH, o transporte e o relógio falsos — Refs: US-001, FR-001, FR-002, NFR-005, AC-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (validação de nome, endereço e usuário) em `shared/tests/machines-store.test.ts`, com o marcador `SPECSFY: AC-002` e o executor de SSH, o transporte e o relógio falsos — Refs: US-001, FR-001, FR-015, NFR-005, AC-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (validação de nome, endereço e usuário) em `shared/tests/machines-store.test.ts`, com o marcador `SPECSFY: AC-002` e o executor de SSH, o transporte e o relógio falsos — Refs: US-001, FR-001, FR-015, NFR-005, AC-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (editar e remover) em `shared/tests/machines-store.test.ts`, com o marcador `SPECSFY: AC-003` e o executor de SSH, o transporte e o relógio falsos — Refs: US-001, FR-001, FR-002, NFR-003, AC-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (editar e remover) em `shared/tests/machines-store.test.ts`, com o marcador `SPECSFY: AC-003` e o executor de SSH, o transporte e o relógio falsos — Refs: US-001, FR-001, FR-002, NFR-003, AC-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (nada de segredo no banco) em `shared/tests/machines-store.test.ts`, com o marcador `SPECSFY: AC-004` e o executor de SSH, o transporte e o relógio falsos — Refs: US-001, FR-002, NFR-001, AC-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (nada de segredo no banco) em `shared/tests/machines-store.test.ts`, com o marcador `SPECSFY: AC-004` e o executor de SSH, o transporte e o relógio falsos — Refs: US-001, FR-002, NFR-001, AC-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [TEST] [TDD] [US-002] Escrever o teste RED de AC-005 (importar do ~/.ssh/config) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-005` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, FR-003, NFR-003, AC-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [TEST] [TDD] [US-002] Escrever o teste RED de AC-005 (importar do ~/.ssh/config) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-005` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, FR-003, NFR-003, AC-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (importar da rede Tailscale) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-006` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, US-008, FR-003, FR-004, FR-014, AC-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (importar da rede Tailscale) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-006` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, US-008, FR-003, FR-004, FR-014, AC-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (importar do Swarm e do Ansible) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-007` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, US-008, FR-003, FR-014, AC-007 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (importar do Swarm e do Ansible) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-007` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, US-008, FR-003, FR-014, AC-007 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (importar do Proxmox) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-008` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, US-008, FR-003, FR-014, NFR-005, AC-008 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (importar do Proxmox) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-008` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, US-008, FR-003, FR-014, NFR-005, AC-008 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (a mesma máquina aparece uma vez só) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-009` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, FR-002, FR-004, AC-009 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (a mesma máquina aparece uma vez só) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-009` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, FR-002, FR-004, AC-009 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (importar sem conectar) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-010` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, FR-003, FR-004, NFR-002, NFR-003, AC-010 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (importar sem conectar) em `shared/tests/machines-import.test.ts`, com o marcador `SPECSFY: AC-010` e o executor de SSH, o transporte e o relógio falsos — Refs: US-002, FR-003, FR-004, NFR-002, NFR-003, AC-010 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T011 [TEST] [TDD] [US-003] Escrever o teste RED de AC-011 (listar as chaves desta máquina) em `shared/tests/machines-keys.test.ts`, com o marcador `SPECSFY: AC-011` e o executor de SSH, o transporte e o relógio falsos — Refs: US-003, FR-005, NFR-001, AC-011 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T011 [TEST] [TDD] [US-003] Escrever o teste RED de AC-011 (listar as chaves desta máquina) em `shared/tests/machines-keys.test.ts`, com o marcador `SPECSFY: AC-011` e o executor de SSH, o transporte e o relógio falsos — Refs: US-003, FR-005, NFR-001, AC-011 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (criar uma chave ed25519) em `shared/tests/machines-keys.test.ts`, com o marcador `SPECSFY: AC-012` e o executor de SSH, o transporte e o relógio falsos — Refs: US-003, FR-006, NFR-001, AC-012 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (criar uma chave ed25519) em `shared/tests/machines-keys.test.ts`, com o marcador `SPECSFY: AC-012` e o executor de SSH, o transporte e o relógio falsos — Refs: US-003, FR-006, NFR-001, AC-012 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T013 [TEST] [TDD] [US-003] Escrever o teste RED de AC-013 (instalar uma chave numa máquina) em `shared/tests/machines-keys.test.ts`, com o marcador `SPECSFY: AC-013` e o executor de SSH, o transporte e o relógio falsos — Refs: US-003, FR-005, FR-007, FR-009, NFR-001, AC-013 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T013 [TEST] [TDD] [US-003] Escrever o teste RED de AC-013 (instalar uma chave numa máquina) em `shared/tests/machines-keys.test.ts`, com o marcador `SPECSFY: AC-013` e o executor de SSH, o transporte e o relógio falsos — Refs: US-003, FR-005, FR-007, FR-009, NFR-001, AC-013 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T014 [TEST] [TDD] [US-003] Escrever o teste RED de AC-014 (tirar uma chave e a recusa da única) em `shared/tests/machines-keys.test.ts`, com o marcador `SPECSFY: AC-014` e o executor de SSH, o transporte e o relógio falsos — Refs: US-003, FR-005, FR-007, NFR-003, AC-014 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T014 [TEST] [TDD] [US-003] Escrever o teste RED de AC-014 (tirar uma chave e a recusa da única) em `shared/tests/machines-keys.test.ts`, com o marcador `SPECSFY: AC-014` e o executor de SSH, o transporte e o relógio falsos — Refs: US-003, FR-005, FR-007, NFR-003, AC-014 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T015 [TEST] [TDD] [US-004] Escrever o teste RED de AC-015 (primeira conexão com a impressão digital) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-015` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-008, NFR-003, AC-015 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T015 [TEST] [TDD] [US-004] Escrever o teste RED de AC-015 (primeira conexão com a impressão digital) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-015` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-008, NFR-003, AC-015 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T016 [TEST] [TDD] [US-004] Escrever o teste RED de AC-016 (identidade trocada) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-016` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-008, NFR-003, NFR-005, AC-016 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T016 [TEST] [TDD] [US-004] Escrever o teste RED de AC-016 (identidade trocada) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-016` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-008, NFR-003, NFR-005, AC-016 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (verificação de host sempre ligada) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-017` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-008, FR-015, NFR-003, AC-017 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T017 [TEST] [TDD] [US-004] Escrever o teste RED de AC-017 (verificação de host sempre ligada) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-017` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-008, FR-015, NFR-003, AC-017 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (senha do servidor só no terminal) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-018` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-009, NFR-001, AC-018 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T018 [TEST] [TDD] [US-004] Escrever o teste RED de AC-018 (senha do servidor só no terminal) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-018` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-009, NFR-001, AC-018 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T019 [TEST] [TDD] [US-005] Escrever o teste RED de AC-019 (ler o estado de uma máquina) em `shared/tests/machines-status.test.ts`, com o marcador `SPECSFY: AC-019` e o executor de SSH, o transporte e o relógio falsos — Refs: US-005, FR-010, NFR-005, AC-019 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1982,13 +1982,13 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T031 [TEST] [TDD] [US-004] Escrever o teste RED de AC-031 (argumentos escapados) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-031` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-015, NFR-003, AC-031 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T031 [TEST] [TDD] [US-004] Escrever o teste RED de AC-031 (argumentos escapados) em `shared/tests/machines-connect.test.ts`, com o marcador `SPECSFY: AC-031` e o executor de SSH, o transporte e o relógio falsos — Refs: US-004, FR-015, NFR-003, AC-031 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T032 [TEST] [TDD] [US-009] Escrever o teste RED de AC-032 (API: leituras) em `shared/tests/machines-api.test.ts`, com o marcador `SPECSFY: AC-032` e o executor de SSH, o transporte e o relógio falsos — Refs: US-009, FR-016, NFR-001, AC-032 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -2104,53 +2104,59 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Fase 2 — Código, por história
 
-- [ ] T046 [CODE] [MIGRATION] [US-001] Criar `migrations/service/0011_machines.ts` com as tabelas `machines` e `machine_origins` da seção 8, registrar em `migrations/service/index.ts`, aplicar num banco de teste temporário, registrar a consulta de estado (`schemaVersion` 11 e as colunas) e atualizar `.specsfy/DATABASE.md` — Refs: US-001, US-002, FR-001, FR-002, FR-004, NFR-001, NFR-005, AC-001, AC-004, AC-009 — Depends: T001, T004, T009
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e a consulta de estado do banco de teste.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T046 [CODE] [MIGRATION] [US-001] Criar `migrations/service/0011_machines.ts` com as tabelas `machines` e `machine_origins` da seção 8, registrar em `migrations/service/index.ts`, aplicar num banco de teste temporário, registrar a consulta de estado (`schemaVersion` 11 e as colunas) e atualizar `.specsfy/DATABASE.md` — Refs: US-001, US-002, FR-001, FR-002, FR-004, NFR-001, NFR-005, AC-001, AC-004, AC-009 — Depends: T001, T004, T009
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts` e a consulta de estado do banco de teste.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T046","refs":["US-001","US-002","FR-001","FR-002","FR-004","NFR-001","NFR-005","AC-001","AC-004","AC-009"],"files":["migrations/service/0011_machines.ts","migrations/service/index.ts",".specsfy/DATABASE.md"],"commands":[{"run":"bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts shared/tests/service-db.test.ts","exit":0}]} -->
 
-- [ ] T047 [CODE] [US-001] Implementar a validação, a leitura e a gravação de máquinas, origens e vínculos em `shared/machines/store.ts`, sem coluna de segredo — Refs: US-001, FR-001, FR-002, FR-015, NFR-001, NFR-003, NFR-005, AC-001, AC-002, AC-003, AC-004 — Depends: T046, T001, T002, T003, T004
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T047 [CODE] [US-001] Implementar a validação, a leitura e a gravação de máquinas, origens e vínculos em `shared/machines/store.ts`, sem coluna de segredo — Refs: US-001, FR-001, FR-002, FR-015, NFR-001, NFR-003, NFR-005, AC-001, AC-002, AC-003, AC-004 — Depends: T046, T001, T002, T003, T004
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T047","refs":["US-001","FR-001","FR-002","FR-015","NFR-001","NFR-003","NFR-005","AC-001","AC-002","AC-003","AC-004"],"files":["shared/machines/store.ts"],"commands":[{"run":"bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts shared/tests/service-db.test.ts","exit":0}]} -->
 
-- [ ] T048 [CODE] [US-004] Implementar o executor injetado `SshRunner`, o argv com as opções fixas, as aspas, a limpeza do texto, o `ssh-keyscan`, a busca no `known_hosts` com `ssh-keygen -F`, a confirmação e `resolveTarget` em `shared/machines/ssh.ts`, reaproveitando `classify` e `reasonHint` de `shared/ansible/connect.ts` — Refs: US-004, FR-008, FR-009, FR-015, NFR-001, NFR-003, NFR-005, AC-015, AC-016, AC-017, AC-018, AC-031 — Depends: T047, T015, T016, T017, T018, T031
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T048 [CODE] [US-004] Implementar o executor injetado `SshRunner`, o argv com as opções fixas, as aspas, a limpeza do texto, o `ssh-keyscan`, a busca no `known_hosts` com `ssh-keygen -F`, a confirmação e `resolveTarget` em `shared/machines/ssh.ts`, reaproveitando `classify` e `reasonHint` de `shared/ansible/connect.ts` — Refs: US-004, FR-008, FR-009, FR-015, NFR-001, NFR-003, NFR-005, AC-015, AC-016, AC-017, AC-018, AC-031 — Depends: T047, T015, T016, T017, T018, T031
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-connect.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T048","refs":["US-004","FR-008","FR-009","FR-015","NFR-001","NFR-003","NFR-005","AC-015","AC-016","AC-017","AC-018","AC-031"],"files":["shared/machines/ssh.ts","shared/ansible/connect.ts"],"commands":[{"run":"bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts shared/tests/service-db.test.ts","exit":0}]} -->
 
-- [ ] T049 [CODE] [US-002] Implementar as cinco origens, a prévia e a regra de juntar de FR-004 em `shared/machines/sources.ts`, depois de conferir S-003 na documentação da API do Proxmox sem chamá-la — Refs: US-002, US-008, FR-002, FR-003, FR-004, FR-014, NFR-002, NFR-003, NFR-005, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010 — Depends: T047, T005, T006, T007, T008, T009, T010
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T049 [CODE] [US-002] Implementar as cinco origens, a prévia e a regra de juntar de FR-004 em `shared/machines/sources.ts`, depois de conferir S-003 na documentação da API do Proxmox sem chamá-la — Refs: US-002, US-008, FR-002, FR-003, FR-004, FR-014, NFR-002, NFR-003, NFR-005, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010 — Depends: T047, T005, T006, T007, T008, T009, T010
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-import.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T049","refs":["US-002","US-008","FR-002","FR-003","FR-004","FR-014","NFR-002","NFR-003","NFR-005","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010"],"files":["shared/machines/sources.ts"],"commands":[{"run":"bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts shared/tests/service-db.test.ts","exit":0}]} -->
 
-- [ ] T050 [CODE] [US-003] Implementar as chaves locais, a criação pelo `ssh-keygen` num terminal, instalar com o script idempotente e testar, e tirar a linha exata com a recusa da única em `shared/machines/keys.ts` — Refs: US-003, FR-005, FR-006, FR-007, FR-009, NFR-001, NFR-003, AC-011, AC-012, AC-013, AC-014 — Depends: T048, T011, T012, T013, T014
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T050 [CODE] [US-003] Implementar as chaves locais, a criação pelo `ssh-keygen` num terminal, instalar com o script idempotente e testar, e tirar a linha exata com a recusa da única em `shared/machines/keys.ts` — Refs: US-003, FR-005, FR-006, FR-007, FR-009, NFR-001, NFR-003, AC-011, AC-012, AC-013, AC-014 — Depends: T048, T011, T012, T013, T014
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-keys.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T050","refs":["US-003","FR-005","FR-006","FR-007","FR-009","NFR-001","NFR-003","AC-011","AC-012","AC-013","AC-014"],"files":["shared/machines/keys.ts"],"commands":[{"run":"bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts shared/tests/service-db.test.ts","exit":0}]} -->
 
-- [ ] T051 [CODE] [US-001] Implementar `machines list|show|add|edit|remove|import|trust` e `machines keys list|create|install|remove` em `shared/commands/machines.ts` e registrar o command nas edições `remote`, `server`, `linux` e `omarchy` em `shared/core/cli/commands.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-015, NFR-001, NFR-002, NFR-003, NFR-005, AC-001, AC-002, AC-003, AC-005, AC-010, AC-012, AC-013, AC-014, AC-015, AC-018 — Depends: T047, T048, T049, T050, T001, T002, T003, T005, T010, T012, T013, T014, T015, T018
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T051 [CODE] [US-001] Implementar `machines list|show|add|edit|remove|import|trust` e `machines keys list|create|install|remove` em `shared/commands/machines.ts` e registrar o command nas edições `remote`, `server`, `linux` e `omarchy` em `shared/core/cli/commands.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-015, NFR-001, NFR-002, NFR-003, NFR-005, AC-001, AC-002, AC-003, AC-005, AC-010, AC-012, AC-013, AC-014, AC-015, AC-018 — Depends: T047, T048, T049, T050, T001, T002, T003, T005, T010, T012, T013, T014, T015, T018
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T051","refs":["US-001","US-002","US-003","US-004","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","FR-008","FR-009","FR-015","NFR-001","NFR-002","NFR-003","NFR-005","AC-001","AC-002","AC-003","AC-005","AC-010","AC-012","AC-013","AC-014","AC-015","AC-018"],"files":["shared/commands/machines.ts","shared/core/cli/commands.ts"],"commands":[{"run":"bun test shared/tests/machines-store.test.ts shared/tests/machines-import.test.ts shared/tests/machines-keys.test.ts shared/tests/machines-connect.test.ts shared/tests/service-db.test.ts","exit":0}]} -->
 
 - [ ] T052 [CODE] [US-005] Implementar o script fixo de estado, a leitura dos campos, o último estado e `runOnMachines` com limite e prazo em `shared/machines/status.ts` — Refs: US-005, FR-010, FR-011, FR-015, NFR-001, NFR-002, NFR-004, NFR-005, AC-019, AC-020, AC-021, AC-043 — Depends: T048, T019, T020, T021, T043
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
