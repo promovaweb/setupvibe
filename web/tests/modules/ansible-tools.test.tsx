@@ -79,8 +79,8 @@ test("AC-026: Galaxy shows first what is asked and missing, and installs it only
   expect(rows(table).map((cells: string[]) => cells[0])).toEqual(["ansible.posix", "geerlingguy.nginx", "postgres", "community.docker"]);
   await click(main, "Mostrar as 1 que vieram com o sistema");
   expect(rows(table).length).toBe(5);
-  await click(main, "Instalar o que falta");
-  const plan = await dialog("Instalar o que falta em infra");
+  await click(main, "Instalar o que o projeto pede");
+  const plan = await dialog("Instalar o que o projeto pede em infra");
   const list = await plan.findByRole("list", { name: "O que vai mudar" }, SLOW);
   for (const text of ["ansible.posix", "2.1.0", "Ansible Galaxy", "/home/ana/.ansible/collections/ansible_collections"]) expect(list.textContent).toContain(text);
   expect(confirmed(w)).toEqual([]);
@@ -88,7 +88,7 @@ test("AC-026: Galaxy shows first what is asked and missing, and installs it only
   await plan.findByText("Pronto: 1 item entrou", {}, SLOW);
   expect(confirmed(w)).toEqual([{ command: "ansible galaxy install", args: [], options: { project: "infra" } }]);
   await click(plan, "Fechar");
-  await waitFor(() => expect(main().queryByRole("button", { name: "Instalar o que falta" }) === null).toBe(true), SLOW);
+  await waitFor(() => expect(main().queryByRole("button", { name: "Instalar o que o projeto pede" }) === null).toBe(true), SLOW);
 }, LONG);
 
 // SPECSFY: AC-026
@@ -331,8 +331,8 @@ test("AC-028: without Ansible, with nothing to show or with a failed read each t
 test("AC-028: without the network the installation says it is the network and tries again", async () => {
   const sample = ansibleSample({ galaxyOffline: true });
   mount(`${PLACE}/galaxy`, server(sample));
-  await click(main, "Instalar o que falta");
-  const plan = await dialog("Instalar o que falta em infra");
+  await click(main, "Instalar o que o projeto pede");
+  const plan = await dialog("Instalar o que o projeto pede em infra");
   await plan.findByRole("list", { name: "O que vai mudar" }, SLOW);
   await click(plan, "Instalar");
   await plan.findByText("A rede falhou", {}, SLOW);

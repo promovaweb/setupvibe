@@ -936,7 +936,7 @@ segredo: guarde-o em **Segredos** e use o nome da variável no playbook.
 ainda não está na máquina aparece primeiro. As coleções que vieram com o sistema ficam atrás de
 um botão que diz quantas são, e a busca procura em todas.
 
-1. Clique em **Instalar o que falta**, ou em **Atualizar** para buscar versões mais novas.
+1. Clique em **Instalar o que o projeto pede**, ou em **Atualizar** para buscar versões mais novas.
 2. Leia o plano: o que entra, a versão, a origem e a pasta.
 3. Confirme. O download usa a rede da máquina do serviço e não muda nada nos seus servidores.
 

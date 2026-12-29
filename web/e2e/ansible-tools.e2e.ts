@@ -94,7 +94,7 @@ export default async function ({ context, check, cli }: Journey): Promise<void> 
     await open(page, `${PLACE}/galaxy`);
     await page.getByText("Falta instalar").first().waitFor();
     await shots(page, "galaxy");
-    await button(main, "Instalar o que falta").click();
+    await button(main, "Instalar o que o projeto pede").click();
     await dialog.getByRole("list", { name: "O que vai mudar" }).waitFor();
     await button(dialog, "Instalar").click();
     await dialog.getByText("A rede falhou").waitFor({ timeout: 60_000 });
@@ -102,7 +102,7 @@ export default async function ({ context, check, cli }: Journey): Promise<void> 
     await button(dialog, "Fechar").click();
     writeFileSync(join(FOLDER, "requirements.yml"), ANSWERS);
     await button(main, "Ler de novo").click();
-    await button(main, "Instalar o que falta").click();
+    await button(main, "Instalar o que o projeto pede").click();
     await dialog.getByText("3.1.0").first().waitFor();
     await shots(page, "galaxy-plano");
     expect(!existsSync(join(config.home, ".ansible/roles", ROLE)), "the plan already installed the role");
