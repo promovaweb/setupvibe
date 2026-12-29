@@ -1114,93 +1114,93 @@ Pending.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (listar os pools de recursos e os membros) em `shared/tests/proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever o teste RED de AC-001 (listar os pools de recursos e os membros) em `shared/tests/proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-001` — Refs: AC-001, US-001, FR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (listar as etiquetas em uso) em `shared/tests/proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-001] Escrever o teste RED de AC-002 (listar as etiquetas em uso) em `shared/tests/proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-002` — Refs: AC-002, US-001, FR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (resolver a seleção de um grupo) em `shared/tests/proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-001, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-001] Escrever o teste RED de AC-003 (resolver a seleção de um grupo) em `shared/tests/proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-003` — Refs: AC-003, US-001, FR-001, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (leitura que falha) em `shared/tests/proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-001, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [TEST] [TDD] [US-001] Escrever o teste RED de AC-004 (leitura que falha) em `shared/tests/proxmox-groups.test.ts`, com o marcador `SPECSFY: AC-004` — Refs: AC-004, US-001, FR-001, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [TEST] [TDD] [US-002] Escrever o teste RED de AC-005 (criar, editar e remover um pool) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-002, FR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [TEST] [TDD] [US-002] Escrever o teste RED de AC-005 (criar, editar e remover um pool) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-005` — Refs: AC-005, US-002, FR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (pôr e tirar membros de um pool) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-002, FR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T006 [TEST] [TDD] [US-002] Escrever o teste RED de AC-006 (pôr e tirar membros de um pool) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-006` — Refs: AC-006, US-002, FR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (pôr e tirar etiquetas) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T007 [TEST] [TDD] [US-002] Escrever o teste RED de AC-007 (pôr e tirar etiquetas) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-007` — Refs: AC-007, US-002, FR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (ligar um grupo) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T008 [TEST] [TDD] [US-002] Escrever o teste RED de AC-008 (ligar um grupo) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-008` — Refs: AC-008, US-002, FR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (desligar, reiniciar e suspender um grupo) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-004, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T009 [TEST] [TDD] [US-002] Escrever o teste RED de AC-009 (desligar, reiniciar e suspender um grupo) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-009` — Refs: AC-009, US-002, FR-004, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (todos os guests de um nó) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-002, FR-005, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T010 [TEST] [TDD] [US-002] Escrever o teste RED de AC-010 (todos os guests de um nó) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-010` — Refs: AC-010, US-002, FR-005, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T011 [TEST] [TDD] [US-002] Escrever o teste RED de AC-011 (valores recusados antes de enviar) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-002, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T011 [TEST] [TDD] [US-002] Escrever o teste RED de AC-011 (valores recusados antes de enviar) em `shared/tests/proxmox-groups-write.test.ts`, com o marcador `SPECSFY: AC-011` — Refs: AC-011, US-002, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T012 [TEST] [TDD] [US-003] Escrever o teste RED de AC-012 (pools, etiquetas e seleção pela api) em `shared/tests/proxmox-groups-api.test.ts`, com o marcador `SPECSFY: AC-012` — Refs: AC-012, US-003, FR-006 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1300,29 +1300,32 @@ Pending.
 
 #### Fase 2 — Código, por história
 
-- [ ] T024 [CODE] [US-001] Implementar a leitura dos pools com os membros e o uso somado, das etiquetas em uso com as regras do datacenter, e a resolução da seleção de um grupo em `shared/proxmox/groups.ts`, com o filtro por etiqueta em `proxmox guests` — Refs: AC-001, AC-002, AC-003, AC-004, AC-011, AC-014, AC-016, AC-017, AC-020, AC-023, US-001, FR-001, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [CODE] [US-001] Implementar a leitura dos pools com os membros e o uso somado, das etiquetas em uso com as regras do datacenter, e a resolução da seleção de um grupo em `shared/proxmox/groups.ts`, com o filtro por etiqueta em `proxmox guests` — Refs: AC-001, AC-002, AC-003, AC-004, AC-011, AC-014, AC-016, AC-017, AC-020, AC-023, US-001, FR-001, NFR-001, NFR-002 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T024","refs":["AC-001","AC-002","AC-003","AC-004","AC-011","AC-014","AC-016","AC-017","AC-020","AC-023","US-001","FR-001","NFR-001","NFR-002"],"files":["shared/proxmox/groups.ts"],"commands":[{"run":"bun test ./shared/tests/proxmox-groups.test.ts ./shared/tests/proxmox-groups-write.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T025 [CODE] [US-002] Implementar os planos e a execução de criar, editar, pôr e tirar membros e remover pool, de pôr e tirar etiqueta, das ações em grupo com limite de simultâneos e andamento por guest, e das ações de nó inteiro, com a validação e as confirmações digitadas, em `shared/proxmox/groups.ts` — Refs: AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, US-002, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T025 [CODE] [US-002] Implementar os planos e a execução de criar, editar, pôr e tirar membros e remover pool, de pôr e tirar etiqueta, das ações em grupo com limite de simultâneos e andamento por guest, e das ações de nó inteiro, com a validação e as confirmações digitadas, em `shared/proxmox/groups.ts` — Refs: AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-013, AC-014, AC-016, AC-017, AC-018, AC-019, AC-020, AC-021, AC-022, AC-023, US-002, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T025","refs":["AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-013","AC-014","AC-016","AC-017","AC-018","AC-019","AC-020","AC-021","AC-022","AC-023","US-002","FR-002","FR-003","FR-004","FR-005","NFR-001","NFR-003"],"files":["shared/proxmox/groups.ts"],"commands":[{"run":"bun test ./shared/tests/proxmox-groups.test.ts ./shared/tests/proxmox-groups-write.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T026 [CODE] [US-002] Registrar os commands `proxmox pool`, `proxmox tag`, `proxmox bulk` e `proxmox node guests` em `shared/commands/proxmox.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-018, AC-019, AC-021, AC-022, US-002, FR-001, FR-002, FR-003, FR-004, FR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T026 [CODE] [US-002] Registrar os commands `proxmox pool`, `proxmox tag`, `proxmox bulk` e `proxmox node guests` em `shared/commands/proxmox.ts` — Refs: AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-018, AC-019, AC-021, AC-022, US-002, FR-001, FR-002, FR-003, FR-004, FR-005 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/proxmox-groups-write.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T026","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-018","AC-019","AC-021","AC-022","US-002","FR-001","FR-002","FR-003","FR-004","FR-005"],"files":["shared/commands/proxmox.ts"],"commands":[{"run":"bun test ./shared/tests/proxmox-groups.test.ts ./shared/tests/proxmox-groups-write.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 - [ ] T027 [CODE] [US-003] Expor as rotas de leitura em `shared/service/api/routes/proxmox.ts`, aceitar as escritas em `shared/service/api/operations/catalog.ts` com o andamento por guest e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-003, AC-004, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-016, AC-017, AC-019, AC-020, AC-022, AC-023, US-003, FR-006, NFR-001, NFR-002, NFR-003 — Depends: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.

@@ -146,6 +146,7 @@ import { openRunLog } from "../state/log.ts";
 import { formatDuration } from "../system/info.ts";
 import { formatBytes } from "../tailscale/status.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
+import { bulkCommand, nodeGuestsCommand, poolCommand, tagCommand } from "./proxmox-groups.ts";
 
 const READ_CODES = [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NETWORK_OR_API, ExitCode.NOT_FOUND, ExitCode.PERMISSION];
 const ACTION_CODES = [...READ_CODES, ExitCode.INTERRUPTED];
@@ -5375,6 +5376,7 @@ function nodeCommands(deps: ProxmoxDeps & ConsoleDeps): Command[] {
     }),
     nodeTaskCommand(deps),
     nodePowerCommand(deps),
+    nodeGuestsCommand(deps),
     nodeConsoleCommand(deps),
   ];
 }
@@ -5566,10 +5568,11 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
           NODE_OPTION,
           { name: "--type", description: "Show only VMs or only containers.", argument: { name: "type", values: GUEST_TYPES } },
           { name: "--status", description: "Show only guests in this state.", argument: { name: "status", values: GUEST_STATUSES } },
+          { name: "--tag", description: "Show only guests with this tag.", argument: { name: "tag" } },
         ],
-        examples: [`${bin} guests`, `${bin} guests --type lxc --status stopped`, `${bin} guests --node pve1 --json`],
+        examples: [`${bin} guests`, `${bin} guests --type lxc --status stopped`, `${bin} guests --tag web`, `${bin} guests --node pve1 --json`],
       }, async (transport, connection, ctx) => {
-        const filter: GuestFilter = { node: textOption(ctx, "node"), type: choice(ctx, "type", GUEST_TYPES), status: choice(ctx, "status", GUEST_STATUSES) };
+        const filter: GuestFilter = { node: textOption(ctx, "node"), type: choice(ctx, "type", GUEST_TYPES), status: choice(ctx, "status", GUEST_STATUSES), tag: textOption(ctx, "tag") };
         const guests = await listGuests(transport, filter);
         return {
           data: { connection, guests },
@@ -5663,6 +5666,9 @@ export function createProxmoxCommand(deps: ProxmoxDeps & ConsoleDeps = {}): Comm
       firewallCommand(deps),
       clusterCommand(deps),
       haCommand(deps),
+      poolCommand(deps),
+      tagCommand(deps),
+      bulkCommand(deps),
     ],
   };
 }

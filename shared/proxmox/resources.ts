@@ -452,6 +452,7 @@ export interface GuestFilter {
   node?: string;
   type?: GuestType;
   status?: GuestStatus;
+  tag?: string;
 }
 
 /** VMs and containers by vmid. The guests of an offline node are `unknown`, whatever the last state was. */
@@ -473,7 +474,7 @@ export async function listGuests(transport: ProxmoxTransport, filter: GuestFilte
       uptimeSeconds: live(g.uptime),
       tags: list(g.tags), template: g.template,
     };
-  }).filter((g) => (!filter.node || g.node === filter.node) && (!filter.type || g.type === filter.type) && (!filter.status || g.status === filter.status))
+  }).filter((g) => (!filter.node || g.node === filter.node) && (!filter.type || g.type === filter.type) && (!filter.status || g.status === filter.status) && (!filter.tag || g.tags.includes(filter.tag)))
     .sort((a, b) => a.vmid - b.vmid);
 }
 
