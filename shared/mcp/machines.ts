@@ -8,7 +8,7 @@
  *
  * | resource | command |
  * | --- | --- |
- * | `list` | `machines list [--tag <tag>]` |
+ * | `list` | `machines list [--tag <tag>]` (each machine with `nextStep`, spec 0122) |
  * | `show` | `machines show <name>` |
  * | `keys` | `machines keys list` (strips `privatePath`, exposing only public key metadata) |
  * | `status` | last saved status from `machines show <name>` (no SSH) |
@@ -126,7 +126,7 @@ export function registerMachinesTools(
   };
 
   const readDescription =
-    "Reads managed SSH machines without changing anything: resource list (all machines, optional tag filter), show (one machine with origins, module links, last state and the CLI command of its terminal), keys (local public SSH keys without private key paths) or status (last saved status of one machine, without opening SSH); or view runs, the history of the machine actions newest first, with optional machine, since (ISO date and time) and limit filters, each with a clean summary and never the full output. Live status checks, Tailscale installation and package updates go through machines_action.";
+    "Reads managed SSH machines without changing anything: resource list (all machines, optional tag filter, each with nextStep: id, level and the CLI command that resolves it), show (one machine with origins, module links, last state, nextStep and the CLI command of its terminal), keys (local public SSH keys without private key paths) or status (last saved status of one machine, without opening SSH); or view runs, the history of the machine actions newest first, with optional machine, since (ISO date and time) and limit filters, each with a clean summary and never the full output. Live status checks, Tailscale installation and package updates go through machines_action.";
   const readInput = z.strictObject({
     edition: editionField,
     resource: z.enum(RESOURCES).optional().describe("What to read: list, show, keys or status. Leave it out with view."),

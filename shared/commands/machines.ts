@@ -22,6 +22,7 @@ import { applyImport, IMPORT_SOURCES, previewImport, type ImportSource, type Sou
 import { trustMachine } from "../machines/ssh.ts";
 import { readStatuses, statusExitCode, type MachineStatus, type StatusDeps } from "../machines/status.ts";
 import { addMachine, editMachine, listMachines, removeMachine, requireMachine } from "../machines/store.ts";
+import { nextStep } from "../machines/next-step.ts";
 import { askSudoPassword, type SudoDeps } from "../machines/sudo.ts";
 import { planTailscaleInstall, runTailscaleInstall, useTailscaleAddress, type InstallPlan, type MachineInstallResult, type TailscaleDeps } from "../machines/tailscale.ts";
 import { openStoredClient } from "../tailscale/credential.ts";
@@ -110,15 +111,23 @@ function table(header: string[], rows: string[][]): string {
   return [line(header), ...rows.map(line)].join("\n");
 }
 
+/** The start of every command line of this module, such as `setupvibe server machines`. */
+const cliPrefix = () => `${manifest.bin} ${currentEditionId()} machines`;
+
+/** A machine with its next step (spec 0122, FR-002): the API, the MCP, the web and the TUI read this field. */
+function withNextStep<T extends Parameters<typeof nextStep>[0]>(machine: T): T & { nextStep: ReturnType<typeof nextStep> } {
+  return { ...machine, nextStep: nextStep(machine, { cli: cliPrefix() }) };
+}
+
 function runList(ctx: Context, deps: MachinesCommandDeps): Result {
   const tag = textOption(ctx, "tag");
-  const all = listMachines(deps);
+  const all = listMachines(deps).map(withNextStep);
   const machines = tag ? all.filter((m) => m.tags.includes(tag)) : all;
   return {
     data: { machines },
     text: machines.length
       ? table(
-          ["NAME", "ADDRESS", "USER", "PORT", "TAGS", "ORIGINS", "STATE"],
+          ["NAME", "ADDRESS", "USER", "PORT", "TAGS", "ORIGINS", "STATE", "NEXT"],
           machines.map((m) => [
             m.name,
             m.address,
@@ -127,6 +136,7 @@ function runList(ctx: Context, deps: MachinesCommandDeps): Result {
             m.tags.join(", ") || "-",
             m.origins.map((o) => o.kind).join(", ") || "-",
             m.lastCheckedAt ? `${String(m.lastState?.status ?? "checked")} (${m.lastCheckedAt})` : "never checked",
+            m.nextStep.id,
           ]),
         )
       : `No managed machines yet. Add one with: ${manifest.bin} ${currentEditionId()} machines add <name> --address <host> --user <user>`,
@@ -134,7 +144,7 @@ function runList(ctx: Context, deps: MachinesCommandDeps): Result {
 }
 
 function runShow(ctx: Context, deps: MachinesCommandDeps): Result {
-  const m = requireMachine(ctx.args[0]!, deps);
+  const m = withNextStep(requireMachine(ctx.args[0]!, deps));
   const terminal = `${manifest.bin} ${currentEditionId()} machines ssh ${m.name}`;
   const lines = [
     `${m.name}  ${m.user}@${m.address}:${m.port}`,
@@ -145,6 +155,7 @@ function runShow(ctx: Context, deps: MachinesCommandDeps): Result {
     `Origins      ${m.origins.map((o) => `${o.kind}:${o.ref}`).join(", ") || "-"}`,
     `Links        ${m.links.map((l) => `${l.kind} (${l.webPath})`).join(", ") || "-"}`,
     `Last check   ${m.lastCheckedAt ?? "never checked"}`,
+    `Next step    ${m.nextStep.id}: ${m.nextStep.command}`,
     `Terminal     ${terminal}`,
     ...(m.warnings ?? []).map((w) => `! ${w}`),
   ];

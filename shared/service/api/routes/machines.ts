@@ -35,6 +35,7 @@ import type { EditionId } from "../../../core/app/edition.ts";
 import { AppError } from "../../../core/app/errors.ts";
 import { ExitCode } from "../../../core/app/exit-codes.ts";
 import { IMPORT_SOURCES, type ImportSource } from "../../../machines/sources.ts";
+import { NEXT_STEP_IDS } from "../../../machines/next-step.ts";
 import { cleanRemote } from "../../../machines/status.ts";
 import { MACHINE_NAME_PATTERN, RESERVED_MACHINE_NAMES } from "../../../machines/store.ts";
 import { redactSecrets } from "../../../tailscale/manage.ts";
@@ -125,6 +126,13 @@ const machineSchema = z.looseObject({
   origins: z.array(machineOrigin),
   links: z.array(machineLink),
   warnings: z.array(text).optional(),
+  nextStep: z
+    .object({
+      id: z.enum(NEXT_STEP_IDS).describe("What to do next, computed by the core from the saved state (spec 0122)."),
+      level: z.enum(["error", "warn", "info", "ok"]),
+      command: text.describe("CLI line that resolves the step."),
+    })
+    .describe("Next step of the machine: one per machine, the most serious first; the screens translate the id and never compute it again."),
 });
 
 const localKeySchema = z.looseObject({
@@ -212,7 +220,7 @@ export const machinesRoutes: ApiRoute[] = ([
   {
     method: "GET",
     path: BASE,
-    summary: "Managed SSH machines with address, user, port, tags, origins, links and last saved state.",
+    summary: "Managed SSH machines with address, user, port, tags, origins, links, last saved state and the next step of each one.",
     query: listQuery,
     data: z.object({ machines: z.array(machineSchema) }),
     errors: [400],
@@ -301,7 +309,7 @@ export const machinesRoutes: ApiRoute[] = ([
   {
     method: "GET",
     path: `${BASE}/:name`,
-    summary: "Details of one managed machine with host fingerprint, origins, module links, last saved state, warnings and the CLI command of its terminal.",
+    summary: "Details of one managed machine with host fingerprint, origins, module links, last saved state, next step, warnings and the CLI command of its terminal.",
     data: z.object({ machine: machineSchema, terminal: text.describe("CLI command that opens the terminal of the machine; the web and the MCP open none.") }),
     errors: [400, 404],
     handler: (input) => {
