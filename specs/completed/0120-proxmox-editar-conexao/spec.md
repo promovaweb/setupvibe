@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0120 |
 | Slug | 0120-proxmox-editar-conexao |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 5 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Um command novo sobre a tabela e o cofre que já existem, com teste antes de gravar e volta atrás numa falha; uma rota PATCH com a regra da chave da API, uma tool no MCP, a página de edição na web com mockup e Storybook, a ação na TUI, a mensagem do certificado vencido e os manuais de quatro edições em dois idiomas. Sem tabela nova. O cuidado maior é o token guardado não ir para outro endereço sem a pessoa. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (página Editar servidor na web, com o botão Editar no cartão e na página do servidor, e a ação de editar na lista de servidores da aba Proxmox da TUI) |
 | Atualizada em | 2026-12-29 |
@@ -636,17 +636,17 @@ e o GREEN no relatório do lote.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Pending |
-| FR-002 | AC-002, AC-003 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Pending |
-| FR-003 | AC-004 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Pending |
-| FR-004 | AC-004, AC-005 | Integração | `shared/tests/proxmox-connection-edit.test.ts` | Pending |
-| FR-005 | AC-006 | Integração | `shared/tests/proxmox-mcp-parity.test.ts` | Pending |
-| FR-006 | AC-007 | Componente | `web/tests/modules/proxmox-connection-edit.test.tsx` | Pending |
-| FR-007 | AC-008 | Componente | `shared/tests/tui-proxmox-edit.test.ts` | Pending |
-| FR-008 | AC-009 | Unidade | `shared/tests/proxmox-transport.test.ts` | Pending |
-| NFR-001 | AC-002, AC-003, AC-005 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Pending |
-| NFR-002 | AC-004, AC-005, AC-007 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Pending |
-| NFR-003 | AC-006, AC-008 | Integração | `shared/tests/parity.test.ts`, `bun run docs:coverage` | Pending |
+| FR-001 | AC-001 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-002 | AC-002, AC-003 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-003 | AC-004 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-004 | AC-004, AC-005, AC-010 | Integração | `shared/tests/proxmox-connection-edit.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-005 | AC-006, AC-011 | Integração | `shared/tests/proxmox-mcp-parity.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-006 | AC-007, AC-012, AC-013 | Componente | `web/tests/modules/proxmox-connection-edit.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-007 | AC-008, AC-014, AC-015 | Componente | `shared/tests/tui-proxmox-edit.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-008 | AC-009, AC-017 | Unidade | `shared/tests/proxmox-transport.test.ts`, `web/tests/modules/proxmox-connection-edit.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-001 | AC-002, AC-003, AC-005 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-002 | AC-004, AC-005, AC-007 | Unidade | `shared/tests/proxmox-connection-edit.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-003 | AC-006, AC-008 | Integração | `shared/tests/parity.test.ts`, `bun run docs:coverage` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
 
 ### 13. Validações
 
@@ -809,13 +809,13 @@ inteira, os gates, o commit e a release ficam com o orquestrador.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

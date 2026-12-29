@@ -120,11 +120,11 @@
 | 113 | 0114-swarm-recursos | Complete | — |
 | 114 | 0115-docker-historico-logs | Complete | — |
 | 115 | 0116-windows-revios | Complete | — |
-| 116 | 0117-tailscale-credencial-unica | Defined | — |
-| 117 | 0118-maquinas-ssh | Defined | — |
-| 118 | 0119-maquinas-ssh-acoes | Defined | — |
-| 119 | 0120-proxmox-editar-conexao | Implementing | — |
-| 120 | 0121-proxmox-tela-simples | Implementing | — |
+| 116 | 0117-tailscale-credencial-unica | Complete | — |
+| 117 | 0118-maquinas-ssh | Complete | — |
+| 118 | 0119-maquinas-ssh-acoes | Complete | — |
+| 119 | 0120-proxmox-editar-conexao | Complete | — |
+| 120 | 0121-proxmox-tela-simples | Complete | — |
 
 ## Marcos
 

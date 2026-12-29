@@ -11,7 +11,7 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `ff242b5257ab6ccd3c5d7cc50af6937012b4bf3e3b824d1eb068a41cb62d8a49` |
 | Backlog derivado | Nenhum |
-| Spec derivada | SPEC-0121: specs/in-progress/0121-proxmox-tela-simples/spec.md |
+| Spec derivada | SPEC-0121: specs/completed/0121-proxmox-tela-simples/spec.md |
 | Processada em | 2026-12-29T13:38:04Z |
 
 ## Texto original

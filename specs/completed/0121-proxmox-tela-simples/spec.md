@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0121 |
 | Slug | 0121-proxmox-tela-simples |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 6 |
 | Effort updated at | 2026-12-29T11:55:42.349Z |
 | Effort rationale | Três telas redesenhadas sobre componentes que já existem; a leitura das permissões do token, o reconhecimento pelo MAC e a paridade em CLI, API, MCP e TUI vêm no lote de ligação. Este lote entrega só o mockup e as stories. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (/proxmox, página do servidor e página da VM na web; mockup do lote PE2a) |
 | Atualizada em | 2026-12-29 |
@@ -686,36 +686,36 @@ componentes de base.
 
 | IDs | BDD de referência | Teste TDD informado pelo BDD | RED observado | GREEN observado | Refactor/regressão |
 | --- | --- | --- | --- | --- | --- |
-| US-001, FR-001, FR-002, FR-003, AC-001 | AC-001 | `web/tests/modules/proxmox-simple.test.tsx` (AC-001) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-002, FR-004, NFR-002, AC-002 | AC-002 | `shared/tests/proxmox-simple-state.test.ts` e `web/tests/modules/proxmox-simple.test.tsx` (AC-002) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-003, FR-005, FR-006, AC-003 | AC-003 | `web/tests/modules/proxmox-simple.test.tsx` (AC-003) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-002, FR-008, AC-004 | AC-004 | `shared/tests/proxmox-simple-state.test.ts` e `shared/tests/tui-proxmox-simple.test.ts` (AC-004) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-003, FR-009, NFR-003, AC-005 | AC-005 | `shared/tests/proxmox-simple-state.test.ts` e `shared/tests/tui-proxmox-simple.test.ts` (AC-005) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-002, FR-010, AC-006 | AC-006 | `shared/tests/proxmox-simple-state.test.ts` (AC-006) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-001, FR-011, AC-007 | AC-007 | `web/tests/modules/proxmox-simple.test.tsx` (AC-007) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-001, FR-007, AC-008 | AC-008 | `web/tests/modules/proxmox-simple.test.tsx` e `shared/tests/tui-proxmox-simple.test.ts` (AC-008) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-003, FR-009, NFR-003, AC-009 | AC-009 | `shared/tests/proxmox-simple-state.test.ts` (AC-009) | `shared/tests/proxmox-simple-state.test.ts` falhou em 2 casos antes da correção: a VM foi desligada com a leitura recusada | Pending | Pending |
-| US-001, FR-002, AC-010 | AC-010 | `web/tests/modules/proxmox-simple.test.tsx` (AC-010) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-002, FR-001, AC-011 | AC-011 | `shared/tests/proxmox-simple-state.test.ts` (AC-011) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-001, FR-007, AC-012 | AC-012 | `web/tests/modules/proxmox-simple.test.tsx` (AC-012) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-001, FR-011, AC-013 | AC-013 | `web/tests/modules/proxmox-simple.test.tsx` (AC-013) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
-| US-001, FR-007, AC-014 | AC-014 | `shared/tests/tui-proxmox-simple.test.ts` (AC-014) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Pending | Pending |
+| US-001, FR-001, FR-002, FR-003, AC-001 | AC-001 | `web/tests/modules/proxmox-simple.test.tsx` (AC-001) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-002, FR-004, NFR-002, AC-002 | AC-002 | `shared/tests/proxmox-simple-state.test.ts` e `web/tests/modules/proxmox-simple.test.tsx` (AC-002) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-003, FR-005, FR-006, AC-003 | AC-003 | `web/tests/modules/proxmox-simple.test.tsx` (AC-003) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-002, FR-008, AC-004 | AC-004 | `shared/tests/proxmox-simple-state.test.ts` e `shared/tests/tui-proxmox-simple.test.ts` (AC-004) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-003, FR-009, NFR-003, AC-005 | AC-005 | `shared/tests/proxmox-simple-state.test.ts` e `shared/tests/tui-proxmox-simple.test.ts` (AC-005) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-002, FR-010, AC-006 | AC-006 | `shared/tests/proxmox-simple-state.test.ts` (AC-006) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-001, FR-011, AC-007 | AC-007 | `web/tests/modules/proxmox-simple.test.tsx` (AC-007) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-001, FR-007, AC-008 | AC-008 | `web/tests/modules/proxmox-simple.test.tsx` e `shared/tests/tui-proxmox-simple.test.ts` (AC-008) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-003, FR-009, NFR-003, AC-009 | AC-009 | `shared/tests/proxmox-simple-state.test.ts` (AC-009) | `shared/tests/proxmox-simple-state.test.ts` falhou em 2 casos antes da correção: a VM foi desligada com a leitura recusada | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-001, FR-002, AC-010 | AC-010 | `web/tests/modules/proxmox-simple.test.tsx` (AC-010) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-002, FR-001, AC-011 | AC-011 | `shared/tests/proxmox-simple-state.test.ts` (AC-011) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-001, FR-007, AC-012 | AC-012 | `web/tests/modules/proxmox-simple.test.tsx` (AC-012) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-001, FR-011, AC-013 | AC-013 | `web/tests/modules/proxmox-simple.test.tsx` (AC-013) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-001, FR-007, AC-014 | AC-014 | `shared/tests/tui-proxmox-simple.test.ts` (AC-014) | `estado/briefs/setupvibe-2026-12-29-pe2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
 
 ### 12. Plano de testes e rastreabilidade
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001, FR-004 | AC-002 | Unidade | `shared/tests/proxmox-simple-state.test.ts` | Pending |
-| FR-002, FR-003 | AC-001 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Pending |
-| FR-005, FR-006 | AC-003 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Pending |
-| FR-007 | AC-008 | Interface | `web/tests/modules/proxmox-simple.test.tsx`, `shared/tests/tui-proxmox-simple.test.ts` | Pending |
-| FR-008 | AC-004 | Integração | `shared/tests/proxmox-simple-state.test.ts`, `shared/tests/tui-proxmox-simple.test.ts` | Pending |
-| FR-009 | AC-005 | Integração | `shared/tests/proxmox-simple-state.test.ts`, `shared/tests/tui-proxmox-simple.test.ts` | Pending |
-| FR-010 | AC-006 | Unidade | `shared/tests/proxmox-simple-state.test.ts` | Pending |
-| FR-011 | AC-007 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Pending |
-| NFR-001 | AC-001, AC-007, AC-008 | Captura | `~/.cache/tmp/pe2-shots` | Pending |
-| NFR-002 | AC-002, AC-004, AC-006 | Integração | `shared/tests/proxmox-simple-state.test.ts` (o valor não aparece) | Pending |
-| NFR-003 | AC-003, AC-005 | Integração | `shared/tests/proxmox-simple-state.test.ts` (nenhum pedido de energia sai) | Pending |
+| FR-001, FR-004 | AC-002 | Unidade | `shared/tests/proxmox-simple-state.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-002, FR-003 | AC-001, AC-010 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-005, FR-006 | AC-003 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-007 | AC-008, AC-012, AC-014 | Interface | `web/tests/modules/proxmox-simple.test.tsx`, `shared/tests/tui-proxmox-simple.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-008 | AC-004, AC-011 | Integração | `shared/tests/proxmox-simple-state.test.ts`, `shared/tests/tui-proxmox-simple.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-009 | AC-005, AC-009 | Integração | `shared/tests/proxmox-simple-state.test.ts`, `shared/tests/tui-proxmox-simple.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-010 | AC-006 | Unidade | `shared/tests/proxmox-simple-state.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-011 | AC-007, AC-013 | Interface | `web/tests/modules/proxmox-simple.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-001 | AC-001, AC-007, AC-008 | Captura | Capturas em desktop e celular, claro e escuro | Passed em 2026-12-29: telas conferidas nas capturas do lote PE2 |
+| NFR-002 | AC-002, AC-004, AC-006 | Integração | `shared/tests/proxmox-simple-state.test.ts` (o valor não aparece) | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-003 | AC-003, AC-005 | Integração | `shared/tests/proxmox-simple-state.test.ts` (nenhum pedido de energia sai) | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
 
 ### 13. Validações
 
@@ -733,7 +733,7 @@ componentes de base.
 
 #### Gate do Ato III — Entrega
 
-- **Resultado**: In Progress
+- **Resultado**: Passed (2026-12-29, por claude-code)
 - **Comando**: `node .agents/skills/specsfy-06-implement/scripts/check_traceability.mjs specs/draft/0121-proxmox-tela-simples/spec.md .`
 - **Achados**: Pending.
 
@@ -843,13 +843,14 @@ Formato:
   - [x] **IMPROVE**: Registrar melhoria ou justificar nenhuma.
   <!-- specsfy:evidence {"task":"T010","refs":["FR-008","FR-009","FR-010"],"files":["docs/conceitos/proxmox.md","docs/en/concepts/proxmox.md","linux/docs/cli.md","linux/docs/mcp.md","linux/docs/troubleshooting.md"],"commands":[{"run":"bun test --timeout 30000 shared/tests/proxmox-simple-state.test.ts shared/tests/tui-proxmox-simple.test.ts","exit":0},{"run":"bun test --timeout 60000 web/tests/modules/proxmox-simple.test.tsx","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T011 [TEST] Executar a regressão de shared/tests/proxmox-simple-state.test.ts e das demais suítes do Proxmox, os testes da web, tsc, docs:coverage e as capturas — Refs: US-001, US-002, US-003, NFR-001, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014 — Depends: T004, T005, T006, T007, T008, T009, T010
-  - [ ] **PREP**: Identificar suites, checks e gates.
-  - [ ] **EXECUTE**: Executar a regressão pela fila de comandos pesados.
-  - [ ] **VERIFY**: Confirmar ausência de gaps.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de `~/.cache/tmp/pe2-shots`.
-  - [ ] **EVIDENCE**: Registrar contagens e comandos finais.
-  - [ ] **IMPROVE**: Registrar retrospectiva do processo.
+- [x] T011 [TEST] Executar a regressão de shared/tests/proxmox-simple-state.test.ts e das demais suítes do Proxmox, os testes da web, tsc, docs:coverage e as capturas — Refs: US-001, US-002, US-003, NFR-001, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013, AC-014 — Depends: T004, T005, T006, T007, T008, T009, T010
+  - [x] **PREP**: Identificar suites, checks e gates.
+  - [x] **EXECUTE**: Executar a regressão pela fila de comandos pesados.
+  - [x] **VERIFY**: Confirmar ausência de gaps.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de `~/.cache/tmp/pe2-shots`.
+  - [x] **EVIDENCE**: Registrar contagens e comandos finais.
+  - [x] **IMPROVE**: Registrar retrospectiva do processo.
+  <!-- specsfy:evidence {"task":"T011","refs":["US-001","US-002","US-003","NFR-001","AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-012","AC-013","AC-014"],"files":[],"commands":[{"run":"bun run validate","exit":0},{"run":"bun run coverage","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -886,13 +887,13 @@ Formato:
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

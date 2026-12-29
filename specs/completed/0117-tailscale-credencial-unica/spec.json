@@ -1,0 +1,40 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0117",
+  "tasks": {},
+  "stages": {},
+  "reviews": [],
+  "history": [
+    {
+      "at": "2026-12-29T10:57:32Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-29T17:34:16Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-29T17:34:17Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-29T17:34:18Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-29T17:34:18Z",
+      "from": "review",
+      "to": "completed",
+      "by": "claude-code"
+    }
+  ],
+  "release": "2.0.0-dev.128"
+}

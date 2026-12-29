@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0117 |
 | Slug | 0117-tailscale-credencial-unica |
-| Status | Defined |
+| Status | Complete |
 | Effort | 9 |
 | Effort updated at | 2026-12-29T10:55:48.482Z |
 | Effort rationale | Primeira integração com a API do Tailscale: credencial com acesso total fora de todas as superfícies, edição segura da política, entrada desta máquina sem derrubar a conexão, rota própria de sessão, duas visões e sete páginas na web e na TUI, manuais de quatro edições, sem tabela nova. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | Pending |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (visões Credencial e Rede no módulo Tailscale da web e da TUI, páginas de conectar e remover a credencial, de preparar a rede, de máquina da rede, de remover máquina e de entrar com a credencial, e a explicação de entrada em Esta máquina) |
 | Atualizada em | 2026-12-29 |
@@ -1360,12 +1360,12 @@ elas não confirmam estão em S-001 a S-005.
 
 | IDs | BDD de referência | Teste TDD informado pelo BDD | RED observado | GREEN observado | Refactor/regressão |
 | --- | --- | --- | --- | --- | --- |
-| US-001, FR-001, NFR-004, AC-001 | AC-001 na seção 6 | caso em `shared/tests/tailscale-credential.test.ts` com `SPECSFY: AC-001` | Pending | Pending | Pending |
-| US-001, FR-001, FR-002, NFR-002, AC-002 | AC-002 na seção 6 | caso em `shared/tests/tailscale-credential.test.ts` com `SPECSFY: AC-002` | Pending | Pending | Pending |
-| US-001, FR-001, FR-002, NFR-004, AC-003 | AC-003 na seção 6 | caso em `shared/tests/tailscale-credential.test.ts` com `SPECSFY: AC-003` | Pending | Pending | Pending |
-| US-003, FR-005, NFR-003, AC-010 | AC-010 na seção 6 | caso em `shared/tests/tailscale-policy.test.ts` com `SPECSFY: AC-010` | Pending | Pending | Pending |
-| US-004, FR-006, NFR-001, AC-013 | AC-013 na seção 6 | caso em `shared/tests/tailscale-enroll.test.ts` com `SPECSFY: AC-013` | Pending | Pending | Pending |
-| US-006, FR-008, NFR-004, AC-019 | AC-019 na seção 6 | caso em `shared/tests/tailscale-devices.test.ts` com `SPECSFY: AC-019` | Pending | Pending | Pending |
+| US-001, FR-001, NFR-004, AC-001 | AC-001 na seção 6 | caso em `shared/tests/tailscale-credential.test.ts` com `SPECSFY: AC-001` | `estado/briefs/setupvibe-2026-12-29-tb1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-001, FR-001, FR-002, NFR-002, AC-002 | AC-002 na seção 6 | caso em `shared/tests/tailscale-credential.test.ts` com `SPECSFY: AC-002` | `estado/briefs/setupvibe-2026-12-29-tb1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-001, FR-001, FR-002, NFR-004, AC-003 | AC-003 na seção 6 | caso em `shared/tests/tailscale-credential.test.ts` com `SPECSFY: AC-003` | `estado/briefs/setupvibe-2026-12-29-tb1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-003, FR-005, NFR-003, AC-010 | AC-010 na seção 6 | caso em `shared/tests/tailscale-policy.test.ts` com `SPECSFY: AC-010` | `estado/briefs/setupvibe-2026-12-29-tb1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-004, FR-006, NFR-001, AC-013 | AC-013 na seção 6 | caso em `shared/tests/tailscale-enroll.test.ts` com `SPECSFY: AC-013` | `estado/briefs/setupvibe-2026-12-29-tb1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-006, FR-008, NFR-004, AC-019 | AC-019 na seção 6 | caso em `shared/tests/tailscale-devices.test.ts` com `SPECSFY: AC-019` | `estado/briefs/setupvibe-2026-12-29-tb1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
 
 Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
@@ -1373,26 +1373,26 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/tailscale-credential.test.ts` | Pending |
-| FR-002 | AC-002, AC-003, AC-005, AC-006 | Unidade | `shared/tests/tailscale-credential.test.ts` | Pending |
-| FR-003 | AC-009, AC-023, AC-026, AC-029 | Unidade | `shared/tests/tailscale-credential.test.ts` | Pending |
-| FR-004 | AC-007, AC-008, AC-022 | Unidade | `shared/tests/tailscale-credential.test.ts` | Pending |
-| FR-005 | AC-010, AC-011, AC-012 | Unidade | `shared/tests/tailscale-policy.test.ts` | Pending |
-| FR-006 | AC-013, AC-014, AC-015 | Unidade | `shared/tests/tailscale-enroll.test.ts` | Pending |
-| FR-007 | AC-016, AC-017, AC-018 | Unidade | `shared/tests/tailscale-enroll.test.ts` | Pending |
-| FR-008 | AC-017, AC-019, AC-027 | Unidade | `shared/tests/tailscale-devices.test.ts` | Pending |
-| FR-009 | AC-020, AC-021, AC-023 | Unidade | `shared/tests/tailscale-devices.test.ts` | Pending |
-| FR-010 | AC-018, AC-022, AC-023, AC-032 | Integração | `shared/tests/tailscale-network-api.test.ts` | Pending |
-| FR-011 | AC-018, AC-024, AC-025 | Integração | `shared/tests/tailscale-network-mcp.test.ts` | Pending |
-| FR-012 | AC-015, AC-026, AC-027, AC-028 | Componente | `web/tests/modules/tailscale-network.test.tsx` | Pending |
-| FR-013 | AC-015, AC-029, AC-030 | Componente | `shared/tests/tui-tailscale-network.test.ts` | Pending |
-| FR-014 | AC-015, AC-031, AC-032 | Documentação | `shared/tests/tailscale-network-docs.test.ts` e `bun run docs:coverage` | Pending |
-| NFR-001 | AC-006, AC-007, AC-008, AC-013, AC-016, AC-018, AC-022, AC-024, AC-029 | Unidade | `shared/tests/tailscale-credential.test.ts` | Pending |
-| NFR-002 | AC-002, AC-008, AC-011, AC-017 | Unidade | `shared/tests/tailscale-credential.test.ts` | Pending |
-| NFR-003 | AC-009, AC-010, AC-011, AC-014, AC-020, AC-021, AC-023 | Unidade | `shared/tests/tailscale-devices.test.ts` | Pending |
-| NFR-004 | AC-001, AC-003, AC-004, AC-005, AC-012, AC-019, AC-028 | Unidade | `shared/tests/tailscale-credential.test.ts` | Pending |
-| NFR-005 | AC-025, AC-030, AC-031, AC-032 | Integração | `shared/tests/tailscale-network-mcp.test.ts` | Pending |
-| NFR-006 | AC-026, AC-027, AC-028 | Componente | `web/tests/modules/tailscale-network.test.tsx` | Pending |
+| FR-001 | AC-001, AC-002, AC-003, AC-004 | Unidade | `shared/tests/tailscale-credential.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-002 | AC-002, AC-003, AC-005, AC-006 | Unidade | `shared/tests/tailscale-credential.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-003 | AC-009, AC-023, AC-026, AC-029 | Unidade | `shared/tests/tailscale-credential.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-004 | AC-007, AC-008, AC-022 | Unidade | `shared/tests/tailscale-credential.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-005 | AC-010, AC-011, AC-012 | Unidade | `shared/tests/tailscale-policy.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-006 | AC-013, AC-014, AC-015 | Unidade | `shared/tests/tailscale-enroll.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-007 | AC-016, AC-017, AC-018 | Unidade | `shared/tests/tailscale-enroll.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-008 | AC-017, AC-019, AC-027 | Unidade | `shared/tests/tailscale-devices.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-009 | AC-020, AC-021, AC-023 | Unidade | `shared/tests/tailscale-devices.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-010 | AC-018, AC-022, AC-023, AC-032 | Integração | `shared/tests/tailscale-network-api.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-011 | AC-018, AC-024, AC-025 | Integração | `shared/tests/tailscale-network-mcp.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-012 | AC-015, AC-026, AC-027, AC-028 | Componente | `web/tests/modules/tailscale-network.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-013 | AC-015, AC-029, AC-030 | Componente | `shared/tests/tui-tailscale-network.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-014 | AC-015, AC-031, AC-032 | Documentação | `shared/tests/tailscale-network-docs.test.ts` e `bun run docs:coverage` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-001 | AC-006, AC-007, AC-008, AC-013, AC-016, AC-018, AC-022, AC-024, AC-029 | Unidade | `shared/tests/tailscale-credential.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-002 | AC-002, AC-008, AC-011, AC-017 | Unidade | `shared/tests/tailscale-credential.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-003 | AC-009, AC-010, AC-011, AC-014, AC-020, AC-021, AC-023 | Unidade | `shared/tests/tailscale-devices.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-004 | AC-001, AC-003, AC-004, AC-005, AC-012, AC-019, AC-028 | Unidade | `shared/tests/tailscale-credential.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-005 | AC-025, AC-030, AC-031, AC-032 | Integração | `shared/tests/tailscale-network-mcp.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-006 | AC-026, AC-027, AC-028 | Componente | `web/tests/modules/tailscale-network.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
 
 ### 13. Validações
 
@@ -1417,7 +1417,7 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Gate do Ato III — Entrega
 
-- **Resultado**: Pending
+- **Resultado**: Passed (2026-12-29, por claude-code)
 - **Comando**: `specsfy gate acceptance 0117 --project setupvibe` e `specsfy gate evidence 0117 --project setupvibe`
 - **Achados**: Pending.
 
@@ -1790,13 +1790,14 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
   <!-- specsfy:evidence {"task":"T043","refs":["AC-015","AC-031","AC-032","US-004","US-007","FR-006","FR-010","FR-012","FR-013","FR-014","NFR-005"],"files":["docs/comandos.md","docs/user/12-servico-web-api-e-mcp.md","docs/conceitos/tailscale-credencial.md","docs/en/concepts/tailscale-credential.md"],"commands":[{"run":"bun test shared/tests/tailscale-network-docs.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T044 [TEST] [US-007] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/tailscale-network-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-025, AC-030, AC-031, AC-032, US-007, FR-010, FR-011, FR-013, FR-014, NFR-005 — Depends: T043
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T044 [TEST] [US-007] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/tailscale-network-mcp.test.ts`, e registrar a evidência na seção 12 — Refs: AC-025, AC-030, AC-031, AC-032, US-007, FR-010, FR-011, FR-013, FR-014, NFR-005 — Depends: T043
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T044","refs":["AC-025","AC-030","AC-031","AC-032","US-007","FR-010","FR-011","FR-013","FR-014","NFR-005"],"files":["shared/tests/tailscale-network-mcp.test.ts"],"commands":[{"run":"bun run validate","exit":0},{"run":"bun run coverage","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -1952,13 +1953,13 @@ DEC-010, que o lote 4 implementa sem mudar a tabela.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

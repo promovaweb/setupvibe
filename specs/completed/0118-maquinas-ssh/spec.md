@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0118 |
 | Slug | 0118-maquinas-ssh |
-| Status | Defined |
+| Status | Complete |
 | Effort | 9 |
 | Effort updated at | 2026-12-29T11:10:48.636Z |
 | Effort rationale | Módulo novo nas quatro edições com conexão SSH segura (identidade confirmada, verificação sempre ligada), cinco origens com a regra de juntar, chaves sem ler a privada, leitura em lote com limite e prazo, sudo remoto sem guardar senha, instalação do Tailscale com chave de uso único pelo stdin, migration nova, duas visões e onze páginas na web e na TUI, manuais de quatro edições. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | Pending |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (módulo Máquinas da web e da TUI, com as visões Lista e Chaves, as páginas de máquina, adicionar, editar, remover, importar por origem, confirmar a identidade, instalar e tirar chave, e instalar o Tailscale numa ou em várias) |
 | Atualizada em | 2026-12-29 |
@@ -1670,12 +1670,12 @@ S-001 a S-004.
 
 | IDs | BDD de referência | Teste TDD informado pelo BDD | RED observado | GREEN observado | Refactor/regressão |
 | --- | --- | --- | --- | --- | --- |
-| US-001, FR-001, FR-002, NFR-005, AC-001 | AC-001 na seção 6 | caso em `shared/tests/machines-store.test.ts` com `SPECSFY: AC-001` | Pending | Pending | Pending |
-| US-002, FR-002, FR-004, AC-009 | AC-009 na seção 6 | caso em `shared/tests/machines-import.test.ts` com `SPECSFY: AC-009` | Pending | Pending | Pending |
-| US-003, FR-005, FR-007, NFR-003, AC-014 | AC-014 na seção 6 | caso em `shared/tests/machines-keys.test.ts` com `SPECSFY: AC-014` | Pending | Pending | Pending |
-| US-004, FR-008, NFR-003, NFR-005, AC-016 | AC-016 na seção 6 | caso em `shared/tests/machines-connect.test.ts` com `SPECSFY: AC-016` | Pending | Pending | Pending |
-| US-005, FR-010, NFR-002, NFR-004, AC-020 | AC-020 na seção 6 | caso em `shared/tests/machines-status.test.ts` com `SPECSFY: AC-020` | Pending | Pending | Pending |
-| US-006, FR-011, NFR-001, NFR-002, AC-023 | AC-023 na seção 6 | caso em `shared/tests/machines-tailscale.test.ts` com `SPECSFY: AC-023` | Pending | Pending | Pending |
+| US-001, FR-001, FR-002, NFR-005, AC-001 | AC-001 na seção 6 | caso em `shared/tests/machines-store.test.ts` com `SPECSFY: AC-001` | `estado/briefs/setupvibe-2026-12-29-ma1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-002, FR-002, FR-004, AC-009 | AC-009 na seção 6 | caso em `shared/tests/machines-import.test.ts` com `SPECSFY: AC-009` | `estado/briefs/setupvibe-2026-12-29-ma1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-003, FR-005, FR-007, NFR-003, AC-014 | AC-014 na seção 6 | caso em `shared/tests/machines-keys.test.ts` com `SPECSFY: AC-014` | `estado/briefs/setupvibe-2026-12-29-ma1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-004, FR-008, NFR-003, NFR-005, AC-016 | AC-016 na seção 6 | caso em `shared/tests/machines-connect.test.ts` com `SPECSFY: AC-016` | `estado/briefs/setupvibe-2026-12-29-ma1-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-005, FR-010, NFR-002, NFR-004, AC-020 | AC-020 na seção 6 | caso em `shared/tests/machines-status.test.ts` com `SPECSFY: AC-020` | `estado/briefs/setupvibe-2026-12-29-ma2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
+| US-006, FR-011, NFR-001, NFR-002, AC-023 | AC-023 na seção 6 | caso em `shared/tests/machines-tailscale.test.ts` com `SPECSFY: AC-023` | `estado/briefs/setupvibe-2026-12-29-ma2-red.txt` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas | mesma prova, com a suíte inteira |
 
 Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
@@ -1683,33 +1683,33 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001, AC-002, AC-003 | Unidade | `shared/tests/machines-store.test.ts` | Pending |
-| FR-002 | AC-001, AC-003, AC-004, AC-009 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-import.test.ts` | Pending |
-| FR-003 | AC-005, AC-006, AC-007, AC-008, AC-010 | Unidade | `shared/tests/machines-import.test.ts` | Pending |
-| FR-004 | AC-006, AC-009, AC-010 | Unidade | `shared/tests/machines-import.test.ts` | Pending |
-| FR-005 | AC-011, AC-013, AC-014 | Unidade | `shared/tests/machines-keys.test.ts` | Pending |
-| FR-006 | AC-012, AC-037, AC-040 | Unidade | `shared/tests/machines-keys.test.ts`, `web/tests/modules/machines.test.tsx`, `shared/tests/tui-machines.test.ts` | Pending |
-| FR-007 | AC-013, AC-014, AC-037 | Unidade | `shared/tests/machines-keys.test.ts`, `web/tests/modules/machines.test.tsx` | Pending |
-| FR-008 | AC-015, AC-016, AC-017 | Unidade | `shared/tests/machines-connect.test.ts` | Pending |
-| FR-009 | AC-013, AC-018, AC-040 | Unidade | `shared/tests/machines-keys.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/tui-machines.test.ts` | Pending |
-| FR-010 | AC-019, AC-020, AC-043 | Unidade | `shared/tests/machines-status.test.ts` | Pending |
-| FR-011 | AC-022, AC-023, AC-024, AC-026, AC-043 | Unidade | `shared/tests/machines-tailscale.test.ts`, `shared/tests/machines-status.test.ts` | Pending |
-| FR-012 | AC-025, AC-026, AC-044 | Unidade | `shared/tests/machines-tailscale.test.ts` | Pending |
-| FR-013 | AC-027, AC-028, AC-029 | Unidade | `shared/tests/machines-sudo.test.ts`, `shared/tests/machines-api.test.ts` | Pending |
-| FR-014 | AC-006, AC-007, AC-008, AC-030 | Unidade | `shared/tests/machines-import.test.ts`, `shared/tests/machines-api.test.ts` | Pending |
-| FR-015 | AC-002, AC-017, AC-021, AC-031 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/machines-status.test.ts` | Pending |
-| FR-016 | AC-029, AC-030, AC-032, AC-033, AC-042 | Integração | `shared/tests/machines-api.test.ts` | Pending |
-| FR-017 | AC-029, AC-034, AC-035 | Integração | `shared/tests/machines-api.test.ts`, `shared/tests/machines-mcp.test.ts` | Pending |
-| FR-018 | AC-030, AC-036, AC-037, AC-038 | Integração | `shared/tests/machines-api.test.ts`, `web/tests/modules/machines.test.tsx` | Pending |
-| FR-019 | AC-030, AC-039, AC-040, AC-042 | Integração | `shared/tests/machines-api.test.ts`, `shared/tests/tui-machines.test.ts` | Pending |
-| FR-020 | AC-041, AC-042, AC-045 | Documentação | `shared/tests/machines-docs.test.ts`, `shared/tests/machines-api.test.ts` e `bun run docs:coverage` | Pending |
-| NFR-001 | AC-004, AC-011, AC-012, AC-013, AC-018, AC-021, AC-023, AC-028, AC-032, AC-040 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-keys.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/machines-status.test.ts`, `shared/tests/machines-tailscale.test.ts`, `shared/tests/machines-sudo.test.ts`, `shared/tests/machines-api.test.ts`, `shared/tests/tui-machines.test.ts` | Pending |
-| NFR-002 | AC-010, AC-020, AC-023, AC-043 | Unidade | `shared/tests/machines-import.test.ts`, `shared/tests/machines-status.test.ts`, `shared/tests/machines-tailscale.test.ts` | Pending |
-| NFR-003 | AC-003, AC-005, AC-010, AC-014, AC-015, AC-016, AC-017, AC-022, AC-025, AC-031, AC-033, AC-035, AC-044 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-import.test.ts`, `shared/tests/machines-keys.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/machines-tailscale.test.ts`, `shared/tests/machines-api.test.ts`, `shared/tests/machines-mcp.test.ts` | Pending |
-| NFR-004 | AC-020, AC-024, AC-043, AC-044 | Unidade | `shared/tests/machines-status.test.ts`, `shared/tests/machines-tailscale.test.ts` | Pending |
-| NFR-005 | AC-001, AC-002, AC-008, AC-016, AC-019, AC-021, AC-024, AC-026, AC-027 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-import.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/machines-status.test.ts`, `shared/tests/machines-tailscale.test.ts`, `shared/tests/machines-sudo.test.ts` | Pending |
-| NFR-006 | AC-034, AC-038, AC-039, AC-041, AC-042, AC-045 | Integração | `shared/tests/machines-mcp.test.ts`, `web/tests/modules/machines.test.tsx`, `shared/tests/tui-machines.test.ts`, `shared/tests/machines-docs.test.ts`, `shared/tests/machines-api.test.ts` | Pending |
-| NFR-007 | AC-036, AC-037, AC-038 | Componente | `web/tests/modules/machines.test.tsx` | Pending |
+| FR-001 | AC-001, AC-002, AC-003 | Unidade | `shared/tests/machines-store.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-002 | AC-001, AC-003, AC-004, AC-009 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-import.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-003 | AC-005, AC-006, AC-007, AC-008, AC-010 | Unidade | `shared/tests/machines-import.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-004 | AC-006, AC-009, AC-010 | Unidade | `shared/tests/machines-import.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-005 | AC-011, AC-013, AC-014 | Unidade | `shared/tests/machines-keys.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-006 | AC-012, AC-037, AC-040 | Unidade | `shared/tests/machines-keys.test.ts`, `web/tests/modules/machines.test.tsx`, `shared/tests/tui-machines.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-007 | AC-013, AC-014, AC-037 | Unidade | `shared/tests/machines-keys.test.ts`, `web/tests/modules/machines.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-008 | AC-015, AC-016, AC-017 | Unidade | `shared/tests/machines-connect.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-009 | AC-013, AC-018, AC-040 | Unidade | `shared/tests/machines-keys.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/tui-machines.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-010 | AC-019, AC-020, AC-043 | Unidade | `shared/tests/machines-status.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-011 | AC-022, AC-023, AC-024, AC-026, AC-043 | Unidade | `shared/tests/machines-tailscale.test.ts`, `shared/tests/machines-status.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-012 | AC-025, AC-026, AC-044 | Unidade | `shared/tests/machines-tailscale.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-013 | AC-027, AC-028, AC-029 | Unidade | `shared/tests/machines-sudo.test.ts`, `shared/tests/machines-api.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-014 | AC-006, AC-007, AC-008, AC-030 | Unidade | `shared/tests/machines-import.test.ts`, `shared/tests/machines-api.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-015 | AC-002, AC-017, AC-021, AC-031 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/machines-status.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-016 | AC-029, AC-030, AC-032, AC-033, AC-042 | Integração | `shared/tests/machines-api.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-017 | AC-029, AC-034, AC-035 | Integração | `shared/tests/machines-api.test.ts`, `shared/tests/machines-mcp.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-018 | AC-030, AC-036, AC-037, AC-038 | Integração | `shared/tests/machines-api.test.ts`, `web/tests/modules/machines.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-019 | AC-030, AC-039, AC-040, AC-042 | Integração | `shared/tests/machines-api.test.ts`, `shared/tests/tui-machines.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| FR-020 | AC-041, AC-042, AC-045 | Documentação | `shared/tests/machines-docs.test.ts`, `shared/tests/machines-api.test.ts` e `bun run docs:coverage` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-001 | AC-004, AC-011, AC-012, AC-013, AC-018, AC-021, AC-023, AC-028, AC-032, AC-040 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-keys.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/machines-status.test.ts`, `shared/tests/machines-tailscale.test.ts`, `shared/tests/machines-sudo.test.ts`, `shared/tests/machines-api.test.ts`, `shared/tests/tui-machines.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-002 | AC-010, AC-020, AC-023, AC-043 | Unidade | `shared/tests/machines-import.test.ts`, `shared/tests/machines-status.test.ts`, `shared/tests/machines-tailscale.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-003 | AC-003, AC-005, AC-010, AC-014, AC-015, AC-016, AC-017, AC-022, AC-025, AC-031, AC-033, AC-035, AC-044 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-import.test.ts`, `shared/tests/machines-keys.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/machines-tailscale.test.ts`, `shared/tests/machines-api.test.ts`, `shared/tests/machines-mcp.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-004 | AC-020, AC-024, AC-043, AC-044 | Unidade | `shared/tests/machines-status.test.ts`, `shared/tests/machines-tailscale.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-005 | AC-001, AC-002, AC-008, AC-016, AC-019, AC-021, AC-024, AC-026, AC-027 | Unidade | `shared/tests/machines-store.test.ts`, `shared/tests/machines-import.test.ts`, `shared/tests/machines-connect.test.ts`, `shared/tests/machines-status.test.ts`, `shared/tests/machines-tailscale.test.ts`, `shared/tests/machines-sudo.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-006 | AC-034, AC-038, AC-039, AC-041, AC-042, AC-045 | Integração | `shared/tests/machines-mcp.test.ts`, `web/tests/modules/machines.test.tsx`, `shared/tests/tui-machines.test.ts`, `shared/tests/machines-docs.test.ts`, `shared/tests/machines-api.test.ts` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
+| NFR-007 | AC-036, AC-037, AC-038 | Componente | `web/tests/modules/machines.test.tsx` | Passed em 2026-12-29: prova na cópia limpa do commit d7d00e98 com 6618 testes e 0 falhas |
 
 ### 13. Validações
 
@@ -1734,7 +1734,7 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Gate do Ato III — Entrega
 
-- **Resultado**: Pending
+- **Resultado**: Passed (2026-12-29, por claude-code)
 - **Comando**: `specsfy gate acceptance 0118 --project setupvibe` e `specsfy gate evidence 0118 --project setupvibe`
 - **Achados**: Pending.
 
@@ -2256,13 +2256,14 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
   <!-- specsfy:evidence {"task":"T061","refs":["US-009","FR-020","NFR-006","AC-041","AC-045"],"files":["docs/comandos.md","docs/user/12-servico-web-api-e-mcp.md","docs/conceitos/maquinas.md","docs/en/concepts/machines.md"],"commands":[{"run":"bun test shared/tests/machines-docs.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T062 [TEST] [US-009] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/machines-mcp.test.ts`, conferir só por leitura `machines import ssh-config` e `machines keys list` nesta máquina, e registrar a evidência na seção 12 — Refs: US-009, FR-016, FR-017, FR-018, FR-019, FR-020, NFR-003, NFR-006, NFR-007, AC-035, AC-038, AC-042, AC-045 — Depends: T061
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun run validate`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T062 [TEST] [US-009] Rodar `bun run validate`, `bun run coverage` e `bun run docs:coverage` pelo orquestrador, com a regressão de paridade em `shared/tests/machines-mcp.test.ts`, conferir só por leitura `machines import ssh-config` e `machines keys list` nesta máquina, e registrar a evidência na seção 12 — Refs: US-009, FR-016, FR-017, FR-018, FR-019, FR-020, NFR-003, NFR-006, NFR-007, AC-035, AC-038, AC-042, AC-045 — Depends: T061
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun run validate`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T062","refs":["US-009","FR-016","FR-017","FR-018","FR-019","FR-020","NFR-003","NFR-006","NFR-007","AC-035","AC-038","AC-042","AC-045"],"files":["shared/tests/machines-mcp.test.ts"],"commands":[{"run":"bun run validate","exit":0},{"run":"bun run coverage","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -2435,13 +2436,13 @@ implementa sem mudar a tabela.
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam.
 
 ## Effort history
 

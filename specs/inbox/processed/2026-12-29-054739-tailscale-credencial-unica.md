@@ -11,7 +11,7 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `12f91d7aa30224f8957756eec1c1b6af3efc3e517190549704326ab0daf4eac3` |
 | Backlog derivado | Nenhum |
-| Spec derivada | SPEC-0117: specs/defined/0117-tailscale-credencial-unica/spec.md |
+| Spec derivada | SPEC-0117: specs/completed/0117-tailscale-credencial-unica/spec.md |
 | Processada em | 2026-12-29T11:19:04Z |
 
 ## Texto original
