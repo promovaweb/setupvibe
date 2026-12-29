@@ -113,6 +113,7 @@
 | 106 | 0107-proxmox-historico | Complete | — |
 | 107 | 0109-ansible-projetos-segredos | Complete | — |
 | 108 | 0108-proxmox-grupos | Implementing | — |
+| 109 | 0110-ansible-execucao | Implementing | — |
 
 ## Marcos
 
