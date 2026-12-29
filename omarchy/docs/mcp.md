@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 111 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
+Na Omarchy, o servidor expõe 113 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -59,7 +59,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As vinte e nove tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 26 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` e `docker_stack_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada. As cinquenta e três tools `proxmox_*` valem nas duas conexões e não dependem do acesso ao Docker.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -142,6 +142,8 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `proxmox_node` | um nó: estado, serviços, atualizações, DNS, hora, certificados, registros do sistema e tarefas | não |
 | `proxmox_node_action` | age sobre um serviço não essencial, lê de novo a lista de pacotes e muda o DNS ou o fuso; não reinicia nem desliga o nó | só com `dry_run: false` e `confirm: true` |
 | `proxmox_metrics` | histórico de uso de um nó, de uma máquina ou de um armazenamento, as máquinas que mais usaram e a previsão de quando cada armazenamento enche | não |
+| `proxmox_groups` | pools de recursos com membros e uso somado, etiquetas em uso com regras do datacenter e o plano de seleção de um grupo | não |
+| `proxmox_groups_action` | cria e edita pool, põe e tira membros, põe e tira etiquetas e liga um grupo (plano por padrão; não desliga em grupo, não remove pool nem age no nó inteiro) | sim |
 | `ansible_projects` | projetos Ansible, máquinas, variáveis, nomes dos segredos, senhas abertas, estado das chaves, playbooks, histórico, roles e coleções, módulos, modelos e diagnóstico | não |
 | `ansible_action` | cria ou registra um projeto, muda máquinas, grupos e variáveis, gera ou cifra um segredo, testa a conexão, simula/executa/repete/cancela playbooks, roda comando avulso, instala o que `requirements.yml` pede, confere e corrige os arquivos e aplica modelos | sim, com `confirm` |
 | `proxmox_guest_cloudinit` | mostra o cloud-init de uma VM ou a configuração gerada por ele | não |
@@ -3355,6 +3357,79 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Ver a semana de uma máquina:** `proxmox_metrics { "resource": "guest", "vmid": 100, "timeframe": "week", "metrics": ["cpu", "memory"], "points": 56 }` traz também a série.
 - **Ver o espaço usado no mês:** `proxmox_metrics { "resource": "storage", "storage": "backups", "timeframe": "month" }` traz o uso com o total.
 - **Prever quando enche:** `proxmox_metrics { "resource": "forecast", "storage": "backups", "threshold": 90 }` traz os dias até 90%, se ele cresce.
+
+### Tool `proxmox_groups`
+
+**Finalidade.** Lê os pools de recursos do Proxmox com membros e uso somado, as etiquetas em uso com as regras do datacenter e a seleção de máquinas que um grupo de critérios alcança (com o plano de qualquer ação em grupo, sem alterar nada).
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: única conexão cadastrada. Nome da conexão cadastrada.
+- `resource`: `pools`, `pool`, `tags`, `tag` ou `selection`; obrigatório: sim; padrão: nenhum. O que ler.
+- `pool`: string; obrigatório: sim em `pool`; padrão: nenhum. Em `pool`, o nome do pool de recursos; em `selection`, critério para filtrar só os guests desse pool.
+- `tag`: string; obrigatório: sim em `tag`; padrão: nenhum. Só em `tag`: nome da etiqueta.
+- `bulk_action`: `start`, `shutdown`, `stop`, `reboot` ou `suspend`; obrigatório: não; padrão: `start`. Só em `selection`: ação simulada no plano (sempre só leitura).
+- `parallel`: integer de 1 a 8; obrigatório: não; padrão: `2`. Só em `selection`: limite de tarefas simultâneas exibido no plano.
+- `tags`: array de strings; obrigatório: não; padrão: nenhum. Só em `selection`: etiquetas exigidas (interseção).
+- `node`: string; obrigatório: não; padrão: nenhum. Só em `selection`: nome do nó.
+- `type`: `vm` ou `lxc`; obrigatório: não; padrão: nenhum. Só em `selection`: restringe a VMs ou a containers.
+- `vmids`: array de inteiros de 100 para cima; obrigatório: não; padrão: nenhum. Só em `selection`: lista de VMIDs; um VMID inexistente é recusado.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com o mesmo `data` dos commands: `pools` (`proxmox pool list`), `pool` (`proxmox pool show`), `tags` (`proxmox tag list`), `tag` (`proxmox tag show`) ou `selection` (`proxmox bulk plan`). Em `selection`, `plan.targets` traz cada máquina alcançada com `vmid`, `name`, `type`, `node` e `status`, e `plan.excluded` traz as que ficam de fora com o motivo (`template`, `already-in-state`, `locked`, `unsupported-type` ou `unreachable`). Modelos nunca entram. `warning` avisa quando o token pode não ver todas as máquinas.
+
+**Efeitos e permissões.** Só leitura. Precisa de `Pool.Audit` em `/pool` para pools, `VM.Audit` em `/vms` para etiquetas e seleção e `Sys.Audit` em `/` para as regras do datacenter.
+
+**Recusas e limites.** Campo de outro `resource`, campo obrigatório ausente ou `selection` sem nenhum critério devolve `2`. Pool, etiqueta ou VMID inexistente devolve `6`. Esta tool só lê; desligar, parar, reiniciar ou suspender um grupo, remover pool e agir sobre um nó inteiro não existem no MCP porque exigem confirmação digitada por uma pessoa na CLI, na TUI ou na web.
+
+**Exemplos.**
+
+- **Listar os pools:** `proxmox_groups { "resource": "pools" }` devolve os pools com comentário e contagens.
+- **Ver os membros de um pool:** `proxmox_groups { "resource": "pool", "pool": "producao" }` traz VMs, containers, armazenamentos e uso somado.
+- **Listar as etiquetas:** `proxmox_groups { "resource": "tags" }` traz as etiquetas em uso, cores e regras do datacenter.
+- **Ver quem usa uma etiqueta:** `proxmox_groups { "resource": "tag", "tag": "web" }` lista as máquinas com `web`.
+- **Simular uma seleção:** `proxmox_groups { "resource": "selection", "bulk_action": "shutdown", "tags": ["web"], "node": "pve1" }` mostra alvos e excluídas sem desligar nada.
+
+### Tool `proxmox_groups_action`
+
+**Finalidade.** Cria e edita o comentário de um pool, põe e tira membros de um pool, põe e tira etiquetas numa seleção de máquinas ou liga um grupo de máquinas. Devolve só o plano por padrão (`dry_run: true`) e exige `confirm: true` para executar.
+
+**Entrada.**
+
+- `connection`: string; obrigatório: não; padrão: única conexão cadastrada. Nome da conexão cadastrada.
+- `resource`: `pool`, `tag` ou `group`; obrigatório: sim; padrão: nenhum. O que alterar.
+- `action`: `create`, `set`, `add`, `drop`, `remove` ou `start`; obrigatório: sim; padrão: nenhum. Combinações aceitas: `pool` com `create`, `set`, `add` ou `drop`; `tag` com `add` ou `remove`; `group` com `start`.
+- `pool`: string; obrigatório: sim em `pool`; padrão: nenhum. Em `pool`, o nome do pool; em `tag` e `group`, critério de seleção.
+- `comment`: string (uma linha); obrigatório: sim em `pool set`; padrão: nenhum. Só em `pool create` e `pool set`: comentário do pool.
+- `vmids`: array de inteiros de 100 para cima; obrigatório: não; padrão: nenhum. Em `pool add` e `pool drop`, os guests a pôr ou tirar; em `tag` e `group`, critério de seleção. VMID inexistente é recusado.
+- `storages`: array de strings; obrigatório: não; padrão: nenhum. Só em `pool add` e `pool drop`: armazenamentos a pôr ou tirar.
+- `move`: boolean; obrigatório: não; padrão: `false`. Só em `pool add`: permite mover um guest que já pertence a outro pool.
+- `tag`: string; obrigatório: sim em `tag`; padrão: nenhum. Só em `tag`: etiqueta a pôr ou tirar.
+- `tags`: array de strings; obrigatório: não; padrão: nenhum. Só em `tag` e `group`: filtro de etiquetas (interseção).
+- `node`: string; obrigatório: não; padrão: nenhum. Só em `tag` e `group`: filtro por nó.
+- `type`: `vm` ou `lxc`; obrigatório: não; padrão: nenhum. Só em `tag` e `group`: filtro por tipo.
+- `parallel`: integer de 1 a 8; obrigatório: não; padrão: `2`. Só em `group start`: máximo de tarefas simultâneas.
+- `stop_on_error`: boolean; obrigatório: não; padrão: `false`. Só em `group start`: não inicia novas máquinas após a primeira falha.
+- `timeout`: integer positivo; obrigatório: não; padrão: `180`. Só em `group start`: segundos de espera por tarefa.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. Com `true`, devolve só o plano.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. Precisa ser `true` quando `dry_run` é `false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Com `dry_run: true`, devolve o plano com cada máquina alcançada (em `tag`, antes e depois; em `group start`, alvos e excluídas). Com `dry_run: false` e `confirm: true`, executa o command correspondente e devolve o resultado por máquina.
+
+**Efeitos e permissões.** Altera pools (`Pool.Allocate`, e `VM.Allocate` para guests), etiquetas (`VM.Config.Options`) ou liga máquinas (`VM.PowerMgmt`). Máquinas pausadas não entram em `group start`.
+
+**Recusas e limites.** Por segurança, esta tool **não** desliga (`shutdown`), não para à força (`stop`), não reinicia (`reboot`), não suspende (`suspend`) um grupo, **não** remove pools (`pool remove`) e **não** executa ações de nó inteiro (`node guests`). Essas ações derrubam várias máquinas ou apagam recursos e exigem confirmação digitada (quantidade de máquinas ou nome do pool ou do nó) feita por uma pessoa na CLI, na TUI ou na web. Qualquer tentativa é recusada com `2`. `dry_run: false` sem `confirm: true`, campo de outra ação ou seleção vazia também devolve `2`.
+
+**Exemplos.**
+
+- **Ver o plano de criar pool:** `proxmox_groups_action { "resource": "pool", "action": "create", "pool": "producao", "comment": "Clientes" }` devolve o plano sem gravar.
+- **Pôr uma etiqueta num pool:** `proxmox_groups_action { "resource": "tag", "action": "add", "tag": "web", "pool": "producao", "dry_run": false, "confirm": true }` aplica a etiqueta nos guests do pool.
+- **Ver o plano de ligar um grupo:** `proxmox_groups_action { "resource": "group", "action": "start", "tags": ["web"] }` lista alvos e excluídas.
+- **Ligar um grupo:** `proxmox_groups_action { "resource": "group", "action": "start", "tags": ["web"], "parallel": 2, "dry_run": false, "confirm": true }` liga duas máquinas por vez e devolve o resultado por máquina.
+- **Testar o limite de segurança:** `proxmox_groups_action { "resource": "pool", "action": "remove", "pool": "vazio" }` recusa e orienta a pessoa a usar a CLI, a TUI ou a web.
 
 ### Tool `ansible_projects`
 

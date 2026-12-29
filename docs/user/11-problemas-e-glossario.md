@@ -84,6 +84,11 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `not enough history` no `proxmox metrics forecast` | o armazenamento tem menos de uma semana de dados, ou o período é `hour` ou `day` | usar o período padrão, de um mês, e repetir depois de uma semana |
 | uma máquina falta no `proxmox metrics top` | ela não tem dado no período, o nó dela não respondeu ou passou do teto de 200 leituras | ler os avisos com `!` e repetir com `--node` |
 | `This needs the privilege` no `proxmox metrics` | o token não tem o privilégio de leitura do alvo | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-o-histórico) |
+| `proxmox pool remove` lista membros e recusa | um pool só sai quando está vazio | tirar os membros com `setupvibe linux proxmox pool drop <pool> --vmid <id>` e repetir |
+| `Selection changed` ou `409 plan_mismatch` no `proxmox bulk` ou `tag` | a seleção mudou entre o plano e a execução | gerar o plano de novo e confirmar com a contagem atual |
+| `proxmox node guests start` não ligou todas as máquinas | sem `--force`, o Proxmox liga apenas máquinas com início automático (`onboot`) | repetir com `--force` quando quiser ligar todas |
+| máquina pausada ficou fora do `proxmox bulk start` | máquinas pausadas não entram em `start` | retomar com `setupvibe linux proxmox guest resume <vmid>` |
+| `This needs the privilege` em `pool`, `tag`, `bulk` ou `node guests` | o token não tem os privilégios de pools, etiquetas, energia ou migração | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md#privilégios-para-pools-etiquetas-e-ações-em-grupo) |
 | a VM ignora o usuário e as chaves do `proxmox guest cloudinit set` | um arquivo próprio na parte `user` os troca | pôr a chave no arquivo ou tirar com `--custom-user=` |
 | uma VM não liga depois que uma ISO foi apagada | a ISO ainda está no CD da VM | `setupvibe linux proxmox guest media <vmid> --eject` |
 | baixar ou apagar uma imagem sai com 7 | o token não tem os privilégios do armazenamento ou, por endereço, `Sys.AccessNetwork` no nó | dar os privilégios da página de conceito [Proxmox](../conceitos/proxmox.md) |

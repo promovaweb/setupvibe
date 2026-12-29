@@ -83,8 +83,8 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_skills` | `remote`, `macos`, `windows`, `omarchy` | skills do catálogo por `agent` e `scope` |
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
-`setupvibe <edição> mcp --list` mostra quais a edição registra: 111 tools na
-Remote e na Omarchy, 108 na Linux e na Server, 32 na macOS, 26 na Windows e 21 na
+`setupvibe <edição> mcp --list` mostra quais a edição registra: 113 tools na
+Remote e na Omarchy, 110 na Linux e na Server, 32 na macOS, 26 na Windows e 21 na
 WSL.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`
@@ -218,7 +218,7 @@ O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH. Nas
 edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também responde
 MCP por HTTP, numa URL com hash gerada por `setupvibe <edição> service mcp-url
 --rotate`, com as tools de estatística e de Docker além das desta lista. Nessas
-quatro edições, as cinquenta e uma tools `proxmox_*` leem os servidores
+quatro edições, as cinquenta e três tools `proxmox_*` leem os servidores
 [Proxmox](../conceitos/proxmox.md), baixam e apagam imagens, criam VMs e
 containers, mudam recursos, discos, mídia de CD, ordem de boot, cloud-init e placas
 de rede, controlam a energia das máquinas, criam snapshots, fazem, agendam e restauram backups, clonam, migram e
@@ -262,6 +262,12 @@ você, porque as máquinas e a própria conexão podem cair.
 máquinas que mais usaram e a previsão de quando cada armazenamento enche. Só o resumo e a
 tendência chegam à conversa, e o agente pede os pontos quando precisa deles, até 120 por
 métrica. A previsão é uma estimativa: peça ao agente que diga isso ao citar uma data.
+`proxmox_groups` lê os pools de recursos com membros e uso somado, as etiquetas em uso com as
+regras do datacenter e o plano de seleção de um grupo, e `proxmox_groups_action` cria e edita
+pools, põe e tira membros, põe e tira etiquetas e liga um grupo (sempre com plano por padrão
+e `confirm: true` para executar). Desligar, parar, reiniciar ou suspender um grupo, remover um
+pool e agir sobre um nó inteiro não existem no MCP: exigem confirmação digitada por uma pessoa
+na CLI, na TUI ou na web.
 Em todas as edições menos na `windows`, `ansible_projects` lê os projetos
 [Ansible](../conceitos/ansible.md), com máquinas, nomes de segredos, senhas abertas e
 diagnóstico, e `ansible_action` cria projetos, muda máquinas e variáveis, gera um segredo

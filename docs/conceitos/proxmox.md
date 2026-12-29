@@ -1096,6 +1096,53 @@ No MCP, `proxmox_metrics` traz só o resumo e a tendência, para não encher a c
 - Exportar o histórico para um arquivo e comparar dois períodos ficam de fora. `--json` traz os pontos para outra ferramenta.
 - Um nó offline não é lido, nem as máquinas dele.
 
+## Pools, etiquetas e ações em grupo
+
+Quando o servidor cresce, operar uma máquina por vez cansa e aumenta a chance de erro. O Proxmox oferece duas formas de agrupar VMs e containers: **pools de recursos** e **etiquetas**.
+
+| Recurso | Como funciona | Quando usar |
+| --- | --- | --- |
+| pool de recursos | cada máquina pertence a um único pool por vez; um pool também reúne armazenamentos e soma CPU, memória e disco | separar clientes, projetos ou ambientes e aplicar permissões em `/pool/<nome>` |
+| etiqueta (`tag`) | uma máquina pode ter várias etiquetas ao mesmo tempo (`web`, `db`, `staging`), com cores opcionais do datacenter | cruzar grupos por função, filtrar com `proxmox guests --tag` e agir sobre conjuntos flexíveis |
+
+### Roteiro seguro: simular, conferir, executar
+
+Antes de agir sobre várias máquinas, siga sempre três passos:
+
+1. **Simule com `--dry-run` ou `proxmox bulk plan`.** Nada muda no servidor. O plano lista cada máquina alvo (em ordem de boot, depois por VMID), avisos de proteção ou HA e todas as máquinas excluídas com o motivo.
+2. **Confira a lista e a contagem.** Verifique se não há máquinas extras nem falta nenhuma. Em ações destrutivas (`shutdown`, `stop`, `reboot`, `suspend`), anote o total de alvos do plano.
+3. **Execute com a confirmação exigida.** Para ligar um grupo, passe `--yes`. Para desligar, parar, reiniciar ou suspender em grupo, passe `--confirm-count <quantidade>`. Para remover um pool vazio ou desligar/migrar um nó inteiro, passe `--confirm-name <nome>`.
+
+```bash
+setupvibe linux proxmox bulk plan shutdown --tag teste
+setupvibe linux proxmox bulk shutdown --tag teste --dry-run
+setupvibe linux proxmox bulk shutdown --tag teste --confirm-count 3
+```
+
+### Regras importantes de seleção e execução
+
+- **`proxmox node guests start` só liga máquinas com início automático (`onboot`)**, a menos que você passe `--force`. Sem `--force`, o Proxmox ignora máquinas sem `onboot` ligado.
+- **Máquina pausada (`paused`) não entra em `start`.** Em `proxmox bulk start`, máquinas pausadas ficam fora do plano; para retomá-las, use `proxmox guest resume`.
+- **VMID que não existe é recusado.** Passar um número inexistente em `--vmid` interrompe o comando antes de enviar qualquer escrita.
+- **Na TUI, na web e na API, a execução trata só das máquinas do plano.** Se a lista mudou, a API recusa com HTTP `409` (`plan_mismatch`) e você gera o plano de novo. Na CLI, cada comando refaz a seleção: as ações que desligam recusam quando a quantidade é diferente da digitada (código `2`), e repetir `--vmid` com cada máquina garante que só elas entram. Modelos nunca entram em ações em grupo.
+
+### Privilégios para pools, etiquetas e ações em grupo
+
+| Operação | Privilégio | Caminho |
+| --- | --- | --- |
+| listar e detalhar pools | `Pool.Audit` | `/pool` ou `/pool/<pool>` |
+| criar, editar comentário, pôr/tirar membros e remover pool | `Pool.Allocate` (e `VM.Allocate` para guests) | `/pool/<pool>` |
+| listar etiquetas, seleção e máquinas | `VM.Audit` e `Sys.Audit` | `/vms` e `/` |
+| pôr e tirar etiquetas | `VM.Config.Options` (e `Sys.Modify` em `/` se o datacenter restringir etiquetas livres) | `/vms/<vmid>` |
+| ações em grupo e ligar/desligar nó inteiro | `VM.PowerMgmt` | `/vms/<vmid>` ou `/` |
+| migrar todas as máquinas de um nó | `VM.Migrate` (e `Datastore.AllocateSpace` com `--with-local-disks`) | `/` |
+
+### Grupos pela TUI, pela web, pela API e por agentes
+
+Na TUI, `#` abre o painel **Grupos** (Pools e Etiquetas), `Space` e `*` fazem seleção múltipla na lista de máquinas, `@` edita etiquetas e `S`, `s`, `x`, `R`, `z` executam ações em grupo; na aba **Resumo** do nó, `S`, `x` e `m` agem sobre o nó inteiro. Na web, a seção **Grupos** em `/proxmox` e a seleção múltipla da lista de máquinas oferecem as mesmas ações. A API expõe cinco rotas de leitura (`/api/v1/proxmox/:connection/{pools,pools/detail,tags,tags/detail,bulk/selection}`) e quinze operações em `/api/v1/operations`.
+
+No MCP, `proxmox_groups` faz leituras e `proxmox_groups_action` cria/edita pools, gerencia membros, edita etiquetas e liga grupos (sempre em `dry_run: true` por padrão). Desligar, parar, reiniciar ou suspender em grupo, remover pool e ações de nó inteiro ficam fora do MCP: exigem confirmação digitada por uma pessoa na CLI, na TUI ou na web.
+
 ## Acesso
 
 O Proxmox decide quem entra e o que cada um pode. `proxmox access` lê e muda esse controle, para você criar o acesso de uma pessoa ou de outra ferramenta sem abrir a interface dele.

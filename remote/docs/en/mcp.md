@@ -117,6 +117,8 @@ visible:
 | `proxmox_node` | one node: state, services, updates, DNS, time, certificates, system log and tasks | no |
 | `proxmox_node_action` | acts on a service that is not essential, reads the list of packages again and changes the DNS or the time zone; does not restart or shut down the node | only with `dry_run: false` and `confirm: true` |
 | `proxmox_metrics` | history of use of a node, a guest or a storage, the guests that used the most and the forecast of when each storage fills | no |
+| `proxmox_groups` | resource pools with members and summed usage, tags in use with datacenter rules and the selection plan of a group | no |
+| `proxmox_groups_action` | creates and edits a pool, adds and drops members, adds and removes tags and starts a group (dry run by default; never stops a group, removes a pool or acts on a whole node) | yes |
 | `ansible_projects` | Ansible projects, machines, variables, names of the secrets, open passwords, state of the keys, playbooks, execution history, roles and collections, modules, templates and diagnosis | no |
 | `ansible_action` | creates or registers a project, changes machines, groups and variables, generates or encrypts a secret, tests the connection, simulates/runs/retries/cancels playbooks, runs ad-hoc commands, installs what `requirements.yml` asks for, checks and corrects the files and applies templates | yes, with `confirm` |
 | `proxmox_guest_cloudinit` | shows the cloud-init of a VM or the configuration it generates | no |
@@ -139,7 +141,7 @@ Each tool has its own section below, with the input fields, the output, the refu
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The twenty-nine `proxmox_*` tools work on both connections and do not depend on the Docker access.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, all 26 Docker tools come in too (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove`, `docker_network_remove`, `docker_stacks`, `docker_stack_show`, `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`, `docker_stack_graph`, `docker_stack_save`, `docker_stack_deploy` and `docker_stack_remove`). With Docker access off, no Docker tool appears over HTTP. `{{bin}} mcp --list --http` shows the list of that connection without starting anything. The fifty-three `proxmox_*` tools work on both connections and do not depend on the Docker access.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -3301,6 +3303,79 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **See the week of a guest:** `proxmox_metrics { "resource": "guest", "vmid": 100, "timeframe": "week", "metrics": ["cpu", "memory"], "points": 56 }` also brings the series.
 - **See the used space in the month:** `proxmox_metrics { "resource": "storage", "storage": "backups", "timeframe": "month" }` brings the use with the total.
 - **Tell when it fills:** `proxmox_metrics { "resource": "forecast", "storage": "backups", "threshold": 90 }` brings the days to 90%, if it grows.
+
+### Tool `proxmox_groups`
+
+**Purpose.** Reads Proxmox resource pools with their members and summed usage, tags in use with datacenter rules and the selection of guests a set of criteria reaches (with the plan of any bulk action, without changing anything).
+
+**Input.**
+
+- `connection`: string; required: no; default: the only registered connection. Name of the registered connection.
+- `resource`: `pools`, `pool`, `tags`, `tag` or `selection`; required: yes; default: none. What to read.
+- `pool`: string; required: yes in `pool`; default: none. In `pool`, name of the resource pool; in `selection`, criterion to filter only guests in this pool.
+- `tag`: string; required: yes in `tag`; default: none. Only in `tag`: tag name.
+- `bulk_action`: `start`, `shutdown`, `stop`, `reboot` or `suspend`; required: no; default: `start`. Only in `selection`: action previewed in the plan (always read-only).
+- `parallel`: integer from 1 to 8; required: no; default: `2`. Only in `selection`: concurrent task limit shown in the plan.
+- `tags`: array of strings; required: no; default: none. Only in `selection`: required tags (intersection).
+- `node`: string; required: no; default: none. Only in `selection`: node name.
+- `type`: `vm` or `lxc`; required: no; default: none. Only in `selection`: restrict to VMs or containers.
+- `vmids`: array of integers from 100 up; required: no; default: none. Only in `selection`: list of VMIDs; a nonexistent VMID is refused.
+
+Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+
+**Output.** Envelope with the same `data` as the commands: `pools` (`proxmox pool list`), `pool` (`proxmox pool show`), `tags` (`proxmox tag list`), `tag` (`proxmox tag show`) or `selection` (`proxmox bulk plan`). In `selection`, `plan.targets` brings each reached guest with `vmid`, `name`, `type`, `node` and `status`, and `plan.excluded` brings the ones left out with the reason (`template`, `already-in-state`, `locked`, `unsupported-type` or `unreachable`). Templates never enter. `warning` tells when the token may not see every guest.
+
+**Effects and permissions.** Read-only. Needs `Pool.Audit` on `/pool` for pools, `VM.Audit` on `/vms` for tags and selection, and `Sys.Audit` on `/` for datacenter rules.
+
+**Refusals and limits.** A field of another `resource`, a missing required field or `selection` without any criterion returns `2`. Unknown pool, tag or VMID returns `6`. This tool only reads; shutting down, stopping, rebooting or suspending a group, removing a pool and acting on a whole node do not exist in MCP because they require typed confirmation from a person in the CLI, TUI or web interface.
+
+**Examples.**
+
+- **List pools:** `proxmox_groups { "resource": "pools" }` returns pools with comment and counts.
+- **Inspect a pool:** `proxmox_groups { "resource": "pool", "pool": "producao" }` returns VMs, containers, storages and summed usage.
+- **List tags:** `proxmox_groups { "resource": "tags" }` returns tags in use, colors and datacenter rules.
+- **See who carries a tag:** `proxmox_groups { "resource": "tag", "tag": "web" }` lists guests with `web`.
+- **Preview a selection:** `proxmox_groups { "resource": "selection", "bulk_action": "shutdown", "tags": ["web"], "node": "pve1" }` shows targets and excluded guests without shutting anything down.
+
+### Tool `proxmox_groups_action`
+
+**Purpose.** Creates and edits the comment of a pool, adds and drops pool members, adds and removes tags on a selection of guests, or starts a group of guests. Returns only the plan by default (`dry_run: true`) and requires `confirm: true` to execute.
+
+**Input.**
+
+- `connection`: string; required: no; default: the only registered connection. Name of the registered connection.
+- `resource`: `pool`, `tag` or `group`; required: yes; default: none. What to change.
+- `action`: `create`, `set`, `add`, `drop`, `remove` or `start`; required: yes; default: none. Accepted combinations: `pool` with `create`, `set`, `add` or `drop`; `tag` with `add` or `remove`; `group` with `start`.
+- `pool`: string; required: yes in `pool`; default: none. In `pool`, the pool name; in `tag` and `group`, a selection criterion.
+- `comment`: string (single line); required: yes in `pool set`; default: none. Only in `pool create` and `pool set`: pool comment.
+- `vmids`: array of integers from 100 up; required: no; default: none. In `pool add` and `pool drop`, guests to add or drop; in `tag` and `group`, a selection criterion. A nonexistent VMID is refused.
+- `storages`: array of strings; required: no; default: none. Only in `pool add` and `pool drop`: storages to add or drop.
+- `move`: boolean; required: no; default: `false`. Only in `pool add`: allow moving a guest that already belongs to another pool.
+- `tag`: string; required: yes in `tag`; default: none. Only in `tag`: tag to add or remove.
+- `tags`: array of strings; required: no; default: none. Only in `tag` and `group`: tag filter (intersection).
+- `node`: string; required: no; default: none. Only in `tag` and `group`: node filter.
+- `type`: `vm` or `lxc`; required: no; default: none. Only in `tag` and `group`: type filter.
+- `parallel`: integer from 1 to 8; required: no; default: `2`. Only in `group start`: maximum concurrent tasks.
+- `stop_on_error`: boolean; required: no; default: `false`. Only in `group start`: stop starting new guests after the first failure.
+- `timeout`: positive integer; required: no; default: `180`. Only in `group start`: seconds to wait per task.
+- `dry_run`: boolean; required: no; default: `true`. With `true`, returns only the plan.
+- `confirm`: boolean; required: no; default: `false`. Must be `true` when `dry_run` is `false`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+
+**Output.** With `dry_run: true`, returns the plan with every reached guest (in `tag`, before and after; in `group start`, targets and excluded guests). With `dry_run: false` and `confirm: true`, runs the matching command and returns the per-guest result.
+
+**Effects and permissions.** Changes pools (`Pool.Allocate`, plus `VM.Allocate` for guests), tags (`VM.Config.Options`) or starts guests (`VM.PowerMgmt`). Paused guests do not enter `group start`.
+
+**Refusals and limits.** For safety, this tool **never** shuts down (`shutdown`), force-stops (`stop`), reboots (`reboot`) or suspends (`suspend`) a group, **never** removes a pool (`pool remove`) and **never** runs whole-node guest actions (`node guests`). Those actions take down several machines or delete resources and require typed confirmation (guest count, pool name or node name) from a person in the CLI, TUI or web interface. Any attempt is refused with `2`. `dry_run: false` without `confirm: true`, a field of another action or an empty selection also returns `2`.
+
+**Examples.**
+
+- **Preview creating a pool:** `proxmox_groups_action { "resource": "pool", "action": "create", "pool": "producao", "comment": "Clientes" }` returns the plan without writing.
+- **Add a tag to a pool:** `proxmox_groups_action { "resource": "tag", "action": "add", "tag": "web", "pool": "producao", "dry_run": false, "confirm": true }` applies the tag to every guest in the pool.
+- **Preview starting a group:** `proxmox_groups_action { "resource": "group", "action": "start", "tags": ["web"] }` lists targets and excluded guests.
+- **Start a group:** `proxmox_groups_action { "resource": "group", "action": "start", "tags": ["web"], "parallel": 2, "dry_run": false, "confirm": true }` starts two guests at a time and returns per-guest results.
+- **Test the safety guard:** `proxmox_groups_action { "resource": "pool", "action": "remove", "pool": "vazio" }` refuses and tells the user to use the CLI, TUI or web interface.
 
 ### Tool `ansible_projects`
 

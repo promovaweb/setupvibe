@@ -8096,7 +8096,7 @@ An offline node shows without measurements. Each call reads one connection.
 
 ### `{{bin}} proxmox node`
 
-Groups the administration of a node: `show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task`, `power` and `console`. To see the state of every node, use `proxmox nodes`.
+Groups the administration of a node: `show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task`, `power`, `console` and `guests`. To see the state of every node, use `proxmox nodes`.
 
 #### Syntax
 
@@ -10351,6 +10351,306 @@ Only a person in a terminal opens the session: the web, the API and MCP show the
 {{bin}} proxmox node console pve1 --link --json | jq -r '.data.console.url'   # only the address
 ```
 
+### `{{bin}} proxmox node guests`
+
+Groups actions that run on every guest of a node: `start`, `stop` and `migrate`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node guests <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, prints the group help with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to read help. Token privileges are listed in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, prints the group help and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+These actions act on the whole node through the native Proxmox routes (`startall`, `stopall` and `migrateall`). To act on a subset by tag, pool or VMID, use `proxmox bulk`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node guests start pve1 --dry-run   # preview starting guests with start at boot
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --force --yes   # start every guest on the node
+```
+
+```bash
+{{bin}} proxmox node guests stop pve1 --dry-run   # preview stopping all guests on the node
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --dry-run   # preview draining the node
+```
+
+```bash
+{{bin}} proxmox node guests --help   # group help
+```
+
+### `{{bin}} proxmox node guests start`
+
+Starts guests on a node via `POST /nodes/<node>/startall`. By default Proxmox starts only guests configured to start at boot (`onboot`); pass `--force` to start all of them.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node guests start <node> [--connection <name>] [--force] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | string | – | yes | R, O, L, S | Node name, as shown by `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--force` | – | flag | `false` | no | R, O, L, S | Also start guests that do not have start at boot (`onboot`) enabled. |
+| `--timeout` `<seconds>` | – | positive integer | `600` | no | R, O, L, S | Seconds to wait for the task in Proxmox. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Runs without asking for confirmation in the terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the table of guests on the node, the request method and path, and the note about start at boot. Without `--dry-run`, follows the Proxmox `UPID` and prints the final status and trailing task log lines. Under `--json`, `data` carries `plan`, `changed`, `upid`, `exitStatus`, `logLines` and `log`.
+
+#### Persistent effects
+
+Sends `POST /nodes/<node>/startall` to Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `Sys.Audit` on `/`, `VM.Audit` on `/vms` and `VM.PowerMgmt` on `/`. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Unknown node: `NOT_FOUND` (6). Offline node or failed Proxmox task: `NETWORK_OR_API` (5). Invalid `--timeout`: `USAGE` (2).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Without `--force`, Proxmox skips guests without `onboot`. Templates stay out. It does not select a subset of guests: use `proxmox bulk start` for that.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node guests start pve1 --dry-run   # preview before starting
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --yes   # start only guests set to start at boot
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --force --yes   # start every guest on the node
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --connection casa --timeout 900 --yes   # wait up to 15 minutes
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox node guests stop`
+
+Stops all guests on a node via `POST /nodes/<node>/stopall`. Requires the exact node name in `--confirm-name`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node guests stop <node> [--connection <name>] [--force] [--timeout <seconds>] [--confirm-name <node>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | string | – | yes | R, O, L, S | Node name, as shown by `proxmox nodes`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--force` | – | flag | `false` | no | R, O, L, S | Sends `force-stop=1` to cut power to guests that do not shut down in time. |
+| `--timeout` `<seconds>` | – | positive integer | `600` | no | R, O, L, S | Seconds to wait for shutdown and for the task in Proxmox. |
+| `--confirm-name` `<node>` | – | string | – | no (required without `--dry-run`) | R, O, L, S | Exact node name to confirm stopping all guests. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, lists the guests on the node, the route `POST /nodes/<node>/stopall` and the warning that every guest will stop. Without `--dry-run`, follows the `UPID` and prints the final status and trailing log lines. Under `--json`, `data` carries `plan`, `changed`, `upid`, `exitStatus`, `logLines` and `log`.
+
+#### Persistent effects
+
+Stops all guests on the node in Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `Sys.Audit` on `/`, `VM.Audit` on `/vms` and `VM.PowerMgmt` on `/`. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Missing or mismatched `--confirm-name`: `USAGE` (2); `--yes` does not replace `--confirm-name`. Unknown node: `NOT_FOUND` (6). Offline node or failed task: `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Takes down every guest on the node at once. This action does not exist in MCP: only a person runs it in the CLI, TUI or web interface.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node guests stop pve2 --dry-run   # check guests before stopping
+```
+
+```bash
+{{bin}} proxmox node guests stop pve2 --confirm-name pve2   # stop every guest on the node
+```
+
+```bash
+{{bin}} proxmox node guests stop pve2 --force --timeout 180 --confirm-name pve2   # force stop after 3 minutes
+```
+
+```bash
+{{bin}} proxmox node guests stop pve2 --connection casa --confirm-name pve2 --json   # JSON result
+```
+
+```bash
+{{bin}} proxmox node guests stop pve2 --dry-run --json | jq '.data.plan.guests | length'   # count guests on the node
+```
+
+### `{{bin}} proxmox node guests migrate`
+
+Migrates all guests from one node to another via `POST /nodes/<node>/migrateall`. The plan checks each guest and reports any that cannot move due to local disks, mounted CDs or attached local devices. Requires the source node name in `--confirm-name`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox node guests migrate <node> --target <node> [--connection <name>] [--max-workers <count>] [--with-local-disks] [--timeout <seconds>] [--confirm-name <node>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | string | – | yes | R, O, L, S | Source node name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--target` `<node>` | – | string | – | yes | R, O, L, S | Destination node name in the same cluster. |
+| `--max-workers` `<count>` | – | integer from 1 to 8 | – | no | R, O, L, S | Maximum parallel migrations. |
+| `--with-local-disks` | – | flag | `false` | no | R, O, L, S | Allow migrating guests with local disks. |
+| `--timeout` `<seconds>` | – | positive integer | `600` | no | R, O, L, S | Seconds to wait for the task in Proxmox. |
+| `--confirm-name` `<node>` | – | string | – | no (required without `--dry-run`) | R, O, L, S | Exact source node name to confirm the migration. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows each guest on the node with its mode (`online`, `restart` for a running container, or `offline`) and whether it can migrate or the reason it cannot. Without `--dry-run`, follows the `UPID` and prints the final status and trailing log lines. Under `--json`, `data` carries `plan`, `changed`, `upid`, `exitStatus`, `logLines` and `log`.
+
+#### Persistent effects
+
+Moves guests from the source node to the destination node in Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `Sys.Audit` on `/`, `VM.Audit` on `/vms` and `VM.Migrate` on `/`. With `--with-local-disks`, it also needs `Datastore.AllocateSpace` on the target storage. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Missing `--target`, destination equal to source, single-node cluster, `--max-workers` outside 1 to 8 or missing/mismatched `--confirm-name`: `USAGE` (2); `--yes` does not replace `--confirm-name`. Unknown source or target node: `NOT_FOUND` (6). Offline node or Proxmox error: `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Running containers restart during migration. Guests with a mounted local CD or attached hardware device cannot migrate. This action does not exist in MCP: only a person runs it in the CLI, TUI or web interface.
+
+#### Examples
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --dry-run   # check every guest before draining the node
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --confirm-name pve1   # migrate all guests to pve2
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --max-workers 2 --with-local-disks --confirm-name pve1   # copy local disks, two at a time
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --connection casa --timeout 1800 --confirm-name pve1 --json   # wait up to 30 minutes and return JSON
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --dry-run --json | jq '.data.plan.guests[] | select(.canMigrate | not)'   # list only blocked guests
+```
+
 ### `{{bin}} proxmox guests`
 
 Lists the VMs and LXC containers with node, state, CPU, memory, disk, uptime and tags.
@@ -10358,7 +10658,7 @@ Lists the VMs and LXC containers with node, state, CPU, memory, disk, uptime and
 #### Syntax
 
 ```bash
-{{bin}} proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--json]
+{{bin}} proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--tag <tag>] [--json]
 ```
 
 #### Arguments and options
@@ -10375,6 +10675,7 @@ None.
 | `--node` `<node>` | – | text | – | no | R, O, L, S | Only the machines on this node. |
 | `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Only VMs or only containers. |
 | `--status` `<status>` | – | `running`, `stopped`, `paused`, `suspended`, `unknown` | – | no | R, O, L, S | Only the machines in this state. |
+| `--tag` `<tag>` | – | text | – | no | R, O, L, S | Only the machines carrying this tag. |
 
 #### Output
 
@@ -24417,6 +24718,1515 @@ It is an estimate and may be wrong: a straight line over the history, weighted b
 
 ```bash
 {{bin}} proxmox metrics forecast --json | jq '.data.forecast.storages[] | select(.state == "filling") | {storage, daysLeft}'   # only the ones that are filling
+```
+
+### `{{bin}} proxmox pool`
+
+Groups Proxmox resource pool management: `list`, `show`, `create`, `set`, `add`, `drop` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox pool <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, prints the group help with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to read help. Token privileges are listed in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, prints the group help and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Permissions (ACLs) on `/pool/<name>` remain in `proxmox access acl`. On read, nested pools appear with the full name returned by Proxmox; creating a pool requires a plain name without `/`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox pool list   # list resource pools
+```
+
+```bash
+{{bin}} proxmox pool show producao   # members and summed usage
+```
+
+```bash
+{{bin}} proxmox pool create producao --comment "Clientes" --dry-run   # preview creation
+```
+
+```bash
+{{bin}} proxmox pool add producao --vmid 100 --dry-run   # preview adding a member
+```
+
+```bash
+{{bin}} proxmox pool --help   # group help
+```
+
+### `{{bin}} proxmox pool list`
+
+Lists resource pools on the server with comment and counts of VMs, containers and storages.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox pool list [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+
+#### Output
+
+Table with `POOL`, `COMMENT`, `VMS`, `CONTAINERS` and `STORAGES`, or `No resource pools found.` when none exist. Under `--json`, `data` carries `connection` and `pools`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+Over the API, the token needs `Pool.Audit` on `/pool`. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Shows only pools the token is allowed to view.
+
+#### Examples
+
+```bash
+{{bin}} proxmox pool list   # list pools
+```
+
+```bash
+{{bin}} proxmox pool list --connection casa   # pick the connection
+```
+
+```bash
+{{bin}} proxmox pool list -c casa --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox pool list --json | jq -r '.data.pools[].poolid'   # pool names only
+```
+
+```bash
+{{bin}} proxmox pool list --no-color   # plain output without color
+```
+
+### `{{bin}} proxmox pool show`
+
+Shows the members (VMs, containers and storages) and the summed CPU, memory and disk usage of a resource pool.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox pool show <pool> [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | string | – | yes | R, O, L, S | Name of the resource pool. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+
+#### Output
+
+Prints `Pool`, `Comment`, `Usage` (summed cores, memory and disk) and the `Guests` and `Storages` tables. Under `--json`, `data` carries `connection` and `pool`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+Over the API, the token needs `Pool.Audit` on `/pool/<pool>` and `VM.Audit` for guest details. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Unknown pool: `NOT_FOUND` (6), listing existing pools. Invalid pool name: `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Usage totals include only the guests the token can read.
+
+#### Examples
+
+```bash
+{{bin}} proxmox pool show producao   # pool members and usage
+```
+
+```bash
+{{bin}} proxmox pool show producao --connection casa   # pick the connection
+```
+
+```bash
+{{bin}} proxmox pool show producao --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox pool show producao --json | jq '.data.pool.usage'   # summed usage only
+```
+
+```bash
+{{bin}} proxmox pool show producao --no-color   # plain output without color
+```
+
+### `{{bin}} proxmox pool create`
+
+Creates a resource pool in Proxmox via `POST /pools`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox pool create <pool> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | string (`A-Z`, `a-z`, `0-9`, `.`, `_`, `-`) | – | yes | R, O, L, S | Name of the new pool. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--comment` `<text>` | – | string | – | no | R, O, L, S | Comment for the pool. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Runs without asking for confirmation in the terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the name, comment and `POST /pools` route. Without `--dry-run`, confirms creation. Under `--json`, `data` carries `plan`, `changed` and `log`.
+
+#### Persistent effects
+
+Creates the pool in Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `Pool.Allocate` on `/pool/<pool>` (or `/pool`). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Invalid name (spaces or `/`) or pool already exists: `USAGE` (2).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Creates an empty pool. To add guests or storages, use `proxmox pool add`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox pool create producao --comment "Clientes" --dry-run   # preview creation
+```
+
+```bash
+{{bin}} proxmox pool create producao --comment "Clientes" --yes   # create the pool
+```
+
+```bash
+{{bin}} proxmox pool create staging --yes   # create without a comment
+```
+
+```bash
+{{bin}} proxmox pool create producao --connection casa --comment "Clientes" --yes --json   # JSON result
+```
+
+```bash
+{{bin}} proxmox pool create cliente-a --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox pool set`
+
+Edits the comment of a resource pool via `PUT /pools/<pool>`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox pool set <pool> --comment <text> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | string | – | yes | R, O, L, S | Pool name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--comment` `<text>` | – | string | – | yes | R, O, L, S | New comment for the pool. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Runs without asking for confirmation in the terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the planned change. When the comment already matches, reports that and exits with `0` without sending anything. Under `--json`, `data` carries `plan`, `changed` and `log`.
+
+#### Persistent effects
+
+Updates the pool comment in Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `Pool.Allocate` on `/pool/<pool>`. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Unknown pool: `NOT_FOUND` (6). Missing `--comment` or invalid name: `USAGE` (2).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Changes only the comment. For members, use `proxmox pool add` and `proxmox pool drop`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox pool set producao --comment "Clientes pagantes" --dry-run   # preview change
+```
+
+```bash
+{{bin}} proxmox pool set producao --comment "Clientes pagantes" --yes   # update comment
+```
+
+```bash
+{{bin}} proxmox pool set producao --comment "Sem notas" --yes   # clear comment
+```
+
+```bash
+{{bin}} proxmox pool set producao --connection casa --comment "Core" --yes --json   # JSON result
+```
+
+```bash
+{{bin}} proxmox pool set producao --comment "Core" --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox pool add`
+
+Adds VMs, containers or storages to a resource pool via `PUT /pools/<pool>`. A guest that already belongs to another pool is moved only with `--move`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox pool add <pool> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--move] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | string | – | yes | R, O, L, S | Target pool name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Guest VMID to add; repeat for more. |
+| `--storage` `<storage>` | – | string (repeatable) | – | no | R, O, L, S | Storage name to add; repeat for more. |
+| `--move` | – | flag | `false` | no | R, O, L, S | Sends `allow-move=1` to move guests that already belong to another pool. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Runs without asking for confirmation in the terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the members to add and notes any guest currently in another pool. If all requested members are already in the pool, reports that and exits with `0`. Under `--json`, `data` carries `plan`, `changed` and `log`.
+
+#### Persistent effects
+
+Assigns members to the pool in Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `Pool.Allocate` on `/pool/<pool>` and `VM.Allocate` to change guests (and `Datastore.Allocate` for storages). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Neither `--vmid` nor `--storage`, invalid VMID or guest in another pool without `--move`: `USAGE` (2). Unknown pool, VMID or storage: `NOT_FOUND` (6).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+A guest belongs to one pool at a time; a storage can belong to several pools.
+
+#### Examples
+
+```bash
+{{bin}} proxmox pool add producao --vmid 100 --vmid 101 --dry-run   # preview adding guests
+```
+
+```bash
+{{bin}} proxmox pool add producao --vmid 100 --vmid 101 --yes   # add two guests
+```
+
+```bash
+{{bin}} proxmox pool add producao --storage local-lvm --yes   # add a storage
+```
+
+```bash
+{{bin}} proxmox pool add producao --vmid 105 --move --yes   # move a guest from another pool
+```
+
+```bash
+{{bin}} proxmox pool add producao --vmid 100 --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox pool drop`
+
+Removes VMs, containers or storages from a resource pool via `PUT /pools/<pool>` with `delete=1`. Does not delete the guests or their data.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox pool drop <pool> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | string | – | yes | R, O, L, S | Pool name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Guest VMID to drop; repeat for more. |
+| `--storage` `<storage>` | – | string (repeatable) | – | no | R, O, L, S | Storage name to drop; repeat for more. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Runs without asking for confirmation in the terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the members to drop. If none of the requested members are in the pool, reports that and exits with `0`. Under `--json`, `data` carries `plan`, `changed` and `log`.
+
+#### Persistent effects
+
+Unlinks the members from the pool in Proxmox and writes a local operation log. Guests and storages remain intact. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `Pool.Allocate` on `/pool/<pool>`. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Neither `--vmid` nor `--storage` or invalid VMID: `USAGE` (2). Unknown pool: `NOT_FOUND` (6).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Removes only the pool membership; it does not stop or delete guests or storages.
+
+#### Examples
+
+```bash
+{{bin}} proxmox pool drop producao --vmid 100 --dry-run   # preview dropping a guest
+```
+
+```bash
+{{bin}} proxmox pool drop producao --vmid 100 --yes   # drop the guest from the pool
+```
+
+```bash
+{{bin}} proxmox pool drop producao --storage local-lvm --yes   # drop the storage from the pool
+```
+
+```bash
+{{bin}} proxmox pool drop producao --connection casa --vmid 100 --vmid 101 --yes --json   # JSON result
+```
+
+```bash
+{{bin}} proxmox pool drop producao --vmid 100 --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox pool remove`
+
+Removes an empty resource pool via `DELETE /pools/<pool>`. Refuses if the pool still has members and requires the exact name in `--confirm-name`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox pool remove <pool> [--connection <name>] [--confirm-name <pool>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | string | – | yes | R, O, L, S | Name of the empty pool to remove. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--confirm-name` `<pool>` | – | string | – | no (required without `--dry-run`) | R, O, L, S | Exact pool name to confirm removal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the `DELETE /pools/<pool>` route. Without `--dry-run`, confirms removal. Under `--json`, `data` carries `plan`, `changed` and `log`.
+
+#### Persistent effects
+
+Deletes the empty pool in Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `Pool.Allocate` on `/pool/<pool>`. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Pool still has members (lists them and tells you to run `proxmox pool drop` first) or missing/mismatched `--confirm-name`: `USAGE` (2); `--yes` does not replace `--confirm-name`. Unknown pool: `NOT_FOUND` (6).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Removes only empty pools. This action does not exist in MCP: only a person runs it in the CLI, TUI or web interface.
+
+#### Examples
+
+```bash
+{{bin}} proxmox pool remove vazio --dry-run   # preview removal
+```
+
+```bash
+{{bin}} proxmox pool remove vazio --confirm-name vazio   # remove the empty pool
+```
+
+```bash
+{{bin}} proxmox pool remove vazio --connection casa --confirm-name vazio   # pick the connection
+```
+
+```bash
+{{bin}} proxmox pool remove vazio --confirm-name vazio --json   # JSON result
+```
+
+```bash
+{{bin}} proxmox pool remove vazio --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox tag`
+
+Groups reading and editing Proxmox guest tags: `list`, `show`, `add` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox tag <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, prints the group help with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to read help. Token privileges are listed in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, prints the group help and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Reads datacenter tag rules (colors, registered tags and access mode), but does not change those rules.
+
+#### Examples
+
+```bash
+{{bin}} proxmox tag list   # tags in use and datacenter rules
+```
+
+```bash
+{{bin}} proxmox tag show db   # guests carrying the db tag
+```
+
+```bash
+{{bin}} proxmox tag add web --vmid 100 --dry-run   # preview adding a tag
+```
+
+```bash
+{{bin}} proxmox tag remove web --pool producao --dry-run   # preview removing a tag from a pool
+```
+
+```bash
+{{bin}} proxmox tag --help   # group help
+```
+
+### `{{bin}} proxmox tag list`
+
+Lists tags in use across guests with counts, datacenter colors and usage rules.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox tag list [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+
+#### Output
+
+Table with `TAG`, `GUESTS`, `COLOR` and `REGISTERED`, followed by the `Rules` line (`user-allow`, `ordering` and `registered`). Under `--json`, `data` carries `connection`, `tags`, `rules` and `warning`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` and `Sys.Audit` on `/` (for datacenter options). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Shows only tags present on guests visible to the token and readable datacenter rules.
+
+#### Examples
+
+```bash
+{{bin}} proxmox tag list   # tags in use
+```
+
+```bash
+{{bin}} proxmox tag list --connection casa   # pick the connection
+```
+
+```bash
+{{bin}} proxmox tag list -c casa --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox tag list --json | jq '.data.rules'   # datacenter rules only
+```
+
+```bash
+{{bin}} proxmox tag list --no-color   # plain output without color
+```
+
+### `{{bin}} proxmox tag show`
+
+Lists VMs and containers carrying a specific tag.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox tag show <tag> [--connection <name>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | string | – | yes | R, O, L, S | Tag name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+
+#### Output
+
+Table with `VMID`, `NAME`, `TYPE`, `NODE` and `STATUS`. Under `--json`, `data` carries `connection`, `tag`, `color`, `registered` and `guests`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms`. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+No guest uses the tag: `NOT_FOUND` (6). Invalid tag: `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Shows only guests the token can see. To combine with other filters, use `proxmox guests --tag <tag>`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox tag show web   # guests with the web tag
+```
+
+```bash
+{{bin}} proxmox tag show web --connection casa   # pick the connection
+```
+
+```bash
+{{bin}} proxmox tag show web --json   # JSON envelope
+```
+
+```bash
+{{bin}} proxmox tag show web --json | jq -r '.data.guests[].vmid'   # VMIDs only
+```
+
+```bash
+{{bin}} proxmox tag show web --no-color   # plain output without color
+```
+
+### `{{bin}} proxmox tag add`
+
+Adds a tag to guests selected by `--vmid`, `--pool`, `--tag`, `--node` or `--type`. Sends the full tag list of each guest via `PUT /nodes/<node>/<type>/<vmid>/config`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox tag add <tag> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | string (`a-z`, `0-9`, `_`, `.`, `+`, `-`) | – | yes | R, O, L, S | Tag to add. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--tag` `<tag>` | – | string (repeatable) | – | no | R, O, L, S | Selects guests with this tag; repeat to require all of them. |
+| `--pool` `<pool>` | – | string | – | no | R, O, L, S | Selects guests belonging to this resource pool. |
+| `--node` `<node>` | – | string | – | no | R, O, L, S | Selects guests on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Selects only VMs or only containers. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Selects this guest; repeat for more. A nonexistent VMID is refused. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Runs without asking for confirmation in the terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows each guest's tags before and after, plus guests that already have the tag and are skipped. Without `--dry-run`, writes to each guest and prints totals. Under `--json`, `data` carries `plan`, `changed`, `results`, `succeeded`, `failed` and `log`.
+
+#### Persistent effects
+
+Updates the `tags` property on each guest's configuration in Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` and `VM.Config.Options` on `/vms/<vmid>`. If the datacenter restricts free tags, `Sys.Modify` on `/` may be needed. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Invalid tag (uppercase or spaces), no selection criterion or invalid `--vmid`: `USAGE` (2). Unknown pool or VMID or empty selection: `NOT_FOUND` (6). If any guest fails, exits with `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The command selects the guests again when it runs. Templates accept tags. Guests that already have the tag are skipped.
+
+#### Examples
+
+```bash
+{{bin}} proxmox tag add web --vmid 100 --vmid 101 --dry-run   # preview adding a tag
+```
+
+```bash
+{{bin}} proxmox tag add web --vmid 100 --yes   # add the tag to guest 100
+```
+
+```bash
+{{bin}} proxmox tag add prod --pool producao --yes   # add to the whole pool
+```
+
+```bash
+{{bin}} proxmox tag add db --node pve1 --type lxc --dry-run   # only containers on pve1
+```
+
+```bash
+{{bin}} proxmox tag add web --vmid 100 --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox tag remove`
+
+Removes a tag from guests selected by `--vmid`, `--pool`, `--tag`, `--node` or `--type`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox tag remove <tag> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | string (`a-z`, `0-9`, `_`, `.`, `+`, `-`) | – | yes | R, O, L, S | Tag to remove. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--tag` `<tag>` | – | string (repeatable) | – | no | R, O, L, S | Selects guests with this tag; repeat to require all of them. |
+| `--pool` `<pool>` | – | string | – | no | R, O, L, S | Selects guests belonging to this resource pool. |
+| `--node` `<node>` | – | string | – | no | R, O, L, S | Selects guests on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Selects only VMs or only containers. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Selects this guest; repeat for more. A nonexistent VMID is refused. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Runs without asking for confirmation in the terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows each guest's tags before and after, plus guests that do not carry the tag and are skipped. Without `--dry-run`, writes to each guest and prints the summary. Under `--json`, `data` carries `plan`, `changed`, `results`, `succeeded`, `failed` and `log`.
+
+#### Persistent effects
+
+Updates or removes the `tags` property on each guest's configuration in Proxmox and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` and `VM.Config.Options` on `/vms/<vmid>`. On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Invalid tag, no selection criterion or invalid `--vmid`: `USAGE` (2). Unknown pool or VMID or empty selection: `NOT_FOUND` (6). If any guest fails, exits with `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The command selects the guests again when it runs. Guests without the tag are skipped.
+
+#### Examples
+
+```bash
+{{bin}} proxmox tag remove web --vmid 100 --dry-run   # preview removing a tag
+```
+
+```bash
+{{bin}} proxmox tag remove web --vmid 100 --yes   # remove the tag from guest 100
+```
+
+```bash
+{{bin}} proxmox tag remove teste --pool staging --yes   # remove from the whole pool
+```
+
+```bash
+{{bin}} proxmox tag remove web --tag web --node pve2 --dry-run   # only on node pve2
+```
+
+```bash
+{{bin}} proxmox tag remove web --vmid 100 --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox bulk`
+
+Groups planning and bulk power actions across a selected group of guests: `plan`, `start`, `shutdown`, `stop`, `reboot` and `suspend`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox bulk <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, prints the group help with the list of subcommands.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None to read help. Token privileges are listed in each subcommand.
+
+#### Refusals and exit codes
+
+Without a subcommand, prints the group help and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Sends one request per guest, up to `--parallel` at a time (default 2, max 8). Templates never enter. To migrate all guests on a node, use `proxmox node guests migrate`.
+
+#### Examples
+
+```bash
+{{bin}} proxmox bulk plan start --tag web   # preview which guests will start
+```
+
+```bash
+{{bin}} proxmox bulk start --tag web --yes   # start guests with the tag
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --pool producao --dry-run   # preview shutting down the pool
+```
+
+```bash
+{{bin}} proxmox bulk reboot --node pve1 --type lxc --dry-run   # preview rebooting containers
+```
+
+```bash
+{{bin}} proxmox bulk --help   # group help
+```
+
+### `{{bin}} proxmox bulk plan`
+
+Shows which guests a bulk action would reach and which stay out (with the reason), without changing anything on the server.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox bulk plan <action> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `action` | – | `start`, `shutdown`, `stop`, `reboot`, `suspend` | – | yes | R, O, L, S | Action to preview. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--tag` `<tag>` | – | string (repeatable) | – | no | R, O, L, S | Selects guests with this tag; repeat to require all of them. |
+| `--pool` `<pool>` | – | string | – | no | R, O, L, S | Selects guests belonging to this resource pool. |
+| `--node` `<node>` | – | string | – | no | R, O, L, S | Selects guests on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Selects only VMs or only containers. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Selects this guest; repeat for more. A nonexistent VMID is refused. |
+| `--parallel` `<count>` | – | integer from 1 to 8 | `2` | no | R, O, L, S | Concurrent task limit shown in the plan. |
+
+#### Output
+
+Lists target guests (ordered by boot order, then by VMID), protection or HA warnings and excluded guests with the reason (`template`, `already-in-state`, `locked`, `unsupported-type` or `unreachable`). Under `--json`, `data` carries `connection` and `plan`.
+
+#### Persistent effects
+
+None. Read-only.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` (and `Pool.Audit` when filtering by `--pool`). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+Unknown action, no selection criterion, `--parallel` outside 1 to 8 or invalid `--vmid`: `USAGE` (2). Unknown pool or VMID or no guest matching the criteria: `NOT_FOUND` (6).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+Templates never enter. Paused guests stay out of `start`. The plan warns when the token may not see every guest in the cluster.
+
+#### Examples
+
+```bash
+{{bin}} proxmox bulk plan start --tag web   # preview starting by tag
+```
+
+```bash
+{{bin}} proxmox bulk plan shutdown --pool producao   # preview shutting down by pool
+```
+
+```bash
+{{bin}} proxmox bulk plan reboot --tag web --node pve1   # combine tag and node
+```
+
+```bash
+{{bin}} proxmox bulk plan suspend --type vm --vmid 100 --vmid 101   # preview suspending two VMs
+```
+
+```bash
+{{bin}} proxmox bulk plan start --tag web --json   # plan in JSON
+```
+
+### `{{bin}} proxmox bulk start`
+
+Starts stopped guests in a selection, following the boot order configured in Proxmox.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox bulk start [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--tag` `<tag>` | – | string (repeatable) | – | no | R, O, L, S | Selects guests with this tag; repeat to require all of them. |
+| `--pool` `<pool>` | – | string | – | no | R, O, L, S | Selects guests belonging to this resource pool. |
+| `--node` `<node>` | – | string | – | no | R, O, L, S | Selects guests on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Selects only VMs or only containers. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Selects this guest; repeat for more. A nonexistent VMID is refused. |
+| `--parallel` `<count>` | – | integer from 1 to 8 | `2` | no | R, O, L, S | Maximum concurrent tasks. |
+| `--stop-on-error` | – | flag | `false` | no | R, O, L, S | Stop starting new guests after the first failure. |
+| `--timeout` `<seconds>` | – | positive integer | `180` | no | R, O, L, S | Seconds to wait for each guest task. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Runs without asking for confirmation in the terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the plan with target guests (in boot order, then by VMID) and excluded guests with the reason. Without `--dry-run`, follows each task and prints the summary and a table with `VMID`, `NAME`, `NODE`, `RESULT` and `DETAIL`. Under `--json`, `data` carries `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` and `log`.
+
+#### Persistent effects
+
+Sends one `start` request per target guest to Proxmox (up to `--parallel` at a time) and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` and `VM.PowerMgmt` on `/vms/<vmid>` (and `Pool.Audit` when selecting with `--pool`). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+No selection criterion, `--parallel` outside 1 to 8, invalid `--type` or `--vmid`: `USAGE` (2). If no selected guest needs to change (for example, all are already running or paused), sends nothing and exits with `0`. Unknown pool or VMID or no guest matching the criteria: `NOT_FOUND` (6). If one or more guests fail during execution, the remaining ones continue (unless `--stop-on-error` is set) and the command exits with `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The command selects the guests again when it runs. To act only on the guests you checked, repeat `--vmid` with each one. Paused guests (`paused`) do not enter `start`: use `proxmox guest resume` to resume them. Templates never enter.
+
+#### Examples
+
+```bash
+{{bin}} proxmox bulk start --tag web --dry-run   # preview starting by tag
+```
+
+```bash
+{{bin}} proxmox bulk start --tag web --yes   # start guests with the tag
+```
+
+```bash
+{{bin}} proxmox bulk start --pool producao --parallel 4 --dry-run   # preview with 4 in parallel
+```
+
+```bash
+{{bin}} proxmox bulk start --vmid 100 --vmid 101 --stop-on-error --dry-run   # stop starting new guests after first failure
+```
+
+```bash
+{{bin}} proxmox bulk start --tag web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox bulk shutdown`
+
+Cleanly shuts down (ACPI/signal) running guests in a selection. Requires the exact target count in `--confirm-count`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox bulk shutdown [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--tag` `<tag>` | – | string (repeatable) | – | no | R, O, L, S | Selects guests with this tag; repeat to require all of them. |
+| `--pool` `<pool>` | – | string | – | no | R, O, L, S | Selects guests belonging to this resource pool. |
+| `--node` `<node>` | – | string | – | no | R, O, L, S | Selects guests on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Selects only VMs or only containers. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Selects this guest; repeat for more. A nonexistent VMID is refused. |
+| `--parallel` `<count>` | – | integer from 1 to 8 | `2` | no | R, O, L, S | Maximum concurrent tasks. |
+| `--stop-on-error` | – | flag | `false` | no | R, O, L, S | Stop starting new guests after the first failure. |
+| `--timeout` `<seconds>` | – | positive integer | `180` | no | R, O, L, S | Seconds to wait for each guest task. |
+| `--confirm-count` `<count>` | – | positive integer | – | no (required without `--dry-run`) | R, O, L, S | Exact number of target guests in the plan to confirm. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the plan with target guests (in boot order, then by VMID) and excluded guests with the reason. Without `--dry-run`, follows each task and prints the summary and a table with `VMID`, `NAME`, `NODE`, `RESULT` and `DETAIL`. Under `--json`, `data` carries `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` and `log`.
+
+#### Persistent effects
+
+Sends one `shutdown` request per target guest to Proxmox (up to `--parallel` at a time) and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` and `VM.PowerMgmt` on `/vms/<vmid>` (and `Pool.Audit` when selecting with `--pool`). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+No selection criterion, `--parallel` outside 1 to 8, invalid `--type` or `--vmid`: `USAGE` (2). Missing `--confirm-count` or count not matching the current plan (selection changed): `USAGE` (2); `--yes` does not replace `--confirm-count`. Unknown pool or VMID or no guest matching the criteria: `NOT_FOUND` (6). If one or more guests fail during execution, the remaining ones continue (unless `--stop-on-error` is set) and the command exits with `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The command selects the guests again when it runs, and refuses when the count differs from the one you typed. To act only on the guests you checked, repeat `--vmid` with each one. Templates never enter. Protected or HA-managed guests show a warning in the plan. This action does not exist in MCP: only a person runs it in the CLI, TUI or web interface.
+
+#### Examples
+
+```bash
+{{bin}} proxmox bulk shutdown --pool producao --dry-run   # preview shutting down the pool
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --pool producao --confirm-count 3   # shut down the 3 guests in the plan
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --pool producao --parallel 4 --dry-run   # preview with 4 in parallel
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --vmid 100 --vmid 101 --stop-on-error --dry-run   # stop starting new guests after first failure
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --tag web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox bulk stop`
+
+Cuts power to running or paused guests in a selection. Requires the exact target count in `--confirm-count`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox bulk stop [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--tag` `<tag>` | – | string (repeatable) | – | no | R, O, L, S | Selects guests with this tag; repeat to require all of them. |
+| `--pool` `<pool>` | – | string | – | no | R, O, L, S | Selects guests belonging to this resource pool. |
+| `--node` `<node>` | – | string | – | no | R, O, L, S | Selects guests on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Selects only VMs or only containers. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Selects this guest; repeat for more. A nonexistent VMID is refused. |
+| `--parallel` `<count>` | – | integer from 1 to 8 | `2` | no | R, O, L, S | Maximum concurrent tasks. |
+| `--stop-on-error` | – | flag | `false` | no | R, O, L, S | Stop starting new guests after the first failure. |
+| `--timeout` `<seconds>` | – | positive integer | `180` | no | R, O, L, S | Seconds to wait for each guest task. |
+| `--confirm-count` `<count>` | – | positive integer | – | no (required without `--dry-run`) | R, O, L, S | Exact number of target guests in the plan to confirm. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the plan with target guests (in boot order, then by VMID) and excluded guests with the reason. Without `--dry-run`, follows each task and prints the summary and a table with `VMID`, `NAME`, `NODE`, `RESULT` and `DETAIL`. Under `--json`, `data` carries `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` and `log`.
+
+#### Persistent effects
+
+Sends one `stop` request per target guest to Proxmox (up to `--parallel` at a time) and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` and `VM.PowerMgmt` on `/vms/<vmid>` (and `Pool.Audit` when selecting with `--pool`). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+No selection criterion, `--parallel` outside 1 to 8, invalid `--type` or `--vmid`: `USAGE` (2). Missing `--confirm-count` or count not matching the current plan (selection changed): `USAGE` (2); `--yes` does not replace `--confirm-count`. Unknown pool or VMID or no guest matching the criteria: `NOT_FOUND` (6). If one or more guests fail during execution, the remaining ones continue (unless `--stop-on-error` is set) and the command exits with `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The command selects the guests again when it runs, and refuses when the count differs from the one you typed. To act only on the guests you checked, repeat `--vmid` with each one. Templates never enter. Protected or HA-managed guests show a warning in the plan. This action does not exist in MCP: only a person runs it in the CLI, TUI or web interface.
+
+#### Examples
+
+```bash
+{{bin}} proxmox bulk stop --tag teste --dry-run   # preview force stopping
+```
+
+```bash
+{{bin}} proxmox bulk stop --tag teste --confirm-count 2   # stop the 2 guests in the plan
+```
+
+```bash
+{{bin}} proxmox bulk stop --pool producao --parallel 4 --dry-run   # preview with 4 in parallel
+```
+
+```bash
+{{bin}} proxmox bulk stop --vmid 100 --vmid 101 --stop-on-error --dry-run   # stop starting new guests after first failure
+```
+
+```bash
+{{bin}} proxmox bulk stop --tag web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox bulk reboot`
+
+Reboots running guests in a selection. Requires the exact target count in `--confirm-count`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox bulk reboot [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--tag` `<tag>` | – | string (repeatable) | – | no | R, O, L, S | Selects guests with this tag; repeat to require all of them. |
+| `--pool` `<pool>` | – | string | – | no | R, O, L, S | Selects guests belonging to this resource pool. |
+| `--node` `<node>` | – | string | – | no | R, O, L, S | Selects guests on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Selects only VMs or only containers. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Selects this guest; repeat for more. A nonexistent VMID is refused. |
+| `--parallel` `<count>` | – | integer from 1 to 8 | `2` | no | R, O, L, S | Maximum concurrent tasks. |
+| `--stop-on-error` | – | flag | `false` | no | R, O, L, S | Stop starting new guests after the first failure. |
+| `--timeout` `<seconds>` | – | positive integer | `180` | no | R, O, L, S | Seconds to wait for each guest task. |
+| `--confirm-count` `<count>` | – | positive integer | – | no (required without `--dry-run`) | R, O, L, S | Exact number of target guests in the plan to confirm. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the plan with target guests (in boot order, then by VMID) and excluded guests with the reason. Without `--dry-run`, follows each task and prints the summary and a table with `VMID`, `NAME`, `NODE`, `RESULT` and `DETAIL`. Under `--json`, `data` carries `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` and `log`.
+
+#### Persistent effects
+
+Sends one `reboot` request per target guest to Proxmox (up to `--parallel` at a time) and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` and `VM.PowerMgmt` on `/vms/<vmid>` (and `Pool.Audit` when selecting with `--pool`). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+No selection criterion, `--parallel` outside 1 to 8, invalid `--type` or `--vmid`: `USAGE` (2). Missing `--confirm-count` or count not matching the current plan (selection changed): `USAGE` (2); `--yes` does not replace `--confirm-count`. Unknown pool or VMID or no guest matching the criteria: `NOT_FOUND` (6). If one or more guests fail during execution, the remaining ones continue (unless `--stop-on-error` is set) and the command exits with `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The command selects the guests again when it runs, and refuses when the count differs from the one you typed. To act only on the guests you checked, repeat `--vmid` with each one. Templates never enter. Protected or HA-managed guests show a warning in the plan. This action does not exist in MCP: only a person runs it in the CLI, TUI or web interface.
+
+#### Examples
+
+```bash
+{{bin}} proxmox bulk reboot --tag web --dry-run   # preview rebooting by tag
+```
+
+```bash
+{{bin}} proxmox bulk reboot --tag web --confirm-count 2   # reboot the 2 guests in the plan
+```
+
+```bash
+{{bin}} proxmox bulk reboot --pool producao --parallel 4 --dry-run   # preview with 4 in parallel
+```
+
+```bash
+{{bin}} proxmox bulk reboot --vmid 100 --vmid 101 --stop-on-error --dry-run   # stop starting new guests after first failure
+```
+
+```bash
+{{bin}} proxmox bulk reboot --tag web --dry-run --json   # plan in JSON
+```
+
+### `{{bin}} proxmox bulk suspend`
+
+Suspends running VMs in a selection. LXC containers stay out of the plan. Requires the exact target count in `--confirm-count`.
+
+#### Syntax
+
+```bash
+{{bin}} proxmox bulk suspend [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | string | – | no | R, O, L, S | Connection to use. Optional when only one is registered. |
+| `--tag` `<tag>` | – | string (repeatable) | – | no | R, O, L, S | Selects guests with this tag; repeat to require all of them. |
+| `--pool` `<pool>` | – | string | – | no | R, O, L, S | Selects guests belonging to this resource pool. |
+| `--node` `<node>` | – | string | – | no | R, O, L, S | Selects guests on this node. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | no | R, O, L, S | Selects only VMs or only containers. |
+| `--vmid` `<vmid>` | – | integer from 100 up (repeatable) | – | no | R, O, L, S | Selects this guest; repeat for more. A nonexistent VMID is refused. |
+| `--parallel` `<count>` | – | integer from 1 to 8 | `2` | no | R, O, L, S | Maximum concurrent tasks. |
+| `--stop-on-error` | – | flag | `false` | no | R, O, L, S | Stop starting new guests after the first failure. |
+| `--timeout` `<seconds>` | – | positive integer | `180` | no | R, O, L, S | Seconds to wait for each guest task. |
+| `--confirm-count` `<count>` | – | positive integer | – | no (required without `--dry-run`) | R, O, L, S | Exact number of target guests in the plan to confirm. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without sending any write to the server. |
+
+#### Output
+
+With `--dry-run`, shows the plan with target guests (in boot order, then by VMID) and excluded guests with the reason. Without `--dry-run`, follows each task and prints the summary and a table with `VMID`, `NAME`, `NODE`, `RESULT` and `DETAIL`. Under `--json`, `data` carries `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` and `log`.
+
+#### Persistent effects
+
+Sends one `suspend` request per target guest to Proxmox (up to `--parallel` at a time) and writes a local operation log. With `--dry-run`, nothing changes.
+
+#### Permissions
+
+Over the API, the token needs `VM.Audit` on `/vms` and `VM.PowerMgmt` on `/vms/<vmid>` (and `Pool.Audit` when selecting with `--pool`). On a local connection, `pvesh` runs as root, directly or via passwordless `sudo`.
+
+#### Refusals and exit codes
+
+No selection criterion, `--parallel` outside 1 to 8, invalid `--type` or `--vmid`: `USAGE` (2). Missing `--confirm-count` or count not matching the current plan (selection changed): `USAGE` (2); `--yes` does not replace `--confirm-count`. Unknown pool or VMID or no guest matching the criteria: `NOT_FOUND` (6). If one or more guests fail during execution, the remaining ones continue (unless `--stop-on-error` is set) and the command exits with `NETWORK_OR_API` (5).
+
+Confirmation declined in the terminal: `INTERRUPTED` (130). Outside an interactive terminal without `--yes` (or without the required typed confirmation): `USAGE` (2).
+
+No connection registered or unknown name in `--connection`: `NOT_FOUND` (6). With more than one connection and no `--connection`: `USAGE` (2), with the available names.
+
+Rejected token, unaccepted certificate, unreachable server, no reply in 10 seconds or unexpected reply: `NETWORK_OR_API` (5). Token or user without permission: `PERMISSION` (7), with the privilege and path needed. Token secret missing in the vault: `CREDENTIALS` (4). Unreadable state database: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
+#### Limits
+
+The command selects the guests again when it runs, and refuses when the count differs from the one you typed. To act only on the guests you checked, repeat `--vmid` with each one. LXC containers do not support `suspend` and stay out of the plan as `unsupported-type`. Templates never enter. This action does not exist in MCP.
+
+#### Examples
+
+```bash
+{{bin}} proxmox bulk suspend --pool dev --dry-run   # preview suspending VMs in the pool
+```
+
+```bash
+{{bin}} proxmox bulk suspend --pool dev --confirm-count 2   # suspend the 2 VMs in the plan
+```
+
+```bash
+{{bin}} proxmox bulk suspend --pool producao --parallel 4 --dry-run   # preview with 4 in parallel
+```
+
+```bash
+{{bin}} proxmox bulk suspend --vmid 100 --vmid 101 --stop-on-error --dry-run   # stop starting new guests after first failure
+```
+
+```bash
+{{bin}} proxmox bulk suspend --tag web --dry-run --json   # plan in JSON
 ```
 
 ### `{{bin}} ansible`

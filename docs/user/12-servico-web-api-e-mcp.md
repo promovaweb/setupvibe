@@ -1172,6 +1172,11 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/proxmox/:connection/metrics/storage` | sessão ou chave | histórico do espaço de um armazenamento; pede `storage` e aceita `node`, necessário quando cada nó tem o seu com o mesmo nome, `timeframe`, `cf`, `metric` e `points` |
 | `GET /api/v1/proxmox/:connection/metrics/top` | sessão ou chave | máquinas que mais usaram; aceita `metric` (`cpu`, `memory`, `network` ou `disk-io`), `by` (`average` ou `max`), `node`, `limit` (1 a 50, padrão 10) e `timeframe`; lê até 200 máquinas, e `warnings` diz o que ficou de fora |
 | `GET /api/v1/proxmox/:connection/metrics/forecast` | sessão ou chave | estimativa de quando cada armazenamento enche; aceita `storage`, `node`, `threshold` (1 a 100, padrão 100) e `timeframe` (padrão `month`); com menos de uma semana de dados, `state` vem `insufficient`, sem número |
+| `GET /api/v1/proxmox/:connection/pools` | sessão ou chave | lista os pools de recursos com comentário e contagens de VMs, containers e armazenamentos |
+| `GET /api/v1/proxmox/:connection/pools/detail` | sessão ou chave | membros e uso somado de um pool; pede `pool`; nome inválido devolve 400 e pool inexistente, 404 |
+| `GET /api/v1/proxmox/:connection/tags` | sessão ou chave | etiquetas em uso com contagem, cor e regras do datacenter |
+| `GET /api/v1/proxmox/:connection/tags/detail` | sessão ou chave | máquinas que carregam a etiqueta; pede `tag`; etiqueta inválida devolve 400 e sem uso, 404 |
+| `GET /api/v1/proxmox/:connection/bulk/selection` | sessão ou chave | plano de seleção em grupo (`targets` e `excluded`); aceita `action` (padrão `start`), `tag` (lista), `pool`, `node`, `type`, `vmid` (lista) e `parallel`; sem critério devolve 400 e pool ou VMID inexistente, 404 |
 | `POST /api/v1/proxmox/:connection/storages` | sessão ou chave; com `password`, só sessão | cria um armazenamento na hora, com `name`, `type`, os campos do tipo, `content`, `nodes`, `enabled` e `password` (201); com `dry_run`, devolve só o plano (200); nome repetido devolve `409 conflict`, campo inválido, `422 invalid_field`, com o nome em `details.field`, e a chave da API com `password`, `403 session_required` |
 | `PUT /api/v1/proxmox/:connection/storages/:storage/secret` | só sessão | troca a senha, em `password`, de um Proxmox Backup Server ou de um CIFS com usuário; não a devolve; a chave da API recebe `403 session_required` |
 | `GET /api/v1/proxmox/:connection/access/users` | sessão ou chave | usuários, com grupos, estado, validade e quantidade de tokens; `self` marca o da conexão, e `complete: false`, uma lista que pode estar incompleta; falta de permissão devolve 403, e servidor sem resposta, 502 |
@@ -1312,6 +1317,11 @@ curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/gues
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/storage?storage=backups&timeframe=month"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/top?metric=cpu&timeframe=week&limit=5"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/metrics/forecast?threshold=90"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/pools"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/pools/detail?pool=producao"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/tags"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/tags/detail?tag=web"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/bulk/selection?action=shutdown&tag=web&node=pve1"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/users"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/users/ana@pve"
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/proxmox/casa/access/groups"
@@ -1725,6 +1735,27 @@ recarregar um serviço essencial sem `allow-essential` e parar um essencial, com
 O motivo vem em `refusal`, no plano, ou em `result.error`. O Proxmox não cria tarefa para a
 energia, então o resultado só diz que o pedido foi enviado.
 
+Pools, etiquetas, ações em grupo e ações de nó inteiro entram por quinze operações em
+`POST /api/v1/operations`: `proxmox pool create`, `pool set`, `pool add`, `pool drop`,
+`pool remove`, `tag add`, `tag remove`, `bulk start`, `bulk shutdown`, `bulk stop`,
+`bulk reboot`, `bulk suspend`, `node guests start`, `node guests stop` e `node guests migrate`.
+Listas (`vmid`, `storage`, `tag`) vão como array. `pool remove`, `node guests stop` e
+`node guests migrate` exigem `confirm-name`; `bulk shutdown`, `stop`, `reboot` e `suspend`
+exigem `confirm-count` com o total exato de `targets` do plano.
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","pool","create"],"args":["producao"],"options":{"connection":"casa","comment":"Clientes"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","tag","add"],"args":["web"],"options":{"connection":"casa","pool":"producao"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","bulk","shutdown"],"options":{"connection":"casa","tag":["web"],"confirm-count":"2"}}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["proxmox","node","guests","migrate"],"args":["pve1"],"options":{"connection":"casa","target":"pve2","confirm-name":"pve1"}}' "$SV/api/v1/operations"
+```
+
+Em `proxmox bulk` e `proxmox tag`, o plano e a execução tratam exatamente das mesmas máquinas:
+na confirmação (`plan_id`), o serviço confere a seleção de novo e recusa com HTTP `409`
+(`plan_mismatch`, trazendo `planned` e `now` em `details`) se alguma máquina entrou ou saiu
+desde o plano, mesmo quando a contagem total coincide. Os eventos de progresso de `bulk` trazem
+o andamento por máquina (`guest <vmid> (<nó>): running`, `ok` ou `failed - <motivo>`).
+
 O plano de baixar um template do catálogo:
 
 ```bash
@@ -1958,8 +1989,8 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-Na edição Linux, a conexão tem 114 tools com o acesso ao Docker desligado: 108 da
-edição, entre elas as cinquenta e uma do Proxmox e as duas do Ansible, e `stats_live`, `stats_history`,
+Na edição Linux, a conexão tem 116 tools com o acesso ao Docker desligado: 110 da
+edição, entre elas as cinquenta e três do Proxmox e as duas do Ansible, e `stats_live`, `stats_history`,
 `stats_forecast`, `stats_items`, `disks` e `directories`.
 As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_guests`, `proxmox_guest`, `proxmox_storage`,
@@ -1978,7 +2009,7 @@ As tools do Proxmox são `proxmox_connections`, `proxmox_nodes`,
 `proxmox_firewall`, `proxmox_firewall_action`, `proxmox_cluster`,
 `proxmox_cluster_action`, `proxmox_files`, `proxmox_files_action`,
 `proxmox_disks`, `proxmox_disks_action`, `proxmox_node`,
-`proxmox_node_action` e `proxmox_metrics`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
+`proxmox_node_action`, `proxmox_metrics`, `proxmox_groups` e `proxmox_groups_action`. O segredo de um token e a senha de um usuário ou de um armazenamento nunca passam por elas, e `proxmox_console` só entrega o endereço e o
 command: a sessão é aberta por uma pessoa.
 As do Ansible são `ansible_projects`, que lê, e `ansible_action`, que muda. Nenhuma recebe
 ou mostra o valor de um segredo ou uma chave. A primeira também lê roles e coleções (`galaxy`), módulos

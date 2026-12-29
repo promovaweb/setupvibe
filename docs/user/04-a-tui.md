@@ -306,12 +306,12 @@ formulário: onde o Proxmox está (**Pela rede** ou **Nesta máquina**), nome,
 endereço, identificador do token, segredo e certificado. O segredo aparece como
 máscara e vai cifrado para o cofre.
 
-Com um servidor conectado, a tela tem dezoito partes: **Resumo**, com as máquinas
+Com um servidor conectado, a tela tem dezenove partes: **Resumo**, com as máquinas
 ligadas e a CPU e a RAM de cada nó, **Armazenamento**, **Servidores**,
 **Máquinas**, agrupadas por nó, **Detalhes**, **Snapshots**, **Backups**,
 **Agendamentos**, **Imagens**, **Rede**, **Armazenamentos**, **Acesso**, **Firewall**,
-**Cluster**, **Arquivos de cloud-init**, **Discos**, **Nó** e **Histórico**. Os onze últimos ocupam o lugar das máquinas
-quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]`, `\`, `'`, `` ` `` ou `%`. Num
+**Cluster**, **Arquivos de cloud-init**, **Discos**, **Nó**, **Histórico** e **Grupos**. Os doze últimos ocupam o lugar das máquinas
+quando você aperta `h`, `y`, `;`, `=`, `-`, `[`, `]`, `\`, `'`, `` ` ``, `%` ou `#`. Num
 terminal com menos de 130 colunas, o uso do armazenamento aparece dentro do Resumo. Num
 terminal baixo, os snapshots ou os backups ocupam o lugar dos detalhes quando
 você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
@@ -325,6 +325,8 @@ você aperta `p` ou `o`. A leitura se repete a cada 15 segundos.
 | `'` | abre os discos físicos e os pools dos nós |
 | `` ` `` | abre o nó da máquina selecionada: estado, serviços, atualizações, registros, tarefas e energia |
 | `%` | abre o histórico de uso do que está selecionado, com os maiores consumidores e a previsão dos armazenamentos |
+| `#` | abre os grupos do servidor: pools de recursos com membros e uso somado, etiquetas em uso e ações em grupo |
+| `Space`, `*`, `@` | na lista de máquinas, `Space` (Espaço) marca uma máquina, `*` marca todas visíveis, `Esc` limpa e `@` põe ou tira etiquetas |
 | `;` | abre a rede de um nó: bridges, VLANs, bonds e o que falta aplicar |
 | `=` | abre os armazenamentos do servidor: tipo, conteúdo, nós, uso e quem usa |
 | `-` | abre o acesso do servidor: usuários, grupos, papéis, tokens e permissões |
@@ -422,6 +424,23 @@ Quando o nó estiver lento, abra **Maiores consumidores**, escolha a medida com 
 `Enter` para ir à máquina. A **Previsão** diz em quantos dias cada armazenamento enche, pelo
 ritmo do último mês. É uma estimativa: a data muda quando o uso muda. O passo a passo está em
 [Proxmox](../conceitos/proxmox.md#do-uso-do-nó-à-previsão).
+
+A tecla `#` abre o painel **Grupos**, com as abas **Pools** e **Etiquetas** (`←` e `→`).
+Em **Pools**, `n` cria um pool, `i` edita o comentário, `e` põe membros (`Tab` move de outro
+pool), `r` tira e `d` remove um pool vazio com o nome digitado. Em **Etiquetas**, `Enter`
+filtra a lista de máquinas, `t` põe e `w` tira. Na lista de máquinas, `Space` (Espaço) marca
+ou desmarca uma máquina, `*` marca todas as visíveis e `@` abre o formulário de etiquetas.
+Em qualquer pool, etiqueta ou seleção marcada, `S` liga, `s` desliga, `x` para à força, `R`
+reinicia e `z` suspende; todas menos ligar exigem a quantidade exata digitada, máquinas
+pausadas ficam fora de ligar e o resultado aparece por máquina. Na aba **Resumo** do nó
+(`` ` ``), `S` liga todas (com `Tab` para `--force`), `x` desliga todas e `m` migra todas,
+as duas últimas com o nome do nó digitado.
+
+![Grupos do Proxmox na TUI: pools de recursos, membros e uso somado](../images/tui/linux-proxmox-grupos.png)
+
+![Etiquetas do Proxmox na TUI: etiquetas em uso, cores e regras do datacenter](../images/tui/linux-proxmox-etiquetas.png)
+
+![Plano de ação em grupo no Proxmox na TUI: seleção múltipla, alvos e excluídas](../images/tui/linux-proxmox-grupo-plano.png)
 
 O SetupVibe não define senha para o container. Cole em **Chave pública** a linha
 do seu arquivo `.pub` para entrar por SSH. Sem ela, a entrada é pelo console do

@@ -7925,7 +7925,7 @@ Um nó offline aparece sem medidas. Cada chamada consulta uma conexão.
 
 ### `proxmox node`
 
-Reúne a administração de um nó: `show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task`, `power` e `console`. Para ver o estado de todos os nós, use `proxmox nodes`.
+Reúne a administração de um nó: `show`, `service`, `update`, `dns`, `time`, `certificate`, `log`, `task`, `power`, `console` e `guests`. Para ver o estado de todos os nós, use `proxmox nodes`.
 
 #### Sintaxe
 
@@ -10180,6 +10180,306 @@ Só uma pessoa num terminal abre a sessão: a web, a API e o MCP mostram o ender
 {{bin}} proxmox node console pve1 --link --json | jq -r '.data.console.url'   # só o endereço
 ```
 
+### `proxmox node guests`
+
+Reúne as ações sobre todas as máquinas de um nó: `start`, `stop` e `migrate`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox node guests <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. Os privilégios do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+As ações agem sobre o nó inteiro usando as rotas próprias do Proxmox (`startall`, `stopall` e `migrateall`). Para agir sobre um subconjunto por etiqueta, pool ou VMID, use `proxmox bulk`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox node guests start pve1 --dry-run   # plano de ligar as máquinas com início automático
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --force --yes   # liga todas as máquinas do nó
+```
+
+```bash
+{{bin}} proxmox node guests stop pve1 --dry-run   # plano de desligar todas do nó
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --dry-run   # plano de esvaziar o nó
+```
+
+```bash
+{{bin}} proxmox node guests --help   # ajuda do grupo
+```
+
+### `proxmox node guests start`
+
+Liga as máquinas de um nó usando `POST /nodes/<node>/startall`. Por padrão o Proxmox só liga as máquinas configuradas com início automático (`onboot`); passe `--force` para ligar todas.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox node guests start <node> [--connection <name>] [--force] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó, como em `proxmox nodes`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--force` | – | flag | `false` | não | R, O, L, S | Liga também máquinas sem início automático (`onboot`). |
+| `--timeout` `<seconds>` | – | inteiro positivo | `600` | não | R, O, L, S | Segundos de espera pela tarefa no Proxmox. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação no terminal. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra a tabela das máquinas do nó, o método e a rota que serão enviados e o aviso sobre início automático. Sem `--dry-run`, acompanha o `UPID` no Proxmox e mostra o estado final e as últimas linhas do registro da tarefa. Em `--json`, `data` traz `plan`, `changed`, `upid`, `exitStatus`, `logLines` e `log`.
+
+#### Efeitos persistentes
+
+Envia `POST /nodes/<node>/startall` ao Proxmox e grava o registro local da operação. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Sys.Audit` em `/`, `VM.Audit` em `/vms` e `VM.PowerMgmt` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nó inexistente: `NOT_FOUND` (6). Nó offline ou tarefa encerrada com erro no Proxmox: `NETWORK_OR_API` (5). Valor inválido em `--timeout`: `USAGE` (2).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Sem `--force`, o Proxmox ignora máquinas sem `onboot` ligado. Modelos ficam fora. Não escolhe um subconjunto de máquinas: para isso use `proxmox bulk start`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox node guests start pve1 --dry-run   # plano antes de ligar
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --yes   # liga só as máquinas com início automático
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --force --yes   # liga todas as máquinas do nó
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --connection casa --timeout 900 --yes   # espera até 15 minutos
+```
+
+```bash
+{{bin}} proxmox node guests start pve1 --dry-run --json   # plano em JSON
+```
+
+### `proxmox node guests stop`
+
+Desliga todas as máquinas de um nó usando `POST /nodes/<node>/stopall`. Exige o nome do nó digitado em `--confirm-name`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox node guests stop <node> [--connection <name>] [--force] [--timeout <seconds>] [--confirm-name <node>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó, como em `proxmox nodes`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--force` | – | flag | `false` | não | R, O, L, S | Envia `force-stop=1` para cortar a energia das máquinas que não desligarem no prazo. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `600` | não | R, O, L, S | Segundos de espera pelo desligamento e pela tarefa no Proxmox. |
+| `--confirm-name` `<node>` | – | texto | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Nome exato do nó para confirmar o desligamento de todas as máquinas. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, lista as máquinas do nó, a rota `POST /nodes/<node>/stopall` e o aviso de que todas serão desligadas. Sem `--dry-run`, acompanha o `UPID` e imprime o estado final e as últimas linhas do registro. Em `--json`, `data` traz `plan`, `changed`, `upid`, `exitStatus`, `logLines` e `log`.
+
+#### Efeitos persistentes
+
+Desliga todas as máquinas do nó no Proxmox e grava o registro local da operação. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Sys.Audit` em `/`, `VM.Audit` em `/vms` e `VM.PowerMgmt` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--confirm-name <node>` ou com nome diferente do nó: `USAGE` (2); `--yes` não substitui `--confirm-name`. Nó inexistente: `NOT_FOUND` (6). Nó offline ou tarefa com erro: `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Derruba todas as máquinas do nó de uma vez. Esta ação não existe no MCP: só uma pessoa a executa pela CLI, TUI ou web.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox node guests stop pve2 --dry-run   # confere as máquinas antes de desligar
+```
+
+```bash
+{{bin}} proxmox node guests stop pve2 --confirm-name pve2   # desliga todas as máquinas do nó
+```
+
+```bash
+{{bin}} proxmox node guests stop pve2 --force --timeout 180 --confirm-name pve2   # força parada após 3 minutos
+```
+
+```bash
+{{bin}} proxmox node guests stop pve2 --connection casa --confirm-name pve2 --json   # resultado em JSON
+```
+
+```bash
+{{bin}} proxmox node guests stop pve2 --dry-run --json | jq '.data.plan.guests | length'   # quantas máquinas estão no nó
+```
+
+### `proxmox node guests migrate`
+
+Migra todas as máquinas de um nó para outro usando `POST /nodes/<node>/migrateall`. O plano confere cada máquina e aponta as que não podem ir por disco local, CD montado ou dispositivo preso. Exige o nome do nó de origem em `--confirm-name`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox node guests migrate <node> --target <node> [--connection <name>] [--max-workers <count>] [--with-local-disks] [--timeout <seconds>] [--confirm-name <node>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó de origem. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--target` `<node>` | – | texto | – | sim | R, O, L, S | Nome do nó de destino no mesmo cluster. |
+| `--max-workers` `<count>` | – | inteiro de 1 a 8 | – | não | R, O, L, S | Máximo de migrações simultâneas. |
+| `--with-local-disks` | – | flag | `false` | não | R, O, L, S | Permite migrar máquinas com discos locais. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `600` | não | R, O, L, S | Segundos de espera pela tarefa no Proxmox. |
+| `--confirm-name` `<node>` | – | texto | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Nome exato do nó de origem para confirmar a migração. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra cada máquina do nó com o modo (`online`, `restart` para container ligado ou `offline`) e se pode migrar ou o motivo da recusa. Sem `--dry-run`, acompanha o `UPID` e mostra o estado final e as últimas linhas do registro. Em `--json`, `data` traz `plan`, `changed`, `upid`, `exitStatus`, `logLines` e `log`.
+
+#### Efeitos persistentes
+
+Move as máquinas do nó de origem para o nó de destino no Proxmox e grava o registro local da operação. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Sys.Audit` em `/`, `VM.Audit` em `/vms` e `VM.Migrate` em `/`. Com `--with-local-disks`, também precisa de `Datastore.AllocateSpace` no armazenamento de destino. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--target`, destino igual à origem, cluster com um único nó, `--max-workers` fora de 1 a 8 ou `--confirm-name` ausente ou diferente do nó de origem: `USAGE` (2); `--yes` não substitui `--confirm-name`. Nó de origem ou destino inexistente: `NOT_FOUND` (6). Nó offline ou erro do Proxmox: `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Containers ligados reiniciam na migração. Máquinas com CD local ou dispositivo de hardware preso não migram. Esta ação não existe no MCP: só uma pessoa a executa pela CLI, TUI ou web.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --dry-run   # confere cada máquina antes de esvaziar o nó
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --confirm-name pve1   # migra todas as máquinas para pve2
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --max-workers 2 --with-local-disks --confirm-name pve1   # copia discos locais, duas por vez
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --connection casa --timeout 1800 --confirm-name pve1 --json   # espera até 30 minutos e devolve JSON
+```
+
+```bash
+{{bin}} proxmox node guests migrate pve1 --target pve2 --dry-run --json | jq '.data.plan.guests[] | select(.canMigrate | not)'   # lista só as impedidas
+```
+
 ### `proxmox guests`
 
 Lista as VMs e os containers LXC com nó, estado, CPU, memória, disco, tempo ligado e etiquetas.
@@ -10187,7 +10487,7 @@ Lista as VMs e os containers LXC com nó, estado, CPU, memória, disco, tempo li
 #### Sintaxe
 
 ```bash
-{{bin}} proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--json]
+{{bin}} proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--tag <tag>] [--json]
 ```
 
 #### Argumentos e options
@@ -10204,6 +10504,7 @@ Nenhum.
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as máquinas deste nó. |
 | `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
 | `--status` `<status>` | – | `running`, `stopped`, `paused`, `suspended`, `unknown` | – | não | R, O, L, S | Só as máquinas neste estado. |
+| `--tag` `<tag>` | – | texto | – | não | R, O, L, S | Só as máquinas que têm esta etiqueta. |
 
 #### Saída
 
@@ -24246,6 +24547,1515 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 ```bash
 {{bin}} proxmox metrics forecast --json | jq '.data.forecast.storages[] | select(.state == "filling") | {storage, daysLeft}'   # só os que estão enchendo
+```
+
+### `proxmox pool`
+
+Reúne o gerenciamento de pools de recursos do Proxmox: `list`, `show`, `create`, `set`, `add`, `drop` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox pool <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. Os privilégios do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Permissões (ACLs) em `/pool/<nome>` continuam em `proxmox access acl`. Na leitura, pools aninhados aparecem com o nome completo retornado pelo Proxmox; a criação exige nome simples sem `/`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox pool list   # lista os pools de recursos
+```
+
+```bash
+{{bin}} proxmox pool show producao   # membros e uso somado
+```
+
+```bash
+{{bin}} proxmox pool create producao --comment "Clientes" --dry-run   # plano de criação
+```
+
+```bash
+{{bin}} proxmox pool add producao --vmid 100 --dry-run   # plano de pôr membro
+```
+
+```bash
+{{bin}} proxmox pool --help   # ajuda do grupo
+```
+
+### `proxmox pool list`
+
+Lista os pools de recursos do servidor com comentário e quantidade de VMs, containers e armazenamentos.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox pool list [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Tabela com `POOL`, `COMMENT`, `VMS`, `CONTAINERS` e `STORAGES`, ou `No resource pools found.` quando não há pools. Em `--json`, `data` traz `connection` e `pools`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Pool.Audit` em `/pool`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Mostra apenas os pools que o token tem permissão para ver.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox pool list   # lista os pools
+```
+
+```bash
+{{bin}} proxmox pool list --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox pool list -c casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox pool list --json | jq -r '.data.pools[].poolid'   # só os nomes dos pools
+```
+
+```bash
+{{bin}} proxmox pool list --no-color   # saída sem cor
+```
+
+### `proxmox pool show`
+
+Mostra os membros (VMs, containers e armazenamentos) e o uso somado de CPU, memória e disco de um pool de recursos.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox pool show <pool> [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool de recursos. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Exibe `Pool`, `Comment`, `Usage` (núcleos, memória e disco somados) e as tabelas `Guests` e `Storages`. Em `--json`, `data` traz `connection` e `pool`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Pool.Audit` em `/pool/<pool>` e `VM.Audit` para os detalhes dos guests. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Pool inexistente: `NOT_FOUND` (6), com a lista dos pools existentes. Nome de pool inválido: `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os totais de uso somam apenas os guests que o token consegue ler.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox pool show producao   # membros e uso do pool
+```
+
+```bash
+{{bin}} proxmox pool show producao --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox pool show producao --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox pool show producao --json | jq '.data.pool.usage'   # só o uso somado
+```
+
+```bash
+{{bin}} proxmox pool show producao --no-color   # saída sem cor
+```
+
+### `proxmox pool create`
+
+Cria um pool de recursos no Proxmox via `POST /pools`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox pool create <pool> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto (`A-Z`, `a-z`, `0-9`, `.`, `_`, `-`) | – | sim | R, O, L, S | Nome do novo pool. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário do pool. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação no terminal. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra o nome, o comentário e a rota `POST /pools`. Sem `--dry-run`, confirma a criação. Em `--json`, `data` traz `plan`, `changed` e `log`.
+
+#### Efeitos persistentes
+
+Cria o pool no Proxmox e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Pool.Allocate` em `/pool/<pool>` (ou `/pool`). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nome inválido (com espaço ou `/`) ou pool que já existe: `USAGE` (2).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Cria o pool vazio. Para adicionar máquinas ou armazenamentos, use `proxmox pool add`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox pool create producao --comment "Clientes" --dry-run   # plano de criação
+```
+
+```bash
+{{bin}} proxmox pool create producao --comment "Clientes" --yes   # cria o pool
+```
+
+```bash
+{{bin}} proxmox pool create staging --yes   # cria sem comentário
+```
+
+```bash
+{{bin}} proxmox pool create producao --connection casa --comment "Clientes" --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} proxmox pool create cliente-a --dry-run --json   # plano em JSON
+```
+
+### `proxmox pool set`
+
+Edita o comentário de um pool de recursos via `PUT /pools/<pool>`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox pool set <pool> --comment <text> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--comment` `<text>` | – | texto | – | sim | R, O, L, S | Novo comentário do pool. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação no terminal. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra a alteração prevista. Quando o comentário já é igual, informa e sai com `0` sem enviar nada. Em `--json`, `data` traz `plan`, `changed` e `log`.
+
+#### Efeitos persistentes
+
+Atualiza o comentário do pool no Proxmox e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Pool.Allocate` em `/pool/<pool>`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Pool inexistente: `NOT_FOUND` (6). Sem `--comment` ou nome inválido: `USAGE` (2).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Altera apenas o comentário. Para membros, use `proxmox pool add` e `proxmox pool drop`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox pool set producao --comment "Clientes pagantes" --dry-run   # plano da mudança
+```
+
+```bash
+{{bin}} proxmox pool set producao --comment "Clientes pagantes" --yes   # atualiza o comentário
+```
+
+```bash
+{{bin}} proxmox pool set producao --comment "Sem notas" --yes   # limpa o comentário
+```
+
+```bash
+{{bin}} proxmox pool set producao --connection casa --comment "Core" --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} proxmox pool set producao --comment "Core" --dry-run --json   # plano em JSON
+```
+
+### `proxmox pool add`
+
+Adiciona VMs, containers ou armazenamentos a um pool de recursos via `PUT /pools/<pool>`. Um guest que já está em outro pool só é movido com `--move`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox pool add <pool> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--move] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool de destino. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | VMID de guest a adicionar; repita para incluir mais. |
+| `--storage` `<storage>` | – | texto (repetível) | – | não | R, O, L, S | Nome do armazenamento a adicionar; repita para incluir mais. |
+| `--move` | – | flag | `false` | não | R, O, L, S | Envia `allow-move=1` para mover guests que já pertencem a outro pool. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação no terminal. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra os membros que entram e aponta se algum guest pertence a outro pool. Se todos os pedidos já são membros, informa e sai com `0`. Em `--json`, `data` traz `plan`, `changed` e `log`.
+
+#### Efeitos persistentes
+
+Associa os membros ao pool no Proxmox e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Pool.Allocate` em `/pool/<pool>` e `VM.Allocate` para alterar guests (e `Datastore.Allocate` ao incluir armazenamentos). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--vmid` nem `--storage`, VMID inválido ou guest já em outro pool sem `--move`: `USAGE` (2). Pool, VMID ou armazenamento inexistente: `NOT_FOUND` (6).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Um guest pertence a um único pool por vez; um armazenamento pode estar em vários pools.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox pool add producao --vmid 100 --vmid 101 --dry-run   # plano de pôr guests
+```
+
+```bash
+{{bin}} proxmox pool add producao --vmid 100 --vmid 101 --yes   # adiciona dois guests
+```
+
+```bash
+{{bin}} proxmox pool add producao --storage local-lvm --yes   # adiciona um armazenamento
+```
+
+```bash
+{{bin}} proxmox pool add producao --vmid 105 --move --yes   # move guest de outro pool
+```
+
+```bash
+{{bin}} proxmox pool add producao --vmid 100 --dry-run --json   # plano em JSON
+```
+
+### `proxmox pool drop`
+
+Remove VMs, containers ou armazenamentos de um pool de recursos via `PUT /pools/<pool>` com `delete=1`. Não apaga as máquinas nem os dados.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox pool drop <pool> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | VMID de guest a tirar; repita para incluir mais. |
+| `--storage` `<storage>` | – | texto (repetível) | – | não | R, O, L, S | Nome do armazenamento a tirar; repita para incluir mais. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação no terminal. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra os membros que saem do pool. Se nenhum dos pedidos estiver no pool, informa e sai com `0`. Em `--json`, `data` traz `plan`, `changed` e `log`.
+
+#### Efeitos persistentes
+
+Desvincula os membros do pool no Proxmox e grava o registro local. As máquinas e os armazenamentos continuam existindo. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Pool.Allocate` em `/pool/<pool>`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem `--vmid` nem `--storage` ou VMID inválido: `USAGE` (2). Pool inexistente: `NOT_FOUND` (6).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Remove apenas o vínculo com o pool; não desliga nem apaga guests ou armazenamentos.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox pool drop producao --vmid 100 --dry-run   # plano de tirar um guest
+```
+
+```bash
+{{bin}} proxmox pool drop producao --vmid 100 --yes   # tira o guest do pool
+```
+
+```bash
+{{bin}} proxmox pool drop producao --storage local-lvm --yes   # tira o armazenamento do pool
+```
+
+```bash
+{{bin}} proxmox pool drop producao --connection casa --vmid 100 --vmid 101 --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} proxmox pool drop producao --vmid 100 --dry-run --json   # plano em JSON
+```
+
+### `proxmox pool remove`
+
+Remove um pool de recursos vazio via `DELETE /pools/<pool>`. Recusa se o pool ainda tiver membros e exige o nome exato em `--confirm-name`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox pool remove <pool> [--connection <name>] [--confirm-name <pool>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool vazio a remover. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--confirm-name` `<pool>` | – | texto | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Nome exato do pool para confirmar a remoção. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra a rota `DELETE /pools/<pool>`. Sem `--dry-run`, confirma a remoção. Em `--json`, `data` traz `plan`, `changed` e `log`.
+
+#### Efeitos persistentes
+
+Apaga o pool vazio no Proxmox e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `Pool.Allocate` em `/pool/<pool>`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Pool com membros (lista os membros e pede `proxmox pool drop` antes) ou `--confirm-name` ausente ou diferente: `USAGE` (2); `--yes` não substitui `--confirm-name`. Pool inexistente: `NOT_FOUND` (6).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só remove pools vazios. Esta ação não existe no MCP: só uma pessoa a executa pela CLI, TUI ou web.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox pool remove vazio --dry-run   # plano de remoção
+```
+
+```bash
+{{bin}} proxmox pool remove vazio --confirm-name vazio   # remove o pool vazio
+```
+
+```bash
+{{bin}} proxmox pool remove vazio --connection casa --confirm-name vazio   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox pool remove vazio --confirm-name vazio --json   # resultado em JSON
+```
+
+```bash
+{{bin}} proxmox pool remove vazio --dry-run --json   # plano em JSON
+```
+
+### `proxmox tag`
+
+Reúne a leitura e a edição de etiquetas das máquinas no Proxmox: `list`, `show`, `add` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox tag <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. Os privilégios do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Lê as regras de etiqueta do datacenter (cores, etiquetas registradas e modo de uso), mas não altera essas regras.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox tag list   # etiquetas em uso e regras do datacenter
+```
+
+```bash
+{{bin}} proxmox tag show db   # máquinas com a etiqueta db
+```
+
+```bash
+{{bin}} proxmox tag add web --vmid 100 --dry-run   # plano de pôr etiqueta
+```
+
+```bash
+{{bin}} proxmox tag remove web --pool producao --dry-run   # plano de tirar etiqueta de um pool
+```
+
+```bash
+{{bin}} proxmox tag --help   # ajuda do grupo
+```
+
+### `proxmox tag list`
+
+Lista as etiquetas em uso nas máquinas com contagem, cor configurada no datacenter e regras de uso.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox tag list [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Tabela com `TAG`, `GUESTS`, `COLOR` e `REGISTERED`, seguida da linha `Rules` (`user-allow`, `ordering` e `registered`). Em `--json`, `data` traz `connection`, `tags`, `rules` e `warning`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` e `Sys.Audit` em `/` (para as opções do datacenter). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Mostra apenas etiquetas presentes em máquinas visíveis ao token e regras legíveis do datacenter.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox tag list   # etiquetas em uso
+```
+
+```bash
+{{bin}} proxmox tag list --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox tag list -c casa --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox tag list --json | jq '.data.rules'   # só as regras do datacenter
+```
+
+```bash
+{{bin}} proxmox tag list --no-color   # saída sem cor
+```
+
+### `proxmox tag show`
+
+Lista as VMs e containers que carregam uma etiqueta específica.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox tag show <tag> [--connection <name>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | texto | – | sim | R, O, L, S | Nome da etiqueta. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+#### Saída
+
+Tabela com `VMID`, `NAME`, `TYPE`, `NODE` e `STATUS`. Em `--json`, `data` traz `connection`, `tag`, `color`, `registered` e `guests`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Nenhum guest usa a etiqueta: `NOT_FOUND` (6). Etiqueta inválida: `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só exibe máquinas que o token consegue ver. Para combinar com outros filtros, use `proxmox guests --tag <tag>`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox tag show web   # máquinas com a etiqueta web
+```
+
+```bash
+{{bin}} proxmox tag show web --connection casa   # escolhe a conexão
+```
+
+```bash
+{{bin}} proxmox tag show web --json   # envelope JSON
+```
+
+```bash
+{{bin}} proxmox tag show web --json | jq -r '.data.guests[].vmid'   # só os VMIDs
+```
+
+```bash
+{{bin}} proxmox tag show web --no-color   # saída sem cor
+```
+
+### `proxmox tag add`
+
+Adiciona uma etiqueta às máquinas selecionadas por `--vmid`, `--pool`, `--tag`, `--node` ou `--type`. Envia a lista completa de etiquetas de cada máquina no `PUT /nodes/<node>/<type>/<vmid>/config`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox tag add <tag> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | texto (`a-z`, `0-9`, `_`, `.`, `+`, `-`) | – | sim | R, O, L, S | Etiqueta a adicionar. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas que pertencem a este pool de recursos. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Seleciona só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; repita para incluir mais. VMID que não existe é recusado. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação no terminal. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra por máquina as etiquetas de antes e de depois, além das máquinas que já têm a etiqueta e ficam fora. Sem `--dry-run`, grava em cada máquina e imprime o total atualizado e eventuais falhas. Em `--json`, `data` traz `plan`, `changed`, `results`, `succeeded`, `failed` e `log`.
+
+#### Efeitos persistentes
+
+Atualiza a propriedade `tags` na configuração de cada máquina no Proxmox e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` e `VM.Config.Options` em `/vms/<vmid>`. Se o datacenter restringir etiquetas livres, pode exigir `Sys.Modify` em `/`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Etiqueta inválida (maiúsculas ou espaços), sem critério de seleção ou `--vmid` inválido: `USAGE` (2). Pool ou VMID inexistente ou seleção vazia: `NOT_FOUND` (6). Se alguma máquina falhar, termina com `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando refaz a seleção na hora de executar. Modelos aceitam etiquetas. Máquinas que já têm a etiqueta ficam de fora do envio.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox tag add web --vmid 100 --vmid 101 --dry-run   # plano de pôr etiqueta
+```
+
+```bash
+{{bin}} proxmox tag add web --vmid 100 --yes   # põe a etiqueta na máquina 100
+```
+
+```bash
+{{bin}} proxmox tag add prod --pool producao --yes   # põe em todo o pool
+```
+
+```bash
+{{bin}} proxmox tag add db --node pve1 --type lxc --dry-run   # só containers de pve1
+```
+
+```bash
+{{bin}} proxmox tag add web --vmid 100 --dry-run --json   # plano em JSON
+```
+
+### `proxmox tag remove`
+
+Remove uma etiqueta das máquinas selecionadas por `--vmid`, `--pool`, `--tag`, `--node` ou `--type`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox tag remove <tag> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | texto (`a-z`, `0-9`, `_`, `.`, `+`, `-`) | – | sim | R, O, L, S | Etiqueta a remover. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas que pertencem a este pool de recursos. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Seleciona só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; repita para incluir mais. VMID que não existe é recusado. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação no terminal. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra por máquina as etiquetas de antes e de depois, além das máquinas que não têm a etiqueta e ficam fora. Sem `--dry-run`, grava em cada máquina e mostra o resumo. Em `--json`, `data` traz `plan`, `changed`, `results`, `succeeded`, `failed` e `log`.
+
+#### Efeitos persistentes
+
+Atualiza ou remove a propriedade `tags` na configuração de cada máquina no Proxmox e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` e `VM.Config.Options` em `/vms/<vmid>`. Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Etiqueta inválida, sem critério de seleção ou `--vmid` inválido: `USAGE` (2). Pool ou VMID inexistente ou seleção vazia: `NOT_FOUND` (6). Se alguma máquina falhar, termina com `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando refaz a seleção na hora de executar. Máquinas sem a etiqueta ficam de fora do envio.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox tag remove web --vmid 100 --dry-run   # plano de tirar etiqueta
+```
+
+```bash
+{{bin}} proxmox tag remove web --vmid 100 --yes   # tira a etiqueta da máquina 100
+```
+
+```bash
+{{bin}} proxmox tag remove teste --pool staging --yes   # tira de todo o pool
+```
+
+```bash
+{{bin}} proxmox tag remove web --tag web --node pve2 --dry-run   # só no nó pve2
+```
+
+```bash
+{{bin}} proxmox tag remove web --vmid 100 --dry-run --json   # plano em JSON
+```
+
+### `proxmox bulk`
+
+Reúne o planejamento e as ações de energia em grupo sobre uma seleção de máquinas: `plan`, `start`, `shutdown`, `stop`, `reboot` e `suspend`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox bulk <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, imprime a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma para ver a ajuda. Os privilégios do token estão em cada subcommand.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Envia uma requisição por máquina, respeitando `--parallel` (padrão 2, máximo 8). Modelos nunca entram. Para migrar todas as máquinas de um nó, use `proxmox node guests migrate`.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox bulk plan start --tag web   # confere quais máquinas serão ligadas
+```
+
+```bash
+{{bin}} proxmox bulk start --tag web --yes   # liga as máquinas da etiqueta
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --pool producao --dry-run   # plano de desligar o pool
+```
+
+```bash
+{{bin}} proxmox bulk reboot --node pve1 --type lxc --dry-run   # plano de reiniciar containers
+```
+
+```bash
+{{bin}} proxmox bulk --help   # ajuda do grupo
+```
+
+### `proxmox bulk plan`
+
+Mostra quais máquinas uma ação em grupo alcança e quais ficam de fora (com o motivo), sem alterar nada no servidor.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox bulk plan <action> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `action` | – | `start`, `shutdown`, `stop`, `reboot`, `suspend` | – | sim | R, O, L, S | Ação a simular. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas que pertencem a este pool de recursos. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Seleciona só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; repita para incluir mais. VMID que não existe é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Limite de tarefas simultâneas exibido no plano. |
+
+#### Saída
+
+Lista as máquinas alvo (ordenadas por ordem de boot e depois por VMID), avisos de proteção ou HA e as máquinas excluídas com o motivo (`template`, `already-in-state`, `locked`, `unsupported-type` ou `unreachable`). Em `--json`, `data` traz `connection` e `plan`.
+
+#### Efeitos persistentes
+
+Nenhum. Só leitura.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` (e `Pool.Audit` ao filtrar por `--pool`). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Ação desconhecida, sem critério de seleção, `--parallel` fora de 1 a 8 ou `--vmid` inválido: `USAGE` (2). Pool ou VMID inexistente ou nenhum guest atendendo ao critério: `NOT_FOUND` (6).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Modelos nunca entram. Máquinas pausadas ficam fora de `start`. O plano avisa quando o token pode não enxergar todas as máquinas do cluster.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox bulk plan start --tag web   # simula ligar por etiqueta
+```
+
+```bash
+{{bin}} proxmox bulk plan shutdown --pool producao   # simula desligar por pool
+```
+
+```bash
+{{bin}} proxmox bulk plan reboot --tag web --node pve1   # combina etiqueta e nó
+```
+
+```bash
+{{bin}} proxmox bulk plan suspend --type vm --vmid 100 --vmid 101   # simula suspender duas VMs
+```
+
+```bash
+{{bin}} proxmox bulk plan start --tag web --json   # plano em JSON
+```
+
+### `proxmox bulk start`
+
+Liga as máquinas paradas de uma seleção, respeitando a ordem de boot configurada no Proxmox.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox bulk start [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas que pertencem a este pool de recursos. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Seleciona só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; repita para incluir mais. VMID que não existe é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Interrompe o início de novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera pela tarefa de cada máquina. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação no terminal. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano com as máquinas alvo (em ordem de boot, depois por VMID) e as excluídas com o motivo. Sem `--dry-run`, acompanha cada tarefa e imprime o resumo e uma tabela com `VMID`, `NAME`, `NODE`, `RESULT` e `DETAIL`. Em `--json`, `data` traz `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` e `log`.
+
+#### Efeitos persistentes
+
+Envia uma requisição de `start` por máquina alvo ao Proxmox (até `--parallel` por vez) e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` e `VM.PowerMgmt` em `/vms/<vmid>` (e `Pool.Audit` ao selecionar com `--pool`). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem nenhum critério de seleção, `--parallel` fora de 1 a 8, `--type` ou `--vmid` inválido: `USAGE` (2). Se nenhuma máquina da seleção precisa mudar (por exemplo, todas já ligadas ou pausadas), não envia nada e sai com `0`. Pool ou VMID inexistente ou nenhum guest atendendo ao critério: `NOT_FOUND` (6). Se uma ou mais máquinas falharem na execução, as demais seguem (salvo com `--stop-on-error`) e o comando termina com `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando refaz a seleção na hora de executar. Para agir só sobre as máquinas que você conferiu, repita `--vmid` com cada uma. Máquinas pausadas (`paused`) não entram em `start`: use `proxmox guest resume` para retomá-las. Modelos nunca entram.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox bulk start --tag web --dry-run   # plano de ligar por etiqueta
+```
+
+```bash
+{{bin}} proxmox bulk start --tag web --yes   # liga as máquinas da etiqueta
+```
+
+```bash
+{{bin}} proxmox bulk start --pool producao --parallel 4 --dry-run   # simula com 4 em paralelo
+```
+
+```bash
+{{bin}} proxmox bulk start --vmid 100 --vmid 101 --stop-on-error --dry-run   # para novas máquinas na primeira falha
+```
+
+```bash
+{{bin}} proxmox bulk start --tag web --dry-run --json   # plano em JSON
+```
+
+### `proxmox bulk shutdown`
+
+Desliga de forma limpa (ACPI/sinal) as máquinas ligadas de uma seleção. Exige a quantidade exata de alvos em `--confirm-count`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox bulk shutdown [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas que pertencem a este pool de recursos. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Seleciona só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; repita para incluir mais. VMID que não existe é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Interrompe o início de novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera pela tarefa de cada máquina. |
+| `--confirm-count` `<count>` | – | inteiro positivo | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Quantidade exata de máquinas do plano para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano com as máquinas alvo (em ordem de boot, depois por VMID) e as excluídas com o motivo. Sem `--dry-run`, acompanha cada tarefa e imprime o resumo e uma tabela com `VMID`, `NAME`, `NODE`, `RESULT` e `DETAIL`. Em `--json`, `data` traz `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` e `log`.
+
+#### Efeitos persistentes
+
+Envia uma requisição de `shutdown` por máquina alvo ao Proxmox (até `--parallel` por vez) e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` e `VM.PowerMgmt` em `/vms/<vmid>` (e `Pool.Audit` ao selecionar com `--pool`). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem nenhum critério de seleção, `--parallel` fora de 1 a 8, `--type` ou `--vmid` inválido: `USAGE` (2). Sem `--confirm-count` ou quando a quantidade não bate com o plano atual (a seleção mudou): `USAGE` (2); `--yes` não substitui `--confirm-count`. Pool ou VMID inexistente ou nenhum guest atendendo ao critério: `NOT_FOUND` (6). Se uma ou mais máquinas falharem na execução, as demais seguem (salvo com `--stop-on-error`) e o comando termina com `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando refaz a seleção na hora de executar e recusa quando a quantidade é diferente da digitada. Para agir só sobre as máquinas que você conferiu, repita `--vmid` com cada uma. Modelos nunca entram. Máquinas protegidas ou geridas por HA aparecem com aviso no plano. Esta ação não existe no MCP: só uma pessoa a executa pela CLI, TUI ou web.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox bulk shutdown --pool producao --dry-run   # plano de desligar o pool
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --pool producao --confirm-count 3   # desliga as 3 máquinas do plano
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --pool producao --parallel 4 --dry-run   # simula com 4 em paralelo
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --vmid 100 --vmid 101 --stop-on-error --dry-run   # para novas máquinas na primeira falha
+```
+
+```bash
+{{bin}} proxmox bulk shutdown --tag web --dry-run --json   # plano em JSON
+```
+
+### `proxmox bulk stop`
+
+Corta a energia das máquinas ligadas ou pausadas de uma seleção. Exige a quantidade exata de alvos em `--confirm-count`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox bulk stop [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas que pertencem a este pool de recursos. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Seleciona só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; repita para incluir mais. VMID que não existe é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Interrompe o início de novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera pela tarefa de cada máquina. |
+| `--confirm-count` `<count>` | – | inteiro positivo | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Quantidade exata de máquinas do plano para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano com as máquinas alvo (em ordem de boot, depois por VMID) e as excluídas com o motivo. Sem `--dry-run`, acompanha cada tarefa e imprime o resumo e uma tabela com `VMID`, `NAME`, `NODE`, `RESULT` e `DETAIL`. Em `--json`, `data` traz `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` e `log`.
+
+#### Efeitos persistentes
+
+Envia uma requisição de `stop` por máquina alvo ao Proxmox (até `--parallel` por vez) e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` e `VM.PowerMgmt` em `/vms/<vmid>` (e `Pool.Audit` ao selecionar com `--pool`). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem nenhum critério de seleção, `--parallel` fora de 1 a 8, `--type` ou `--vmid` inválido: `USAGE` (2). Sem `--confirm-count` ou quando a quantidade não bate com o plano atual (a seleção mudou): `USAGE` (2); `--yes` não substitui `--confirm-count`. Pool ou VMID inexistente ou nenhum guest atendendo ao critério: `NOT_FOUND` (6). Se uma ou mais máquinas falharem na execução, as demais seguem (salvo com `--stop-on-error`) e o comando termina com `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando refaz a seleção na hora de executar e recusa quando a quantidade é diferente da digitada. Para agir só sobre as máquinas que você conferiu, repita `--vmid` com cada uma. Modelos nunca entram. Máquinas protegidas ou geridas por HA aparecem com aviso no plano. Esta ação não existe no MCP: só uma pessoa a executa pela CLI, TUI ou web.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox bulk stop --tag teste --dry-run   # plano de parar à força
+```
+
+```bash
+{{bin}} proxmox bulk stop --tag teste --confirm-count 2   # para as 2 máquinas do plano
+```
+
+```bash
+{{bin}} proxmox bulk stop --pool producao --parallel 4 --dry-run   # simula com 4 em paralelo
+```
+
+```bash
+{{bin}} proxmox bulk stop --vmid 100 --vmid 101 --stop-on-error --dry-run   # para novas máquinas na primeira falha
+```
+
+```bash
+{{bin}} proxmox bulk stop --tag web --dry-run --json   # plano em JSON
+```
+
+### `proxmox bulk reboot`
+
+Reinicia as máquinas ligadas de uma seleção. Exige a quantidade exata de alvos em `--confirm-count`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox bulk reboot [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas que pertencem a este pool de recursos. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Seleciona só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; repita para incluir mais. VMID que não existe é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Interrompe o início de novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera pela tarefa de cada máquina. |
+| `--confirm-count` `<count>` | – | inteiro positivo | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Quantidade exata de máquinas do plano para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano com as máquinas alvo (em ordem de boot, depois por VMID) e as excluídas com o motivo. Sem `--dry-run`, acompanha cada tarefa e imprime o resumo e uma tabela com `VMID`, `NAME`, `NODE`, `RESULT` e `DETAIL`. Em `--json`, `data` traz `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` e `log`.
+
+#### Efeitos persistentes
+
+Envia uma requisição de `reboot` por máquina alvo ao Proxmox (até `--parallel` por vez) e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` e `VM.PowerMgmt` em `/vms/<vmid>` (e `Pool.Audit` ao selecionar com `--pool`). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem nenhum critério de seleção, `--parallel` fora de 1 a 8, `--type` ou `--vmid` inválido: `USAGE` (2). Sem `--confirm-count` ou quando a quantidade não bate com o plano atual (a seleção mudou): `USAGE` (2); `--yes` não substitui `--confirm-count`. Pool ou VMID inexistente ou nenhum guest atendendo ao critério: `NOT_FOUND` (6). Se uma ou mais máquinas falharem na execução, as demais seguem (salvo com `--stop-on-error`) e o comando termina com `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando refaz a seleção na hora de executar e recusa quando a quantidade é diferente da digitada. Para agir só sobre as máquinas que você conferiu, repita `--vmid` com cada uma. Modelos nunca entram. Máquinas protegidas ou geridas por HA aparecem com aviso no plano. Esta ação não existe no MCP: só uma pessoa a executa pela CLI, TUI ou web.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox bulk reboot --tag web --dry-run   # plano de reiniciar por etiqueta
+```
+
+```bash
+{{bin}} proxmox bulk reboot --tag web --confirm-count 2   # reinicia as 2 máquinas do plano
+```
+
+```bash
+{{bin}} proxmox bulk reboot --pool producao --parallel 4 --dry-run   # simula com 4 em paralelo
+```
+
+```bash
+{{bin}} proxmox bulk reboot --vmid 100 --vmid 101 --stop-on-error --dry-run   # para novas máquinas na primeira falha
+```
+
+```bash
+{{bin}} proxmox bulk reboot --tag web --dry-run --json   # plano em JSON
+```
+
+### `proxmox bulk suspend`
+
+Suspende as VMs ligadas de uma seleção. Containers LXC ficam fora do plano. Exige a quantidade exata de alvos em `--confirm-count`.
+
+#### Sintaxe
+
+```bash
+{{bin}} proxmox bulk suspend [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas que pertencem a este pool de recursos. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Seleciona só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; repita para incluir mais. VMID que não existe é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Interrompe o início de novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera pela tarefa de cada máquina. |
+| `--confirm-count` `<count>` | – | inteiro positivo | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Quantidade exata de máquinas do plano para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita ao servidor. |
+
+#### Saída
+
+Com `--dry-run`, mostra o plano com as máquinas alvo (em ordem de boot, depois por VMID) e as excluídas com o motivo. Sem `--dry-run`, acompanha cada tarefa e imprime o resumo e uma tabela com `VMID`, `NAME`, `NODE`, `RESULT` e `DETAIL`. Em `--json`, `data` traz `plan`, `changed`, `results`, `succeeded`, `failed`, `skipped` e `log`.
+
+#### Efeitos persistentes
+
+Envia uma requisição de `suspend` por máquina alvo ao Proxmox (até `--parallel` por vez) e grava o registro local. Com `--dry-run`, nada muda.
+
+#### Permissões
+
+Na conexão por API, o token precisa de `VM.Audit` em `/vms` e `VM.PowerMgmt` em `/vms/<vmid>` (e `Pool.Audit` ao selecionar com `--pool`). Na conexão local, o `pvesh` roda como root, direto ou por regra de `sudo` sem senha.
+
+#### Recusas e exit codes
+
+Sem nenhum critério de seleção, `--parallel` fora de 1 a 8, `--type` ou `--vmid` inválido: `USAGE` (2). Sem `--confirm-count` ou quando a quantidade não bate com o plano atual (a seleção mudou): `USAGE` (2); `--yes` não substitui `--confirm-count`. Pool ou VMID inexistente ou nenhum guest atendendo ao critério: `NOT_FOUND` (6). Se uma ou mais máquinas falharem na execução, as demais seguem (salvo com `--stop-on-error`) e o comando termina com `NETWORK_OR_API` (5).
+
+Confirmação recusada no terminal: `INTERRUPTED` (130). Sem terminal interativo e sem `--yes` (ou sem a confirmação digitada exigida): `USAGE` (2).
+
+Nenhuma conexão cadastrada ou nome inexistente em `--connection`: `NOT_FOUND` (6). Com mais de uma conexão e sem `--connection`: `USAGE` (2), com os nomes disponíveis.
+
+Token recusado, certificado não aceito, servidor inacessível, sem resposta em 10 segundos ou com resposta inesperada: `NETWORK_OR_API` (5). Token ou usuário sem permissão: `PERMISSION` (7), com o privilégio e o caminho que faltam. Segredo do token ausente no cofre: `CREDENTIALS` (4). Banco de estado ilegível: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O comando refaz a seleção na hora de executar e recusa quando a quantidade é diferente da digitada. Para agir só sobre as máquinas que você conferiu, repita `--vmid` com cada uma. Containers LXC não aceitam `suspend` e ficam fora do plano como `unsupported-type`. Modelos nunca entram. Esta ação não existe no MCP.
+
+#### Exemplos
+
+```bash
+{{bin}} proxmox bulk suspend --pool dev --dry-run   # plano de suspender VMs do pool
+```
+
+```bash
+{{bin}} proxmox bulk suspend --pool dev --confirm-count 2   # suspende as 2 VMs do plano
+```
+
+```bash
+{{bin}} proxmox bulk suspend --pool producao --parallel 4 --dry-run   # simula com 4 em paralelo
+```
+
+```bash
+{{bin}} proxmox bulk suspend --vmid 100 --vmid 101 --stop-on-error --dry-run   # para novas máquinas na primeira falha
+```
+
+```bash
+{{bin}} proxmox bulk suspend --tag web --dry-run --json   # plano em JSON
 ```
 
 ### `ansible`

@@ -1096,6 +1096,53 @@ In MCP, `proxmox_metrics` only brings the summary and the trend, to keep the con
 - Exporting the history to a file and comparing two periods are left out. `--json` brings the points for another tool.
 - An offline node is not read, and neither are its guests.
 
+## Pools, tags and bulk actions
+
+As a server grows, acting on one machine at a time gets slow and error-prone. Proxmox offers two ways to group VMs and containers: **resource pools** and **tags**.
+
+| Feature | How it works | When to use |
+| --- | --- | --- |
+| resource pool | each guest belongs to one pool at a time; a pool also holds storages and sums CPU, memory and disk | separate customers, projects or environments and grant permissions on `/pool/<name>` |
+| tag | a guest can carry several tags at once (`web`, `db`, `staging`), with optional datacenter colors | slice guests by role, filter with `proxmox guests --tag` and run flexible bulk actions |
+
+### Safe workflow: preview, check, execute
+
+Before acting on multiple guests, always follow three steps:
+
+1. **Preview with `--dry-run` or `proxmox bulk plan`.** Nothing changes on the server. The plan lists every target guest (in boot order, then by VMID), protection or HA warnings and every excluded guest with its reason.
+2. **Check the list and the count.** Make sure no extra guest slipped in and none is missing. For destructive actions (`shutdown`, `stop`, `reboot`, `suspend`), note the exact target count in the plan.
+3. **Execute with the required confirmation.** To start a group, pass `--yes`. To shut down, force stop, reboot or suspend a group, pass `--confirm-count <count>`. To remove an empty pool or stop/migrate a whole node, pass `--confirm-name <name>`.
+
+```bash
+setupvibe linux proxmox bulk plan shutdown --tag teste
+setupvibe linux proxmox bulk shutdown --tag teste --dry-run
+setupvibe linux proxmox bulk shutdown --tag teste --confirm-count 3
+```
+
+### Important selection and execution rules
+
+- **`proxmox node guests start` starts only guests with start at boot (`onboot`)**, unless you pass `--force`. Without `--force`, Proxmox skips guests with `onboot` disabled.
+- **A paused guest (`paused`) does not enter `start`.** In `proxmox bulk start`, paused guests stay out of the plan; use `proxmox guest resume` to resume them.
+- **A nonexistent VMID is refused.** Passing an unknown number in `--vmid` stops the command before any write is sent.
+- **In the TUI, the web interface and the API, the run acts only on the guests of the plan.** If the list changed, the API refuses with HTTP `409` (`plan_mismatch`) and you plan again. In the CLI, each command selects again: the actions that turn guests off refuse when the count differs from the one typed (exit code `2`), and repeating `--vmid` with each guest makes sure that only they are included. Templates never enter bulk actions.
+
+### Privileges for pools, tags and bulk actions
+
+| Operation | Privilege | Path |
+| --- | --- | --- |
+| list and inspect pools | `Pool.Audit` | `/pool` or `/pool/<pool>` |
+| create, edit comment, add/drop members and remove pool | `Pool.Allocate` (and `VM.Allocate` for guests) | `/pool/<pool>` |
+| list tags, selection and guests | `VM.Audit` and `Sys.Audit` | `/vms` and `/` |
+| add and remove tags | `VM.Config.Options` (and `Sys.Modify` on `/` when the datacenter restricts free tags) | `/vms/<vmid>` |
+| bulk power actions and start/stop all on a node | `VM.PowerMgmt` | `/vms/<vmid>` or `/` |
+| migrate all guests on a node | `VM.Migrate` (and `Datastore.AllocateSpace` with `--with-local-disks`) | `/` |
+
+### Groups in the TUI, on the web, in the API and for agents
+
+In the TUI, `#` opens the **Groups** panel (Pools and Tags), `Space` and `*` toggle multi-selection in the guest list, `@` edits tags and `S`, `s`, `x`, `R`, `z` run bulk actions; in the node **Summary** tab, `S`, `x` and `m` act on the whole node. On the web, the **Groups** section on `/proxmox` and multi-selection on the guest list offer the same actions. The API exposes five read routes (`/api/v1/proxmox/:connection/{pools,pools/detail,tags,tags/detail,bulk/selection}`) and fifteen operations on `/api/v1/operations`.
+
+In MCP, `proxmox_groups` handles reads and `proxmox_groups_action` creates/edits pools, manages members, edits tags and starts groups (always `dry_run: true` by default). Shutting down, stopping, rebooting or suspending a group, removing a pool and whole-node guest actions stay out of MCP: they require typed confirmation from a person in the CLI, TUI or web interface.
+
 ## Access
 
 Proxmox decides who gets in and what each one can do. `proxmox access` reads and changes this control, so you can create the access of a person or of another tool without opening its interface.

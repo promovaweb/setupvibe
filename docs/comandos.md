@@ -428,6 +428,30 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`proxmox metrics storage`](#proxmox-metrics-storage) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox metrics top`](#proxmox-metrics-top) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`proxmox metrics forecast`](#proxmox-metrics-forecast) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node guests`](#proxmox-node-guests) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node guests start`](#proxmox-node-guests-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node guests stop`](#proxmox-node-guests-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox node guests migrate`](#proxmox-node-guests-migrate) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox pool`](#proxmox-pool) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox pool list`](#proxmox-pool-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox pool show`](#proxmox-pool-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox pool create`](#proxmox-pool-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox pool set`](#proxmox-pool-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox pool add`](#proxmox-pool-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox pool drop`](#proxmox-pool-drop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox pool remove`](#proxmox-pool-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox tag`](#proxmox-tag) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox tag list`](#proxmox-tag-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox tag show`](#proxmox-tag-show) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox tag add`](#proxmox-tag-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox tag remove`](#proxmox-tag-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox bulk`](#proxmox-bulk) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox bulk plan`](#proxmox-bulk-plan) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox bulk start`](#proxmox-bulk-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox bulk shutdown`](#proxmox-bulk-shutdown) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox bulk stop`](#proxmox-bulk-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox bulk reboot`](#proxmox-bulk-reboot) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`proxmox bulk suspend`](#proxmox-bulk-suspend) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`ansible`](#ansible) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible project`](#ansible-project) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
 | [`ansible project add`](#ansible-project-add) | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
@@ -4838,7 +4862,7 @@ setupvibe server proxmox node console pve1 --link
 Liste VMs e containers LXC.
 
 ```bash
-setupvibe server proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--json]
+setupvibe server proxmox guests [--connection <name>] [--node <node>] [--type vm|lxc] [--status <status>] [--tag <tag>] [--json]
 ```
 
 #### Opções
@@ -4849,6 +4873,7 @@ setupvibe server proxmox guests [--connection <name>] [--node <node>] [--type vm
 | `--node` `<node>` | – | texto | – | não | R, O, L, S | Só as máquinas deste nó. |
 | `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
 | `--status` `<status>` | – | `running`, `stopped`, `paused`, `suspended`, `unknown` | – | não | R, O, L, S | Só as máquinas neste estado. |
+| `--tag` `<tag>` | – | texto | – | não | R, O, L, S | Só as máquinas com esta etiqueta. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
@@ -9428,6 +9453,697 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
 
 ```bash
 setupvibe server proxmox metrics forecast
+```
+
+### `proxmox node guests`
+
+Reúne as ações sobre todas as máquinas de um nó: `start`, `stop` e `migrate`.
+
+```bash
+setupvibe server proxmox node guests <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node guests start pve1 --dry-run
+```
+
+### `proxmox node guests start`
+
+Ligue as máquinas de um nó (por padrão só as com início automático; use `--force` para todas).
+
+```bash
+setupvibe server proxmox node guests start <node> [--connection <name>] [--force] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--force` | – | flag | `false` | não | R, O, L, S | Liga também máquinas sem início automático. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `600` | não | R, O, L, S | Segundos de espera pela tarefa. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node guests start pve1 --dry-run
+```
+
+### `proxmox node guests stop`
+
+Desligue todas as máquinas de um nó, com o nome do nó digitado.
+
+```bash
+setupvibe server proxmox node guests stop <node> [--connection <name>] [--force] [--timeout <seconds>] [--confirm-name <node>] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--force` | – | flag | `false` | não | R, O, L, S | Força a parada das máquinas que não desligarem no prazo. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `600` | não | R, O, L, S | Segundos de espera pela tarefa. |
+| `--confirm-name` `<node>` | – | texto | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Nome exato do nó para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node guests stop pve2 --dry-run
+```
+
+### `proxmox node guests migrate`
+
+Migre todas as máquinas de um nó para outro, com o nome do nó digitado.
+
+```bash
+setupvibe server proxmox node guests migrate <node> --target <node> [--connection <name>] [--max-workers <count>] [--with-local-disks] [--timeout <seconds>] [--confirm-name <node>] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node` | – | texto | – | sim | R, O, L, S | Nome do nó de origem. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--target` `<node>` | – | texto | – | sim | R, O, L, S | Nome do nó de destino. |
+| `--max-workers` `<count>` | – | inteiro de 1 a 8 | – | não | R, O, L, S | Máximo de migrações simultâneas. |
+| `--with-local-disks` | – | flag | `false` | não | R, O, L, S | Permite migrar máquinas com discos locais. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `600` | não | R, O, L, S | Segundos de espera pela tarefa. |
+| `--confirm-name` `<node>` | – | texto | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Nome exato do nó de origem para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox node guests migrate pve1 --target pve2 --dry-run
+```
+
+### `proxmox pool`
+
+Reúne o gerenciamento de pools de recursos: `list`, `show`, `create`, `set`, `add`, `drop` e `remove`.
+
+```bash
+setupvibe server proxmox pool <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox pool list
+```
+
+### `proxmox pool list`
+
+Liste os pools de recursos com comentário e contagens de membros.
+
+```bash
+setupvibe server proxmox pool list [--connection <name>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox pool list
+```
+
+### `proxmox pool show`
+
+Mostre membros e uso somado de CPU, memória e disco de um pool.
+
+```bash
+setupvibe server proxmox pool show <pool> [--connection <name>] [--json]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox pool show producao
+```
+
+### `proxmox pool create`
+
+Crie um pool de recursos no Proxmox.
+
+```bash
+setupvibe server proxmox pool create <pool> [--connection <name>] [--comment <text>] [--yes] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do novo pool. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--comment` `<text>` | – | texto | – | não | R, O, L, S | Comentário do pool. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox pool create producao --comment "Clientes" --dry-run
+```
+
+### `proxmox pool set`
+
+Edite o comentário de um pool de recursos.
+
+```bash
+setupvibe server proxmox pool set <pool> --comment <text> [--connection <name>] [--yes] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--comment` `<text>` | – | texto | – | sim | R, O, L, S | Novo comentário do pool. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox pool set producao --comment "Clientes ativos" --dry-run
+```
+
+### `proxmox pool add`
+
+Adicione VMs, containers ou armazenamentos a um pool.
+
+```bash
+setupvibe server proxmox pool add <pool> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--move] [--yes] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool de destino. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | VMID a adicionar. |
+| `--storage` `<storage>` | – | texto (repetível) | – | não | R, O, L, S | Armazenamento a adicionar. |
+| `--move` | – | flag | `false` | não | R, O, L, S | Move guests que já estão em outro pool. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox pool add producao --vmid 100 --dry-run
+```
+
+### `proxmox pool drop`
+
+Tire VMs, containers ou armazenamentos de um pool.
+
+```bash
+setupvibe server proxmox pool drop <pool> [--connection <name>] [--vmid <vmid>] [--storage <storage>] [--yes] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | VMID a tirar. |
+| `--storage` `<storage>` | – | texto (repetível) | – | não | R, O, L, S | Armazenamento a tirar. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox pool drop producao --vmid 100 --dry-run
+```
+
+### `proxmox pool remove`
+
+Remova um pool vazio, com o nome digitado.
+
+```bash
+setupvibe server proxmox pool remove <pool> [--connection <name>] [--confirm-name <pool>] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pool` | – | texto | – | sim | R, O, L, S | Nome do pool vazio. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--confirm-name` `<pool>` | – | texto | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Nome exato do pool para confirmar. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox pool remove vazio --dry-run
+```
+
+### `proxmox tag`
+
+Reúne leitura e edição de etiquetas de máquinas: `list`, `show`, `add` e `remove`.
+
+```bash
+setupvibe server proxmox tag <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox tag list
+```
+
+### `proxmox tag list`
+
+Liste etiquetas em uso, cores e regras do datacenter.
+
+```bash
+setupvibe server proxmox tag list [--connection <name>] [--json]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox tag list
+```
+
+### `proxmox tag show`
+
+Liste as máquinas que carregam uma etiqueta.
+
+```bash
+setupvibe server proxmox tag show <tag> [--connection <name>] [--json]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | texto | – | sim | R, O, L, S | Nome da etiqueta. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox tag show web
+```
+
+### `proxmox tag add`
+
+Adicione uma etiqueta às máquinas de uma seleção.
+
+```bash
+setupvibe server proxmox tag add <tag> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--yes] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | texto | – | sim | R, O, L, S | Etiqueta a adicionar. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste pool. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; VMID inexistente é recusado. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox tag add web --vmid 100 --dry-run
+```
+
+### `proxmox tag remove`
+
+Remova uma etiqueta das máquinas de uma seleção.
+
+```bash
+setupvibe server proxmox tag remove <tag> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--yes] [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tag` | – | texto | – | sim | R, O, L, S | Etiqueta a remover. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste pool. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; VMID inexistente é recusado. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox tag remove web --vmid 100 --dry-run
+```
+
+### `proxmox bulk`
+
+Reúne o planejamento e as ações de energia em grupo: `plan`, `start`, `shutdown`, `stop`, `reboot` e `suspend`.
+
+```bash
+setupvibe server proxmox bulk <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox bulk plan start --tag web
+```
+
+### `proxmox bulk plan`
+
+Simule uma ação em grupo e veja alvos e máquinas excluídas sem alterar nada.
+
+```bash
+setupvibe server proxmox bulk plan <action> [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--json]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `action` | – | `start`, `shutdown`, `stop`, `reboot`, `suspend` | – | sim | R, O, L, S | Ação a simular. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste pool. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; VMID inexistente é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Limite de simultâneos. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox bulk plan start --tag web
+```
+
+### `proxmox bulk start`
+
+Execute `start` em grupo sobre uma seleção de máquinas.
+
+```bash
+setupvibe server proxmox bulk start [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste pool. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; VMID inexistente é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Para novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera por tarefa. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Executa sem pedir confirmação. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox bulk start --tag web --dry-run
+```
+
+### `proxmox bulk shutdown`
+
+Execute `shutdown` em grupo sobre uma seleção de máquinas.
+
+```bash
+setupvibe server proxmox bulk shutdown [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste pool. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; VMID inexistente é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Para novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera por tarefa. |
+| `--confirm-count` `<count>` | – | inteiro positivo | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Quantidade exata de alvos do plano. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox bulk shutdown --tag web --dry-run
+```
+
+### `proxmox bulk stop`
+
+Execute `stop` em grupo sobre uma seleção de máquinas.
+
+```bash
+setupvibe server proxmox bulk stop [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste pool. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; VMID inexistente é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Para novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera por tarefa. |
+| `--confirm-count` `<count>` | – | inteiro positivo | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Quantidade exata de alvos do plano. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox bulk stop --tag web --dry-run
+```
+
+### `proxmox bulk reboot`
+
+Execute `reboot` em grupo sobre uma seleção de máquinas.
+
+```bash
+setupvibe server proxmox bulk reboot [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste pool. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; VMID inexistente é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Para novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera por tarefa. |
+| `--confirm-count` `<count>` | – | inteiro positivo | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Quantidade exata de alvos do plano. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox bulk reboot --tag web --dry-run
+```
+
+### `proxmox bulk suspend`
+
+Execute `suspend` em grupo sobre uma seleção de máquinas.
+
+```bash
+setupvibe server proxmox bulk suspend [--connection <name>] [--tag <tag>] [--pool <pool>] [--node <node>] [--type vm|lxc] [--vmid <vmid>] [--parallel <count>] [--stop-on-error] [--timeout <seconds>] [--confirm-count <count>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--connection` `<name>` | `-c` | texto | – | não | R, O, L, S | Conexão usada. Dispensável quando só há uma cadastrada. |
+| `--tag` `<tag>` | – | texto (repetível) | – | não | R, O, L, S | Seleciona máquinas com esta etiqueta; repita para exigir todas. |
+| `--pool` `<pool>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste pool. |
+| `--node` `<node>` | – | texto | – | não | R, O, L, S | Seleciona máquinas deste nó. |
+| `--type` `<type>` | – | `vm`, `lxc` | – | não | R, O, L, S | Só VMs ou só containers. |
+| `--vmid` `<vmid>` | – | inteiro de 100 para cima (repetível) | – | não | R, O, L, S | Seleciona esta máquina; VMID inexistente é recusado. |
+| `--parallel` `<count>` | – | inteiro de 1 a 8 | `2` | não | R, O, L, S | Máximo de tarefas simultâneas. |
+| `--stop-on-error` | – | flag | `false` | não | R, O, L, S | Para novas máquinas após a primeira falha. |
+| `--timeout` `<seconds>` | – | inteiro positivo | `180` | não | R, O, L, S | Segundos de espera por tarefa. |
+| `--confirm-count` `<count>` | – | inteiro positivo | – | não (obrigatório sem `--dry-run`) | R, O, L, S | Quantidade exata de alvos do plano. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano sem enviar escrita. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server proxmox bulk suspend --tag web --dry-run
 ```
 
 ### `ansible`

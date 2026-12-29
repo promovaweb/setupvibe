@@ -2820,6 +2820,22 @@ pveum role modify SetupVibe --append 1 --privs "Sys.Audit VM.Audit Datastore.Aud
 
 **Exit code.** `7`.
 
+## Pools, etiquetas e ações em grupo do Proxmox recusadas
+
+**Sintoma.** `proxmox pool remove` recusa com a lista de membros; `proxmox bulk` recusa com `Selection changed` ou código `409` (`plan_mismatch`) na API; `proxmox node guests start` não liga todas as máquinas; ou `proxmox bulk start` deixa máquinas pausadas de fora.
+
+**Causa.** Um pool só pode ser removido quando está vazio. Nas ações em grupo (`bulk`) e na edição de etiquetas (`tag`), a API, a web e a TUI agem só sobre as máquinas do plano, e a API recusa quando a lista mudou. A CLI refaz a seleção na execução e, em `bulk`, recusa quando a quantidade é diferente da digitada em `--confirm-count`. Em `proxmox node guests start`, o Proxmox liga apenas máquinas com início automático (`onboot`), a menos que `--force` seja passado. Máquinas pausadas (`paused`) não entram em `start` (use `proxmox guest resume`), e qualquer `--vmid` inexistente é recusado antes de enviar.
+
+**Comando.**
+
+```bash
+{{bin}} proxmox pool drop producao --vmid 100 --yes
+{{bin}} proxmox bulk plan shutdown --pool producao
+{{bin}} proxmox node guests start pve1 --force --dry-run
+```
+
+**Exit code.** `2` para confirmação ou seleção divergente, `6` para pool ou VMID inexistente e `7` quando falta `Pool.Audit`, `Pool.Allocate`, `VM.Config.Options`, `VM.PowerMgmt` ou `VM.Migrate`.
+
 ## Ansible que não está instalado
 
 **Sintoma.** `Ansible is not installed: the program ... was not found`.
