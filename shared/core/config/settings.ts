@@ -47,8 +47,8 @@ export function wslTabs(): string[] {
 
 /** Values of `tui.initialTab` in an edition: the WSL edition accepts only its tabs; the others keep the whole list. */
 export function initialTabValues(id: EditionId = currentEditionId()): string[] {
-  // proxmox, docker and service: the Proxmox (spec 0090), Docker (spec 0034) and Service (spec 0033) modules of Remote, Server, Linux and Omarchy. ansible (spec 0109): every edition but Windows.
-  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS, "proxmox", "ansible", "docker", "service"];
+  // proxmox, docker and service: the Proxmox (spec 0090), Docker (spec 0034) and Service (spec 0033) modules of Remote, Server, Linux and Omarchy. ansible (spec 0109): every edition but Windows. machines (spec 0118): the editions with Docker.
+  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS, "proxmox", "ansible", "machines", "docker", "service"];
 }
 
 /** Schema of the keys the skeleton recognizes. */
@@ -71,7 +71,7 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     type: "enum",
     default: "overview",
     get values() { return initialTabValues(); },
-    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy, proxmox and docker on Remote, Server, Linux and Omarchy, ansible on every edition but Windows; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about, wsl and ansible.",
+    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy, proxmox, machines and docker on Remote, Server, Linux and Omarchy, ansible on every edition but Windows; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about, wsl and ansible.",
   },
   {
     key: "tui.language",
