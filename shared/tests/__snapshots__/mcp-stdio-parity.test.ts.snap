@@ -71,6 +71,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "tailscale_manage",
     },
     {
+      "description": "Reads the Docker Swarm resources: nodes with quorum, one node with labels and tasks, how a machine joins (the address, the steps and the command that shows the token in a terminal, never the token), one network or volume with who uses it, the secrets (never a value) and the configs (the content only with content: true). Each resource is the answer of its docker command.",
+      "name": "docker_swarm",
+    },
+    {
+      "description": "Changes the Docker Swarm resources an agent may change: creates a network, a volume or a config, adds or removes a node label and brings a node back to active. Returns the plan by default; the change needs dry_run: false and confirm: true. Draining, pausing, promoting, demoting and removing a node, rotating a join token and every secret are refused with the reason: a person does them in the CLI, in the TUI or in the web interface.",
+      "name": "docker_swarm_action",
+    },
+    {
       "description": "Detected system, version, architecture, WSL, headless and public IP flags, and the machine variant.",
       "name": "system",
     },

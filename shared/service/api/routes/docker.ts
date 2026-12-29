@@ -13,6 +13,15 @@
  * exported for the MCP tools of spec 0032 and, through `DockerReadRuntime`,
  * for the `docker` commands of spec 0034, which add the short ID, the
  * replicas of each service and the containers that use each image.
+ *
+ * The Swarm resources of spec 0114 (FR-008) read nodes, joining, networks,
+ * volumes, secrets and configs through the same functions as the commands.
+ * Outside a Swarm manager they answer 200 with `available: false`, the reason
+ * and the managers; an Engine that fails or does not answer is 502
+ * `docker_error` with `details.cause` (`engine_error` or `timeout`). The
+ * value of a secret and the content of a config go only through POST
+ * `/docker/secrets` and `/docker/configs`, from a signed-in session, to the
+ * stdin of the registered command: they are not stored, logged or answered.
  */
 import { z } from "zod";
 import { lastEnvelope } from "../../../core/cli/envelope.ts";
@@ -25,6 +34,10 @@ import { clampTail, DockerLogsError, MAX_LOG_TAIL, openDockerLogStream, readDock
 import { DockerStackError, getStackDetail, listStacks, readStackSourceFile, validateStackName, validateStackYamlSize } from "../../../docker/stacks.ts";
 import { findStackCandidates } from "../../../docker/stack-sources.ts";
 import { buildStackGraph } from "../../../docker/stack-graph.ts";
+import { manifest } from "../../../core/app/manifest.ts";
+import { DockerSwarmError, getNodeDetail, getSwarmJoinInfo, listNodes } from "../../../docker/nodes.ts";
+import { getConfigDetail, getNetworkDetail, getSecretDetail, getVolumeDetail, listConfigs, listSecrets, MAX_SWARM_OBJECT_BYTES, validateLabelsRecord, validateSwarmObjectName } from "../../../docker/swarm-objects.ts";
+import { Answer, type ApiInput } from "../runtime.ts";
 
 /** What the reads need from the runtime: the API passes its own, the docker commands a local one. */
 export type DockerReadRuntime = Pick<ApiRuntime, "db" | "docker" | "dockerEnabled">;
@@ -314,6 +327,132 @@ const stackFilePutBody = z.object({
   dryRun: z.boolean().optional().describe("When true, validate with docker stack config without saving."),
 });
 
+/** Swarm errors that are a wrong request (spec 0114, AC-021). */
+const SWARM_USAGE = new Set(["invalid_value", "invalid_label", "ambiguous_ref", "payload_too_large", "payload_empty"]);
+
+/**
+ * Turns a failure of a Swarm read into the answer of the API. Outside a Swarm
+ * manager the read is not an error: it answers `available: false`.
+ */
+function swarmRead(error: unknown): Record<string, unknown> {
+  if (error instanceof DockerSwarmError) {
+    if (error.code === "swarm_worker" || error.code === "swarm_inactive") {
+      return { available: false, swarm_state: (error.details?.swarm_state as string | undefined) ?? (error.code === "swarm_worker" ? "worker" : "inactive"), reason: error.message, managers: (error.details?.managers as string[] | undefined) ?? [] };
+    }
+    if (error.code === "not_found") throw apiError("not_found", error.message);
+    if (SWARM_USAGE.has(error.code)) throw apiError("usage", error.message);
+    throw new ApiError("docker_error", error.message, { cause: "engine_error" }, {}, 502);
+  }
+  if (error instanceof DockerUnavailable || (error as { name?: string })?.name === "DockerUnavailable") {
+    const message = (error as Error).message;
+    // The socket answered and then did not, or answered something else: the Engine failed, not the access.
+    if (/did not answer|invalid answer|answered \d+/.test(message)) throw new ApiError("docker_error", message, { cause: /did not answer/.test(message) ? "timeout" : "engine_error" }, {}, 502);
+    const cause = /\b(ENOENT|EACCES)\b/.exec(message)?.[1] ?? (/(No such file|not found|FailedToOpenSocket)/i.test(message) ? "ENOENT" : "unavailable");
+    throw apiError("docker_unavailable", "Docker is not reachable through its socket.", { cause });
+  }
+  throw error;
+}
+
+/** Runs one Swarm read with the access checked first (spec 0114, FR-008). */
+async function withSwarm(runtime: DockerReadRuntime, read: (client: ReturnType<DockerReadRuntime["docker"]>) => Promise<unknown>): Promise<unknown> {
+  if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+  try {
+    return await read(runtime.docker());
+  } catch (error) {
+    return swarmRead(error);
+  }
+}
+
+/** Nodes of the Swarm with quorum (`docker nodes --json`). */
+export const dockerSwarmNodes = (runtime: ApiRuntime) => withSwarm(runtime, (client) => listNodes(client, manifest.bin, runtime.edition));
+/** One node with labels, quorum and active tasks (`docker node show --json`). */
+export const dockerSwarmNode = (runtime: ApiRuntime, ref: string) => withSwarm(runtime, (client) => getNodeDetail(client, ref, manifest.bin, runtime.edition));
+/** How a machine joins the Swarm, never the token (`docker swarm join --json`). */
+export function dockerSwarmJoin(runtime: ApiRuntime, role: string) {
+  if (role !== "worker" && role !== "manager") throw apiError("usage", "The role is worker or manager.", { field: "role" });
+  return withSwarm(runtime, (client) => getSwarmJoinInfo(client, role, manifest.bin, runtime.edition));
+}
+/** One network with subnets, containers and services (`docker network show --json`). */
+export const dockerNetworkDetail = (runtime: ApiRuntime, ref: string) => withSwarm(runtime, (client) => getNetworkDetail(client, ref));
+/** One volume with the measured size and its containers (`docker volume show --json`). */
+export const dockerVolumeDetail = (runtime: ApiRuntime, name: string) => withSwarm(runtime, (client) => getVolumeDetail(client, name, runtime.db()));
+/** Secrets of the Swarm, never a value (`docker secrets --json`). */
+export const dockerSwarmSecrets = (runtime: ApiRuntime) => withSwarm(runtime, (client) => listSecrets(client, manifest.bin, runtime.edition));
+/** One secret and the services that use it (`docker secret show --json`). */
+export const dockerSwarmSecret = (runtime: ApiRuntime, ref: string) => withSwarm(runtime, (client) => getSecretDetail(client, ref));
+/** Configs of the Swarm (`docker configs --json`). */
+export const dockerSwarmConfigs = (runtime: ApiRuntime) => withSwarm(runtime, (client) => listConfigs(client, manifest.bin, runtime.edition));
+/** One config, with its content unless `content` is false (`docker config show --json`). */
+export const dockerSwarmConfig = (runtime: ApiRuntime, ref: string, content: boolean) => withSwarm(runtime, (client) => getConfigDetail(client, ref, { includeContent: content }));
+
+const swarmLabels = z.record(z.string(), z.string()).optional().describe("Labels as key and value.");
+const secretBody = z.object({
+  name: z.string().describe("Secret name: 1 to 64 letters, digits, _, . or -."),
+  value: z.string().describe("Value of the secret (1 byte to 500 KiB). It goes to the stdin of the command and is never stored, logged or answered."),
+  labels: swarmLabels,
+  dry_run: z.boolean().optional().describe("When true, check and answer the plan without creating."),
+}).strict();
+const configBody = z.object({
+  name: z.string().describe("Config name: 1 to 64 letters, digits, _, . or -."),
+  content: z.string().describe("Content of the config (1 byte to 500 KiB). It goes to the stdin of the command and is never stored or logged."),
+  labels: swarmLabels,
+  dry_run: z.boolean().optional().describe("When true, check and answer the plan without creating."),
+}).strict();
+
+/**
+ * Creates a secret or a config through the registered command, with the value
+ * on its stdin (spec 0114, AC-020 and NFR-003). Only a signed-in session; no
+ * refusal repeats the value.
+ */
+async function createSwarmObject(kind: "secret" | "config", { ctx, runtime }: ApiInput) {
+  if ((ctx.principal as { kind?: string } | undefined)?.kind !== "session") {
+    throw new ApiError("session_required", `The ${kind === "secret" ? "value of a secret" : "content of a config"} is accepted only from a signed-in session, not with the API key.`, undefined, {}, 401);
+  }
+  if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+  const field = kind === "secret" ? "value" : "content";
+  const parsed = (kind === "secret" ? secretBody : configBody).safeParse(await readJson(ctx.request));
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const where = issue?.code === "unrecognized_keys" ? String(issue.keys?.[0] ?? "body") : String(issue?.path[0] ?? "body");
+    throw apiError("usage", issue?.code === "unrecognized_keys" ? `The body does not take ${where}.` : `Invalid request body: ${where}.`, { field: where });
+  }
+  const body = parsed.data as { name: string; labels?: Record<string, string>; dry_run?: boolean } & Record<string, unknown>;
+  const payload = String(body[field]);
+  try {
+    validateSwarmObjectName(body.name, kind);
+    validateLabelsRecord(body.labels ?? {});
+  } catch (error) {
+    throw apiError("usage", (error as Error).message, { field: error instanceof DockerSwarmError && error.code === "invalid_label" ? "labels" : "name" });
+  }
+  const size = Buffer.byteLength(payload, "utf8");
+  if (size < 1) throw apiError("usage", `The ${field} is empty.`, { field });
+  if (size > MAX_SWARM_OBJECT_BYTES) throw apiError("usage", `The ${field} has ${size} bytes, more than the 500 KiB (${MAX_SWARM_OBJECT_BYTES} bytes) of a Docker Swarm ${kind}.`, { field, size_bytes: size, max_bytes: MAX_SWARM_OBJECT_BYTES });
+  const argv = [
+    runtime.edition, "docker", kind, "create", body.name,
+    // "-" alone reads as an option to the parser: the stdin goes as --file=-.
+    "--file=-",
+    ...Object.entries(body.labels ?? {}).flatMap(([key, value]) => ["--label", `${key}=${value}`]),
+    "--yes",
+    ...(body.dry_run ? ["--dry-run"] : []),
+    "--json",
+  ];
+  const result = await runtime.executor(argv, () => {}, payload).done;
+  const envelope = lastEnvelope(result.stdout);
+  if (result.exitCode === 0 && envelope?.ok) return new Answer(body.dry_run ? 200 : 201, envelope.data);
+  const errObj = (envelope?.error && typeof envelope.error === "object" ? envelope.error : undefined) as { message?: string; code?: string; details?: Record<string, unknown> } | undefined;
+  const message = (errObj?.message ?? `docker ${kind} create failed with exit ${result.exitCode}.`).split(payload).join("[value]");
+  const code = typeof errObj?.details?.code === "string" ? errObj.details.code : undefined;
+  if (code === "already_exists") throw new ApiError("already_exists", message, undefined, {}, 409);
+  if (code === "swarm_worker" || code === "swarm_inactive") throw new ApiError(code, message, undefined, {}, 409);
+  if (code && SWARM_USAGE.has(code)) throw apiError("usage", message);
+  if (result.exitCode === 7) throw apiError("docker_disabled", message);
+  throw new ApiError("cli_error", message, code ? { code } : undefined, {}, 502);
+}
+
+const swarmRead200 = z.record(z.string(), z.unknown());
+const swarmErrors = [400, 403, 404, 502, 503];
+const swarmCreateErrors = [400, 401, 403, 409, 502];
+
 const stackErrors = [400, 403, 404, 409, 502, 503];
 const stackSaveErrors = [400, 403, 404, 409, 422, 502, 503];
 
@@ -437,6 +576,26 @@ export const dockerRoutes: ApiRoute[] = [
       throw new ApiError("cli_error", message, errObj?.details, {}, 502);
     },
   },
+  { method: "GET", path: "/api/v1/docker/nodes", summary: "Swarm nodes with role, availability, state, labels and the quorum of the managers.", tag: "docker", data: swarmRead200, errors: swarmErrors, handler: ({ runtime }) => dockerSwarmNodes(runtime) },
+  { method: "GET", path: "/api/v1/docker/nodes/:id", summary: "One Swarm node by hostname, full id or unique short id, with labels, quorum and active tasks.", tag: "docker", data: swarmRead200, errors: swarmErrors, handler: ({ runtime, params }) => dockerSwarmNode(runtime, params.id ?? "") },
+  { method: "GET", path: "/api/v1/docker/swarm/join/:role", summary: "How a new worker or manager joins the Swarm, with the command that shows the token in a terminal; never the token.", tag: "docker", data: swarmRead200, errors: swarmErrors, handler: ({ runtime, params }) => dockerSwarmJoin(runtime, params.role ?? "") },
+  { method: "GET", path: "/api/v1/docker/networks/:id", summary: "One Docker network with subnets, labels, containers and the services that use it.", tag: "docker", data: swarmRead200, errors: swarmErrors, handler: ({ runtime, params }) => dockerNetworkDetail(runtime, params.id ?? "") },
+  { method: "GET", path: "/api/v1/docker/volumes/:name", summary: "One Docker volume with the measured size and the containers that use it.", tag: "docker", data: swarmRead200, errors: swarmErrors, handler: ({ runtime, params }) => dockerVolumeDetail(runtime, params.name ?? "") },
+  { method: "GET", path: "/api/v1/docker/secrets", summary: "Swarm secrets with labels and the count of services that use each one; never a value.", tag: "docker", data: swarmRead200, errors: swarmErrors, handler: ({ runtime }) => dockerSwarmSecrets(runtime) },
+  { method: "GET", path: "/api/v1/docker/secrets/:id", summary: "One Swarm secret with the services that use it and where; never the value.", tag: "docker", data: swarmRead200, errors: swarmErrors, handler: ({ runtime, params }) => dockerSwarmSecret(runtime, params.id ?? "") },
+  { method: "GET", path: "/api/v1/docker/configs", summary: "Swarm configs with labels, size and the count of services that use each one.", tag: "docker", data: swarmRead200, errors: swarmErrors, handler: ({ runtime }) => dockerSwarmConfigs(runtime) },
+  {
+    method: "GET",
+    path: "/api/v1/docker/configs/:id",
+    summary: "One Swarm config with the services that use it and its content, with the warning that it may be sensitive.",
+    tag: "docker",
+    query: z.object({ content: z.enum(["true", "false", "1", "0"]).optional().describe("Include the content; true by default.") }),
+    data: swarmRead200,
+    errors: swarmErrors,
+    handler: ({ runtime, params, query }) => dockerSwarmConfig(runtime, params.id ?? "", !(query.content === "false" || query.content === "0")),
+  },
+  { method: "POST", path: "/api/v1/docker/secrets", summary: "Create a Swarm secret from a signed-in session; the value goes to the stdin of `docker secret create` and nowhere else.", tag: "docker", body: secretBody, success: 201, data: swarmRead200, errors: swarmCreateErrors, handler: (input) => createSwarmObject("secret", input) },
+  { method: "POST", path: "/api/v1/docker/configs", summary: "Create a Swarm config from a signed-in session; the content goes to the stdin of `docker config create` and is not stored.", tag: "docker", body: configBody, success: 201, data: swarmRead200, errors: swarmCreateErrors, handler: (input) => createSwarmObject("config", input) },
   {
     method: "GET",
     path: "/api/v1/docker/logs",

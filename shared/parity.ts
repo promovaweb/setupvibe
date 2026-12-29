@@ -168,6 +168,58 @@ interface GroupSurface {
   mcpReason?: string;
 }
 
+/** Where a command of the Swarm resources is outside the CLI (spec 0114, FR-008, FR-009, DEC-009). */
+interface SwarmSurface {
+  /** Words after `docker`. */
+  command: string;
+  /** Key of the TUI, in the tab of the resource (DEC-009). */
+  key: string;
+  label: string;
+  /** Route of the API, or `operation` for the ones of the catalog. */
+  web: string;
+  /** `<tool> <resource> [action]`. */
+  mcp?: string;
+  /** Why the MCP does not have it (DEC-007). */
+  mcpReason?: string;
+}
+
+const DOCKER_READ = "GET /api/v1/docker";
+/** Why the MCP leaves a change of the cluster to a person (spec 0114, DEC-007). */
+const SWARM_PERSON = "It changes where the services run or who manages the Swarm, and an agent cannot undo it safely: a person does it in the CLI, in the TUI or in the web interface.";
+const SWARM_SECRET_PERSON = "A secret is a value an agent must not hold: a person creates or removes it in the CLI, in the TUI or in the web interface.";
+
+/**
+ * Every command of the Swarm resources of spec 0114 and its place in the TUI,
+ * the web and the MCP. The rows of the parity table and `swarmSurfaces` come
+ * from here.
+ */
+export const SWARM_SURFACES: readonly SwarmSurface[] = Object.freeze([
+  { command: "nodes", key: "tab", label: "swarm nodes", web: `${DOCKER_READ}/nodes`, mcp: "docker_swarm nodes" },
+  { command: "node show", key: "enter", label: "swarm node detail", web: `${DOCKER_READ}/nodes/:id`, mcp: "docker_swarm node" },
+  { command: "node availability", key: "a", label: "node availability", web: "operation", mcp: "docker_swarm_action node availability active" },
+  { command: "node promote", key: "p", label: "promote node", web: "operation", mcpReason: SWARM_PERSON },
+  { command: "node demote", key: "D", label: "demote node", web: "operation", mcpReason: SWARM_PERSON },
+  { command: "node label add", key: "L", label: "add node label", web: "operation", mcp: "docker_swarm_action node label_add" },
+  { command: "node label remove", key: "L", label: "remove node label", web: "operation", mcp: "docker_swarm_action node label_remove" },
+  { command: "node remove", key: "x", label: "remove node", web: "operation", mcpReason: SWARM_PERSON },
+  { command: "swarm join", key: "J", label: "join a node", web: `${DOCKER_READ}/swarm/join/:role`, mcp: "docker_swarm join" },
+  { command: "swarm rotate", key: "r", label: "rotate join token", web: "operation", mcpReason: "A new token cuts every pending join of that role: a person rotates it in the CLI, in the TUI or in the web interface." },
+  { command: "network show", key: "enter", label: "network detail", web: `${DOCKER_READ}/networks/:id`, mcp: "docker_swarm network" },
+  { command: "network create", key: "n", label: "create network", web: "operation", mcp: "docker_swarm_action network create" },
+  { command: "volume show", key: "enter", label: "volume detail", web: `${DOCKER_READ}/volumes/:name`, mcp: "docker_swarm volume" },
+  { command: "volume create", key: "n", label: "create volume", web: "operation", mcp: "docker_swarm_action volume create" },
+  { command: "secrets", key: "tab", label: "swarm secrets", web: `${DOCKER_READ}/secrets`, mcp: "docker_swarm secrets" },
+  { command: "secret show", key: "enter", label: "secret detail", web: `${DOCKER_READ}/secrets/:id`, mcp: "docker_swarm secret" },
+  { command: "secret create", key: "n", label: "create secret", web: "POST /api/v1/docker/secrets", mcpReason: SWARM_SECRET_PERSON },
+  { command: "secret remove", key: "x", label: "remove secret", web: "operation", mcpReason: SWARM_SECRET_PERSON },
+  { command: "configs", key: "tab", label: "swarm configs", web: `${DOCKER_READ}/configs`, mcp: "docker_swarm configs" },
+  { command: "config show", key: "enter", label: "config detail", web: `${DOCKER_READ}/configs/:id`, mcp: "docker_swarm config" },
+  { command: "config create", key: "n", label: "create config", web: "POST /api/v1/docker/configs", mcp: "docker_swarm_action config create" },
+  { command: "config remove", key: "x", label: "remove config", web: "operation", mcpReason: "A service may still need the config after it is gone: a person removes it in the CLI, in the TUI or in the web interface." },
+]);
+/** Swarm commands that take `--yes` when the web runs them; `node remove` has no prompt, only `--confirm-name`. */
+const SWARM_NO_YES: readonly string[] = Object.freeze(["node remove"]);
+
 const PROXMOX_READ = "GET /api/v1/proxmox/:connection";
 /** Why the MCP has no action that turns several machines off or touches a whole node (spec 0108, DEC-004). */
 const GROUP_PERSON = "An agent that takes several machines down at once cannot bring them back: a person does it in the CLI, in the TUI or in the web interface.";
@@ -359,6 +411,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("remove image", "x", ["docker", "image", "remove"], { required: ["--yes"] }),
       op("remove volume", "x", ["docker", "volume", "remove"], { required: ["--yes"] }),
       op("remove network", "x", ["docker", "network", "remove"], { required: ["--yes"] }),
+      // Spec 0114: nodes, joining, networks, volumes, secrets and configs of the Swarm. SWARM_SURFACES has the key of the TUI, the route or the operation and the tool of each one; the value of a secret and the content of a config go only by their routes.
+      ...SWARM_SURFACES.filter((s) => s.web.startsWith("GET ")).map((s) => read(s.label, s.key, s.web)),
+      ...SWARM_SURFACES.filter((s) => s.web === "operation").map((s) => op(s.label, s.key, ["docker", ...s.command.split(" ")], SWARM_NO_YES.includes(s.command) ? {} : { required: ["--yes"] })),
+      ...SWARM_SURFACES.filter((s) => s.web.startsWith("POST ")).map((s): ParityAction => ({ label: s.label, key: s.key, command: ["docker", ...s.command.split(" ")], route: s.web, changes: true })),
       op("install Docker", undefined, ["install"]),
     ],
   },
@@ -669,6 +725,27 @@ export function groupSurfaces(edition: EditionId): Array<{ command: string; surf
       cli: { at: `proxmox ${command}` },
       tui: { at: `proxmox [${key}]` },
       web: { at: web === "operation" ? `operation proxmox ${command}` : web },
+      mcp: mcp ? { at: mcp } : { reason: mcpReason! },
+    },
+  }));
+}
+
+/** The TUI and the web modules of the Swarm resources come in the batches 3 and 4 of spec 0114. */
+const SWARM_LATER = "SPEC-0114";
+
+/**
+ * Where each command of the Swarm resources is in the four surfaces of an
+ * edition (spec 0114, AC-024 and NFR-005), with the reason of each absence in
+ * the MCP. Empty in the editions without Docker.
+ */
+export function swarmSurfaces(edition: EditionId): Array<{ command: string; surfaces: Record<"cli" | "tui" | "web" | "mcp", SurfacePlace> }> {
+  if (!PARITY_EDITIONS.includes(edition)) return [];
+  return SWARM_SURFACES.map(({ command, key, web, mcp, mcpReason }) => ({
+    command,
+    surfaces: {
+      cli: { at: `docker ${command}` },
+      tui: { at: `docker [${key}]`, owner: SWARM_LATER },
+      web: { at: web === "operation" ? `operation docker ${command}` : web, owner: SWARM_LATER },
       mcp: mcp ? { at: mcp } : { reason: mcpReason! },
     },
   }));

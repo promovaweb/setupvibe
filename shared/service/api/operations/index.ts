@@ -46,6 +46,10 @@
  * `invalid_argument` when the plan has no guest. The plan stays, until it
  * expires.
  *
+ * A run of `VERSION_TIED` (the Swarm changes of spec 0114) takes the version
+ * of the node or of the Swarm read in its plan, after a new plan found the
+ * same one; a change in between is refused with 409 `plan_mismatch`.
+ *
  * `runInService` is an operation of a route that gets a file in its body (spec
  * 0104): the service itself does the work, because no command can receive it,
  * in the same turn, with the same record, events, audit and cancellation.
@@ -63,7 +67,7 @@ import { actorOf } from "../actor.ts";
 import { auditOperation } from "../audit.ts";
 import { ApiError, apiError } from "../errors.ts";
 import { Answer, type ApiRoute, type ApiRuntime } from "../runtime.ts";
-import { plannedGuests, SELECTION_TIED, validateOperation, type ValidOperation } from "./catalog.ts";
+import { plannedGuests, plannedVersion, SELECTION_TIED, validateOperation, VERSION_TIED, type ValidOperation } from "./catalog.ts";
 import { isEnvelope, lastEnvelope, operationActor, parseLine, RunSlot } from "./runner.ts";
 import { operationSchema } from "./schema.ts";
 import { planSudo, SUDO_SECRET_MAX, SudoLimiter, sudoDeps } from "./sudo.ts";
@@ -303,13 +307,13 @@ export async function runInService(runtime: ApiRuntime, op: Pick<ValidOperation,
  * Starts a confirmed run; `secret` goes to the stdin of the command and
  * `sudoSecret` to its sudo channel, and nowhere else.
  */
-function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planId: string | null, secret?: string, sudoSecret?: string, notices: string[] = [], expect?: string, guests?: readonly number[]) {
+function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planId: string | null, secret?: string, sudoSecret?: string, notices: string[] = [], expect?: string, guests?: readonly number[], pinned?: readonly string[]) {
   const concurrent = CONCURRENT_OPERATIONS.has(op.command.join(" "));
   if (!concurrent) requireFree(runtime);
   if (planId && !closePlan(runtime.db(), planId, "consumed")) throw apiError("plan_mismatch", "This plan was already used.", { field: "plan_id" });
   const { record, event, finish } = beginRun(runtime, op, who, planId);
   let cancelled = false;
-  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(false, expect, guests), (line) => {
+  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(false, expect, guests, pinned), (line) => {
     const parsed = parseLine(line);
     // Lines of the indented envelope are not events; an empty object is not one either.
     if (!parsed || isEnvelope(parsed) || !Object.keys(parsed).length) return;
@@ -351,6 +355,30 @@ async function tiedGuests(runtime: ApiRuntime, op: ValidOperation, who: SubmitCo
     throw apiError("plan_mismatch", `The selection changed since the plan: ${reason}. Plan the operation again.`, { field: "plan_id", planned: guests, ...(now ? { now } : {}) });
   }
   return guests;
+}
+
+/**
+ * The version option a run of `VERSION_TIED` takes: the one its plan read,
+ * after a new plan found the object at the same version (spec 0114, NFR-002).
+ * Undefined for another command.
+ *
+ * @throws ApiError plan_mismatch (a plan without the version, or the object changed); the plan is kept and nothing reaches the Engine
+ */
+async function tiedVersion(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planned: unknown): Promise<string[] | undefined> {
+  const option = VERSION_TIED[op.command.join(" ")];
+  if (!option) return undefined;
+  const version = plannedVersion(op.command, planned);
+  if (version === undefined) throw apiError("plan_mismatch", "This plan has no version of the object; plan the operation again.", { field: "plan_id" });
+  requireFree(runtime);
+  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(true), () => {}));
+  const end = await handle.done;
+  const envelope = lastEnvelope(end.stdout);
+  const now = end.exitCode === 0 && envelope?.ok === true ? plannedVersion(op.command, { data: envelope.data }) : undefined;
+  if (now !== version) {
+    const reason = now === undefined ? String((envelope?.error as { message?: unknown } | undefined)?.message ?? "the new plan failed") : `the plan read version ${version}, and now it is ${now}`;
+    throw apiError("plan_mismatch", `The object changed since the plan: ${reason}. Plan the operation again.`, { field: "plan_id", planned: version, ...(now === undefined ? {} : { now }) });
+  }
+  return [option, String(version)];
 }
 
 /**
@@ -422,7 +450,8 @@ export async function submitOperation(runtime: ApiRuntime, input: SubmitInput, w
     const notices: string[] = [];
     const sudoSecret = await resolveSudo(runtime, who, plan.plan, flags.sudoSecret, notices);
     const guests = await tiedGuests(runtime, op, who, plan.plan);
-    return runOperation(runtime, op, who, plan.id, flags.secret, sudoSecret, notices, planDigest(op, plan.plan), guests);
+    const pinned = await tiedVersion(runtime, op, who, plan.plan);
+    return runOperation(runtime, op, who, plan.id, flags.secret, sudoSecret, notices, planDigest(op, plan.plan), guests, pinned);
   } catch (error) {
     if (error instanceof ApiError) auditOperation(runtime.log, "operation_refused", { command, status: error.code, actor: who.actor, ip: who.ip, code: error.status });
     throw error;

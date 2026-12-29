@@ -1,6 +1,6 @@
 /**
  * MCP parity for all Docker tools (spec 0087, 0088, 0089, AC-014, AC-015):
- * verifies all 26 Docker tools exist and map 1:1 to registered commands,
+ * verifies all 28 Docker tools exist and map 1:1 to registered commands,
  * checks `docker_stack_candidates`, `docker_stack_adopt`, `docker_stack_release`,
  * `docker_stack_graph`, `docker_stack_save` with `base_sha256`, absence of
  * `docker_stack_export`, and CLI / API / MCP parity.
@@ -20,6 +20,7 @@ import { HOME_VARIABLE } from "../core/config/paths";
 import { buildServer } from "../core/mcp/server";
 import { registerSetupVibeTools } from "../mcp/tools";
 import { openServiceDb } from "../service/db";
+import { SWARM_SURFACES } from "../parity";
 
 const EXPECTED_DOCKER_TOOLS = [
   "docker_info",
@@ -48,6 +49,9 @@ const EXPECTED_DOCKER_TOOLS = [
   "docker_image_remove",
   "docker_volume_remove",
   "docker_network_remove",
+  // Spec 0114: the 22 commands of the Swarm resources are in two grouped tools (SWARM_SURFACES).
+  "docker_swarm",
+  "docker_swarm_action",
 ] as const;
 
 const EXPECTED_STACK_TOOLS = [
@@ -234,7 +238,9 @@ describe("Docker MCP parity", () => {
     expect(dockerTools).toEqual([...EXPECTED_DOCKER_TOOLS].sort());
 
     const commands = registeredDockerCommands();
-    const expectedFromCommands = commands.map((c) => c.replace(/\s+/g, "_")).sort();
+    // The Swarm resources of spec 0114 are grouped: each command has its place in docker_swarm or docker_swarm_action, or the reason, in SWARM_SURFACES.
+    const grouped = new Set(SWARM_SURFACES.map((s) => `docker ${s.command}`));
+    const expectedFromCommands = [...commands.filter((c) => !grouped.has(c)).map((c) => c.replace(/\s+/g, "_")), "docker_swarm", "docker_swarm_action"].sort();
     expect(dockerTools).toEqual(expectedFromCommands);
 
     const socket = join(dir, "docker.sock");

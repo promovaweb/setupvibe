@@ -233,7 +233,7 @@ const GROUP_REPEATABLE: Readonly<Record<string, readonly string[]>> = Object.fre
 });
 
 /** Options that take a text or a list of texts; the command reads one value per line. */
-const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "ansible lint fix": ["--rule"], "ansible template apply": ["--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"], ...GROUP_REPEATABLE });
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "ansible lint fix": ["--rule"], "ansible template apply": ["--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"], "docker network create": ["--label"], "docker volume create": ["--label"], ...GROUP_REPEATABLE });
 
 /**
  * Operations whose run acts on the guests its plan listed, and only on them
@@ -303,6 +303,34 @@ const FILE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   "proxmox image upload": "An operation does not take a file: send it in the body of POST /api/v1/proxmox/:connection/images/upload.",
   "proxmox snippet write": "An operation does not take the content of a snippet, because it may have a password and operations are stored: send it to PUT /api/v1/proxmox/:connection/snippets/content.",
 });
+
+/** The Swarm commands that take a value (spec 0114, NFR-003 and NFR-004): operations are stored, so each has a route of its own that takes the session. */
+const DOCKER_VALUE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+  "docker secret create": "An operation does not take the value of a secret, because operations are stored: send it to POST /api/v1/docker/secrets, which takes a session.",
+  "docker config create": "An operation does not take the content of a config, because operations are stored: send it to POST /api/v1/docker/configs, which takes a session.",
+});
+
+/**
+ * The Swarm changes tied to the version of the object read in the plan (spec
+ * 0114, NFR-002): the run takes that version in the option named here, and the
+ * service refuses it when the object changed since the plan. The request never
+ * sends the option itself.
+ */
+export const VERSION_TIED: Readonly<Record<string, string>> = Object.freeze({
+  "docker node availability": "--node-version",
+  "docker node promote": "--node-version",
+  "docker node demote": "--node-version",
+  "docker node label add": "--node-version",
+  "docker node label remove": "--node-version",
+  "docker swarm rotate": "--swarm-version",
+});
+
+/** The version a plan of `VERSION_TIED` read, or undefined for another command or a plan without it. */
+export function plannedVersion(command: readonly string[], plan: unknown): number | undefined {
+  if (!VERSION_TIED[command.join(" ")]) return undefined;
+  const version = (plan as { data?: { version?: unknown } } | null)?.data?.version;
+  return typeof version === "number" && Number.isInteger(version) && version >= 0 ? version : undefined;
+}
 
 /**
  * The commands of Ansible that take a value, a key or a phrase, or that show one
@@ -445,9 +473,10 @@ export interface ValidOperation {
   /**
    * argv after the binary, for the plan or the real run; `expect` ties the run
    * to the digest of the plan, and `guests` replaces the `--vmid` of the
-   * selection with the vmids of the plan (`SELECTION_TIED`).
+   * selection with the vmids of the plan (`SELECTION_TIED`), and `pinned`
+   * adds the version read in the plan (`VERSION_TIED`).
    */
-  argv(dryRun: boolean, expect?: string, guests?: readonly number[]): string[];
+  argv(dryRun: boolean, expect?: string, guests?: readonly number[], pinned?: readonly string[]): string[];
   /** Key that two equal requests share. */
   key: string;
 }
@@ -467,7 +496,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
   if (path.join(" ") === TOKEN_CREATE && commandShape(edition, path)) {
     throw apiError("invalid_argument", "An operation does not create a token, because operations are stored and its secret would be too: send it to POST /api/v1/proxmox/:connection/access/tokens, which answers the secret once.", { field: "command" });
   }
-  const fileRoute = FILE_ROUTES[path.join(" ")] ?? ANSIBLE_ROUTES[path.join(" ")];
+  const fileRoute = FILE_ROUTES[path.join(" ")] ?? ANSIBLE_ROUTES[path.join(" ")] ?? DOCKER_VALUE_ROUTES[path.join(" ")];
   if (fileRoute !== undefined && commandShape(edition, path)) throw apiError("invalid_argument", fileRoute, { field: "command" });
   if (FORBIDDEN_ROOTS.includes(path[0]!) || !webOperations(edition).some((a) => a.command!.join(" ") === path.join(" "))) {
     throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
@@ -498,6 +527,9 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     }
     if (path[0] === "ansible" && ANSIBLE_SECRET_OPTIONS.includes(option)) {
       throw apiError("invalid_argument", "An operation does not take a value, a key or a phrase, because operations are stored: each has a route of its own under /api/v1/ansible/projects.", { field: "options", option });
+    }
+    if (VERSION_TIED[key] === option) {
+      throw apiError("unknown_option", "The service sends the version read in the plan itself: plan the operation and run it with the plan_id.", { field: "options", option });
     }
     if (key.startsWith("proxmox storage ")) refuseStorageSecret(option, sent);
     if (key.startsWith("proxmox access ")) refuseAccessSecret(key, option, sent);
@@ -559,7 +591,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     command: path,
     args,
     options: sorted,
-    argv: (dryRun, expect, guests) => [edition, ...path, ...words, ...(guests === undefined ? optionArgs : pinned(guests)), ...(expect === undefined ? [] : ["--expect", expect]), ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
+    argv: (dryRun, expect, guests, version) => [edition, ...path, ...words, ...(guests === undefined ? optionArgs : pinned(guests)), ...(version ?? []), ...(expect === undefined ? [] : ["--expect", expect]), ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
     key: JSON.stringify({ command: path, args, options: sorted }),
   };
 }
