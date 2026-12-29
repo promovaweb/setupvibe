@@ -1649,21 +1649,21 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T029 [TEST] [TDD] [US-007] Escrever o teste RED de AC-029 (tui: credencial e esta máquina) em `shared/tests/tui-tailscale-network.test.ts`, com o marcador `SPECSFY: AC-029` e transporte e executor falsos — Refs: AC-029, US-007, FR-013, FR-003, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-tailscale-network.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T029 [TEST] [TDD] [US-007] Escrever o teste RED de AC-029 (tui: credencial e esta máquina) em `shared/tests/tui-tailscale-network.test.ts`, com o marcador `SPECSFY: AC-029` e transporte e executor falsos — Refs: AC-029, US-007, FR-013, FR-003, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-tailscale-network.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T030 [TEST] [TDD] [US-007] Escrever o teste RED de AC-030 (tui: rede e teclas) em `shared/tests/tui-tailscale-network.test.ts`, com o marcador `SPECSFY: AC-030` e transporte e executor falsos — Refs: AC-030, US-007, FR-013, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-tailscale-network.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T030 [TEST] [TDD] [US-007] Escrever o teste RED de AC-030 (tui: rede e teclas) em `shared/tests/tui-tailscale-network.test.ts`, com o marcador `SPECSFY: AC-030` e transporte e executor falsos — Refs: AC-030, US-007, FR-013, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-tailscale-network.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T031 [TEST] [TDD] [US-007] Escrever o teste RED de AC-031 (manuais nas quatro edições) em `shared/tests/tailscale-network-docs.test.ts`, com o marcador `SPECSFY: AC-031` e transporte e executor falsos — Refs: AC-031, US-007, FR-014, NFR-005 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1768,13 +1768,14 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Fase 2b — TUI
 
-- [ ] T042 [CODE] [US-007] Implementar as visões Credencial e Rede, o formulário com campo oculto, a ação de entrar em Esta máquina e as ações de máquina em `shared/tui/tailscale-network.ts`, a ligação em `shared/tui/tailscale.ts`, os textos em `shared/tui/i18n.ts` e os quadros em `shared/tests/tui-frames/tailscale-network-*.txt` — Refs: AC-015, AC-029, AC-030, US-004, US-007, FR-003, FR-006, FR-012, FR-013, FR-014, NFR-001, NFR-005 — Depends: T015, T029, T030
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-tailscale-network.test.ts`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T042 [CODE] [US-007] Implementar as visões Credencial e Rede, o formulário com campo oculto, a ação de entrar em Esta máquina e as ações de máquina em `shared/tui/tailscale-network.ts`, a ligação em `shared/tui/tailscale.ts`, os textos em `shared/tui/i18n.ts` e os quadros em `shared/tests/tui-frames/tailscale-network-*.txt` — Refs: AC-015, AC-029, AC-030, US-004, US-007, FR-003, FR-006, FR-012, FR-013, FR-014, NFR-001, NFR-005 — Depends: T015, T029, T030
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-tailscale-network.test.ts`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos temas e tamanhos de referência e registrar no relatório.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T042","refs":["AC-015","AC-029","AC-030","US-004","US-007","FR-003","FR-006","FR-012","FR-013","FR-014","NFR-001","NFR-005"],"files":["shared/tui/tailscale-network.ts","shared/tui/tailscale.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test --timeout 30000 shared/tests/tui-tailscale-network.test.ts","exit":0},{"run":"bun test --timeout 30000 shared/tests/tui-tailscale-manage.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 #### Fase 3 — Documentação e regressão
 
