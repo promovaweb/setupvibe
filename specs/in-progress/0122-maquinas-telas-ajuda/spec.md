@@ -646,57 +646,63 @@ Formato:
 
 #### Fase 2 — Núcleo
 
-- [ ] T004 [CODE] [US-001] Criar shared/machines/next-step.ts e shared/machines/ssh-paste.ts e entregar nextStep em shared/commands/machines.ts, shared/service/api/routes/machines.ts e shared/mcp/machines.ts — Refs: US-001, US-002, FR-001, FR-002, FR-006, FR-007, FR-011, NFR-002, AC-001, AC-002, AC-011 — Depends: T001
-  - [ ] **PREP**: Ler `store.ts`, `status.ts` e o command.
-  - [ ] **EXECUTE**: Funções puras; o campo novo sai de `machines list` e `show`.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/machines-next-step.test.ts`.
-  - [ ] **VISUAL**: `Não aplicável`: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar arquivos, comandos e resultado.
-  - [ ] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+- [x] T004 [CODE] [US-001] Criar shared/machines/next-step.ts e shared/machines/ssh-paste.ts e entregar nextStep em shared/commands/machines.ts, shared/service/api/routes/machines.ts e shared/mcp/machines.ts — Refs: US-001, US-002, FR-001, FR-002, FR-006, FR-007, FR-011, NFR-002, AC-001, AC-002, AC-011 — Depends: T001
+  - [x] **PREP**: Ler `store.ts`, `status.ts` e o command.
+  - [x] **EXECUTE**: Funções puras; o campo novo sai de `machines list` e `show`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machines-next-step.test.ts`.
+  - [x] **VISUAL**: `Não aplicável`: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar arquivos, comandos e resultado.
+  - [x] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+  <!-- specsfy:evidence {"task":"T004","refs":["US-001","US-002","FR-001","FR-002","FR-006","FR-007","FR-011","NFR-002","AC-001","AC-002","AC-011"],"files":[],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/machines-guide.test.tsx","exit":0},{"run":"bun test --timeout 30000 shared/tests/machines-next-step.test.ts shared/tests/tui-machines-guide.test.ts","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
 #### Fase de interface
 
-- [ ] T005 [CODE] [US-001] Refazer a lista em web/src/components/machines/MachinesTable.tsx e web/src/modules/machines/MachinesView.tsx, com o DataGrid, a linha como link para o detalhe, MachinesOverview.tsx e MachinesStart.tsx — Refs: US-001, US-003, FR-003, FR-004, FR-009, FR-010, NFR-001, NFR-003, AC-003, AC-004, AC-005, AC-009 — Depends: T002, T004
-  - [ ] **PREP**: Ler `INTERFACE.md` e os componentes de base.
-  - [ ] **EXECUTE**: Compor com os componentes que existem; registrar em `INTERFACE.md`.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/machines-guide.test.tsx` e exercitar o teclado.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 1920, 1440, 1280, 960, 768 e 390 px, claro e escuro.
-  - [ ] **EVIDENCE**: Registrar arquivos, comandos e capturas.
-  - [ ] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+- [x] T005 [CODE] [US-001] Refazer a lista em web/src/components/machines/MachinesTable.tsx e web/src/modules/machines/MachinesView.tsx, com o DataGrid, a linha como link para o detalhe, MachinesOverview.tsx e MachinesStart.tsx — Refs: US-001, US-003, FR-003, FR-004, FR-009, FR-010, NFR-001, NFR-003, AC-003, AC-004, AC-005, AC-009 — Depends: T002, T004
+  - [x] **PREP**: Ler `INTERFACE.md` e os componentes de base.
+  - [x] **EXECUTE**: Compor com os componentes que existem; registrar em `INTERFACE.md`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machines-guide.test.tsx` e exercitar o teclado.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 1920, 1440, 1280, 960, 768 e 390 px, claro e escuro.
+  - [x] **EVIDENCE**: Registrar arquivos, comandos e capturas.
+  - [x] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+  <!-- specsfy:evidence {"task":"T005","refs":["US-001","US-003","FR-003","FR-004","FR-009","FR-010","NFR-001","NFR-003","AC-003","AC-004","AC-005","AC-009"],"files":[],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/machines-guide.test.tsx","exit":0},{"run":"bun test --timeout 30000 shared/tests/machines-next-step.test.ts shared/tests/tui-machines-guide.test.ts","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T006 [CODE] [US-002] Implementar o formulário de criar e editar, com a ação Salvar, em MachineForm.tsx e o guia em MachineGuide.tsx, em web/src/modules/machines/ e usá-los em MachineNewPage.tsx e MachineEditPage.tsx — Refs: US-002, US-003, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, NFR-001, NFR-002, NFR-003, AC-006, AC-007, AC-008, AC-011, AC-012, AC-013 — Depends: T002, T004
-  - [ ] **PREP**: Ler as duas páginas de hoje.
-  - [ ] **EXECUTE**: Um formulário só; o guia acompanha o foco; depois de criar, abrir a confirmação da identidade.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/machines-guide.test.tsx` e exercitar o teclado.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 1920, 1440, 1280, 960, 768 e 390 px, claro e escuro.
-  - [ ] **EVIDENCE**: Registrar arquivos, comandos e capturas.
-  - [ ] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+- [x] T006 [CODE] [US-002] Implementar o formulário de criar e editar, com a ação Salvar, em MachineForm.tsx e o guia em MachineGuide.tsx, em web/src/modules/machines/ e usá-los em MachineNewPage.tsx e MachineEditPage.tsx — Refs: US-002, US-003, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, NFR-001, NFR-002, NFR-003, AC-006, AC-007, AC-008, AC-011, AC-012, AC-013 — Depends: T002, T004
+  - [x] **PREP**: Ler as duas páginas de hoje.
+  - [x] **EXECUTE**: Um formulário só; o guia acompanha o foco; depois de criar, abrir a confirmação da identidade.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machines-guide.test.tsx` e exercitar o teclado.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 1920, 1440, 1280, 960, 768 e 390 px, claro e escuro.
+  - [x] **EVIDENCE**: Registrar arquivos, comandos e capturas.
+  - [x] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+  <!-- specsfy:evidence {"task":"T006","refs":["US-002","US-003","FR-005","FR-006","FR-007","FR-008","FR-009","FR-010","FR-011","NFR-001","NFR-002","NFR-003","AC-006","AC-007","AC-008","AC-011","AC-012","AC-013"],"files":[],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/machines-guide.test.tsx","exit":0},{"run":"bun test --timeout 30000 shared/tests/machines-next-step.test.ts shared/tests/tui-machines-guide.test.ts","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T007 [CODE] [US-003] Explicar cada origem em web/src/modules/machines/MachinesImportPage.tsx — Refs: US-002, US-003, FR-003, FR-004, FR-008, FR-009, FR-010, NFR-001, AC-009, AC-012 — Depends: T002
-  - [ ] **PREP**: Ler o que cada origem lê hoje.
-  - [ ] **EXECUTE**: Quando usar, o que traz, do que precisa e o cartão Adicionar à mão.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/machines-guide.test.tsx`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 1920, 1440, 1280, 960, 768 e 390 px, claro e escuro.
-  - [ ] **EVIDENCE**: Registrar arquivos, comandos e capturas.
-  - [ ] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+- [x] T007 [CODE] [US-003] Explicar cada origem em web/src/modules/machines/MachinesImportPage.tsx — Refs: US-002, US-003, FR-003, FR-004, FR-008, FR-009, FR-010, NFR-001, AC-009, AC-012 — Depends: T002
+  - [x] **PREP**: Ler o que cada origem lê hoje.
+  - [x] **EXECUTE**: Quando usar, o que traz, do que precisa e o cartão Adicionar à mão.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machines-guide.test.tsx`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em 1920, 1440, 1280, 960, 768 e 390 px, claro e escuro.
+  - [x] **EVIDENCE**: Registrar arquivos, comandos e capturas.
+  - [x] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+  <!-- specsfy:evidence {"task":"T007","refs":["US-002","US-003","FR-003","FR-004","FR-008","FR-009","FR-010","NFR-001","AC-009","AC-012"],"files":[],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/machines-guide.test.tsx","exit":0},{"run":"bun test --timeout 30000 shared/tests/machines-next-step.test.ts shared/tests/tui-machines-guide.test.ts","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
-- [ ] T008 [CODE] [US-001] Levar o próximo passo, a ajuda dos campos, o campo de colar e a lista vazia a shared/tui/machines.ts e shared/tui/machines-data.ts — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-006, FR-007, FR-010, FR-011, NFR-002, NFR-003, AC-010, AC-011, AC-013 — Depends: T003, T004
-  - [ ] **PREP**: Ler `TUI.md` do Hub e as telas atuais.
-  - [ ] **EXECUTE**: Usar o `nextStep` recebido e `parseSshPaste`; cores só por token.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tui-machines-guide.test.ts` e as suítes `tui-machines*`.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia dos quadros em 80x24, 100x30, 130x40 e 200x60.
-  - [ ] **EVIDENCE**: Registrar arquivos, comandos e quadros.
-  - [ ] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+- [x] T008 [CODE] [US-001] Levar o próximo passo, a ajuda dos campos, o campo de colar e a lista vazia a shared/tui/machines.ts e shared/tui/machines-data.ts — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-006, FR-007, FR-010, FR-011, NFR-002, NFR-003, AC-010, AC-011, AC-013 — Depends: T003, T004
+  - [x] **PREP**: Ler `TUI.md` do Hub e as telas atuais.
+  - [x] **EXECUTE**: Usar o `nextStep` recebido e `parseSshPaste`; cores só por token.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-machines-guide.test.ts` e as suítes `tui-machines*`.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia dos quadros em 80x24, 100x30, 130x40 e 200x60.
+  - [x] **EVIDENCE**: Registrar arquivos, comandos e quadros.
+  - [x] **IMPROVE**: Aplicar melhoria ou justificar nenhuma.
+  <!-- specsfy:evidence {"task":"T008","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-006","FR-007","FR-010","FR-011","NFR-002","NFR-003","AC-010","AC-011","AC-013"],"files":[],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/machines-guide.test.tsx","exit":0},{"run":"bun test --timeout 30000 shared/tests/machines-next-step.test.ts shared/tests/tui-machines-guide.test.ts","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
 
 #### Fase final — Qualidade
 
-- [ ] T009 [DOC] Atualizar docs/conceitos/maquinas.md, linux/docs/cli.md, linux/docs/mcp.md, linux/docs/tui.md e docs/user/12-servico-web-api-e-mcp.md, com o inglês e as outras três edições — Refs: FR-002, FR-003, FR-006, FR-011 — Depends: T005, T006, T007, T008
-  - [ ] **PREP**: Seguir a skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Documentar `nextStep`, o campo de colar e as telas.
-  - [ ] **VERIFY**: `bun run docs:coverage` a 100%.
-  - [ ] **VISUAL**: `Não aplicável`: documentação.
-  - [ ] **EVIDENCE**: Registrar a cobertura.
-  - [ ] **IMPROVE**: Registrar melhoria ou justificar nenhuma.
+- [x] T009 [DOC] Atualizar docs/conceitos/maquinas.md, linux/docs/cli.md, linux/docs/mcp.md, linux/docs/tui.md e docs/user/12-servico-web-api-e-mcp.md, com o inglês e as outras três edições — Refs: FR-002, FR-003, FR-006, FR-011 — Depends: T005, T006, T007, T008
+  - [x] **PREP**: Seguir a skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Documentar `nextStep`, o campo de colar e as telas.
+  - [x] **VERIFY**: `bun run docs:coverage` a 100%.
+  - [x] **VISUAL**: `Não aplicável`: documentação.
+  - [x] **EVIDENCE**: Registrar a cobertura.
+  - [x] **IMPROVE**: Registrar melhoria ou justificar nenhuma.
+  <!-- specsfy:evidence {"task":"T009","refs":["FR-002","FR-003","FR-006","FR-011"],"files":[],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun test --timeout 60000 shared/tests/machines-docs.test.ts shared/tests/machines-actions-docs.test.ts shared/tests/remote-docs.test.ts shared/tests/service-docs-chapter.test.ts","exit":0}]} -->
 
 - [ ] T010 [TEST] Executar a regressão de shared/tests/machines-next-step.test.ts, da web, da TUI, tsc, docs:coverage e coverage — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, NFR-001, NFR-002, NFR-003, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013 — Depends: T004, T005, T006, T007, T008, T009
   - [ ] **PREP**: Identificar suites, checks e gates.

@@ -662,13 +662,29 @@ sem identidade confirmada, sem abrir SSH.
 setupvibe server config set tui.initialTab machines
 ```
 
-Na Lista, `n` adiciona, `i` importa, `e` edita, `R` tira da lista, `c` confirma
-a identidade, `u` lê o estado agora, `espaço` marca, `a` marca todas, `t`
-instala o Tailscale nas marcadas, `w` passa para o endereço da rede Tailscale,
-`k` instala uma chave e `Enter` abre o detalhe. Em Chaves, `n` cria uma chave e
-`X` tira uma chave de uma máquina. Toda ação mostra o plano antes. Criar uma
-chave e instalar uma chave por senha entregam o terminal ao `ssh-keygen` ou ao
-`ssh`, que pedem a frase e a senha; a TUI não vê esses valores.
+Na Lista, sem nenhuma máquina cadastrada, a tela mostra um começo guiado com
+para que o módulo serve, o que ter em mãos e as teclas `n` (adicionar à mão) e
+`i` (importar). Com máquinas na lista, cada item traz uma segunda linha com o
+próximo passo (`nextStep`, com símbolo, cor e palavra curta). `n` adiciona, `i`
+importa, `e` edita, `R` tira da lista, `c` confirma a identidade, `u` lê o
+estado agora, `espaço` marca, `a` marca todas, `t` instala o Tailscale nas
+marcadas, `w` passa para o endereço da rede Tailscale, `k` instala uma chave,
+`s` abre o terminal SSH, `x` roda um comando nas marcadas, `U` atualiza pacotes,
+`B` reinicia, `I` instala o SetupVibe remote, `G` gera o inventário do Ansible,
+`h` abre o histórico de ações e `Enter` abre o detalhe. No detalhe, o próximo
+passo aparece com a explicação, o command e a tecla que o resolve (`c`, `k`,
+`u`, `Enter`, `s`, `U` ou `t`).
+
+No cadastro (`n`), o primeiro campo é **Colar comando ou endereço**: ele aceita
+`ssh usuario@endereco -p porta -i chave`, `usuario@endereco:porta`, `ssh://` e
+IPv6, preenche os campos entendidos sem executar nada, recusa sinais de shell e
+avisa o que foi ignorado. Enquanto você navega pelo formulário, a ajuda
+acompanha o campo em foco.
+
+Em Chaves, `n` cria uma chave e `X` tira uma chave de uma máquina. Toda ação
+mostra o plano antes. Abrir o terminal (`s`), criar uma chave e instalar uma
+chave por senha entregam o terminal ao `ssh-keygen` ou ao `ssh`, que pedem a
+frase e a senha; a TUI não vê esses valores.
 
 ## Tema, ícones e mouse
 

@@ -25,8 +25,30 @@ Adicione à mão com o nome que você quiser:
 setupvibe server machines add vps-1 --address 192.0.2.10 --user deploy --tag staycloud
 ```
 
+Na web (`/machines/new`) e na TUI (`n`), o formulário começa com o campo
+**Colar comando ou endereço**. Ele entende `ssh usuario@endereco -p porta -i chave`
+(e `-l usuario`), `usuario@endereco:porta`, `ssh://usuario@endereco:porta` e
+IPv6 (com colchetes ou puro), e preenche os campos de uma vez. Nada é executado
+e nenhuma conexão é aberta: o texto é apenas separado em palavras.
+
+- **O que ele recusa**: texto vazio, qualquer sinal de shell (`;`, `&`, `|`,
+  `` ` ``, `$(`, `<`, `>` ou quebra de linha), texto sem endereço, usuário fora
+  do padrão Linux, endereço inválido ou porta fora de 1 a 65535. Quando recusa,
+  nenhum campo recebe valor inválido.
+- **O que ele ignora**: opções do `ssh` sem campo no formulário (como `-v`,
+  `-o` ou `-J`) e qualquer comando remoto depois do endereço. Tudo o que ficou
+  de fora aparece no aviso da tela.
+- **Chave na web**: o campo de chave só é preenchido quando o caminho de `-i`
+  bate com um par completo existente em `~/.ssh`. Quando não bate, `-i` entra
+  nos itens ignorados.
+- **Depois de salvar na web**: ao criar uma máquina em `/machines/new`, a tela
+  segue direto para `/machines/<nome>/trust` para confirmar a identidade. Na
+  edição (`/machines/<nome>/edit`), ela volta para `/machines/<nome>`.
+
 Ou traga de onde as máquinas já estão. Toda importação mostra primeiro a
-prévia, sem gravar nada; depois você escolhe com `--pick` ou `--all`.
+prévia, sem gravar nada; depois você escolhe com `--pick` ou `--all`. Na web,
+`/machines/import` explica quando usar cada origem, o que ela traz e do que
+precisa, e fecha com o cartão **Adicionar à mão**.
 
 | Origem | O que lê |
 | --- | --- |
@@ -109,6 +131,36 @@ ligada, CPU, memória, disco, atualizações, Docker, Swarm e Tailscale, e guard
 o resumo como último estado. Máquina que não respondeu, que não tem a
 identidade confirmada ou que só aceita senha fica de fora, com o próximo passo,
 e o command sai com `PARTIAL` (10).
+
+## Próximo passo
+
+O núcleo calcula um único próximo passo (`nextStep`) para cada máquina a partir
+da última leitura guardada, da impressão digital salva e das origens. Esse
+cálculo nunca abre conexão SSH nem de rede, e entrega o mesmo resultado na CLI,
+na API, no MCP, na web e na TUI. Uma leitura com mais de 24 horas aparece como
+antiga, sem trocar o estado da máquina. O disco pede atenção a partir de 90% em
+uso. Endereço `.ts.net` ou da faixa `100.64.0.0/10`, bem como origem ou vínculo
+do Tailscale, já conta como máquina na rede.
+
+Quando uma máquina tem mais de um motivo, ela recebe apenas o primeiro na ordem
+abaixo, do mais grave até o estado em dia:
+
+| Ordem | Passo (`id`) | Nível | O que significa | Por que aparece | Command que resolve |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `identity-changed` | `error` | Identidade trocada | A chave de host mudou em relação ao `known_hosts` | `machines trust <nome>` |
+| 2 | `identity-unknown` | `warn` | Sem identidade | A máquina ainda não tem impressão digital confirmada | `machines trust <nome>` |
+| 3 | `needs-key` | `warn` | Precisa de chave | A máquina ainda não aceita uma chave SSH desta máquina | `machines keys install <nome> --key ~/.ssh/id_ed25519.pub` |
+| 4 | `never-read` | `info` | Nunca lida | A máquina foi cadastrada, mas o estado nunca foi lido | `machines status <nome>` |
+| 5 | `unreachable` | `error` | Não responde | A máquina não respondeu na última leitura | `machines status <nome>` |
+| 6 | `access-failed` | `warn` | Recusada ou falhou | O acesso foi recusado ou a leitura falhou por outro motivo | `machines show <nome>` |
+| 7 | `disk-full` | `error` | Disco quase cheio | O uso do disco `/` atingiu 90% ou mais na última leitura | `machines ssh <nome>` |
+| 8 | `updates` | `warn` | Atualizações pendentes | A última leitura encontrou pacotes prontos para atualizar | `machines update <nome>` |
+| 9 | `tailscale` | `info` | Fora do Tailscale | A máquina não está na rede Tailscale | `machines tailscale install <nome>` |
+| 10 | `ok` | `ok` | Em dia | Responde, identidade confirmada, disco abaixo de 90%, sem atualizações e no Tailscale | `machines status <nome>` |
+
+No passo `identity-changed`, confira a troca com quem administra a máquina e
+remova a chave antiga com `ssh-keygen -R <endereco>` antes de confirmar de novo
+com `machines trust <nome>`.
 
 ## Tailscale em várias máquinas
 

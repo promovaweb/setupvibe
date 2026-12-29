@@ -25,8 +25,31 @@ Add a machine by hand with the name you want:
 setupvibe server machines add vps-1 --address 192.0.2.10 --user deploy --tag staycloud
 ```
 
+On the web (`/machines/new`) and in the TUI (`n`), the form starts with the
+**Paste a command or address** field. It accepts
+`ssh user@address -p port -i key` (and `-l user`), `user@address:port`,
+`ssh://user@address:port` and IPv6 (bracketed or bare), and fills the fields in
+one step. Nothing is executed and no connection is opened: the text is only
+split into words.
+
+- **What it refuses**: empty text, any shell sign (`;`, `&`, `|`, `` ` ``,
+  `$(`, `<`, `>` or a line break), text without an address, a user outside the
+  Linux naming rule, an invalid address or a port outside 1 to 65535. When it
+  refuses, no field receives an invalid value.
+- **What it ignores**: `ssh` options without a field in the form (such as `-v`,
+  `-o` or `-J`) and any remote command after the address. Everything left out
+  is listed in the screen notice.
+- **Key on the web**: the key field is filled only when the path in `-i`
+  matches a complete key pair in `~/.ssh`. Otherwise, `-i` goes into the
+  ignored list.
+- **After saving on the web**: creating a machine at `/machines/new` moves
+  straight to `/machines/<name>/trust` to confirm its identity. Editing at
+  `/machines/<name>/edit` returns to `/machines/<name>`.
+
 Or bring machines from where they already are. Every import shows the preview
-first, writing nothing; then you choose with `--pick` or `--all`.
+first, writing nothing; then you choose with `--pick` or `--all`. On the web,
+`/machines/import` explains when to use each source, what it brings and what it
+needs, and closes with the **Add by hand** card.
 
 | Source | What it reads |
 | --- | --- |
@@ -110,6 +133,36 @@ memory, disk, updates, Docker, Swarm and Tailscale, and stores the summary as
 the last state. A machine that did not answer, has no confirmed identity or
 only takes a password is left out, with the next step, and the command exits
 with `PARTIAL` (10).
+
+## Next step
+
+The core computes one next step (`nextStep`) per machine from the last saved
+reading, the saved fingerprint and the origins. This calculation never opens an
+SSH or network connection, and gives the same result in the CLI, the API, the
+MCP, the web and the TUI. A reading older than 24 hours is marked as old,
+without changing the machine state. Disk usage asks for attention from 90%
+upwards. A `.ts.net` name or a `100.64.0.0/10` address, as well as a Tailscale
+origin or link, already counts as being on the tailnet.
+
+When a machine has more than one reason, it gets only the first one in the
+order below, from the most serious to up to date:
+
+| Order | Step (`id`) | Level | What it means | Why it appears | Resolving command |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `identity-changed` | `error` | Identity changed | The host key changed compared to `known_hosts` | `machines trust <name>` |
+| 2 | `identity-unknown` | `warn` | Untrusted | The machine has no confirmed fingerprint yet | `machines trust <name>` |
+| 3 | `needs-key` | `warn` | Needs a key | The machine does not accept an SSH key from this machine yet | `machines keys install <name> --key ~/.ssh/id_ed25519.pub` |
+| 4 | `never-read` | `info` | Never read | The machine is in the list, but its state was never read | `machines status <name>` |
+| 5 | `unreachable` | `error` | Not answering | The machine did not answer on the last read | `machines status <name>` |
+| 6 | `access-failed` | `warn` | Refused or failed | Access was refused or the read failed for another reason | `machines show <name>` |
+| 7 | `disk-full` | `error` | Disk almost full | Usage of `/` reached 90% or more on the last read | `machines ssh <name>` |
+| 8 | `updates` | `warn` | Pending updates | The last read found packages ready to upgrade | `machines update <name>` |
+| 9 | `tailscale` | `info` | Outside Tailscale | The machine is not on the Tailscale network | `machines tailscale install <name>` |
+| 10 | `ok` | `ok` | Up to date | Answering, identity confirmed, disk below 90%, no pending updates and on Tailscale | `machines status <name>` |
+
+For `identity-changed`, check the change with whoever runs the machine and
+remove the old key with `ssh-keygen -R <address>` before confirming again with
+`machines trust <name>`.
 
 ## Tailscale on several machines
 

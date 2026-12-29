@@ -3937,7 +3937,17 @@ Common field: `edition`, optional text with the edition of the request (`remote`
 
 Common field: `edition`, optional text with the edition of the request (`remote`, `server`, `linux` or `omarchy`); without it, the edition of the connection applies.
 
-**Output.** Envelope with the same `data` as the command: `list` (`machines list`), `show` (`machines show`, including the terminal CLI command), `keys` (`machines keys list`, without the private key path), `status` (the last saved state from `machines show`, with the time of the read) and `view: runs` (`machines runs`, with a clean summary of up to 4 KiB per row).
+**Output.** Envelope with the same `data` as the command: `list` (`machines list`, each machine with `nextStep`: `id`, `level` and `command`), `show` (`machines show`, with `nextStep` and the terminal CLI command), `keys` (`machines keys list`, without the private key path), `status` (the last saved state from `machines show`, with the time of the read) and `view: runs` (`machines runs`, with a clean summary of up to 4 KiB per row). Example of `nextStep` in `list` and `show`:
+
+```json
+{
+  "nextStep": {
+    "id": "identity-unknown",
+    "level": "warn",
+    "command": "{{bin}} machines trust vps-1"
+  }
+}
+```
 
 **Effects and permissions.** Read only, from `service.db` and the public keys in `~/.ssh`, through the account running the server. No connection leaves from here.
 

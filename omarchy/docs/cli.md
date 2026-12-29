@@ -5046,7 +5046,17 @@ Nenhum.
 
 #### Saída
 
-Uma tabela com `NAME`, `ADDRESS`, `USER`, `PORT`, `TAGS`, `ORIGINS` e `STATE`; `never checked` quando o estado nunca foi lido. Lista vazia mostra o command de adicionar. Com `--json`, `data.machines[]` traz cada máquina com `origins`, `links`, `lastState`, `lastCheckedAt` e `hostFingerprint`.
+Uma tabela com `NAME`, `ADDRESS`, `USER`, `PORT`, `TAGS`, `ORIGINS`, `STATE` e `NEXT`; `never checked` quando o estado nunca foi lido e o `id` do próximo passo em `NEXT`. Lista vazia mostra o command de adicionar. Com `--json`, `data.machines[]` traz cada máquina com `origins`, `links`, `lastState`, `lastCheckedAt`, `hostFingerprint` e `nextStep` (`id`, `level` e `command`, calculado da última leitura sem abrir SSH):
+
+```json
+{
+  "nextStep": {
+    "id": "identity-unknown",
+    "level": "warn",
+    "command": "{{bin}} machines trust vps-1"
+  }
+}
+```
 
 #### Efeitos persistentes
 
@@ -5112,7 +5122,17 @@ Nenhuma.
 
 #### Saída
 
-Linhas `Key`, `SSH alias`, `Tags`, `Fingerprint` (`not trusted yet` antes de confirmar), `Origins`, `Links` (nó do Swarm, host do Ansible, VM do Proxmox, nó do Tailscale) e `Last check`, e os avisos, como duas máquinas com a mesma identidade SSH. Com `--json`, `data.machine` traz os mesmos campos.
+Linhas `Key`, `SSH alias`, `Tags`, `Fingerprint` (`not trusted yet` antes de confirmar), `Origins`, `Links` (nó do Swarm, host do Ansible, VM do Proxmox, nó do Tailscale), `Last check`, `Next step` (`<id>: <command>`) e `Terminal`, e os avisos, como duas máquinas com a mesma identidade SSH. Com `--json`, `data.machine` traz os mesmos campos, incluindo `nextStep` (`id`, `level` e `command`), e `data.terminal` traz o command do terminal:
+
+```json
+{
+  "nextStep": {
+    "id": "updates",
+    "level": "warn",
+    "command": "{{bin}} machines update vps-1"
+  }
+}
+```
 
 #### Efeitos persistentes
 

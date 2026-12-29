@@ -1053,13 +1053,35 @@ três visões: **Lista**, **Chaves** (`/machines/keys`) e **Histórico**
 (`/machines/runs`). Cada página roda os mesmos commands `machines` da CLI e da
 TUI, com plano e confirmação.
 
+Sem máquinas cadastradas, `/machines` vira um começo guiado: explica para que o
+módulo serve, o que ter em mãos (endereço, usuário e chave ou senha), oferece
+**Adicionar à mão** (`/machines/new`) e **Importar** (`/machines/import`) e já
+mostra as cinco origens de importação.
+
+Com máquinas na lista, a tabela ocupa a largura inteira com **ID**, **Estado e
+sistema** (estado com símbolo, cor e palavra, sistema e tempo ligada), **Uso**
+(medidores de CPU, memória e disco; dado ausente aparece como traço, nunca como
+zero), **Pendências** (atualizações, Docker, Swarm e Tailscale; leitura com mais
+de 24 horas marcada como antiga) e **Próximo passo** (com o botão que abre a
+tela ou a ação que resolve). A linha inteira abre `/machines/<nome>`. Abaixo da
+lista ficam três quadros:
+
+- **O que fazer agora**: agrupa os próximos passos do mais urgente ao mais
+  simples, com até três nomes e o restante, e o botão para resolver o grupo.
+- **Atividade recente**: mostra as cinco últimas ações do histórico, com link
+  para `/machines/runs`; se o histórico falhar, só esse quadro mostra o erro.
+- **Como funciona**: acompanha os quatro passos (Cadastrar, Confirmar a
+  identidade, Ler o estado e Agir), marca o que já foi feito e traz perguntas
+  comuns.
+
 | Página | O que faz |
 | --- | --- |
-| `/machines/new` | adiciona uma máquina com nome, endereço, usuário, porta, chave e etiquetas |
-| `/machines/import` | escolhe a origem: `ssh-config`, `tailscale`, `swarm`, `ansible` ou `proxmox` |
+| `/machines` | lista com estado e sistema, uso, pendências, próximo passo e os três quadros abaixo (ou o começo guiado quando vazia) |
+| `/machines/new` | adiciona uma máquina em três blocos (**Identificação**, **Conexão** e **Acesso**) com o campo **Colar comando ou endereço** (`ssh usuario@endereco -p porta -i chave`, `usuario@endereco:porta`, `ssh://` e IPv6, sem executar nada; chave só quando bate com um par completo em `~/.ssh`), guia acompanhando o campo em foco, comando `ssh` para copiar e aviso de nome ou endereço repetido; depois de salvar, segue para `/machines/<nome>/trust` |
+| `/machines/import` | mostra as cinco origens (`ssh-config`, `tailscale`, `swarm`, `ansible` e `proxmox`) dizendo quando usar, o que traz e do que precisa, e fecha com o cartão **Adicionar à mão** |
 | `/machines/import/ansible/<projeto>/<ambiente>` e `/machines/import/proxmox/<conexão>` | a prévia de um projeto e ambiente do Ansible ou de uma conexão Proxmox, sem gravar; depois, a escolha |
 | `/machines/<nome>` | o detalhe, com a impressão digital, as origens, os vínculos e o último estado |
-| `/machines/<nome>/edit` e `/machines/<nome>/remove` | edita ou tira da lista; tirar da lista não muda nada no servidor |
+| `/machines/<nome>/edit` e `/machines/<nome>/remove` | `/machines/<nome>/edit` usa o mesmo formulário e guia do cadastro (voltando para `/machines/<nome>` ao salvar); `/machines/<nome>/remove` tira da lista sem mudar nada no servidor |
 | `/machines/<nome>/trust` | mostra as chaves de host e grava no `known_hosts` só o que você confirmar |
 | `/machines/<nome>/keys/install` e `/machines/<nome>/keys/remove` | instala ou tira uma chave pública |
 | `/machines/tailscale` e `/machines/<nome>/tailscale` | instala o Tailscale em várias máquinas ou passa uma para o endereço da rede |
@@ -1075,6 +1097,19 @@ A web não pede senha e não executa comandos livres. Uma máquina que só aceit
 senha no SSH, ou que precisa da senha do sudo, aparece com o command da CLI
 para você rodar num terminal. Identidade trocada interrompe, sem opção para
 ignorar.
+
+Nas rotas `GET /api/v1/machines` e `GET /api/v1/machines/:name`, cada máquina
+traz o campo `nextStep` calculado pelo núcleo sem abrir SSH:
+
+```json
+{
+  "nextStep": {
+    "id": "identity-unknown",
+    "level": "warn",
+    "command": "setupvibe server machines trust vps-1"
+  }
+}
+```
 
 ### Migração do SetupVibe 1
 
@@ -1240,13 +1275,13 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/tailscale/network/policy` | sessão ou chave | o plano de `tailscale network prepare`, com a diferença; nada é gravado |
 | `GET /api/v1/tailscale/network/key` | sessão ou chave | o plano de uma chave de entrada e o command que a mostra num terminal; nenhuma chave é criada |
 | `GET /api/v1/tailscale/enroll` | sessão ou chave | o resultado da última entrada desta máquina em segundo plano, sem a chave |
-| `GET /api/v1/machines` | sessão ou chave | as máquinas da lista, com endereço, usuário, porta, etiquetas, origens, vínculos e último estado; aceita `tag` |
+| `GET /api/v1/machines` | sessão ou chave | as máquinas da lista, com endereço, usuário, porta, etiquetas, origens, vínculos, último estado e `nextStep` (`id`, `level` e `command`, calculado sem abrir SSH); aceita `tag` |
 | `GET /api/v1/machines/keys` | sessão ou chave | as chaves de `~/.ssh` com tipo, impressão digital, frase, ssh-agent e máquinas que usam cada uma; nunca lê a chave privada |
 | `GET /api/v1/machines/runs` | sessão ou chave | o histórico de ações das máquinas, da mais nova para a mais antiga, com resumo limpo de até 4 KiB; aceita `machine`, `action`, `since` e `limit` |
 | `GET /api/v1/machines/import/:source` | sessão ou chave | a prévia de uma importação (`ssh-config`, `tailscale`, `swarm`, `ansible` ou `proxmox`), sem SSH e sem gravar; aceita `project`, `environment` e `connection` |
 | `GET /api/v1/machines/:name/status` | sessão ou chave | o último estado guardado de uma máquina, sem abrir SSH |
 | `GET /api/v1/machines/:name/runs` | sessão ou chave | o histórico de ações de uma máquina, da mais nova para a mais antiga, sem saída completa nem segredos; aceita `action`, `since` e `limit` |
-| `GET /api/v1/machines/:name` | sessão ou chave | uma máquina, com impressão digital, origens, vínculos, último estado, avisos e o command do terminal; desconhecida devolve 404 |
+| `GET /api/v1/machines/:name` | sessão ou chave | uma máquina, com impressão digital, origens, vínculos, último estado, `nextStep` (`id`, `level` e `command`), avisos e o command do terminal; desconhecida devolve 404 |
 | `GET /api/v1/machine` | sessão ou chave | fatos da máquina e a última leitura ao vivo |
 | `GET /api/v1/users` | sessão ou chave | contas e checklist do módulo Usuários |
 | `GET /api/v1/users/:name` | sessão ou chave | ficha de uma conta: grupos, pasta, shell, regras de sudo e datas da senha |

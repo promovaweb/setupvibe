@@ -3821,7 +3821,17 @@ Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `serv
 
 Campo comum: `edition`, texto opcional com a edição do pedido (`remote`, `server`, `linux` ou `omarchy`); sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com o mesmo `data` do command: `list` (`machines list`), `show` (`machines show`, incluindo o command do terminal), `keys` (`machines keys list`, sem o caminho da chave privada), `status` (o último estado guardado de `machines show`, com a hora da leitura) e `view: runs` (`machines runs`, com resumo limpo de até 4 KiB por linha).
+**Saída.** Envelope com o mesmo `data` do command: `list` (`machines list`, cada máquina com `nextStep`: `id`, `level` e `command`), `show` (`machines show`, com `nextStep` e o command do terminal), `keys` (`machines keys list`, sem o caminho da chave privada), `status` (o último estado guardado de `machines show`, com a hora da leitura) e `view: runs` (`machines runs`, com resumo limpo de até 4 KiB por linha). Exemplo do campo `nextStep` em `list` e `show`:
+
+```json
+{
+  "nextStep": {
+    "id": "identity-unknown",
+    "level": "warn",
+    "command": "{{bin}} machines trust vps-1"
+  }
+}
+```
 
 **Efeitos e permissões.** Só leitura do `service.db` e das chaves públicas de `~/.ssh`, pela conta que roda o servidor. Nenhuma conexão sai daqui.
 
