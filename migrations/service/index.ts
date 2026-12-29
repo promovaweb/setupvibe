@@ -19,6 +19,7 @@ import { managedStacksMigration } from "./0006_managed_stacks.ts";
 import { proxmoxConnectionsMigration } from "./0007_proxmox_connections.ts";
 import { ansibleProjectsMigration } from "./0008_ansible_projects.ts";
 import { ansibleRunsMigration } from "./0009_ansible_runs.ts";
+import { dockerLogHistoryMigration } from "./0010_docker_log_history.ts";
 
 /** One versioned schema change. */
 export interface ServiceMigration {
@@ -41,6 +42,7 @@ export const SERVICE_MIGRATIONS: readonly ServiceMigration[] = Object.freeze([
   proxmoxConnectionsMigration,
   ansibleProjectsMigration,
   ansibleRunsMigration,
+  dockerLogHistoryMigration,
 ]);
 
 /** Latest schema version this binary knows. */

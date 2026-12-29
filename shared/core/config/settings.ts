@@ -165,6 +165,13 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     },
   },
   {
+    key: "service.docker_logs_max_mb",
+    type: "number",
+    default: 500,
+    description: "Maximum total disk space in megabytes for saved Docker log history across all sources (oldest files pruned first).",
+    validate: (value) => (Number.isInteger(value) && (value as number) >= 1 ? undefined : `"service.docker_logs_max_mb" takes a positive whole number of megabytes; got ${String(value)}.`),
+  },
+  {
     key: "docker.stackSearchPaths",
     type: "string",
     default: "~/stacks*,~/stacks-internos,/opt/stacks,/srv,~",

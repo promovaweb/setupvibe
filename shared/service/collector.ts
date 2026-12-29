@@ -20,6 +20,7 @@ import { maskSecrets } from "../state/log.ts";
 import { insertCycle, insertEvents, insertMeasurements } from "./db.ts";
 import type { ServiceLog } from "./log.ts";
 import { DockerClient, DEFAULT_DOCKER_SOCKET, DockerUnavailable } from "./sources/docker.ts";
+import { LogHistoryCollector, type LogHistoryCollectorOptions } from "../docker/log-history.ts";
 import { measureSizes, SIZE_ROUND_TIMEOUT_MS } from "./sources/sizes.ts";
 import { SystemSource, type SystemReader } from "./sources/system.ts";
 import { SOURCES, type CollectorEvent, type CycleData, type SourceName, type SourceState, type SourceStatus } from "./types.ts";
@@ -88,6 +89,8 @@ export interface CollectorOptions {
   directories?: () => readonly string[];
   /** Directory measurement, replaceable in tests. */
   measureDirectory?: (path: string, signal: AbortSignal) => Promise<number>;
+  /** Local Docker log history collector options, or false to disable (spec 0115). */
+  logHistory?: Omit<LogHistoryCollectorOptions, "db" | "now" | "log"> | false;
   log?: ServiceLog;
 }
 
@@ -117,6 +120,9 @@ export class Collector {
   private inflight?: Promise<unknown>;
   private sizesRun?: Promise<void>;
   private sizesAbort?: AbortController;
+  private readonly logHistory?: LogHistoryCollector;
+  private logHistoryRun?: Promise<void>;
+  private logHistoryAbort?: AbortController;
   private nextSizesAt = 0;
   private lastVacuum: number;
 
@@ -128,6 +134,14 @@ export class Collector {
     this.socket = options.dockerSocket ?? DEFAULT_DOCKER_SOCKET;
     this.directories = options.directories ?? (() => []);
     this.lastVacuum = Math.floor(this.clock.now() / 1000);
+    if (options.logHistory !== false) {
+      this.logHistory = new LogHistoryCollector({
+        db: this.db,
+        now: () => this.clock.now(),
+        log: options.log,
+        ...options.logHistory,
+      });
+    }
     active = this;
   }
 
@@ -169,6 +183,8 @@ export class Collector {
     await capped(this.inflight, 5000);
     this.sizesAbort?.abort(new Error("The service is stopping."));
     await capped(this.sizesRun, 2000);
+    this.logHistoryAbort?.abort(new Error("The service is stopping."));
+    await capped(this.logHistoryRun, 3000);
     if (active === this) active = undefined;
   }
 
@@ -235,6 +251,21 @@ export class Collector {
       return undefined;
     }
     this.lastCycleMs = performance.now() - started;
+    if (this.logHistory) {
+      if (dockerAccessEnabled() && this.docker) {
+        void this.runLogHistory(this.docker);
+      } else {
+        try {
+          this.logHistory.prune();
+        } catch (err) {
+          this.options.log?.write({
+            event: "error",
+            source: "docker_log_history",
+            message: maskSecrets(err instanceof Error ? err.message : String(err)),
+          });
+        }
+      }
+    }
     if (cycle) {
       for (const listener of listeners) {
         try {
@@ -286,6 +317,29 @@ export class Collector {
       }
     })();
     this.sizesRun = run;
+    return run;
+  }
+
+  /** Runs one Docker log history collection and pruning pass, never overlapping the previous one. */
+  private runLogHistory(client: DockerClient): Promise<void> {
+    if (this.logHistoryRun || !this.logHistory) return this.logHistoryRun ?? Promise.resolve();
+    const controller = new AbortController();
+    this.logHistoryAbort = controller;
+    const run = (async () => {
+      try {
+        await this.logHistory!.collectAll(client, controller.signal);
+      } catch (err) {
+        this.options.log?.write({
+          event: "error",
+          source: "docker_log_history",
+          message: maskSecrets(err instanceof Error ? err.message : String(err)),
+        });
+      } finally {
+        this.logHistoryRun = undefined;
+        if (this.logHistoryAbort === controller) this.logHistoryAbort = undefined;
+      }
+    })();
+    this.logHistoryRun = run;
     return run;
   }
 }

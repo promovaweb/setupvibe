@@ -43,6 +43,7 @@ import { installMcpHttp, type McpHttpHandle, type McpHttpOptions } from "./mcp-h
 import { SamplerLive } from "./api/live.ts";
 import { spawnExecutor } from "./api/operations/runner.ts";
 import { DockerClient } from "./sources/docker.ts";
+import { dockerLogsMaxMb } from "../docker/log-history.ts";
 import { dockerAccessEnabled } from "./auth/index.ts";
 
 /** Default address of the service. */
@@ -282,7 +283,13 @@ export async function startService(options: ServiceOptions = {}): Promise<Servic
     }
     const collector = options.collector === false
       ? undefined
-      : new Collector({ db, log, ...(directories ? { directories: () => directories } : {}), ...options.collector });
+      : new Collector({
+          db,
+          log,
+          ...(directories ? { directories: () => directories } : {}),
+          logHistory: { maxMb: dockerLogsMaxMb },
+          ...options.collector,
+        });
     collector?.start();
     api?.start();
     recordLockAddress(host, server.port ?? port);

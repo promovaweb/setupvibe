@@ -48,6 +48,7 @@ import { deployStack, DockerStackError, getStackDetail, listStacks, planStackDep
 import { adoptStack, findStackCandidates, planStackAdopt, planStackRelease, releaseStack, type AdoptPlan, type ReleasePlan } from "../docker/stack-sources.ts";
 import { buildStackGraph } from "../docker/stack-graph.ts";
 import { dockerNetworkExtraSubcommands, dockerSwarmSubcommands, dockerVolumeExtraSubcommands } from "./docker-swarm.ts";
+import { dockerLogHistoryCommand } from "./docker-log-history.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
 /** Editions with the Docker commands and module: the same four as the service. */
@@ -1052,6 +1053,7 @@ export const dockerCommand: Command = {
         { name: "--since", description: "Show logs since a relative duration (10m, 1h), Unix timestamp or ISO 8601 date.", argument: { name: "duration" } },
         { name: "--timestamps", aliases: ["-t"], description: "Include line timestamps." },
       ],
+      subcommands: [dockerLogHistoryCommand],
       exitCodes: ACTION_CODES,
       examples: [
         `${manifest.bin} docker logs container web-1 --tail 200`,
