@@ -3,7 +3,7 @@
  * `/setup` (spec 0112).
  *
  * Behind everything, the photograph drawn for this page load (servers or
- * terminals) under one black gradient, for the eye only: the page is black
+ * terminals) under one black veil at 75%, for the eye only: the page is black
  * until it arrives, or if it fails. Its credit is plain text in the bottom
  * corner, or after the frame on narrow windows. Three bands inside a single
  * centred, opaque frame (`39rem` max width):

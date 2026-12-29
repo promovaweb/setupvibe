@@ -4,7 +4,7 @@ scope: view
 id: "0017"
 slug: web-auth-screens
 title: Entrar e Primeira execução
-summary: Quem chega à web sem sessão entra com o PIN de 6 dígitos ou, na primeira vez, cria o PIN com o código do terminal, numa moldura de terminal sobre uma foto sob degradê preto.
+summary: Quem chega à web sem sessão entra com o PIN de 6 dígitos ou, na primeira vez, cria o PIN com o código do terminal, numa moldura de terminal sobre uma foto sob uma camada preta de 75%.
 status: done
 kind: form
 surface: webapp
@@ -70,7 +70,7 @@ A pessoa chega à web sem sessão e quer entrar logo: digitar o PIN e cair na te
 
 ## Estrutura
 
-1. A foto ocupa a janela, sob um único degradê preto, igual nos temas claro e escuro.
+1. A foto ocupa a janela, sob uma camada preta de 75%, igual na foto inteira e nos temas claro e escuro.
 2. Uma moldura opaca e centrada, de até 39rem, em três faixas: cabeçalho, corpo e rodapé.
 3. No corpo, de cima para baixo: aviso de conexão sem cifra, aviso de sessão terminada ou de conta já criada, frase e formulário.
 4. Crédito da foto no canto de baixo; em janela estreita, depois da moldura.
@@ -118,5 +118,5 @@ A pessoa chega à web sem sessão e quer entrar logo: digitar o PIN e cair na te
 
 ## Notas
 
-- O degradê sobre a foto é a exceção a superfícies planas ({#f001}), registrada no guia.
+- A camada sobre a foto é a exceção a superfícies planas ({#f001}), registrada no guia.
 - A tela dividida, o mapa dos módulos e o terminal que digitava saíram com a spec 0112.

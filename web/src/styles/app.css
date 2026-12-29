@@ -4825,12 +4825,12 @@
   height: 100%;
   object-fit: cover;
 }
-/* One gradient, real black in both themes: closed under the frame and the credit, open towards the top corners. */
+/* One flat veil, real black at 75% in both themes, the same over the whole photograph (owner rule of 2026-12-28). */
 .term-backdrop::after {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(ellipse 110% 100% at 50% 100%, color-mix(in srgb, black 90%, transparent) 0%, color-mix(in srgb, black 80%, transparent) 50%, color-mix(in srgb, black 35%, transparent) 100%);
+  background-color: color-mix(in srgb, black 75%, transparent);
 }
 /* On black in both themes, so it takes the light ink of the veil family. */
 .term-credit {

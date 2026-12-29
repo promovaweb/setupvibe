@@ -2,7 +2,7 @@
  * Terminal model for the entry screens `/login` and `/setup` (spec 0112):
  * one three-band frame shared by both screens, copyable help command with
  * honest HTTP fallback, no machine data before sign-in, a drawn photograph of
- * servers or terminals under one black gradient, and complete removal of the
+ * servers or terminals under one black veil, and complete removal of the
  * previous split brand panel, map, typed terminal and loops.
  */
 import { afterEach, expect, test } from "bun:test";
@@ -68,7 +68,7 @@ test("AC-007: /login and /setup share the same three-band Terminal frame without
 });
 
 // SPECSFY: AC-007
-test("AC-007: both screens lie over the same decorative photograph, with one black gradient and a text credit", async () => {
+test("AC-007: both screens lie over the same decorative photograph, with one black veil and a text credit", async () => {
   const seen: string[] = [];
   for (const [path, account] of [["/setup", undefined], ["/login", { pin: "482915" }]] as const) {
     const ui = mount(path, world({ account, session: false }));
@@ -106,14 +106,15 @@ test("AC-007: a photograph that fails leaves the black page, without a broken im
 });
 
 // SPECSFY: AC-007
-test("AC-007: the gradient is a single black one, the page behind the photograph is black and nothing in it moves", () => {
+test("AC-007: the veil is black at 75%, the page behind the photograph is black and nothing in it moves", () => {
   const css = read("styles/app.css");
   const rule = (selector: string) => css.match(new RegExp(`^${selector.replace(/[.:]/g, "\\$&")} \\{([^}]*)\\}`, "m"))?.[1] ?? "";
   expect(rule(".term-screen")).toContain("background-color: black");
   const veil = rule(".term-backdrop::after");
-  expect(veil.match(/gradient\(/g)).toHaveLength(1);
+  // Owner rule of 2026-12-28: black at 75% over the whole photograph, the same in every corner.
+  expect(veil).toContain("color-mix(in srgb, black 75%, transparent)");
+  expect(veil).not.toContain("gradient(");
   expect(veil).not.toContain("var(--color");
-  expect(veil.match(/color-mix\(in srgb, black \d+%, transparent\)/g)).toHaveLength(3);
   for (const selector of [".term-backdrop", ".term-backdrop img", ".term-backdrop::after"]) {
     expect(rule(selector)).not.toBe("");
     expect(rule(selector)).not.toMatch(/animation|transition/);

@@ -540,7 +540,7 @@ da spec 0112, aprovado pelo Luiz em 28/12/2026:
   faixas: cabeçalho com a marca e um rótulo curto, corpo com avisos e
   formulário, e rodapé com o comando de ajuda e o botão Copiar.
 - Fundo: uma foto de servidores ou de terminais, sorteada no carregamento, sob
-  um único degradê preto nos dois temas, mais fechado no centro e embaixo. O
+  uma camada preta de 75%, igual na foto inteira e nos dois temas. O
   fundo é preto enquanto a foto não chega. O crédito fica em texto, no canto de
   baixo ou depois da moldura em janela estreita, em `veil-ink-2`.
 - Antes da entrada só a marca e textos fixos: nenhum hostname, código real,
@@ -687,6 +687,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 3.0.0 | 2026-12-08 | Paleta Petróleo com escuro padrão, Inter e JetBrains Mono do Google Fonts embutidas, raio 6/8/12, papéis `rule-strong`, `*-line` e `chart-*` e bento sem buraco (spec 0047) | Produto |
 | 3.1.0 | 2026-12-09 | Vinte e um temas de cor selecionáveis (`data-palette` / `tui.palette`) com Marinho padrão (`#0B1424` / `#C5F23A`), Petróleo (`#5AE5CE`) preservado, `marca` exibido como SetupVibe, `--color-accent-fill` no botão principal, `live-dot` em `accent` e `PalettePicker` em `/settings/appearance` (spec 0055) | Produto |
 | 3.2.0 | 2026-12-09 | Redesenho Hallmark da sidebar (novo marcador padrão `icon-badge` no lugar da barra esquerda fina, com alternativas `cutout-tab` e `typo-prompt`), Space Grotesk OFL em `--font-display` e escala tipográfica elevada para corpo 17 px (spec 0056) | Produto |
-| 3.3.0 | 2026-12-28 | Telas de entrada no modelo Terminal, com foto sorteada sob degradê preto; saem o painel dividido, o mapa e os laços (spec 0112) | Tela |
+| 3.3.0 | 2026-12-28 | Telas de entrada no modelo Terminal, com foto sorteada sob camada preta de 75%; saem o painel dividido, o mapa e os laços (spec 0112) | Tela |
 
 <!-- markdownlint-enable MD013 -->
