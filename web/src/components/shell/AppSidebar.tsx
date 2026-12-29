@@ -19,7 +19,8 @@
  *
  * An item inside a group that folds has the same active icon capsule and the
  * same weight as Painel and Migração, without the box around it: the group
- * already draws one.
+ * already draws one. Its name and its stretch of the line of the group take
+ * the color of the capsule, so the current row reads at a glance.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpCircle, Check, ChevronDown, ChevronRight, CircleHelp, RotateCw, X } from "lucide-react";
@@ -32,6 +33,11 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import { readStored, writeStored } from "../../lib/theme.ts";
 import type { CardState, ModuleCard } from "../../lib/types.ts";
+
+/** The stretch of the line of the group beside the current item, over that line. */
+function LineMark({ className }: { className: string }) {
+  return <span data-line-mark="" aria-hidden="true" className={cn("absolute inset-y-1 border-l-2 border-side-signal", className)} />;
+}
 
 /** Active-item marker variants of the redesigned sidebar (spec 0056). */
 export type SidebarMarker = "icon-badge" | "cutout-tab" | "typo-prompt";
@@ -224,8 +230,8 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                 const linkClass = cn(
                   "group relative flex h-10 items-center gap-2.5 text-sm no-underline outline-offset-1 transition-colors duration-(--dur-micro) active:bg-side-rule",
                   !active && "rounded-md px-2 font-medium text-side-ink/85 hover:bg-side-2/80 hover:text-side-ink",
-                  active && marker === "icon-badge" && "rounded-md px-2 font-display font-semibold text-side-ink",
-                  active && marker === "icon-badge" && !folds && "bg-side-2 ring-1 ring-inset ring-side-rule",
+                  active && marker === "icon-badge" && "rounded-md px-2 font-display font-semibold",
+                  active && marker === "icon-badge" && (folds ? "text-side-signal" : "bg-side-2 text-side-ink ring-1 ring-inset ring-side-rule"),
                   active && marker === "cutout-tab" && (collapsed
                     ? "-mr-2 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 pr-2 font-display font-semibold text-side-ink"
                     : "-mr-2.5 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 py-0 pr-4 pl-2.5 font-display font-semibold text-side-ink"),
@@ -244,6 +250,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                     data-hit
                     className={linkClass}
                   >
+                    {active && folds && marker === "icon-badge" ? <LineMark className="-left-2.25" /> : null}
                     {/* Option C (typo-prompt): terminal block cursor before the icon. */}
                     {active && marker === "typo-prompt" && !collapsed ? (
                       <span data-active-mark="" data-marker="typo-prompt" aria-hidden="true" className="vt-mark inline-block h-3.5 w-1.5 shrink-0 bg-side-signal" />
@@ -349,12 +356,13 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                                 // In a group of its own a view is an item like those of the other groups.
                                 own && "h-10 gap-2.5 px-2",
                                 own && !current && "font-medium text-side-ink/85",
-                                current && marker === "icon-badge" && "rounded-md font-display font-semibold text-side-ink",
+                                current && marker === "icon-badge" && "rounded-md font-display font-semibold text-side-signal",
                                 current && marker === "icon-badge" && !own && "px-2.5",
                                 current && marker === "cutout-tab" && "-mr-2.5 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 py-0 pr-4 pl-2.5 font-display font-semibold text-side-ink",
                                 current && marker === "typo-prompt" && "rounded-md px-2.5 font-display font-semibold text-side-ink hover:bg-side-2/50",
                               )}
                             >
+                              {current && marker === "icon-badge" ? <LineMark className={own ? "-left-2.25" : "-left-2.75"} /> : null}
                               {current && marker === "typo-prompt" ? (
                                 <span data-sub-mark="" aria-hidden="true" className="inline-block h-2.5 w-1 shrink-0 bg-side-signal" />
                               ) : null}
