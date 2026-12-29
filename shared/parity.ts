@@ -771,9 +771,6 @@ export function groupSurfaces(edition: EditionId): Array<{ command: string; surf
   }));
 }
 
-/** The TUI and the web modules of the Swarm resources come in the batches 3 and 4 of spec 0114. */
-const SWARM_LATER = "SPEC-0114";
-
 /**
  * Where each command of the Swarm resources is in the four surfaces of an
  * edition (spec 0114, AC-024 and NFR-005), with the reason of each absence in
@@ -791,9 +788,6 @@ export function swarmSurfaces(edition: EditionId): Array<{ command: string; surf
     },
   }));
 }
-
-/** The TUI screen and the web pages of the log history come in the batches 3 and 4 of spec 0115. */
-const HISTORY_LATER = "SPEC-0115";
 
 /**
  * Where each command of the Docker log history is in the four surfaces of an

@@ -332,6 +332,7 @@ async function virtualFlow(ui: Driver, provider: "wsl" | "qemu") {
 /**
  * Docker (spec 0034): the containers, the plan of a stop and the warning with the access off, from fixed collections.
  * Spec 0114 adds the Swarm nodes, the plan of a drain with the typed name and the form of a new secret.
+ * Spec 0115 adds the log history: the sources and the lines of a day filtered by text and output.
  */
 async function dockerFlow(ui: Driver) {
   const { dockerTuiDeps } = await import("../shared/tui/docker.ts");
@@ -353,7 +354,19 @@ async function dockerFlow(ui: Driver) {
   const summary = { total_nodes: 3, active_nodes: 2, managers: 1, reachable_managers: 1, quorum_needed: 1, has_quorum: true };
   dockerTuiDeps.readSwarm = async (collection) => ({ available: true, state: "manager", managers: ["10.0.0.1:2377"], rows: (collection === "nodes" ? nodes : collection === "secrets" ? [{ id: "s1".padEnd(25, "a"), short_id: "s1aaaaaaaaaa", name: "db_password", labels: {}, created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z", version: 3, services_count: 1 }] : []) as never, summary: collection === "nodes" ? summary : undefined });
   const ok = (data: unknown) => ({ code: 0, out: JSON.stringify({ ok: true, data }) });
+  // Log history of spec 0115: two sources, the days of one and the lines of a day.
+  const warning = "Saved container and service logs may contain sensitive data (tokens, passwords, personal data). Files are stored locally with 0600 permissions.";
+  const source = (over: Record<string, unknown>) => ({ id: 1, kind: "service", source_key: "app_web", target_id: "svcweb", enabled: true, retention_days: 7, cursor_ts: "2026-06-15T10:00:05.000000000Z", last_collected_at: "2026-06-15T10:00:10.000Z", last_error: null, total_lines: 1840, total_bytes: 3_250_000, days_count: 3, created_at: "2026-06-13T08:00:00.000Z", updated_at: "2026-06-15T10:00:10.000Z", ...over });
+  const historySources = [source({}), source({ id: 2, kind: "container", source_key: "api-1", target_id: "b2c3d4e5f6a7", enabled: false, retention_days: 14, total_lines: 420, total_bytes: 610_000, days_count: 2 })];
+  const historyLines = [
+    { ts: "2026-06-15T10:00:01.000000000Z", stream: "stderr", line: "ERROR database timeout after 5000 ms", task: "app_web.2", node: "vps-2" },
+    { ts: "2026-06-15T10:02:40.000000000Z", stream: "stderr", line: "ERROR payment refused: card expired", task: "app_web.1", node: "vps-1" },
+    { ts: "2026-06-15T10:04:12.000000000Z", stream: "stderr", line: "ERROR retry 3 of 3 for order 1042", task: "app_web.2", node: "vps-2" },
+  ];
   dockerTuiDeps.run = async (args) => {
+    if (args[1] === "logs" && args[3] === "sources") return ok({ sources: historySources, total_bytes: 3_860_000, max_bytes: 500 * 1024 * 1024, max_mb: 500, sensitive_data_warning: warning });
+    if (args[1] === "logs" && args[3] === "show") return ok({ source: historySources.find((s) => s.source_key === args[5]), days: ["2026-06-13", "2026-06-14", "2026-06-15"].map((day, i) => ({ day, file_rel: day, line_count: 600 + i * 20, size_bytes: 1_080_000 + i * 5000, first_ts: day + "T00:00:02.000Z", last_ts: day + "T23:59:40.000Z", updated_at: day + "T23:59:40.000Z" })), gaps: [{ id: 1, from_ts: "2026-06-14T03:00:00.000Z", to_ts: "2026-06-14T03:20:00.000Z", reason: "engine_log_rotated", recorded_at: "2026-06-14T03:21:00.000Z" }], max_bytes: 500 * 1024 * 1024, max_mb: 500, sensitive_data_warning: warning });
+    if (args[1] === "logs" && args[3] === "read") return ok({ kind: args[4], source_key: args[5], entries: historyLines.filter((l) => !args.includes("--stream") || l.stream === args[args.indexOf("--stream") + 1]), next_cursor: null, gaps: [], corrupt_lines: 0, sensitive_data_warning: warning });
     if (args[1] === "node" && args[2] === "show") return ok({ node: nodes.find((n) => n.id === args[3]), tasks: args[3] === nodes[1]!.id ? [{ service: "app_api", replica: "app_api.1", state: "running", image: "node:24-alpine" }, { service: "app_web", replica: "app_web.2", state: "running", image: "nginx:1.27" }] : [] });
     if (args[1] === "node" && args[2] === "availability") return ok({ dryRun: true, hostname: "vps-2", from: "active", to: "drain", version: 12, tasks_to_evict: [{ replica: "app_api.1" }, { replica: "app_web.2" }], warnings: [], requires_confirm_name: true, steps: [] });
     return ok({ dryRun: true, steps: [{ id: "docker", description: (lang === "en" ? "Stop container " : "Parar o container ") + "web-1 (a1b2c3d4e5f6)" }] });
@@ -386,6 +399,26 @@ async function dockerFlow(ui: Driver) {
     await ui.key("TAB");
     await ui.type("s3nh4-do-exemplo");
     ui.save("docker-segredo", "docker", "secret", tr("dks.f.secret"));
+    await ui.key("ESCAPE");
+    // H opens the log history; Enter opens the source, then its last day, filtered by text and output.
+    await ui.key("H");
+    await ui.wait(frame => frame.includes("api-1") && frame.includes("2026-06-15"), "the log history");
+    ui.save("docker-historico", "docker", "history", tr("dkh.title"));
+    await ui.key("RETURN");
+    await ui.wait(frame => frame.includes("2026-06-14"), "the days of app_web");
+    await ui.key("j");
+    await ui.key("j");
+    await ui.key("RETURN");
+    await ui.wait(frame => frame.includes("ERROR payment refused"), "the lines of the day");
+    await ui.key("/");
+    await ui.type("error");
+    await ui.key("RETURN");
+    await ui.key("s");
+    await ui.key("s");
+    await ui.wait(frame => frame.includes("stderr") && frame.includes("ERROR retry"), "the filtered lines");
+    ui.save("docker-historico-dia", "docker", "history-day", "ERROR payment refused");
+    await ui.key("ESCAPE");
+    await ui.key("ESCAPE");
     await ui.key("ESCAPE");
     dockerTuiDeps.access = () => false;
     await open(ui, "docker");

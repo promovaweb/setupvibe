@@ -1,0 +1,24 @@
+ ╭─ Log history · 2 sources ──────────────────────────────────────────────────────────────────────╮
+ │ ! Saved logs may contain sensitive data, such as tokens, passwords and personal data. The      │
+ │ files stay on this machine with 0600 permissions.                                              │
+ │ Disk use ░░░░░░░░░░░░ 2.3 KB / 500 MB · 0%                                                     │
+ │   SOURCE                KIND       STATE        KEEPS      LINES    SIZE      STATUS           │
+ │ ▶ app_web               service    ● on         7 days     5        2.0 KB    ✓ ok             │
+ │   web-1                 container  ○ off        14 days    1        300 B     ✗ error          │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+ ╭─ Days of app_web ──────────────────────────────────────────────────────────────────────────────╮
+ │ 2026-12-27   2 lines    900 B    08:00:00 → 08:30:00                                           │
+ │ 2026-12-28   6 lines    1.1 KB   10:00:00 → 10:00:05                                           │
+ │ ! Gap 2026-12-28 09:00:00 → 2026-12-28 09:30:00: Docker had already discarded these lines      │
+ │ before the service saved them.                                                                 │
+ │ api-1 does not keep its logs yet. Press e to turn it on.                                       │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯

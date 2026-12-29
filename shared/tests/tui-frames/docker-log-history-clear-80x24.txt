@@ -1,0 +1,18 @@
+ ╭─ Log history · 2 sources ──────────────────────────────────────────────────╮
+ │ ! Saved logs may contain sensitive data, such as tokens, passwords and     │
+ │ personal data. The files stay on this machine with 0600 permissions.       │
+ │ Disk use ░░░░░░░░░░░░ 2.3 KB / 500 MB · 0%                                 │
+ │   SOURCE                KIND       STATE        KEEPS      SIZE            │
+ │ ▶ app_web               service    ● on         7 days     2.0 KB          │
+ │   web-1                 container  ○ off        14 days    300 B           │
+ │                                                                            │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+
+ ╭─ Plan · Clear · app_web ───────────────────────────────────────────────────╮
+ │ Type app_web and press Enter to clear; Esc cancels.                        │
+ │ Deletes 2 days, 5 lines, 2.0 KB.                                           │
+ │ Command: setupvibe linux docker logs history clear service app_web --      │
+ │ confirm-name app_web                                                       │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯

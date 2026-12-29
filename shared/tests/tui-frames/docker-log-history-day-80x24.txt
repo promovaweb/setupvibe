@@ -1,0 +1,18 @@
+ ╭─ Log history · app_web · 2026-12-28 ───────────────────────────────────────╮
+ │ ! Saved logs may contain sensitive data, such as tokens, passwords and     │
+ │ personal data. The files stay on this machine with 0600 permissions.       │
+ │ Text: error  ·  Output: stderr                                             │
+ │ TIME      OUTPUT  TASK             LINE                                    │
+ │ 10:00:01  stderr  app_web.2@vps-2  ERROR database timeout                  │
+ │ 10:00:05  stderr  app_web.2@vps-2  ERROR payment refused                   │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+
+ ╭─ Page ─────────────────────────────────────────────────────────────────────╮
+ │ Page 1  ·  2 lines                                                         │
+ │ ! 1 damaged line in the file was skipped.                                  │
+ │ ! Gap 2026-12-28 09:00:00 → 2026-12-28 09:30:00: Docker had already        │
+ │ discarded these lines before the service saved them.                       │
+ ╰────────────────────────────────────────────────────────────────────────────╯

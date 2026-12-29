@@ -698,7 +698,8 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     // Inventory), S (start) and R (restart in Docker) reach the screens in capitals (spec 0034);
     // M opens the Migration screen (spec 0048); P opens the color theme picker (spec 0055).
     // D demotes a node and J opens the join panel on the Swarm collections of Docker (spec 0114).
-    handle(key.shift && ["l", "t", "e", "u", "s", "r", "m", "p", "d", "j"].includes(key.name) ? key.name.toUpperCase() : key.name);
+    // H opens the log history of Docker (spec 0115).
+    handle(key.shift && ["l", "t", "e", "u", "s", "r", "m", "p", "d", "j", "h"].includes(key.name) ? key.name.toUpperCase() : key.name);
     if (renderer.currentFocusedEditor) key.preventDefault();
   };
   renderer.keyInput.on("keypress", onKey);

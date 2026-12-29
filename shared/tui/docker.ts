@@ -22,6 +22,8 @@
  * warning of the web and never opens the socket. The Swarm collections
  * (Nodes, Secrets and Configs), the join panel, who uses a network or a
  * volume and the forms of creation come from `docker-swarm.ts` (spec 0114).
+ * `H` opens the log history saved by the service, from
+ * `docker-log-history.ts` (spec 0115).
  */
 import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, t, type CliRenderer } from "@opentui/core";
 import { selfArgv } from "../commands/auto.ts";
@@ -54,6 +56,7 @@ import {
   type TempStackFile,
 } from "./docker-stacks.ts";
 import { setDockerAccess, setDockerCounts, type DockerCounts } from "./docker-summary.ts";
+import { createHistoryPart } from "./docker-log-history.ts";
 import { createSwarmPart, isSwarmCollection, readSwarmCollection, SWARM_COLLECTIONS, SWARM_PRIORITY, swarmCells, swarmCellMark, swarmColumns, type SwarmCollection, type SwarmEntry, type SwarmParts, type SwarmRead } from "./docker-swarm.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { icon } from "./icons.ts";
@@ -343,6 +346,16 @@ export function createDockerScreen(): Screen {
       if (visible) refresh();
     },
     reload: () => load(),
+    refreshKeys: () => screenCtx?.refreshKeys?.(),
+  });
+  /** The log history of the service (spec 0115): its own screen inside the module. */
+  const history = createHistoryPart({
+    run: (args, input) => dockerTuiDeps.run(args, input),
+    access: () => dockerTuiDeps.access(),
+    context: () => (screenCtx ? { renderer: screenCtx.renderer, theme: screenCtx.theme } : undefined),
+    refresh: () => {
+      if (visible) refresh();
+    },
     refreshKeys: () => screenCtx?.refreshKeys?.(),
   });
 
@@ -906,6 +919,7 @@ export function createDockerScreen(): Screen {
     },
     description: "Containers, services, networks, volumes and images of the local Docker, with live logs, service actions and container actions",
     get keys(): ReadonlyArray<ScreenKey> {
+      if (history.isOpen()) return history.keys();
       if (logsState) {
         return [
           { key: "p", action: tr(logsState.paused ? "dk.logs.key.resume" : "dk.logs.key.pause"), press: "p" },
@@ -943,7 +957,7 @@ export function createDockerScreen(): Screen {
         ];
       }
       const own = swarm.keys(collection);
-      if (own) return own;
+      if (own) return swarm.busy() ? own : [...own, { key: "H", action: tr("dkh.k.history"), press: "H" }];
       if (collection === "stacks") {
         return [
           { key: "Tab", action: tr("dk.collection"), press: "tab" },
@@ -954,6 +968,7 @@ export function createDockerScreen(): Screen {
           { key: "d", action: tr("dk.verb.deploy"), press: "d" },
           { key: "x", action: tr("dk.verb.remove"), press: "x" },
           { key: "u", action: tr("key.refresh"), press: "u" },
+          { key: "H", action: tr("dkh.k.history"), press: "H" },
         ];
       }
       if (collection === "services") {
@@ -965,6 +980,7 @@ export function createDockerScreen(): Screen {
           { key: "r", action: tr("dk.verb.restart"), press: "r" },
           { key: "x", action: tr("dk.verb.remove"), press: "x" },
           { key: "u", action: tr("key.refresh"), press: "u" },
+          { key: "H", action: tr("dkh.k.history"), press: "H" },
         ];
       }
       if (collection === "containers") {
@@ -977,6 +993,7 @@ export function createDockerScreen(): Screen {
           { key: "R", action: tr("dk.verb.restart"), press: "R" },
           { key: "x", action: tr("dk.verb.remove"), press: "x" },
           { key: "u", action: tr("key.refresh"), press: "u" },
+          { key: "H", action: tr("dkh.k.history"), press: "H" },
         ];
       }
       return [
@@ -984,6 +1001,7 @@ export function createDockerScreen(): Screen {
         { key: "j/k", action: tr("key.item"), press: "j" },
         { key: "x", action: tr("dk.verb.remove"), press: "x" },
         { key: "u", action: tr("key.refresh"), press: "u" },
+        { key: "H", action: tr("dkh.k.history"), press: "H" },
       ];
     },
     mount: (ctx) => {
@@ -1015,7 +1033,8 @@ export function createDockerScreen(): Screen {
       logsPanel.add(logsBarSlot);
       logsPanel.add(logsStatus);
 
-      let showingLogs = false;
+      const historyRoot = history.mount(renderer, theme);
+      let showing: "main" | "logs" | "history" = "main";
       root.add(list);
       root.add(detail);
       parts = { renderer, theme, list, tabs, header, body, detail, detailText, slot: detailInputSlot };
@@ -1023,12 +1042,14 @@ export function createDockerScreen(): Screen {
       const dim = fg(theme.textDim);
       const strong = fg(theme.textStrong);
 
-      const setRootView = (wantLogs: boolean) => {
-        if (wantLogs === showingLogs) return;
-        showingLogs = wantLogs;
+      const setRootView = (want: "main" | "logs" | "history") => {
+        if (want === showing) return;
+        showing = want;
         for (const child of root.getChildren()) root.remove(child);
-        if (wantLogs) {
+        if (want === "logs") {
           root.add(logsPanel);
+        } else if (want === "history") {
+          root.add(historyRoot);
         } else {
           root.add(list);
           root.add(detail);
@@ -1146,8 +1167,13 @@ export function createDockerScreen(): Screen {
 
       refresh = () => {
         if (renderer.isDestroyed) return;
+        if (history.isOpen()) {
+          setRootView("history");
+          history.paint();
+          return;
+        }
         if (logsState) {
-          setRootView(true);
+          setRootView("logs");
           const state = logsState;
           const tag = state.paused
             ? tr("dk.logs.paused", { n: state.pending.length })
@@ -1213,7 +1239,7 @@ export function createDockerScreen(): Screen {
           return;
         }
 
-        setRootView(false);
+        setRootView("main");
         // The Swarm part grows the detail and colors its border by the state of a plan.
         detail.height = 9;
         detail.borderColor = theme.border;
@@ -1603,6 +1629,7 @@ export function createDockerScreen(): Screen {
       clearRetryEdit();
       closeLogs();
       swarm.reset();
+      history.close();
       // A new visit reads the Swarm again: the role of this machine may have changed since.
       swarmEntries.clear();
       for (const c of SWARM_COLLECTIONS) rows.delete(c);
@@ -1612,7 +1639,7 @@ export function createDockerScreen(): Screen {
       if (timer) clearInterval(timer);
       // Like the docker channel of the web: every 5 s while the module is open.
       timer = setInterval(() => {
-        if (!busy && !pending && !scalePrompt && !newStackPrompt && !stackSources && !stackDeploy && !stackRemove && !logsState && !swarm.busy()) load();
+        if (!busy && !pending && !scalePrompt && !newStackPrompt && !stackSources && !stackDeploy && !stackRemove && !logsState && !swarm.busy() && !history.isOpen()) load();
       }, 5000);
       timer.unref?.();
     },
@@ -1630,11 +1657,15 @@ export function createDockerScreen(): Screen {
       closeLogs();
       // A secret value or a typed config content waiting in a plan goes with the screen.
       swarm.reset();
+      // A read or a command of the history left running is dropped with the screen.
+      history.close();
       if (timer) clearInterval(timer);
       timer = undefined;
     },
     onKey: (name, ctx) => {
       screenCtx = ctx;
+      // The log history takes the keys while it is open; the global ones pass through.
+      if (history.isOpen()) return history.onKey(name);
       if (scalePrompt) {
         if (name === "escape") {
           closeEditor();
@@ -1896,6 +1927,15 @@ export function createDockerScreen(): Screen {
         return false;
       }
 
+      // H opens the log history (spec 0115); a Swarm plan or form keeps the key.
+      if (name === "H" && !swarm.busy()) {
+        pending = undefined;
+        message = undefined;
+        const item = current();
+        const seed = item && (collection === "containers" || collection === "services") ? { kind: collection === "services" ? ("service" as const) : ("container" as const), ref: String(item.name) } : undefined;
+        history.open(seed);
+        return true;
+      }
       // Swarm collections, the join panel, who uses and the forms of creation (spec 0114).
       if (swarm.onKey(name, collection, current())) return true;
 
