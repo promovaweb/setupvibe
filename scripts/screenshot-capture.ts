@@ -71,7 +71,8 @@ function guard(where: string, text: string) {
 async function capture(cols: number, rows: number, script: (ui: Driver) => Promise<void>) {
   const setup = await createTestRenderer({ width: cols, height: rows });
   const closed = mountTui(setup.renderer, {});
-  const render = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(2); await setup.renderOnce(); } };
+  // The frame can only be read after its output ends; on a loaded machine that comes later than renderOnce.
+  const render = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(2); await setup.renderOnce(); } await setup.renderer.idle(); };
   const ui: Driver = {
     frame: () => setup.captureCharFrame(),
     render,
