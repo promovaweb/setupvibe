@@ -4,7 +4,7 @@
  * without a key, and `antigo`, whose folder is gone. The mockup shell answers
  * the reads, the plans and the results from the sample.
  */
-import { ansibleCut, ansibleInfra, ansibleLoja, ansiblePartialRun, ansibleRunId, ansibleSample, ansibleWithKey, type AnsibleSample } from "../../web/tests/modules/fixtures.ts";
+import { ansibleCut, ansibleGalaxy, ansibleInfra, ansibleLoja, ansiblePartialRun, ansibleRunId, ansibleSample, ansibleWithKey, type AnsibleSample } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 const shell = (path: string, variant: "default" | "empty" | "error", context: MockupDataContext) => buildWorld("ansible", path, variant, context.seed ?? DEFAULT_SEED, { edition: "server" });
@@ -21,7 +21,7 @@ export function index(rawVariant = "default", context: MockupDataContext = {}): 
 }
 
 /** The other states of a project, by the name `?show=` takes. */
-export type ProjectState = "no-ansible" | "missing-key" | "wrong-key" | "cut-rotation" | "gone" | "no-inventory";
+export type ProjectState = "no-lint" | "galaxy-empty" | "galaxy-offline" | "no-ansible" | "missing-key" | "wrong-key" | "cut-rotation" | "gone" | "no-inventory";
 
 interface ProjectSample extends IndexSample {
   /** Project the page opens. */
@@ -41,6 +41,9 @@ export function project(rawVariant = "default", context: MockupDataContext = {})
     ansible: variant === "error" ? failing() : variant === "empty" ? ansibleSample({ projects: [ansibleLoja()] }) : ansibleSample(),
     project: variant === "empty" ? "loja" : "infra",
     states: {
+      "no-lint": infra(ansibleSample({ lintInstalled: false })),
+      "galaxy-empty": infra(ansibleSample({ galaxy: [] })),
+      "galaxy-offline": infra(ansibleSample({ galaxyOffline: true })),
       "no-ansible": infra(ansibleSample({ installed: false })),
       "missing-key": infra(ansibleWithKey("producao", { state: "missing", stored: false, exportedAt: null })),
       "wrong-key": infra(ansibleWithKey("producao", { state: "wrong", locked: ["inventory/producao/group_vars/web/vault.yml"] })),
@@ -58,6 +61,21 @@ export function playbook(rawVariant = "default", context: MockupDataContext = {}
   if (variant === "empty") sample.projects[0]!.playbooks![0]!.hosts = [];
   const file = variant === "error" ? "antigo.yml" : "site.yml";
   return { world: shell(`/ansible/infra/producao/playbooks/${file}`, variant, context), ansible: sample };
+}
+
+/** One module (spec 0113): `empty` is one of a collection that is not installed. */
+export function module(rawVariant = "default", context: MockupDataContext = {}): IndexSample {
+  const variant = normalizeVariant(rawVariant);
+  const name = variant === "empty" ? "ansible.posix.mount" : "ansible.builtin.copy";
+  return { world: shell(`/ansible/infra/producao/modules/${name}`, variant, context), ansible: variant === "error" ? ansibleSample({ fails: { module: { status: 500, code: "generic_error" } } }) : ansibleSample() };
+}
+
+/** One template (spec 0113): `empty` is the one of the people of the team, still with nobody. */
+export function template(rawVariant = "default", context: MockupDataContext = {}): IndexSample {
+  const variant = normalizeVariant(rawVariant);
+  const id = variant === "empty" ? "team-access" : "vps-setup";
+  const installed = ansibleGalaxy().map((item) => (item.missing ? { ...item, version: "2.1.0", missing: false } : item));
+  return { world: shell(`/ansible/infra/producao/templates/${id}`, variant, context), ansible: variant === "error" ? ansibleSample({ fails: { template: { status: 500, code: "generic_error" } } }) : ansibleSample({ galaxy: installed }) };
 }
 
 /** The other states of a run, by the name `?show=` takes. */

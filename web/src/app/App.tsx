@@ -89,6 +89,8 @@ const AnsibleProjectPage = onDemand(() => import("../modules/ansible/ProjectPage
 const AnsibleHostPage = onDemand(() => import("../modules/ansible/HostPage.tsx").then((module) => ({ default: module.HostPage })));
 const AnsiblePlaybookPage = onDemand(() => import("../modules/ansible/PlaybookPage.tsx").then((module) => ({ default: module.PlaybookPage })));
 const AnsibleRunPage = onDemand(() => import("../modules/ansible/RunPage.tsx").then((module) => ({ default: module.RunPage })));
+const AnsibleModulePage = onDemand(() => import("../modules/ansible/ModulePage.tsx").then((module) => ({ default: module.ModulePage })));
+const AnsibleTemplatePage = onDemand(() => import("../modules/ansible/TemplatePage.tsx").then((module) => ({ default: module.TemplatePage })));
 const AnsibleSecretPage = onDemand(() => import("../modules/ansible/SecretPage.tsx").then((module) => ({ default: module.SecretPage })));
 
 // QEMU is of one edition only (Omarchy): out of the first load too, to give room to the item of Ansible (spec 0109).
@@ -155,6 +157,9 @@ const MODULE_ROUTES = [
   // Spec 0110: a playbook and a run, live or finished.
   ["/ansible/:project/:environment/playbooks/:file", ofAnsible(AnsiblePlaybookPage)],
   ["/ansible/:project/:environment/history/:run", ofAnsible(AnsibleRunPage)],
+  // Spec 0113: a module and a template of playbook.
+  ["/ansible/:project/:environment/modules/:module", ofAnsible(AnsibleModulePage)],
+  ["/ansible/:project/:environment/templates/:template", ofAnsible(AnsibleTemplatePage)],
   ["/ansible/:project/:environment?/:tab?", ofAnsible(AnsibleProjectPage)],
   ["/ansible", ofAnsible(AnsiblePage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],

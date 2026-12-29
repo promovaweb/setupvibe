@@ -12,10 +12,12 @@ import type { AnsibleFileChange, AnsibleGroup, AnsibleKey, AnsibleKeyState, Ansi
 import { ansibleMessages } from "./messages.ts";
 import { ansibleRunMessages } from "./run-messages.ts";
 import { ansibleSecretMessages } from "./secret-messages.ts";
+import { ansibleToolMessages } from "./tool-messages.ts";
 
 addWebMessages(ansibleMessages);
 addWebMessages(ansibleSecretMessages);
 addWebMessages(ansibleRunMessages);
+addWebMessages(ansibleToolMessages);
 
 export { CALLS, type AnsibleCalls } from "./calls.ts";
 

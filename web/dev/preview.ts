@@ -9,7 +9,7 @@
  * session, settings and secrets are simulated; nothing is written to disk
  * and no command runs.
  *
- *   bun run web/dev/preview.ts [--port 7391] [--state setup|login|ready] [--hold throttled|locked] [--empty] [--theme night|day|terminal] [--lang pt-BR|en] [--sudo] [--insecure] [--local] [--ansible no-ansible|missing-key|wrong-key]
+ *   bun run web/dev/preview.ts [--port 7391] [--state setup|login|ready] [--hold throttled|locked] [--empty] [--theme night|day|terminal] [--lang pt-BR|en] [--sudo] [--insecure] [--local] [--ansible no-ansible|missing-key|wrong-key|no-lint|offline|no-galaxy]
  *
  * The first run starts at `--state setup` with the code K7Q2M-9XH4P. The
  * sign-in takes the PIN 482915 (spec 0039); `--hold throttled` answers the
@@ -57,6 +57,10 @@ const ansibleStates = {
   "no-ansible": () => sample.ansibleSample({ installed: false }),
   "missing-key": () => sample.ansibleWithKey("producao", { state: "missing", stored: false, exportedAt: null }),
   "wrong-key": () => sample.ansibleWithKey("producao", { state: "wrong", locked: ["inventory/producao/group_vars/web/vault.yml"] }),
+  // Spec 0113: the tools without ansible-lint, without the network and with nothing from Galaxy.
+  "no-lint": () => sample.ansibleSample({ lintInstalled: false }),
+  offline: () => sample.ansibleSample({ galaxyOffline: true }),
+  "no-galaxy": () => sample.ansibleSample({ galaxy: [] }),
 } as Record<string, () => sample.AnsibleSample>;
 const ansible = ansibleStates[flag("ansible") ?? ""]?.() ?? sample.ansibleSample(empty ? { projects: [] } : {});
 /** The run of Ansible that goes on in the preview (spec 0110): one more event at each step, until its end or until it is cancelled. */

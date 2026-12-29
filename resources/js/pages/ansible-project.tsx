@@ -1,8 +1,10 @@
 /**
  * Mockup Inertia page for one project of Ansible (spec 0109). `?tab=secrets`,
- * `keys`, `doctor`, `playbooks` and `history` open each part, `?env=homologacao` the other environment,
+ * `keys`, `doctor`, `playbooks`, `history` and the tools `galaxy`,
+ * `modules`, `lint` and `templates` (spec 0113) open each part, `?env=homologacao` the other environment,
  * and `?show=` a state that is not one of the variants: `no-ansible`,
- * `missing-key`, `wrong-key`, `cut-rotation`, `gone` and `no-inventory`.
+ * `missing-key`, `wrong-key`, `cut-rotation`, `gone`, `no-inventory`,
+ * `no-lint`, `galaxy-empty` and `galaxy-offline`.
  */
 import { useEffect } from "react";
 import { usePage } from "@inertiajs/react";

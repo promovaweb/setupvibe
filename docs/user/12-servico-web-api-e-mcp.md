@@ -867,8 +867,9 @@ página de conceito [Proxmox](../conceitos/proxmox.md).
 ### Ansible na web
 
 A página `/ansible` lista os projetos, com a pasta, os ambientes e o estado das chaves,
-e registra ou cria um projeto. Ao abrir um deles, ficam seis partes: **Máquinas**,
-**Segredos**, **Chaves**, **Diagnóstico**, **Playbooks** e **Histórico**. O conteúdo e as ações são os mesmos da TUI, com
+e registra ou cria um projeto. Ao abrir um deles, ficam sete partes: **Máquinas**,
+**Segredos**, **Chaves**, **Diagnóstico**, **Playbooks**, **Histórico** e **Ferramentas**. Em
+Ferramentas estão **Galaxy**, **Módulos**, **Conferência** e **Modelos**. O conteúdo e as ações são os mesmos da TUI, com
 plano, confirmação e resultado.
 
 Cada lugar tem o próprio caminho, que você pode copiar e abrir direto:
@@ -886,11 +887,17 @@ Cada lugar tem o próprio caminho, que você pode copiar e abrir direto:
 | `/ansible/<projeto>/<ambiente>/playbooks/<arquivo>` | Um playbook, com as tarefas, as máquinas e as ações |
 | `/ansible/<projeto>/<ambiente>/history` | O que foi executado no ambiente |
 | `/ansible/<projeto>/<ambiente>/history/<execução>` | Uma execução, em andamento ou terminada |
+| `/ansible/<projeto>/<ambiente>/galaxy` | As roles e coleções, com o que falta instalar primeiro |
+| `/ansible/<projeto>/<ambiente>/modules` | A busca nos módulos instalados |
+| `/ansible/<projeto>/<ambiente>/modules/<módulo>` | Um módulo, com as opções, o que devolve e os exemplos |
+| `/ansible/<projeto>/<ambiente>/lint` | A conferência do projeto com o `ansible-lint` |
+| `/ansible/<projeto>/<ambiente>/templates` | Os modelos de playbook |
+| `/ansible/<projeto>/<ambiente>/templates/<modelo>` | Um modelo, com os avisos e o formulário |
 
 Quando o mesmo nome de segredo existe em mais de um lugar do ambiente, o endereço leva o
 lugar antes do nome, como em `secrets/group%3Aweb/db_password`. O grupo escolhido em
-Máquinas e o filtro de Segredos não aparecem no endereço, e voltar devolve a lista como
-estava. O valor de um segredo nunca vai para o endereço.
+Máquinas, o filtro de Segredos, a busca e a página de Módulos não aparecem no endereço, e
+voltar devolve a lista como estava. O valor de um segredo nunca vai para o endereço.
 
 O valor de um segredo, a chave e a frase são digitados num campo escondido e enviados uma
 vez, por rotas próprias. A página não mostra um valor guardado: ela copia o comando
@@ -922,6 +929,43 @@ estado fica em **Cancelando** até o Ansible parar. Quando só parte das máquin
 
 Variáveis e argumentos ficam guardados no histórico. O serviço recusa um valor que pareça
 segredo: guarde-o em **Segredos** e use o nome da variável no playbook.
+
+#### Usar as ferramentas do Ansible pela web
+
+**Galaxy** mostra as roles e coleções que o projeto usa. O que o `requirements.yml` pede e
+ainda não está na máquina aparece primeiro. As coleções que vieram com o sistema ficam atrás de
+um botão que diz quantas são, e a busca procura em todas.
+
+1. Clique em **Instalar o que falta**, ou em **Atualizar** para buscar versões mais novas.
+2. Leia o plano: o que entra, a versão, a origem e a pasta.
+3. Confirme. O download usa a rede da máquina do serviço e não muda nada nos seus servidores.
+
+Quando a rede falha, a página diz isso, mostra o que já entrou e oferece **Tentar de novo**.
+**Remover** fica no menu de cada linha. O que veio com o sistema, o que é código do próprio
+projeto e as pastas que são um link não têm essa opção.
+
+**Módulos** procura pelo nome e pelo que cada módulo faz, em páginas de 50. A primeira resposta
+traz os módulos do próprio Ansible, e as outras coleções entram em seguida. Os textos de cada
+módulo são da documentação do Ansible, em inglês.
+
+**Conferência** roda o `ansible-lint` quando você clica em **Conferir**. Os pontos aparecem por
+arquivo, com a linha, a gravidade e a página da regra. **Corrigir** deixa escolher as regras e
+mostra, antes de gravar, a diferença de cada arquivo, o que fica de fora e o que ainda sobra
+para você resolver. Sem o `ansible-lint` na máquina, a página mostra o comando de instalação e
+leva ao item no inventário.
+
+**Modelos** cria um playbook pronto no projeto:
+
+1. Abra um modelo e leia os avisos. Os que mudam quem entra no servidor dizem isso no cartão e
+   na página.
+2. Escolha o grupo de máquinas e preencha os campos. As pessoas da equipe têm campos próprios
+   para a conta, os grupos e as chaves públicas.
+3. Clique em **Ver o plano**, confira os arquivos e use **Criar playbook**.
+4. **Abrir o playbook** leva à página dele, onde você confere a sintaxe, simula e executa.
+
+Criar o playbook não roda nada nas máquinas. O serviço recusa um campo com segredo ou chave
+privada, e a página limpa esse campo: guarde o valor em **Segredos**, com o nome que o modelo
+mostra.
 
 As pastas e os arquivos citados na página são da máquina onde o serviço roda, não do seu
 computador. A cópia exportada de uma chave também fica lá. A página de conceito

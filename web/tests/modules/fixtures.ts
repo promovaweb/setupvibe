@@ -7,7 +7,7 @@ import type { ProxmoxDisk, ProxmoxDiskData, ProxmoxDiskDetail, ProxmoxDiskIdenti
 import type { ProxmoxImage, ProxmoxImageTarget, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippet, ProxmoxSnippetContentData, ProxmoxSnippetsData, ProxmoxSnippetSaved, ProxmoxUploadPlan } from "../../src/lib/types.ts";
 import type { ProxmoxNodeCertificate, ProxmoxNodeDetail, ProxmoxNodeGuest, ProxmoxNodeReads, ProxmoxNodeService, ProxmoxNodeTask, ProxmoxNodeTaskDetail, ProxmoxNodeUpdate } from "../../src/lib/types.ts";
 import type { ProxmoxMetricHistory, ProxmoxMetricName, ProxmoxMetricReads, ProxmoxMetricSeries, ProxmoxStorageForecast, ProxmoxTimeframe, ProxmoxTopConsumer, ProxmoxTopMetric } from "../../src/lib/types.ts";
-import type { AnsibleCheck, AnsibleEvent, AnsibleFileChange, AnsibleFinding, AnsibleGroup, AnsibleHost, AnsibleHostCheck, AnsibleHostFacts, AnsibleHostStatus, AnsibleHostSummary, AnsibleKey, AnsiblePlaybook, AnsibleProjectDetail, AnsibleRun, AnsibleSecret, AnsibleTask, AnsibleVariable, CliEnvelope } from "../../src/lib/types.ts";
+import type { AnsibleCheck, AnsibleDocPart, AnsibleEvent, AnsibleFileChange, AnsibleFinding, AnsibleGalaxyItem, AnsibleGroup, AnsibleHost, AnsibleHostCheck, AnsibleHostFacts, AnsibleHostStatus, AnsibleHostSummary, AnsibleKey, AnsibleLintFinding, AnsibleLintReport, AnsibleLintResult, AnsibleModuleData, AnsibleModuleOption, AnsibleModuleSummary, AnsiblePlaybook, AnsibleProjectDetail, AnsibleRun, AnsibleSecret, AnsibleTask, AnsibleTemplate, AnsibleVariable, CliEnvelope } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -2459,6 +2459,17 @@ export interface AnsibleSample {
   runs?: AnsibleRun[];
   /** A run that starts stays running, with this many of its events. */
   holdAt?: number;
+  /** What Galaxy knows of the projects (spec 0113); without it, the one of the sample. */
+  galaxy?: AnsibleGalaxyItem[];
+  /** The modules of the search. */
+  modules?: AnsibleModuleSummary[];
+  /** How many reads of the modules answer while the collections are still being read. */
+  modulesLoading?: number;
+  lint?: AnsibleLintResult;
+  /** False when ansible-lint is not on the machine. */
+  lintInstalled?: boolean;
+  /** Galaxy does not reach the network. */
+  galaxyOffline?: boolean;
 }
 
 export const ANSIBLE_INSTALL = "setupvibe server install ansible";
@@ -2635,6 +2646,105 @@ export const ansibleRuns = (): AnsibleRun[] => [
   ansibleCut(ansibleRun({ id: ansibleRunId(1), status: "interrupted", startedAt: "2026-12-26T15:00:00.000Z", seconds: 60 }), 4, "interrupted"),
 ];
 
+/* ------------------------------------------------- Ansible tools (spec 0113) */
+
+const HOME_COLLECTIONS = "/home/ana/.ansible/collections/ansible_collections";
+const SYSTEM_COLLECTIONS = "/usr/lib/python3/dist-packages/ansible_collections";
+const galaxyItem = (kind: AnsibleGalaxyItem["kind"], name: string, version: string | null, more: Partial<AnsibleGalaxyItem> = {}): AnsibleGalaxyItem => {
+  const folder = more.folder ?? (kind === "role" ? "/home/ana/projetos/infra/roles" : HOME_COLLECTIONS);
+  return { kind, name, version, folder, path: `${folder}/${kind === "role" ? name : name.replace(".", "/")}`, origin: { kind: "galaxy", address: null }, requested: false, requestedVersion: null, missing: false, used: true, locked: null, ...more };
+};
+/** One collection asked and missing, one installed, the one that came with Ansible, a role of Galaxy and one of the project. */
+export const ansibleGalaxy = (): AnsibleGalaxyItem[] => [
+  galaxyItem("role", "geerlingguy.nginx", "3.2.0", { requested: true, requestedVersion: "3.2.0" }),
+  galaxyItem("role", "postgres", null, { origin: { kind: "own", address: null }, locked: "own-code" }),
+  galaxyItem("collection", "community.docker", "4.7.0", { requested: true, requestedVersion: ">=4.7.0,<6.0.0" }),
+  galaxyItem("collection", "ansible.posix", null, { path: null, requested: true, requestedVersion: "2.1.0", missing: true }),
+  galaxyItem("collection", "community.general", "11.2.1", { folder: SYSTEM_COLLECTIONS, origin: { kind: "system", address: null }, locked: "system" }),
+];
+const moduleOf = (name: string, summary: string): AnsibleModuleSummary => ({ name, collection: name.split(".").slice(0, 2).join("."), summary });
+/** Enough modules for three pages. */
+export const ansibleModules = (): AnsibleModuleSummary[] => [
+  moduleOf("ansible.builtin.apt", "Manages apt-packages"),
+  moduleOf("ansible.builtin.copy", "Copy files to remote locations"),
+  moduleOf("ansible.builtin.service", "Manage services"),
+  moduleOf("community.docker.docker_container", "manage Docker containers"),
+  ...Array.from({ length: 116 }, (_, index) => moduleOf(`community.general.modulo_${String(index + 1).padStart(3, "0")}`, `Sample module ${index + 1}`)),
+];
+const docText = (text: string): AnsibleDocPart[] => [{ type: "text", text }];
+const moduleOption = (name: string, type: string, text: string, more: Partial<AnsibleModuleOption> = {}): AnsibleModuleOption => ({ name, description: [docText(text)], type, elements: null, required: false, default: null, choices: [], aliases: [], suboptions: [], ...more });
+export const ansibleModule = (known: AnsibleModuleSummary, project = "infra"): AnsibleModuleData => ({
+  ...known,
+  project,
+  description: [[{ type: "text", text: "The " }, { type: "module", text: known.name }, { type: "text", text: " module copies a file or a directory structure to a location on the remote machine." }], [{ type: "text", text: "Use " }, { type: "option", text: "remote_src" }, { type: "text", text: " to copy what is already there. See " }, { type: "link", text: "the guide", url: "https://docs.ansible.com/" }, { type: "text", text: "." }]],
+  notes: [docText("Works better with small files.")],
+  requirements: [],
+  deprecated: null,
+  options: [
+    moduleOption("dest", "path", "Remote absolute path where the file should be copied to.", { required: true }),
+    moduleOption("backup", "bool", "Create a backup file with the date in its name.", { default: "false" }),
+    moduleOption("follow", "str", "What to do with a link.", { default: "yes", choices: [{ value: "yes", description: docText("Follow it.") }, { value: "no", description: [] }], aliases: ["follow_links"] }),
+    moduleOption("healthcheck", "dict", "How to know it works.", { suboptions: [moduleOption("retries", "int", "How many times to try.")] }),
+  ],
+  returns: [{ name: "dest", description: [docText("Destination file or path.")], type: "str", elements: null, returned: docText("success"), sample: "/path/to/file.txt", contains: [] }],
+  examples: "- name: Copy a file\n  ansible.builtin.copy:\n    src: app.conf\n    dest: /etc/app.conf\n",
+});
+const lintFinding = (rule: string, severity: AnsibleLintFinding["severity"], line: number, text: string, more: Partial<AnsibleLintFinding> = {}): AnsibleLintFinding => ({ line, column: null, rule, severity, text, url: `https://docs.ansible.com/projects/lint/rules/${rule.split("[")[0]}/`, fixable: false, missingCollection: null, ...more });
+const lintReport = (files: AnsibleLintReport["files"]): AnsibleLintReport => {
+  const all = files.flatMap((entry) => entry.findings);
+  const count = (severity: string) => all.filter((entry) => entry.severity === severity).length;
+  return { files, totals: { error: count("error"), warning: count("warning"), note: count("note"), total: all.length, fixable: all.filter((entry) => entry.fixable).length }, missingCollections: [...new Set(all.flatMap((entry) => entry.missingCollection ?? []))] };
+};
+/** What stays after the automatic correction. */
+export const ansibleLintLeft = (): AnsibleLintReport => lintReport([{ file: "site.yml", findings: [lintFinding("no-changed-when", "error", 14, "Commands should not change things if nothing needs doing.")] }]);
+export const ansibleLint = (): AnsibleLintResult => ({
+  project: "infra",
+  profile: { name: "basic", source: "default", file: null },
+  ok: false,
+  warnings: [],
+  ...lintReport([
+    { file: "playbooks/backup.yml", findings: [lintFinding("syntax-check[unknown-module]", "error", 6, "couldn't resolve module/action 'ansible.posix.mount'", { missingCollection: "ansible.posix" })] },
+    { file: "site.yml", findings: [lintFinding("name[missing]", "warning", 7, "All tasks should be named.", { fixable: true }), lintFinding("yaml[truthy]", "note", 11, "Truthy value should be one of [false, true]", { column: 15, fixable: true }), ...ansibleLintLeft().files[0]!.findings] },
+  ]),
+});
+export const ansibleLintClean = (): AnsibleLintResult => ({ ...ansibleLint(), ...lintReport([]), ok: true });
+export const LINT_INSTALL = "setupvibe server install ansible-lint";
+
+/** The tasks of each play, in order: the number beside a name is 1 for what runs on a failure and 2 for what runs on a change. */
+const ansibleTasks = (plays: Array<[string, Array<string | [string, number]>]>): AnsibleTemplate["tasks"] =>
+  plays.flatMap(([play, tasks]) => tasks.map((task) => (typeof task === "string" ? { play, name: task, when: "always" as const } : { play, name: task[0], when: task[1] === 1 ? ("on-failure" as const) : ("on-change" as const) })));
+/** The templates of the product, as the service answers them; a test compares them with the ones of the service. */
+export const ansibleTemplates = (): AnsibleTemplate[] => [
+  { ...{"id":"vps-setup","title":{"en":"Prepare a new VPS","pt-BR":"Preparar uma VPS nova"},"summary":{"en":"Updates the system, creates the administrator, turns on firewall, fail2ban and automatic updates, sets time zone and swap, and closes the password and root after proving the new way in.","pt-BR":"Atualiza o sistema, cria o administrador, liga firewall, fail2ban e atualizações automáticas, ajusta fuso e swap e fecha a senha e o root depois de provar o acesso novo."},"collections":[{"name":"ansible.posix","version":">=2.1.0,<3.0.0"},{"name":"community.general","version":">=11.2.1,<14.0.0"}],"changesAccess":true,"systems":["debian","ubuntu"],"warnings":[{"en":"At the end nobody enters with a password or as root. If the key does not work, it stops before closing and the first way in goes on working.","pt-BR":"No fim, ninguém entra com senha nem como root. Se a chave não funcionar, ele para antes de fechar, e a entrada antiga continua valendo."},{"en":"A simulation does not connect as the new user, so it does not prove the new way in.","pt-BR":"A simulação não conecta com o usuário novo, por isso não prova o acesso novo."},{"en":"When it ends, change the user of the machine in the inventory to the administrator with ansible host set. Entering as root no longer works.","pt-BR":"Ao terminar, troque o usuário da máquina no inventário para o administrador com ansible host set. Entrar como root não funciona mais."},{"en":"The firewall closes every port besides the one of the SSH connection in use and the ones of the list.","pt-BR":"O firewall fecha todas as portas, menos a da conexão SSH em uso e as da lista."},{"en":"Without the two secrets of the sudo password, the administrator becomes root without a password. With them, set ansible_become_password in the inventory to the reference of vault_admin_password before running again.","pt-BR":"Sem os dois segredos da senha do sudo, o administrador vira root sem senha. Com eles, aponte ansible_become_password no inventário para vault_admin_password antes de executar de novo."},{"en":"The port of SSH is not changed. fail2ban never blocks the address you connect from.","pt-BR":"A porta do SSH não muda. O fail2ban nunca bloqueia o endereço de onde você conecta."}],"variables":[{"name":"admin_user","type":"text","default":"deploy","required":false,"description":{"en":"Account that manages the server from now on.","pt-BR":"Conta que administra o servidor daqui em diante."},"rule":{"en":"Lower-case letters, digits, hyphens and underscores, up to 32, other than root.","pt-BR":"Letras minúsculas, números, hífen e sublinhado, até 32, menos root."}},{"name":"admin_public_key","type":"public-key","default":"","required":true,"description":{"en":"Public key of the administrator: the whole line of the .pub file.","pt-BR":"Chave pública do administrador: a linha inteira do arquivo .pub."},"rule":null},{"name":"extra_tcp_ports","type":"integers","default":[80,443],"required":false,"description":{"en":"Ports open to everyone, besides the one of SSH.","pt-BR":"Portas abertas para todos, além da do SSH."},"rule":{"en":"Ports from 1 to 65535.","pt-BR":"Portas de 1 a 65535."}},{"name":"timezone","type":"text","default":"America/Sao_Paulo","required":false,"description":{"en":"Time zone of the server.","pt-BR":"Fuso horário do servidor."},"rule":{"en":"A name such as America/Sao_Paulo.","pt-BR":"Um nome como America/Sao_Paulo."}},{"name":"swap_size_mb","type":"integer","default":2048,"required":false,"description":{"en":"Size of the swap file in MB. Zero creates none, and swap that exists is kept.","pt-BR":"Tamanho do arquivo de swap em MB. Zero não cria, e o swap que já existe fica."},"rule":{"en":"Zero or more, in MB.","pt-BR":"Zero ou mais, em MB."}},{"name":"auto_reboot","type":"boolean","default":false,"required":false,"description":{"en":"Restart at four in the morning when an automatic update asks for it.","pt-BR":"Reiniciar às quatro da manhã quando uma atualização automática pedir."},"rule":null}],"secrets":[{"name":"vault_admin_password_hash","optional":true,"description":{"en":"SHA-512 hash of the sudo password of the administrator. It goes together with vault_admin_password.","pt-BR":"Hash SHA-512 da senha do sudo do administrador. Anda junto com vault_admin_password."}},{"name":"vault_admin_password","optional":true,"description":{"en":"The same sudo password, so Ansible can become root.","pt-BR":"A mesma senha do sudo, para o Ansible virar root."}},{"name":"vault_root_password","optional":true,"description":{"en":"First password of the VPS, when it comes with one. Cite it in ansible_password in the inventory.","pt-BR":"Primeira senha da VPS, quando ela vem com uma. Cite-a em ansible_password no inventário."}}]}, tasks: ansibleTasks([["Prepare the server",["Require Debian or Ubuntu","Require a valid administrator and public key","Require both forms of the sudo password, or none","Read the SSH connection in use","Require an SSH connection","Keep the port and the address of the connection","Read the installed packages","Update the system","Install the packages","Create the administrator","Set the sudo password of the administrator","Look for the account of the administrator","Allow the key of the administrator","Allow the administrator to become root","Set the time zone","Turn on the automatic updates","Read the swap in use","Reserve the space of the swap file","Close the swap file to other users","Format the swap file","Turn on the swap file","Keep the swap file after a restart","Open the SSH port in use","Open the other ports","Turn on the firewall","Set up fail2ban without blocking who is connected","Keep fail2ban running",["Restart fail2ban",2]]],["Prove the new way in and close the old one",["Tell what a simulation does not prove","Connect as the administrator with the key","Become root as the administrator","Require root before closing anything","Write the SSH settings","Check the whole SSH configuration","Read the values sshd will use","Require the final values","Reload SSH",["Take the SSH settings back",1],["Stop with the old way in still open",1],"Connect again with the new settings","Tell the next step"]]]) },
+  { ...{"id":"docker-host","title":{"en":"Server with Docker","pt-BR":"Servidor com Docker"},"summary":{"en":"Installs Docker Engine and Compose from the official repository and limits the size of the logs.","pt-BR":"Instala o Docker Engine e o Compose pelo repositório oficial e limita o tamanho dos logs."},"collections":[],"changesAccess":false,"systems":["debian","ubuntu"],"warnings":[{"en":"Who is in the docker group can become root of the machine.","pt-BR":"Quem está no grupo docker pode virar root da máquina."},{"en":"A port published by a container is open to the internet even when UFW does not allow it. Publish on 127.0.0.1 what only the machine should reach.","pt-BR":"Porta publicada por um container fica aberta para a internet mesmo sem liberação no UFW. Publique em 127.0.0.1 o que só a máquina deve alcançar."},{"en":"A change in the settings of Docker restarts it, and the containers with it.","pt-BR":"Mudança na configuração do Docker reinicia o Docker e os containers."},{"en":"A simulation installs nothing, so it skips what depends on a new package.","pt-BR":"A simulação não instala nada, por isso pula o que depende de um pacote novo."}],"variables":[{"name":"docker_users","type":"texts","default":[],"required":false,"description":{"en":"Accounts that use docker without sudo. They must exist.","pt-BR":"Contas que usam o docker sem sudo. Elas precisam existir."},"rule":{"en":"Lower-case letters, digits, hyphens and underscores, up to 32, other than root.","pt-BR":"Letras minúsculas, números, hífen e sublinhado, até 32, menos root."}},{"name":"docker_log_max_size","type":"text","default":"20m","required":false,"description":{"en":"Size at which the log of a container starts a new file.","pt-BR":"Tamanho em que o log de um container começa outro arquivo."},"rule":{"en":"A number with k, m or g, such as 20m.","pt-BR":"Um número com k, m ou g, como 20m."}},{"name":"docker_log_max_file","type":"integer","default":3,"required":false,"description":{"en":"How many files of log each container keeps.","pt-BR":"Quantos arquivos de log cada container guarda."},"rule":{"en":"From 1 to 1000.","pt-BR":"De 1 a 1000."}}],"secrets":[]}, tasks: ansibleTasks([["Install Docker",["Require Debian or Ubuntu","Read the installed packages","Refuse to replace the Docker of the system","Look for the accounts","Install what the repository needs","Add the repository of Docker","Read the packages of the new repository","Install Docker and Compose","Create the folder of the settings","Look for settings that exist","Read the settings that exist","Limit the size of the logs","Keep Docker running","Allow the accounts to use Docker",["Restart Docker",2]]]]) },
+  { ...{"id":"compose-app","title":{"en":"Publish an application with Compose","pt-BR":"Publicar uma aplicação com Compose"},"summary":{"en":"Sends the compose file and the .env, downloads the images and starts the containers.","pt-BR":"Envia o arquivo do Compose e o .env, baixa as imagens e sobe os containers."},"collections":[{"name":"community.docker","version":">=4.7.0,<6.0.0"}],"changesAccess":false,"systems":["debian","ubuntu"],"warnings":[{"en":"The server needs Docker: run docker-host first.","pt-BR":"O servidor precisa do Docker: execute antes o docker-host."},{"en":"A port published by a container is open to the internet even when UFW does not allow it.","pt-BR":"Porta publicada por um container fica aberta para a internet mesmo sem liberação no UFW."},{"en":"Without a compose file of yours, it publishes an example that answers only inside the machine.","pt-BR":"Sem um arquivo do Compose seu, ele publica um exemplo que só responde dentro da máquina."}],"variables":[{"name":"app_name","type":"text","default":"app","required":false,"description":{"en":"Name of the project in Compose.","pt-BR":"Nome do projeto no Compose."},"rule":{"en":"Lower-case letters, digits, hyphens and underscores.","pt-BR":"Letras minúsculas, números, hífen e sublinhado."}},{"name":"app_dir","type":"text","default":"/opt/{{ app_name }}","required":false,"description":{"en":"Folder of the application on the server.","pt-BR":"Pasta da aplicação no servidor."},"rule":{"en":"Full path of a folder inside another one, such as /opt/app.","pt-BR":"Caminho completo de uma pasta dentro de outra, como /opt/app."}},{"name":"compose_source","type":"file","default":"compose-app/compose.yml","required":false,"description":{"en":"Compose file to send. Without it, an example is created to edit.","pt-BR":"Arquivo do Compose a enviar. Sem ele, nasce um exemplo para editar."},"rule":{"en":"A file of the project.","pt-BR":"Um arquivo do projeto."}}],"secrets":[{"name":"vault_app_env","optional":true,"description":{"en":"Whole text of the .env file of the application.","pt-BR":"Texto inteiro do arquivo .env da aplicação."}}]}, tasks: ansibleTasks([["Publish the application",["Require Debian or Ubuntu","Look for Docker Compose","Require Docker Compose","Create the folder of the application","Send the compose file","Send the .env file","Look for the folder of the application","Start the application"]]]) },
+  { ...{"id":"backup-offsite","title":{"en":"Backup to outside of the server","pt-BR":"Backup para fora do servidor"},"summary":{"en":"Copies folders every day with restic, keeps the last days and weeks and checks the copy.","pt-BR":"Copia pastas todo dia com o restic, guarda os últimos dias e semanas e confere a cópia."},"collections":[],"changesAccess":false,"systems":["debian","ubuntu"],"warnings":[{"en":"Losing the password of restic is losing the backup. Keep a copy of it outside of this project.","pt-BR":"Perder a senha do restic é perder o backup. Guarde uma cópia dela fora deste projeto."},{"en":"A database needs a dump: its folder copied while it runs may not open again.","pt-BR":"Banco de dados precisa de dump: a pasta dele copiada em uso pode não abrir de novo."},{"en":"Copies older than the days and weeks chosen are deleted from the repository.","pt-BR":"Cópias mais antigas que os dias e as semanas escolhidos são apagadas do repositório."},{"en":"A simulation installs nothing, so it skips what depends on a new package.","pt-BR":"A simulação não instala nada, por isso pula o que depende de um pacote novo."}],"variables":[{"name":"backup_paths","type":"texts","default":["/etc","/home"],"required":false,"description":{"en":"Folders to copy. They must exist on the server.","pt-BR":"Pastas a copiar. Elas precisam existir no servidor."},"rule":{"en":"Full paths, starting with a slash.","pt-BR":"Caminhos completos, começando com barra."}},{"name":"backup_repository","type":"text","default":"","required":true,"description":{"en":"Where the copy goes, as restic writes it.","pt-BR":"Para onde vai a cópia, como o restic escreve."},"rule":{"en":"The address without a password, such as s3:https://server/bucket.","pt-BR":"O endereço sem senha, como s3:https://servidor/bucket."}},{"name":"backup_time","type":"text","default":"03:30","required":false,"description":{"en":"Time of the day, in the time zone of the server.","pt-BR":"Hora do dia, no fuso do servidor."},"rule":{"en":"Hour and minute, such as 03:30.","pt-BR":"Hora e minuto, como 03:30."}},{"name":"backup_keep_daily","type":"integer","default":7,"required":false,"description":{"en":"How many daily copies to keep.","pt-BR":"Quantas cópias diárias guardar."},"rule":{"en":"From 1 to 3650.","pt-BR":"De 1 a 3650."}},{"name":"backup_keep_weekly","type":"integer","default":4,"required":false,"description":{"en":"How many weekly copies to keep.","pt-BR":"Quantas cópias semanais guardar."},"rule":{"en":"From 0 to 520.","pt-BR":"De 0 a 520."}}],"secrets":[{"name":"vault_restic_password","optional":false,"description":{"en":"Password that encrypts the backup.","pt-BR":"Senha que criptografa o backup."}},{"name":"vault_backup_access_key","optional":true,"description":{"en":"Access key of an S3 storage.","pt-BR":"Chave de acesso de um armazenamento S3."}},{"name":"vault_backup_secret_key","optional":true,"description":{"en":"Secret key of an S3 storage.","pt-BR":"Chave secreta de um armazenamento S3."}}]}, tasks: ansibleTasks([["Back up to outside of the server",["Require Debian or Ubuntu","Require the repository, the time and the folders","Require the password of the backup","Look for the folders to copy","Require the folders to copy","Read the installed packages","Install restic","Create the folder of the settings","Write the password of the backup","Write the credentials of the storage","Write the address of the repository","Write the list of folders","Write the command that runs restic","Write the service of the backup","Write the timer of the backup","Look for the repository","Create the repository","Turn on the timer of the backup","Tell how to make the first copy",["Restart the timer of the backup",2]]]]) },
+  { ...{"id":"system-update","title":{"en":"Update the servers","pt-BR":"Atualizar os servidores"},"summary":{"en":"Updates one machine at a time, restarts it only when allowed and stops at the first failure.","pt-BR":"Atualiza uma máquina por vez, reinicia só com permissão e para na primeira falha."},"collections":[],"changesAccess":false,"systems":["debian","ubuntu"],"warnings":[{"en":"An updated service may restart during the update.","pt-BR":"Um serviço atualizado pode reiniciar durante a atualização."},{"en":"With the restart allowed, the machine is out of the air until it comes back.","pt-BR":"Com o reinício permitido, a máquina fica fora do ar até voltar."}],"variables":[{"name":"update_serial","type":"integer","default":1,"required":false,"description":{"en":"How many machines to update at the same time.","pt-BR":"Quantas máquinas atualizar ao mesmo tempo."},"rule":{"en":"One or more.","pt-BR":"Um ou mais."}},{"name":"allow_reboot","type":"boolean","default":false,"required":false,"description":{"en":"Restart a machine when an update asks for it.","pt-BR":"Reiniciar a máquina quando uma atualização pedir."},"rule":null},{"name":"reboot_timeout","type":"integer","default":600,"required":false,"description":{"en":"How long to wait for a machine to come back, in seconds.","pt-BR":"Quanto esperar a máquina voltar, em segundos."},"rule":{"en":"From 30 to 7200 seconds.","pt-BR":"De 30 a 7200 segundos."}}],"secrets":[]}, tasks: ansibleTasks([["Update the servers",["Require Debian or Ubuntu","Update the packages","Look for a pending restart","Restart and wait for the machine","Tell that a restart is pending"]]]) },
+  { ...{"id":"team-access","title":{"en":"Access of the team","pt-BR":"Acesso da equipe"},"summary":{"en":"Creates the accounts and SSH keys of the team and takes the access away from who left.","pt-BR":"Cria as contas e as chaves SSH da equipe e retira o acesso de quem saiu."},"collections":[{"name":"ansible.posix","version":">=2.1.0,<3.0.0"}],"changesAccess":true,"systems":["debian","ubuntu"],"warnings":[{"en":"The keys of each person become exactly the ones of the list. The account of the connection only gains keys and is never removed.","pt-BR":"As chaves de cada pessoa passam a ser exatamente as da lista. A conta da conexão só ganha chaves e nunca é retirada."},{"en":"An account that leaves is locked and loses its keys, and its folder stays. A session that is open goes on until it ends.","pt-BR":"A conta de quem saiu é bloqueada e perde as chaves, e a pasta fica. Uma sessão aberta continua até terminar."},{"en":"The accounts have no password. For someone of the sudo group to become root, create one on the server with: sudo passwd <name>.","pt-BR":"As contas não têm senha. Para alguém do grupo sudo virar root, crie uma no servidor com: sudo passwd <nome>."}],"variables":[{"name":"team_users","type":"people","default":[],"required":false,"description":{"en":"People with access: name, groups that exist and public keys.","pt-BR":"Pessoas com acesso: nome, grupos que existem e chaves públicas."},"rule":{"en":"Each person with name, keys and, when needed, groups.","pt-BR":"Cada pessoa com name, keys e, quando preciso, groups."}},{"name":"removed_users","type":"texts","default":[],"required":false,"description":{"en":"Accounts that lose the access.","pt-BR":"Contas que perdem o acesso."},"rule":{"en":"Lower-case letters, digits, hyphens and underscores, up to 32, other than root.","pt-BR":"Letras minúsculas, números, hífen e sublinhado, até 32, menos root."}}],"secrets":[]}, tasks: ansibleTasks([["Manage the access of the team",["Require Debian or Ubuntu","Read the account of the connection","Refuse to remove the account of the connection or root","Refuse an account in both lists","Refuse a person without a valid key","Read the accounts","Create the accounts","Set the keys of each person","Lock the accounts of who left","Take the keys of who left"]]]) },
+  { ...{"id":"server-check","title":{"en":"General check","pt-BR":"Conferência geral"},"summary":{"en":"Reports disk, memory, pending restart, services that failed and certificates. Changes nothing.","pt-BR":"Mostra disco, memória, reinício pendente, serviços com falha e certificados. Não muda nada."},"collections":[],"changesAccess":false,"systems":["debian","ubuntu"],"warnings":[],"variables":[{"name":"disk_warn_percent","type":"integer","default":80,"required":false,"description":{"en":"Use of a disk, in percent, from which it is a warning.","pt-BR":"Uso de um disco, em porcentagem, a partir do qual ele é um aviso."},"rule":{"en":"From 1 to 100.","pt-BR":"De 1 a 100."}},{"name":"certificate_paths","type":"texts","default":[],"required":false,"description":{"en":"Certificates whose validity to check.","pt-BR":"Certificados cuja validade conferir."},"rule":{"en":"Full paths, starting with a slash.","pt-BR":"Caminhos completos, começando com barra."}}],"secrets":[]}, tasks: ansibleTasks([["Check the servers",["Require Debian or Ubuntu","Read the disks above the limit","Look for a pending restart","Read the services that failed","Read the certificates","Show the report","Show the certificates"]]]) },
+] as AnsibleTemplate[];
+
+const galaxyOf = (sample: AnsibleSample) => sample.galaxy ?? ansibleGalaxy();
+/** What a template would write, from the values that were given. */
+function ansibleTemplatePlan(sample: AnsibleSample, id: string, options: Record<string, string | true>): Record<string, unknown> {
+  const template = ansibleTemplates().find((entry) => entry.id === id)!;
+  const env = sample.projects.find((entry) => entry.detail.name === options.project)?.environments.find((entry) => entry.name === options.env);
+  const wanted = String(options.hosts ?? "web");
+  const hosts = (env?.hosts ?? []).filter((host) => wanted === "all" || host.name === wanted || host.groups.includes(wanted)).map((host) => host.name);
+  const file = String(options.file ?? `playbooks/${id}.yml`);
+  const lines = [`- name: ${template.tasks[0]?.play}`, `  hosts: ${wanted}`, "  vars:", ...ansibleItems(options.var).map((entry) => `    ${entry.replace("=", ": ")}`)];
+  const collections = template.collections.map((entry) => {
+    const found = galaxyOf(sample).find((item) => item.name === entry.name);
+    return { ...entry, requested: found?.requested ?? false, requestedVersion: found?.requestedVersion ?? null, added: !found?.requested, installed: found?.version ?? null, missing: !found?.version };
+  });
+  return {
+    project: options.project, environment: options.env, template: id, target: { name: wanted, kind: "group", hosts }, file, files: [{ ...ansibleAdded(file, lines, "create"), content: lines.join("\n") }], collections,
+    install: collections.some((entry) => entry.missing) ? `setupvibe server ansible galaxy install --project ${options.project}` : null,
+    secrets: template.secrets.map((secret) => ({ ...secret, state: "missing", command: `setupvibe server ansible secret set ${secret.name} --project ${options.project} --env ${options.env}` })),
+    warnings: template.warnings, digest: "digest-1",
+  };
+}
+
 const ansibleItems = (value: unknown) => (typeof value === "string" && value !== "" ? value.split("\n") : []);
 /** The machines of an environment a limit reaches, among the ones of a playbook. */
 function ansibleReached(sample: AnsibleSample, options: Record<string, string | true>, among?: string[]): string[] {
@@ -2728,6 +2838,30 @@ export function ansibleRoute(sample: AnsibleSample, method: string, path: string
   if (resource === "secrets/scan") return ok({ project: name, findings: project.findings, warnings: [] });
   if (resource === "keys") return ok({ project: name, keys: project.environments.map((env) => env.key) });
   if (resource === "doctor") return ok({ project: name, checks: sample.installed ? project.checks : [{ id: "ansible", status: "fail", message: "Ansible is not installed.", solution: `Install it with: ${ANSIBLE_INSTALL}` }, ...project.checks.slice(1)] });
+  if (resource === "templates") return ok({ templates: ansibleTemplates().map(({ variables: _variables, secrets: _secrets, tasks: _tasks, ...template }) => template) });
+  if (resource === "template") {
+    const template = ansibleTemplates().find((entry) => entry.id === query.get("template"));
+    return template ? ok({ template }) : ansibleRefused({ status: 404, code: "not_found", message: "There is no template with this name." });
+  }
+  if (["galaxy", "modules", "module"].includes(resource)) {
+    if (!sample.installed) return ansibleRefused(ANSIBLE_MISSING);
+    if (resource === "galaxy") return ok({ project: name, roles: galaxyOf(sample).filter((item) => item.kind === "role"), collections: galaxyOf(sample).filter((item) => item.kind === "collection"), warnings: [] });
+    const known = sample.modules ?? ansibleModules();
+    if (resource === "modules") {
+      const loading = (sample.modulesLoading ?? 0) > 0;
+      if (loading) sample.modulesLoading! -= 1;
+      const words = (query.get("search") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+      const found = known.filter((entry) => (!loading || entry.collection === "ansible.builtin") && words.every((word) => `${entry.name} ${entry.summary}`.toLowerCase().includes(word)));
+      const [page, perPage] = [Number(query.get("page") ?? 1), Number(query.get("limit") ?? 50)];
+      return ok({ project: name, items: found.slice((page - 1) * perPage, page * perPage), total: found.length, page, perPage, loading, collections: { read: loading ? 1 : 4, total: 4 }, warnings: [] });
+    }
+    const wanted = query.get("module") ?? "";
+    const entry = known.find((item) => item.name === wanted);
+    if (entry) return ok(ansibleModule(entry, name));
+    const collection = wanted.split(".").slice(0, 2).join(".");
+    const missing = !known.some((item) => item.collection === collection);
+    return ansibleRefused({ status: 404, code: "not_found", message: missing ? `The collection ${collection} is not installed.` : `The module ${wanted} was not found.`, details: { module: wanted, collection, requested: galaxyOf(sample).some((item) => item.name === collection), reason: missing ? "collection" : "module" } });
+  }
   if (resource === "playbooks") return ok({ project: name, playbooks: (project.playbooks ?? []).map(({ file, plays, error }) => ({ file, plays, error })) });
   if (resource === "runs") {
     const wanted = (sample.runs ?? []).filter((run) => run.project === name && (!query.get("status") || run.status === query.get("status")));
@@ -2787,6 +2921,21 @@ export function ansiblePlan(sample: AnsibleSample, command: string[], args: stri
     case "key generate": return steps({ project: options.project, environment: env, steps: [{ id: "ansible-key-generate", description: `Create a random key for ${env}` }] });
     case "key rotate": return steps({ project: options.project, environment: env, files: [`inventory/${env}/group_vars/all/vault.yml`, `inventory/${env}/group_vars/web/vault.yml`], skipped: [], resumes: keyRow?.rotationPending ?? false, notes });
     case "key remove": return steps({ project: options.project, environment: env, encryptedFiles: keyRow?.encryptedFiles ?? 0, exportedAt: keyRow?.exportedAt ?? null, notes });
+    case "galaxy install":
+    case "galaxy upgrade": {
+      const items = galaxyOf(sample).filter((item) => item.requested && (key === "galaxy upgrade" || item.missing)).map((item) => ({ kind: item.kind, name: item.name, version: item.requestedVersion, source: item.origin.kind, address: item.origin.address, folder: item.folder, file: "requirements.yml", action: item.missing ? "install" : "upgrade", installed: item.version, note: null }));
+      return steps({ project: options.project, action: key.split(" ")[1], items, unchanged: items.length === 0, digest: "digest-1" });
+    }
+    case "galaxy remove": {
+      const item = galaxyOf(sample).find((entry) => entry.name === name && entry.kind === options.kind)!;
+      return steps({ project: options.project, kind: item.kind, name, version: item.version, folder: item.folder, paths: [item.path], digest: "digest-1" });
+    }
+    case "lint fix": {
+      const left = ansibleLintLeft();
+      const clean = (sample.lint ?? ansibleLint()).totals.fixable === 0;
+      return steps({ project: options.project, profile: ansibleLint().profile, rules: options.rule ? ansibleItems(options.rule) : null, changes: clean ? [] : [{ path: "site.yml", action: "update", diff: "@@ -10,2 +10,2 @@\n   - name: Reiniciar\n-    become: yes\n+    become: true\n" }], unchanged: clean, digest: "digest-1", leftOut: [{ file: "inventory/producao/group_vars/web/vault.yml", reason: "encrypted" }], remaining: left, warnings: [] });
+    }
+    case "template apply": return steps(ansibleTemplatePlan(sample, name, options));
     default: return { preview: false };
   }
 }
@@ -2815,6 +2964,22 @@ export function ansibleOutcome(sample: AnsibleSample, command: string[], args: s
     return { status: data.failed ? "failed" : "succeeded", exit_code: data.failed ? 5 : 0, result: { ok: !data.failed, data } };
   }
   if (key === "facts") return { status: "succeeded", exit_code: 0, result: { ok: true, data: { project: options.project, environment: options.env, facts: ansibleFacts(args[0]), warnings: [] } } };
+  if (key === "lint run") {
+    if (sample.lintInstalled === false) return { status: "failed", exit_code: 6, result: { ok: false, error: { code: 6, message: `ansible-lint is not installed. Install it with: ${LINT_INSTALL}`, details: { program: "ansible-lint", install: LINT_INSTALL } } } as CliEnvelope };
+    return { status: "succeeded", exit_code: 0, result: { ok: true, data: (sample.lint ?? ansibleLint()) as unknown as CliEnvelope["data"] } };
+  }
+  if (key === "galaxy install" || key === "galaxy upgrade") {
+    const { data = {} } = ansiblePlan(sample, command, args, options);
+    const items = data.items as Array<{ kind: "role" | "collection"; name: string; version: string | null }>;
+    if (sample.galaxyOffline) return { status: "failed", exit_code: 5, result: { ok: false, data: { ...data, ok: false, added: [], missing: items, failure: { reason: "offline", message: "Galaxy could not be reached: check the network of this machine." }, changed: false } } };
+    sample.galaxy = galaxyOf(sample).map((item) => (items.some((entry) => entry.name === item.name) ? { ...item, version: item.version ?? item.requestedVersion, path: item.path ?? `${item.folder}/${item.name.replace(".", "/")}`, missing: false } : item));
+    return { status: "succeeded", exit_code: 0, result: { ok: true, data: { ...data, ok: true, added: items, missing: [], failure: null, changed: true } } };
+  }
+  if (key === "template apply") {
+    const plan = ansibleTemplatePlan(sample, args[0]!, options) as any;
+    const tasks = ansibleTemplates().find((entry) => entry.id === args[0])!.tasks;
+    sample.projects.find((entry) => entry.detail.name === options.project)?.playbooks?.push({ file: plan.file, plays: [{ name: tasks[0]!.play, hosts: plan.target.name }], error: null, hosts: plan.target.hosts, tasks: tasks.map((task) => ansibleTask(task.play, task.name)) });
+  }
   if (key === "playbook syntax") {
     const broken = sample.projects.find((entry) => entry.detail.name === options.project)?.playbooks?.find((entry) => entry.file === args[0])?.error;
     const data = { project: options.project, file: args[0], valid: !broken, line: broken ? 4 : null, column: broken ? 9 : null, cause: broken ?? null };
@@ -2826,6 +2991,7 @@ export function ansibleOutcome(sample: AnsibleSample, command: string[], args: s
     return { status: done ? "succeeded" : "failed", exit_code: done ? 0 : 5, result: { ok: done, data: { id, status, hosts } } };
   }
   const { data = {} } = ansiblePlan(sample, command, args, options);
+  if (key === "galaxy remove") sample.galaxy = galaxyOf(sample).filter((item) => !(item.name === args[0] && item.kind === options.kind));
   const { dryRun: _dryRun, ...rest } = data;
   return { status: "succeeded", exit_code: 0, result: { ok: true, data: { ...rest, changed: true, warning: null, ...(key === "key rotate" ? { rotated: true, backup: "~/.setupvibe/ansible/backups/infra-producao" } : {}) } } };
 }

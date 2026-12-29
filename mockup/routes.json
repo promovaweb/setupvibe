@@ -281,6 +281,22 @@
       "actions": []
     },
     {
+      "path": "/ansible/:project/:environment/modules/:module",
+      "page": "ansible-module",
+      "data": "ansible.module",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/ansible/:project/:environment/templates/:template",
+      "page": "ansible-template",
+      "data": "ansible.template",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/ansible/:project/:environment/history/:run",
       "page": "ansible-run",
       "data": "ansible.run",

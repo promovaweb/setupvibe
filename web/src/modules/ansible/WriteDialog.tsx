@@ -21,6 +21,14 @@ import { AnsibleMissing, FileDifference, Section } from "./parts.tsx";
 /** `stale` is a file that changed since the plan, and `partial` a run that worked for some of the machines. */
 export type WritePhase = "planning" | "plan" | "nothing" | "stale" | "refused" | "busy" | "error" | "working" | "done" | "partial" | "failed";
 
+/** A refusal or a failure in words of its own. */
+export interface Explained {
+  title: string;
+  help: ReactNode;
+  /** Trying the same again may work, as with the network. */
+  again?: boolean;
+}
+
 export interface WriteDialogProps {
   title: string;
   phase: WritePhase;
@@ -41,7 +49,11 @@ export interface WriteDialogProps {
   result?: ReactNode;
   refusal?: Refusal;
   /** A refusal with words of its own: the ones of the service go under them, and then what to do. */
-  explain?: { title: string; help: ReactNode };
+  explain?: Explained;
+  /** The result has the next step, so closing is not the main button. */
+  leads?: boolean;
+  /** What a plan with nothing to do says. */
+  nothing?: string;
   seconds?: number;
   onConfirm?(): void;
   /** Asks the same again, after a call that failed. */
@@ -53,7 +65,7 @@ export interface WriteDialogProps {
   onClose(): void;
 }
 
-export function WriteDialog({ title, phase, files = [], notes = [], children, request, destructive, gate, confirmLabel, done, result, refusal, explain, seconds, onConfirm, onRetry, onAgain, onBack, onClose }: WriteDialogProps) {
+export function WriteDialog({ title, phase, files = [], notes = [], children, request, destructive, gate, confirmLabel, done, result, refusal, explain, nothing, leads, seconds, onConfirm, onRetry, onAgain, onBack, onClose }: WriteDialogProps) {
   const { t } = useI18n();
   const { system } = useApp();
   const command = request && shownCommand(system?.edition ?? "", request);
@@ -95,7 +107,7 @@ export function WriteDialog({ title, phase, files = [], notes = [], children, re
   ) : (
     <>
       {onBack && phase !== "done" && phase !== "partial" ? <Button onClick={onBack}>{t("ans.f.back")}</Button> : null}
-      <Button variant="primary" onClick={close}>
+      <Button variant={(leads && phase === "done") || explain?.again ? "outline" : "primary"} onClick={close}>
         {t("op.close")}
       </Button>
     </>
@@ -112,7 +124,7 @@ export function WriteDialog({ title, phase, files = [], notes = [], children, re
           </div>
         ) : null}
 
-        {phase === "nothing" ? <p>{t("ans.w.nothing")}</p> : null}
+        {phase === "nothing" ? <p>{nothing ?? t("ans.w.nothing")}</p> : null}
 
         {phase === "plan" ? (
           <>
@@ -165,7 +177,22 @@ export function WriteDialog({ title, phase, files = [], notes = [], children, re
           </>
         ) : null}
 
-        {phase === "failed" || phase === "refused" ? (
+        {explain && (phase === "failed" || phase === "refused" || phase === "error") ? (
+          <>
+            <Outcome tone="error" role="alert" title={explain.title}>
+              {refusal?.message ? <p className="text-sm">{refusal.message}</p> : null}
+              {explain.help}
+            </Outcome>
+            {explain.again && onRetry ? (
+              <Button variant="primary" className="self-start" onClick={onRetry}>
+                <RefreshCw size={16} aria-hidden="true" />
+                {t("app.retry")}
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+
+        {!explain && (phase === "failed" || phase === "refused") ? (
           <>
             {install ? (
               <AnsibleMissing install={install} />
@@ -186,12 +213,7 @@ export function WriteDialog({ title, phase, files = [], notes = [], children, re
           </div>
         ) : null}
 
-        {phase === "error" && explain ? (
-          <Outcome tone="error" role="alert" title={explain.title}>
-            {refusal?.message ? <p className="text-sm">{refusal.message}</p> : null}
-            {explain.help}
-          </Outcome>
-        ) : phase === "error" ? <ErrorNote message={refusal?.details || refusal?.message ? why.title : t("op.error")} retryLabel={onRetry ? t("app.retry") : undefined} onRetry={onRetry} /> : null}
+        {phase === "error" && !explain ? <ErrorNote message={refusal?.details || refusal?.message ? why.title : t("op.error")} retryLabel={onRetry ? t("app.retry") : undefined} onRetry={onRetry} /> : null}
       </div>
     </Dialog>
   );

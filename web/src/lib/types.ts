@@ -2592,8 +2592,145 @@ export interface AnsibleRunSummary {
   parentRunId: string | null;
 }
 export type AnsibleRun = AnsibleRunSummary & { events: AnsibleEvent[] };
+/* Ansible tools (spec 0113): Galaxy, the modules, the check and the templates. */
+
+/** A text the service gives in the two languages of the product. */
+export interface AnsibleText {
+  en: string;
+  "pt-BR": string;
+}
+export type AnsibleGalaxyKind = "role" | "collection";
+export interface AnsibleGalaxyItem {
+  kind: AnsibleGalaxyKind;
+  name: string;
+  version: string | null;
+  /** Where it is or, for what is missing, where it would go. */
+  folder: string;
+  path: string | null;
+  origin: { kind: "galaxy" | "git" | "url" | "file" | "own" | "system" | "unknown"; address: string | null };
+  requested: boolean;
+  requestedVersion: string | null;
+  /** Null when it was asked only by an address, whose name comes with the download. */
+  missing: boolean | null;
+  /** The one Ansible uses, when the same name is in more than one folder. */
+  used: boolean;
+  /** Why it cannot be removed. */
+  locked: "system" | "link" | "own-code" | null;
+}
+export interface AnsibleGalaxyData {
+  project: string;
+  roles: AnsibleGalaxyItem[];
+  collections: AnsibleGalaxyItem[];
+  warnings: string[];
+}
+export interface AnsibleModuleSummary {
+  name: string;
+  collection: string;
+  summary: string;
+}
+export interface AnsibleModulesData {
+  project: string;
+  items: AnsibleModuleSummary[];
+  total: number;
+  page: number;
+  perPage: number;
+  /** Other collections are still being read: the same search later has more. */
+  loading: boolean;
+  collections: { read: number; total: number | null };
+  warnings: Array<{ collection: string | null; message: string }>;
+}
+/** One piece of a text of the documentation. */
+export type AnsibleDocPart =
+  | { type: "text" | "code" | "bold" | "italic" | "option" | "value" | "env" | "return" | "module" | "plugin" | "rule"; text: string }
+  | { type: "link"; text: string; url: string };
+export interface AnsibleModuleOption {
+  name: string;
+  description: AnsibleDocPart[][];
+  type: string;
+  elements: string | null;
+  required: boolean;
+  default: string | null;
+  choices: Array<{ value: string; description: AnsibleDocPart[] }>;
+  aliases: string[];
+  suboptions: AnsibleModuleOption[];
+}
+export interface AnsibleModuleReturn {
+  name: string;
+  description: AnsibleDocPart[][];
+  type: string | null;
+  elements: string | null;
+  returned: AnsibleDocPart[];
+  sample: string | null;
+  contains: AnsibleModuleReturn[];
+}
+export interface AnsibleModuleData extends AnsibleModuleSummary {
+  project: string;
+  description: AnsibleDocPart[][];
+  notes: AnsibleDocPart[][];
+  requirements: AnsibleDocPart[][];
+  deprecated: AnsibleDocPart[][] | null;
+  options: AnsibleModuleOption[];
+  returns: AnsibleModuleReturn[];
+  examples: string;
+}
+export type AnsibleLintSeverity = "error" | "warning" | "note";
+export interface AnsibleLintFinding {
+  line: number | null;
+  column: number | null;
+  rule: string;
+  severity: AnsibleLintSeverity;
+  text: string;
+  url: string | null;
+  fixable: boolean;
+  missingCollection: string | null;
+}
+/** What the check found, or what stays after a correction. */
+export interface AnsibleLintReport {
+  files: Array<{ file: string; findings: AnsibleLintFinding[] }>;
+  totals: Record<AnsibleLintSeverity | "total" | "fixable", number>;
+  missingCollections: string[];
+}
+export interface AnsibleLintResult extends AnsibleLintReport {
+  project: string;
+  profile: { name: string | null; source: "default" | "project" | "repository"; file: string | null };
+  ok: boolean;
+  warnings: string[];
+}
+export interface AnsibleTemplateSummary {
+  id: string;
+  title: AnsibleText;
+  summary: AnsibleText;
+  collections: Array<{ name: string; version: string }>;
+  /** It changes who can enter the server. */
+  changesAccess: boolean;
+  systems: string[];
+  warnings: AnsibleText[];
+}
+export interface AnsibleTemplateVariable {
+  name: string;
+  type: "text" | "integer" | "boolean" | "texts" | "integers" | "public-key" | "file" | "people";
+  default: unknown;
+  required: boolean;
+  description: AnsibleText;
+  rule: AnsibleText | null;
+}
+export interface AnsibleTemplateSecret {
+  name: string;
+  description: AnsibleText;
+  optional: boolean;
+}
+export interface AnsibleTemplate extends AnsibleTemplateSummary {
+  variables: AnsibleTemplateVariable[];
+  secrets: AnsibleTemplateSecret[];
+  tasks: Array<{ play: string; name: string; when: "always" | "on-failure" | "on-change" }>;
+}
 /** The reads of one project, by the last part of the address; `project` is the address itself. */
 export interface AnsibleReads {
+  galaxy: AnsibleGalaxyData;
+  modules: AnsibleModulesData;
+  module: AnsibleModuleData;
+  templates: { templates: AnsibleTemplateSummary[] };
+  template: { template: AnsibleTemplate };
   project: { project: AnsibleProjectDetail };
   inventory: AnsibleInventoryData;
   host: AnsibleHostData;

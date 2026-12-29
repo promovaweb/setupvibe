@@ -6,6 +6,8 @@
  * - AC-014: a project, an environment, a tab or an item that does not exist
  *   says so and leads back.
  * The tabs of every module are links (FR-003).
+ * Spec 0113: the four tools are in one tab, each with its own address, and a
+ * module and a template open as full pages.
  */
 import { afterEach, expect, test } from "bun:test";
 import { browserLeftovers, callsTo, fireEvent, mount, reset, waitFor, within, world } from "./harness.tsx";
@@ -65,6 +67,7 @@ test("AC-012: a project opens its first environment on the machines, and each ta
     ["Diagnóstico", `${PRODUCTION}/doctor`],
     ["Playbooks", `${PRODUCTION}/playbooks`],
     ["Histórico", `${PRODUCTION}/history`],
+    ["Ferramentas", `${PRODUCTION}/galaxy`],
   ]);
   for (const [name, tab] of [["Segredos", "secrets"], ["Chaves", "keys"], ["Diagnóstico", "doctor"], ["Playbooks", "playbooks"], ["Histórico", "history"]] as const) {
     fireEvent.click(ui.getByRole("tab", { name }));
@@ -302,4 +305,24 @@ test("AC-012: the tabs are links: a modified click is left to the browser and th
   // The arrows of the browser history are not taken by the tabs.
   expect(fireEvent.keyDown(ui.getByRole("tab", { name: /Em ordem/ }), { key: "ArrowLeft", altKey: true })).toBe(true);
   expect(here()).toBe("/doctor/ok");
+}, LONG);
+
+// SPECSFY: AC-026
+// SPECSFY: SPEC-0113 AC-026 US-006
+test("AC-026: every address of the tools opens by itself, keeps the environment and never has a query string", async () => {
+  for (const [path, name] of [["galaxy", "Galaxy"], ["modules", "Módulos"], ["lint", "Conferência"], ["templates", "Modelos"]] as const) {
+    const ui = mount(`/ansible/infra/homologacao/${path}`, server());
+    await ui.findByRole("tab", { name, selected: true }, SLOW);
+    expect(here()).toBe(`/ansible/infra/homologacao/${path}`);
+    expect(ui.getByRole("tab", { name: "Máquinas" }).getAttribute("href")).toBe("/ansible/infra/homologacao/machines");
+    reset();
+  }
+  for (const [path, title] of [["modules/ansible.builtin.copy", "ansible.builtin.copy"], ["templates/docker-host", "Servidor com Docker"]] as const) {
+    const ui = mount(`${PRODUCTION}/${path}`, server());
+    await ui.findByRole("heading", { level: 1, name: title }, SLOW);
+    expect(here()).toBe(`${PRODUCTION}/${path}`);
+    expect(links()).toContain(`${PRODUCTION}/${path.split("/")[0]}`);
+    expect(links().some((href) => href?.startsWith("/") && href.includes("?"))).toBe(false);
+    reset();
+  }
 }, LONG);

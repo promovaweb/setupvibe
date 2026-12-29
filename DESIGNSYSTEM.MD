@@ -704,5 +704,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 3.2.0 | 2026-12-09 | Redesenho Hallmark da sidebar (novo marcador padrão `icon-badge` no lugar da barra esquerda fina, com alternativas `cutout-tab` e `typo-prompt`), Space Grotesk OFL em `--font-display` e escala tipográfica elevada para corpo 17 px (spec 0056) | Produto |
 | 3.3.0 | 2026-12-28 | Telas de entrada no modelo Terminal, com foto sorteada sob camada preta de 75%; saem o painel dividido, o mapa e os laços (spec 0112) | Tela |
 | 3.3.1 | 2026-12-28 | Execução longa em página própria, com o Ansible como primeiro uso (spec 0110) | Tela |
+| 3.3.2 | 2026-12-29 | Abas em dois níveis no Ansible: as quatro ferramentas numa aba só, cada uma com o próprio endereço, e abas sem ícone abaixo de 96rem (spec 0113) | Tela |
 
 <!-- markdownlint-enable MD013 -->

@@ -6,9 +6,9 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useOperation, type OperationState } from "../../components/operation/useOperation.ts";
-import type { OperationRequest, OperationView } from "../../lib/types.ts";
+import type { AnsibleFileChange, OperationRequest, OperationView } from "../../lib/types.ts";
 import { hasChanged, planData, refusalOf, resultData, type AnsibleData, type Refusal } from "./ansible.ts";
-import { WriteDialog, type WritePhase } from "./WriteDialog.tsx";
+import { WriteDialog, type Explained, type WritePhase } from "./WriteDialog.tsx";
 
 export interface AnsibleAsk {
   title: string;
@@ -24,12 +24,18 @@ export interface AnsibleAsk {
   confirmLabel?: string;
   /** Sentence of the end; it may count what came, such as the machines that answered. */
   done: string | ((data: AnsibleData | undefined) => string);
+  /** What comes under it has the next step, so closing is not the main button. */
+  leads?: boolean;
   /** What comes under it. */
   result?(data: AnsibleData | undefined): ReactNode;
   /** The run ended as a failure, but this result still tells something, such as one machine that did not answer. */
   partial?(data: AnsibleData | undefined): boolean;
-  /** Words of its own for a call that was refused. */
-  explain?(refusal: Refusal | undefined): { title: string; help: ReactNode } | undefined;
+  /** Words of its own for what was refused or failed; `data` is what the run brought until then. */
+  explain?(refusal: Refusal | undefined, data: AnsibleData | undefined): Explained | undefined;
+  /** The differences of the plan, when they are not in its `files`. */
+  files?(data: AnsibleData | undefined): AnsibleFileChange[] | undefined;
+  /** The plan has nothing to do: this is said in the place of the confirmation. */
+  nothing?(data: AnsibleData | undefined): string | undefined;
 }
 
 interface AnsibleOperationProps {
@@ -63,6 +69,8 @@ export function AnsibleOperation({ ask, onBack, onClose }: AnsibleOperationProps
         // Without the digest the command is asked again, and the plan brings the one of now.
         ran.current = true;
         setExpect(undefined);
+        // Without `locked` the request is the same, so the plan has to be asked for.
+        if (!locked) op.retry();
       }}
       onClose={(changed, view) => onClose(changed || ran.current, view)}
     />
@@ -79,16 +87,18 @@ export function AnsibleOperationView({ ask, op, expect, onAgain, onBack, onClose
     <WriteDialog
       title={ask.title}
       phase={phase}
-      files={plan?.files?.filter((file) => typeof file.diff === "string")}
+      nothing={ask.nothing?.(plan)}
+      files={(ask.files ? ask.files(plan) : plan?.files)?.filter((file) => typeof file.diff === "string")}
       notes={ask.ownNotes ? undefined : plan?.notes}
       request={ask.request}
       destructive={ask.destructive}
       gate={ask.gate}
       confirmLabel={ask.confirmLabel}
+      leads={ask.leads}
       done={typeof ask.done === "function" ? ask.done(end) : ask.done}
       result={phase === "done" || phase === "partial" ? ask.result?.(end) : undefined}
       refusal={refusal}
-      explain={ask.explain?.(refusal)}
+      explain={ask.explain?.(refusal, end)}
       seconds={op.seconds}
       onConfirm={() => op.confirm()}
       onRetry={op.retry}
@@ -111,6 +121,7 @@ function phaseOf(ask: AnsibleAsk, op: OperationState, expect: string | undefined
   const data = planData(op.planned);
   switch (op.phase) {
     case "plan":
+      if (ask.nothing?.(data)) return "nothing";
       if (!ask.locked) return "plan";
       if (data?.files?.length === 0) return "nothing";
       // The first of the two plans only gives the digest: it is never the one to confirm.

@@ -6,8 +6,8 @@
  * that is not in the list and an environment or a part that does not exist
  * each say so, with the way out.
  */
-import { useState } from "react";
-import { ArrowLeft, FileX, RefreshCw } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowLeft, Blocks, FileX, LayoutTemplate, ListChecks, Package, RefreshCw, Wrench, type LucideIcon } from "lucide-react";
 import { Link, Redirect, useLocation, useRoute } from "wouter";
 import { ActionText, enter, PageHeader } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote } from "../../components/state/RegionState.tsx";
@@ -22,18 +22,23 @@ import { decodeSegment } from "../../lib/url.ts";
 import { Meta } from "../proxmox/Meta.tsx";
 import { CALLS, type AnsibleCalls } from "./ansible.ts";
 import { DoctorTab } from "./DoctorTab.tsx";
+import { GalaxyTab } from "./GalaxyTab.tsx";
 import { HistoryTab } from "./HistoryTab.tsx";
 import { KeysTab } from "./KeysTab.tsx";
+import { LintTab } from "./LintTab.tsx";
 import { MachinesTab } from "./MachinesTab.tsx";
-import { FolderGone, ReadFailure } from "./parts.tsx";
+import { ModulesTab } from "./ModulesTab.tsx";
+import { FolderGone, ReadFailure, usePhone } from "./parts.tsx";
 import { Missing, MissingEnvironment, MissingProject, usePlace } from "./place.tsx";
 import { PlaybooksTab } from "./PlaybooksTab.tsx";
 import { ProjectDialog } from "./ProjectDialog.tsx";
 import { RemoveDialog } from "./RemoveDialog.tsx";
-import { NONE, PROJECT_ROUTE, PROJECT_TABS, projectHref, tabHref, type ProjectTab } from "./routes.ts";
+import { isTool, MAIN_TABS, NONE, PROJECT_ROUTE, PROJECT_TABS, projectHref, tabHref, TOOL_TABS, type ProjectTab, type ToolTab } from "./routes.ts";
 import { SecretsTab } from "./SecretsTab.tsx";
+import { TemplatesTab } from "./TemplatesTab.tsx";
 
-const ICONS: Record<ProjectTab, string> = { machines: "host", secrets: "secrets", keys: "key", doctor: "doctor", playbooks: "checklist", history: "runs" };
+const ICONS: Record<Exclude<ProjectTab, ToolTab>, string> = { machines: "host", secrets: "secrets", keys: "key", doctor: "doctor", playbooks: "checklist", history: "runs" };
+const TOOL_ICONS: Record<ToolTab, LucideIcon> = { galaxy: Package, modules: Blocks, lint: ListChecks, templates: LayoutTemplate };
 
 interface ProjectPageProps {
   /** The project to show; without it, the one of the address. */
@@ -41,10 +46,18 @@ interface ProjectPageProps {
   calls?: AnsibleCalls;
 }
 
+/** The content of a tool is the panel of its own tab, inside the one of the project; the other parts have only the outer one. */
+function ToolPanel({ base, value, children }: { base?: string; value: string; children: ReactNode }) {
+  return base ? <TabPanel base={base} value={value}>{children}</TabPanel> : <>{children}</>;
+}
+
 export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps) {
   const { t } = useI18n();
   const [, navigate] = useLocation();
   const tabs = useTabsId();
+  const tools = useTabsId();
+  // Seven tabs beside the environment fit one line without their pictures, and three lines on a phone.
+  const tight = usePhone("(max-width: 96rem)");
   const [, params] = useRoute<{ project: string; environment?: string; tab?: string }>(PROJECT_ROUTE);
   const name = given ?? decodeSegment(params?.project);
   const askedEnvironment = decodeSegment(params?.environment);
@@ -61,8 +74,9 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
   const target = { project: name, environment: environment ?? "" };
   // The address always says what it shows, so a copied one opens the same screen.
   const full = environment && tab && (open || !askedTab) ? tabHref(target, tab) : undefined;
-  // The keys and the checks are of the whole project.
-  const choosing = tab !== undefined && tab !== "keys" && tab !== "doctor";
+  // The keys, the checks and the tools are of the whole project; only a template is for the machines of one environment.
+  const choosing = tab !== undefined && !["keys", "doctor", "galaxy", "modules", "lint"].includes(tab);
+  const shownTab = isTool(tab) ? "tools" : (tab ?? "machines");
 
   return (
     <>
@@ -108,7 +122,7 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
         <>
           <div style={enter(1)} className="enter-rise flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
             <div className="min-w-0 flex-1 basis-96 max-sm:basis-full">
-              <Tabs base={tabs} label={t("ans.tabs", { name })} value={tab} items={PROJECT_TABS.map((entry) => ({ id: entry, label: t(`ans.tab.${entry}`), href: tabHref(target, entry), icon: conceptIcon(ICONS[entry]) }))} />
+              <Tabs base={tabs} label={t("ans.tabs", { name })} value={shownTab} items={[...MAIN_TABS.map((entry) => ({ id: entry, label: t(`ans.tab.${entry}`), href: tabHref(target, entry), icon: tight ? undefined : conceptIcon(ICONS[entry]) })), { id: "tools", label: t("ans.tab.tools"), href: tabHref(target, TOOL_TABS[0]), icon: tight ? undefined : Wrench }]} />
             </div>
             {choosing && environment ? (
               <Field label={t("ans.environment")} reserve={false} className="w-56 max-sm:w-full">
@@ -124,8 +138,16 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
               </Field>
             ) : null}
           </div>
-          <TabPanel base={tabs} value={tab}>
-            {tab === "doctor" ? (
+          <TabPanel base={tabs} value={shownTab}>
+            {isTool(tab) ? <Tabs base={tools} label={t("ans.tools", { name })} value={tab} items={TOOL_TABS.map((entry) => ({ id: entry, label: t(`ans.tab.${entry}`), href: tabHref(target, entry), icon: tight ? undefined : TOOL_ICONS[entry] }))} /> : null}
+            <ToolPanel base={isTool(tab) ? tools : undefined} value={tab}>
+            {tab === "galaxy" ? (
+              <GalaxyTab project={name} calls={calls} />
+            ) : tab === "modules" ? (
+              <ModulesTab target={target} calls={calls} />
+            ) : tab === "lint" ? (
+              <LintTab target={target} />
+            ) : tab === "doctor" ? (
               <DoctorTab project={name} calls={calls} />
             ) : tab === "keys" && environment ? (
               <KeysTab project={name} calls={calls} />
@@ -147,6 +169,8 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
                   </Button>
                 }
               />
+            ) : tab === "templates" ? (
+              <TemplatesTab key={environment} target={target} calls={calls} />
             ) : tab === "secrets" ? (
               <SecretsTab key={environment} target={target} calls={calls} />
             ) : tab === "playbooks" ? (
@@ -156,6 +180,7 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
             ) : (
               <MachinesTab key={environment} target={target} calls={calls} />
             )}
+            </ToolPanel>
           </TabPanel>
         </>
       )}
