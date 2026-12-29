@@ -87,12 +87,12 @@ one. The values accepted by `--tab` are in the table above, plus `overview`.
 | Inventory | `c` | moves the focus to the categories panel |
 | Inventory | `f` | moves the focus to the tools panel |
 | Inventory | `j` `k` | moves in the focused panel |
-| Inventory | `space` | marks or unmarks the item |
-| Inventory | `a` | marks every visible item; again, unmarks |
+| Inventory | `space` | marks or unmarks the item (never marks `revios`) |
+| Inventory | `a` | marks every visible item except `revios`; again, unmarks |
 | Inventory | `s` | cycles the filter through all, to install, installed and problems |
 | Inventory | `e` | show or hide the status legend in place of the tool list: symbol, word, what each status means and what to do; `j` `k` scroll it |
 | Inventory | `Enter` | open the item detail screen in place of the tool list, with explained status, versions, method, site and allowed actions; `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
-| Inventory | `i` | installs the marked items, or the current one |
+| Inventory | `i` | installs the marked items, or the current one; on `revios`, opens the warning and confirmation dialog |
 | Inventory | `r` | asks for removal, which Windows refuses with 11 |
 | Inventory | `U` | asks to update the marked items (`update <ids>`), which the Windows catalog does not offer yet |
 | Users | none on Windows | the module is read-only on this host |
@@ -163,6 +163,39 @@ return to the list on the same item.
 ![Windows Inventory with one item marked to install](../../../../docs/images/tui/en/windows-inventario.png)
 
 ![Windows Inventory with the status filter on to install](../../../../docs/images/tui/en/windows-inventario-filtro.png)
+
+**ReviOS in the Inventory.** The optional `revios` item sits in the `system`
+category with no checkbox: `space` and `a` ("mark all") never select it, and
+it stays out of the kit counts. Its state is `applied` (when the documented
+ReviOS signals exist in the Windows Registry), `downloaded` (when the checked
+AME Wizard and Playbook are in `~/.setupvibe/downloads/revios`) or `don't know`
+(no signal and no checked download); it never shows as `installed`.
+
+With the cursor on `revios` and no other item marked, `i` opens the
+**ReviOS · read before you go on** box with the five plain-language warnings
+(changes the whole Windows system, SetupVibe cannot undo it, make a full
+backup first, ReviOS belongs to another team at [revi.cc](https://revi.cc/)
+and SetupVibe only downloads, checks the SHA-256 and opens the AME Wizard) and
+two fields:
+
+- **Type REVIOS to go on:** requires exact `REVIOS` in capitals. Any other
+  text keeps the box open with the reason and downloads nothing.
+- **.apbx file from the official site (optional):** path to a `.apbx` Playbook
+  you downloaded from the official site when the GitHub release has no direct
+  file; SetupVibe copies the file and checks its SHA-256 against the official
+  release.
+
+Inside the box, `Enter` confirms when the text is `REVIOS`, `Tab` switches
+between the two fields and `Esc` (or `Ctrl+C`) cancels without downloading
+anything. If other items are marked, the TUI asks you to unmark them first. If
+the state is already `applied`, `i` reports that ReviOS is already applied
+without opening anything. After confirmation, the TUI downloads, checks the
+SHA-256 and opens the AME Wizard (if Windows asks for administrator
+permission, Explorer opens the same checked file and shows the prompt),
+showing the path of the checked Playbook. When no checkable hash exists, the
+hash mismatches or the `.apbx` file is missing, nothing is opened and the
+official addresses stay in the bottom panel. This flow has not been proven on
+a real Windows 11 machine yet.
 
 **Users.** A panel with user, edition, system and variant, and the
 **Checklist** with permissions, folders and SetupVibe state. Creating accounts

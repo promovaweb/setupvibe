@@ -11,6 +11,13 @@ The essential kit has PowerShell, OpenSSH Client, Git, Node.js LTS, TypeScript
 you ask. Git, Node.js and Tailscale come from WinGet or, without it,
 Chocolatey; OpenSSH comes from the Windows capability.
 
+The edition also carries the optional `revios` item, outside every kit and
+never included in `auto`, export or "mark all". When you ask for it and
+confirm by typing `REVIOS`, SetupVibe downloads the AME Wizard and the ReviOS
+Playbook, checks their SHA-256 and opens the AME Wizard so you can review and
+apply the Playbook yourself. SetupVibe cannot undo the change: make a full
+backup of the computer before applying it.
+
 ```powershell
 {{bin}} init --dry-run
 {{bin}} init --allow-elevation
@@ -49,8 +56,9 @@ the reference generated from the registry.
 
 The manuals describe the code. WinGet and Chocolatey, UAC, the restart
 requested by OpenSSH, `doctor --repair-windows`, file permissions, the native
-npx of the skills, real WSL and `ssh copy-id` and `ssh test` against a server
-are only confirmed on a real Windows 11 machine.
+npx of the skills, real WSL, `ssh copy-id` and `ssh test` against a server and
+the full `revios` flow (Registry reading, release download and opening the AME
+Wizard) have not been proven on a real Windows 11 machine yet.
 
 ## Language
 

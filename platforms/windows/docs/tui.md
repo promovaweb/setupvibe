@@ -87,12 +87,12 @@ valores aceitos por `--tab` estão na tabela acima, além de `overview`.
 | Inventário | `c` | leva o foco ao painel de categorias |
 | Inventário | `f` | leva o foco ao painel de ferramentas |
 | Inventário | `j` `k` | move no painel com foco |
-| Inventário | `space` | marca ou desmarca o item |
-| Inventário | `a` | marca todos os itens visíveis; de novo, desmarca |
+| Inventário | `space` | marca ou desmarca o item (nunca marca `revios`) |
+| Inventário | `a` | marca todos os itens visíveis, exceto `revios`; de novo, desmarca |
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
 | Inventário | `e` | mostra ou esconde a legenda dos status no lugar da lista: símbolo, palavra, o que cada status quer dizer e o que fazer; `j` `k` rolam a legenda |
 | Inventário | `Enter` | abre a tela de detalhes do item selecionado no lugar da lista, com status explicado, versões, método, site e ações permitidas; `j` `k` rolam e `Esc` ou `Backspace` voltam à lista no mesmo item |
-| Inventário | `i` | instala os itens marcados, ou o atual |
+| Inventário | `i` | instala os itens marcados, ou o atual; no item `revios`, abre a caixa de aviso e confirmação |
 | Inventário | `r` | pede a remoção, que o Windows recusa com 11 |
 | Inventário | `U` | pede a atualização dos itens marcados (`update <ids>`), que o catálogo Windows ainda não oferece |
 | Usuários | nenhuma no Windows | o módulo é de leitura neste host |
@@ -163,6 +163,38 @@ permitidas; `Esc` ou `Backspace` voltam à lista no mesmo item.
 ![Inventário da edição Windows com um item marcado para instalar](../../../docs/images/tui/windows-inventario.png)
 
 ![Inventário da edição Windows com o filtro de status em para instalar](../../../docs/images/tui/windows-inventario-filtro.png)
+
+**ReviOS no Inventário.** O item opcional `revios` aparece na categoria
+`system`, sem caixa de marcação: `space` e `a` ("marcar tudo") nunca o
+selecionam, e ele não entra nas contagens do kit. O estado mostrado é
+`aplicado` (quando os sinais documentados do ReviOS estão no Registro do
+Windows), `baixado` (quando o AME Wizard e o Playbook conferidos estão em
+`~/.setupvibe/downloads/revios`) ou `não sei` (sem sinal nem download
+conferido); ele nunca aparece como `instalado`.
+
+Com o cursor em `revios` e nenhum outro item marcado, `i` abre a caixa
+**ReviOS · leia antes de continuar** com os cinco avisos em linguagem simples
+(muda o Windows inteiro, o SetupVibe não desfaz, faça backup completo antes, o
+ReviOS é de outra equipe em [revi.cc](https://revi.cc/) e o SetupVibe só
+baixa, confere o SHA-256 e abre o AME Wizard) e dois campos:
+
+- **Digite REVIOS para continuar:** exige exatamente `REVIOS` em maiúsculas.
+  Outro texto mantém a caixa aberta com o motivo e nada é baixado.
+- **Arquivo .apbx baixado do site oficial (opcional):** caminho de um Playbook
+  `.apbx` baixado por você no site oficial quando a release no GitHub não traz
+  o arquivo direto; o SetupVibe copia o arquivo e confere o SHA-256 dele contra
+  a release oficial.
+
+Na caixa, `Enter` confirma quando o texto é `REVIOS`, `Tab` alterna entre os
+dois campos e `Esc` (ou `Ctrl+C`) cancela sem baixar nada. Se houver outros
+itens marcados, a TUI pede para desmarcá-los antes. Se o estado já for
+`aplicado`, `i` avisa que o ReviOS já está aplicado sem abrir nada. Ao
+confirmar, a TUI baixa, confere o SHA-256 e abre o AME Wizard (se o Windows
+pedir permissão de administrador, o Explorer abre o mesmo arquivo conferido e
+mostra o pedido), informando o caminho do Playbook conferido. Se faltar hash
+conferível, se o hash divergir ou se faltar o arquivo `.apbx`, nada é aberto e
+os endereços oficiais ficam no painel inferior. A prova desse fluxo num
+Windows 11 real ainda não foi feita.
 
 **Usuários.** Um painel com usuário, edição, sistema e variante, e a
 **Checklist** com permissões, pastas e estado do SetupVibe. Criar contas e

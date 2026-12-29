@@ -506,7 +506,7 @@ Git, Node.js LTS and Tailscale come from WinGet or, without it, from Chocolatey.
 
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
-- `USAGE` (2): invalid option, unknown profile, or `--exclude` removes a dependency of the selection.
+- `USAGE` (2): invalid option, unknown profile, `--only revios` (or `--config` containing `revios`), or `--exclude` removes a dependency of the selection.
 - `CONFIG` (3): the `--config` file is not valid JSON, holds credentials or has an invalid `git.name` or `git.email`.
 - `NETWORK_OR_API` (5): declared for network failures; in this version a WinGet, Chocolatey or npm download failure becomes a pending finding and exits with 10.
 - `NOT_FOUND` (6): an ID outside the Windows catalog, or PowerShell was not found.
@@ -518,7 +518,7 @@ Git, Node.js LTS and Tailscale come from WinGet or, without it, from Chocolatey.
 
 #### Limits
 
-`auto` never picks the `promovaweb` category on its own: the CLIs come in through `--only` or the file. Without a Tailscale session, a selection with `tailscale` stays pending and exits with 10. WinGet, Chocolatey, the UAC prompt and the restart requested by OpenSSH are only confirmed on a real Windows 11 machine.
+`auto` never picks the `promovaweb` category on its own: the CLIs come in through `--only` or the file. The optional `revios` item is never included in kits (`essencial`) or in `auto`: it only runs by itself through `{{bin}} install revios --dry-run`. Without a Tailscale session, a selection with `tailscale` stays pending and exits with 10. WinGet, Chocolatey, the UAC prompt and the restart requested by OpenSSH are only confirmed on a real Windows 11 machine.
 
 #### Examples
 
@@ -566,7 +566,7 @@ None.
 
 #### Output
 
-In text, one line per item: ID, state (`installed`, `failed`, `available` or `unsupported`) and detail. In `--json`, `data.edition` and `data.items`, each with `id`, `category`, `version`, `status`, `default`, `path`, `detail` and, for the CLIs, `package` and `source`; with `promovaweb`, also `data.projects`.
+In text, one line per item: ID, state (`installed`, `failed`, `available` or `unsupported`; for `revios`, `applied`, `downloaded` or `unknown`) and detail. In `--json`, `data.edition` and `data.items`, each with `id`, `category`, `version`, `status`, `default`, `path`, `detail` and, for the CLIs, `package` and `source`; for `revios`, `default` is `false`, `optInOnly` is `true` and `signals` and `officialUrls` are included; with `promovaweb`, also `data.projects`.
 
 #### Persistent effects
 
@@ -694,45 +694,59 @@ Installs or adopts Windows catalog items, with the dependencies of each one.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | catalog IDs, one or more | – | yes | R, M, W, O, L, S | `powershell`, `openssh-client`, `git`, `node`, `typescript`, `tailscale` or a Promovaweb CLI (`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`). |
+| `items` | – | catalog IDs, one or more | – | yes | R, M, W, O, L, S | `powershell`, `openssh-client`, `git`, `node`, `typescript`, `tailscale`, a Promovaweb CLI (`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`) or the optional `revios` item (always by itself). |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Only inspects the units and shows the plan; writes nothing and takes no lock. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Only inspects the units and shows the plan; writes nothing and takes no lock. With `revios`, shows the full warning and steps without accessing the network. |
 | `--non-interactive` | – | flag | `false` | no | W | Runs without dialogs. Without it, in an interactive session, WinGet may raise its own UAC prompt. |
 | `--allow-elevation` | – | flag | `false` | no | W | Authorizes administrator operations: WinGet, Chocolatey and the `OpenSSH.Client` capability. Without it, those units stay pending with `SUDO_PASSWORD` (13). |
+| `--confirm-revios` `<text>` | – | text (`REVIOS`) | – | no | W | Confirmation typed in capitals (`REVIOS`) to download, check the SHA-256 and open the AME Wizard after reading the `revios` warning. |
+| `--playbook-file` `<file>` | – | `.apbx` file path | – | no | W | ReviOS Playbook (`.apbx`) downloaded from the official site, copied and checked against the official release SHA-256 before opening the AME Wizard. |
 
 #### Output
 
 In text, one line per unit: `✓` ready or `·` pending, the ID and the detail; under a pending one, the action that fixes it. In `--json`, `data` holds the plan described in Text and JSON output: `action` with the command name, `target` (`host`, `user`, `arch`, `home`), `ready`, `items` (catalog IDs), `steps` (units that changed or are pending) and `findings`.
 
+For `revios`, `install revios --dry-run` shows the full warning and the four steps (`revios-releases`, `revios-ame`, `revios-playbook`, `revios-open`), with no network request; in `--json`, `data` holds `dryRun`, `item: "revios"`, `warning`, `confirmation`, `steps`, `folder`, `officialUrls`, `edition`, `action` and `items`. With `--confirm-revios REVIOS`, after checking both files and opening the AME Wizard, `data` holds `state: "downloaded"`, `opened: true`, `ameWizard`, `playbook`, `versions` (`ameWizard`, `playbook`), `officialUrls` and `next`.
+
 #### Persistent effects
 
 With `--dry-run`, none. In a real run, it takes `~/.setupvibe/run.lock`, installs the items and their dependencies (`typescript` and the CLIs pull `node`; `openssh-client` pulls `powershell`) and writes `selection.json` and `nativeHost` in `config.json`, without changing the `init` record. TypeScript comes from `npm install --global --ignore-scripts typescript@7.0.2`; a CLI comes from npm at the exact catalog version.
+
+For `revios`, SetupVibe downloads and checks the files into `~/.setupvibe/downloads/revios/` and writes the `revios.json` manifest in that folder (with `--playbook-file`, it copies the `.apbx` into the folder before checking the SHA-256). A file whose hash does not match is deleted. `install revios` never writes `selection.json` or `config.json`.
 
 #### Permissions
 
 Git, Node.js LTS and Tailscale come from WinGet or, without it, from Chocolatey. WinGet needs `--allow-elevation` and, in an interactive session, raises its own UAC; without dialogs it needs an elevated PowerShell of the same user. Chocolatey and the `OpenSSH.Client` capability always need an elevated PowerShell. TypeScript and the Promovaweb CLIs use the npm of the session and need no administrator rights.
 
+For `revios`, the AME Wizard is opened with no arguments. If Windows asks for administrator permission, Explorer opens the same checked file and shows the prompt.
+
 #### Refusals and exit codes
 
 - `SUCCESS` (0): the operation finished.
-- `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
-- `USAGE` (2): no ID given, or an invalid option.
+- `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`. For `revios`, SHA-256 mismatch (the invalid file is deleted and nothing is opened) or failure to open the AME Wizard (the checked files stay in the folder).
+- `USAGE` (2): no ID given, an invalid option, or for `revios`: missing or wrong `--confirm-revios` (not exact `REVIOS`), `revios` requested alongside other items, or `--playbook-file` without a `.apbx` extension or larger than 400 MB.
 - `CONFIG` (3): the `--config` file is not valid JSON, holds credentials or has an invalid `git.name` or `git.email`.
-- `NETWORK_OR_API` (5): declared for network failures; in this version a WinGet, Chocolatey or npm download failure becomes a pending finding and exits with 10.
-- `NOT_FOUND` (6): an ID outside the Windows catalog, or PowerShell was not found.
+- `NETWORK_OR_API` (5): declared for network failures; in the native kit a WinGet, Chocolatey or npm download failure becomes a pending finding and exits with 10. For `revios`, a network error, GitHub API rate limit or download failure when reading the releases.
+- `NOT_FOUND` (6): an ID outside the Windows catalog, PowerShell was not found, or for `revios`: AME Wizard release without a SHA-256 digest, Playbook release without a checkable SHA-256, Playbook release with no direct file on GitHub and no `--playbook-file`, or a missing `--playbook-file`.
 - `PARTIAL` (10): one or more units stayed pending after the repair; the others were applied. Read `nextAction` and `findings`.
 - `UNSUPPORTED_SYSTEM` (11): the host is not a Windows x64 client with build 22621 or later, or it is Windows Server; the startup check refuses before reading the options. A catalog item without Windows support (`astrofy`, `ebookfy`, `mvpfy`, `stacksfy`) also exits with 11.
 - `SUDO_PASSWORD` (13): a unit needs administrator rights and `--allow-elevation` is missing, or the session is not elevated when the provider requires it.
 - `REBOOT_PENDING` (20): the `OpenSSH.Client` capability asked for a restart; restart Windows and run again as the same user.
 - `LOCKED` (30): another SetupVibe run holds `~/.setupvibe/run.lock`.
 
+Whenever `revios` is blocked, nothing is opened, `error.details` carries `officialUrls` and `opened: false`, and the message shows the official addresses ([revi.cc/revios/download](https://revi.cc/revios/download), [Playbook releases](https://github.com/meetrevision/playbook/releases/latest), [ameliorated.io](https://ameliorated.io/) and [AME Wizard releases](https://github.com/Ameliorated-LLC/trusted-uninstaller-cli/releases/latest)).
+
 #### Limits
 
-`brandfy`, `companify`, `termfy` and `herdrfy` exit with 6 and the message says where to get them. A package that Chocolatey already registers is not installed again through WinGet. WinGet, Chocolatey, the UAC prompt and the restart requested by OpenSSH are only confirmed on a real Windows 11 machine.
+`brandfy`, `companify`, `termfy` and `herdrfy` exit with 6 and the message says where to get them. A package that Chocolatey already registers is not installed again through WinGet.
+
+`revios` only downloads, checks the SHA-256 and opens the AME Wizard; you review and apply the Playbook yourself. SetupVibe cannot undo the change: make a full backup of the computer before applying it. When the Playbook release on GitHub has no direct `.apbx` file (no GitHub asset), SetupVibe does not follow third-party hosts: download the `.apbx` from the official ReviOS page and pass its path in `--playbook-file <file>`, which SetupVibe copies and checks against the SHA-256 published in the release.
+
+WinGet, Chocolatey, the UAC prompt, the restart requested by OpenSSH and the full `revios` flow (live release download and opening the AME Wizard) have not been proven on a real Windows 11 machine yet.
 
 #### Examples
 
@@ -749,11 +763,15 @@ Git, Node.js LTS and Tailscale come from WinGet or, without it, from Chocolatey.
 ```
 
 ```powershell
-{{bin}} install openssh-client --allow-elevation --non-interactive   # capability in an elevated PowerShell
+{{bin}} install revios --dry-run   # reads the ReviOS warning and plan without downloading
 ```
 
 ```powershell
-{{bin}} install clickupfy discordfy --json   # two CLIs, result as JSON
+{{bin}} install revios --confirm-revios REVIOS   # downloads, checks SHA-256 and opens AME Wizard when a direct asset exists
+```
+
+```powershell
+{{bin}} install revios --confirm-revios REVIOS --playbook-file ReviOS.apbx   # checks a .apbx downloaded from the official site against the release SHA-256 and opens AME Wizard
 ```
 
 ### `{{bin}} remove`
@@ -786,7 +804,7 @@ Refuses removal in the Windows catalog and points to the provider each item came
 
 #### Output
 
-Always an error: in text, `The remove operation is not available in the Windows adapter.` and the next step. In `--json`, `error.details` holds `edition`, `operation`, `items`, `reason: "unsupported-operation"` and `nextAction`.
+Always an error: in text, `The remove operation is not available in the Windows adapter.` and the next step. For `remove revios`, the message explains that ReviOS changes the operating system and SetupVibe cannot undo it, and tells you to delete `~/.setupvibe/downloads/revios` if you only want to clear the downloaded files. In `--json`, `error.details` holds `edition`, `operation`, `items`, `reason` (`"unsupported-operation"` or `"revios-no-undo"`) and `nextAction`.
 
 #### Persistent effects
 
@@ -801,7 +819,7 @@ None.
 - `SUCCESS` (0): does not happen in this edition; the command always refuses.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): invalid argument, option or subcommand.
-- `UNSUPPORTED_SYSTEM` (11): the operation does not exist in the Windows adapter. Remove through the provider (WinGet, Chocolatey, Windows capability or npm) and confirm with `{{bin}} check`. Outside a Windows client, the startup check also exits with 11.
+- `UNSUPPORTED_SYSTEM` (11): the operation does not exist in the Windows adapter; for `remove revios`, the refusal explains that ReviOS changes the operating system and cannot be undone by SetupVibe. Remove the other items through their provider (WinGet, Chocolatey, Windows capability or npm) and confirm with `{{bin}} check`. Outside a Windows client, the startup check also exits with 11.
 
 #### Limits
 
@@ -926,7 +944,7 @@ None.
 
 #### Output
 
-In text, `ok` or `fail`, the ID and the probe output. In `--json`, `data.edition`, `data.system` and `data.results`, each with `id`, `status`, `output`, `path` and `action`.
+In text, `ok` or `fail`, the ID and the probe output. When `revios` is named explicitly (`{{bin}} check revios`), its row shows `applied`, `downloaded` or `unknown` (never `installed`) and does not count as pending (exit code 0). In `--json`, `data.edition`, `data.system` and `data.results`, each with `id`, `status`, `output`, `path` and `action`; the `revios` row holds `id: "revios"`, `status`, `output`, `signals`, `files`, `officialUrls` and `optInOnly: true`.
 
 #### Persistent effects
 
@@ -947,12 +965,12 @@ None beyond running the programs found.
 
 #### Limits
 
-`check` does not check the Tailscale session; use `{{bin}} doctor`. A Promovaweb CLI without the binary downloaded by the launcher shows as `fail` with the command that completes it.
+`check` without arguments never includes `revios`, and does not check the Tailscale session; use `{{bin}} doctor`. In `{{bin}} check revios`, the `applied` state appears only when both documented Playbook signals exist in the Registry (`EditionSubVersion=ReviOS` and `EditionSubManufacturer=MeetRevision` in `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`); without them, it returns `downloaded` (when the `revios.json` manifest and both checked files exist in `~/.setupvibe/downloads/revios`) or `unknown` ("don't know"). Reading the Registry has not been proven on a real Windows 11 machine yet. A Promovaweb CLI without the binary downloaded by the launcher shows as `fail` with the command that completes it.
 
 #### Examples
 
 ```powershell
-{{bin}} check   # saved selection or essential kit
+{{bin}} check   # saved selection or essential kit (never includes revios)
 ```
 
 ```powershell
@@ -968,7 +986,7 @@ None beyond running the programs found.
 ```
 
 ```powershell
-{{bin}} check git tailscale --no-color   # two items without ANSI
+{{bin}} check revios --json   # ReviOS state (applied, downloaded or unknown)
 ```
 
 ### `{{bin}} migrate`
@@ -2704,7 +2722,7 @@ Write access to the destination.
 
 #### Limits
 
-The file carries no secrets. `only` holds the IDs of `selection.json` at that moment.
+The file carries no secrets. `only` holds the IDs of `selection.json` at that moment and never includes `revios` or other opt-in items.
 
 #### Examples
 
@@ -2769,7 +2787,7 @@ Requires a completed `init`.
 
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
-- `USAGE` (2): invalid JSON or a file holding secrets.
+- `USAGE` (2): invalid JSON, a file holding secrets or a file that includes `revios`.
 - `CONFIG` (3): `init` has not been completed.
 - `PARTIAL` (10): part of the steps failed.
 - `UNSUPPORTED_SYSTEM` (11): the host is not a Windows x64 client with build 22621 or later, or it is Windows Server; the startup check refuses before reading the options.

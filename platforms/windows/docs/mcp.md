@@ -4,7 +4,7 @@
 stdio. Nada além do protocolo vai para stdout; diagnósticos vão para stderr. O
 mesmo `setupvibe.exe` reúne TUI, CLI e servidor MCP.
 
-No Windows, o servidor expõe 26 tools, 6 resources e 1 prompt. As tools que
+No Windows, o servidor expõe 27 tools, 6 resources e 1 prompt. As tools que
 rodam o CLI devolvem o mesmo envelope do `--json`, então o agente vê o que uma
 pessoa veria no PowerShell. Tools que alteram a máquina fazem dry run por
 padrão; `remove`, `migrate` e as escritas das tools da edição também exigem
@@ -84,7 +84,8 @@ prompt, na ordem em que o servidor registra. É a mesma lista deste documento.
 | `list` | Kit e CLIs com o estado | não |
 | `item` | ficha de um item: descrição longa, versões, data, programa, links e relações | não |
 | `check` | Conferência dos itens | não |
-| `install` | Instala itens do kit | sim, fora do dry run |
+| `install` | Instala itens do kit (recusa `revios`) | sim, fora do dry run |
+| `windows_revios_status` | Estado do item opcional `revios` (`applied`, `downloaded` ou `unknown`) | não |
 | `remove` | Recusa no Windows | não |
 | `update` | Recusa no Windows | não |
 | `health` | Achados do kit nativo | não |
@@ -487,7 +488,11 @@ tool roda o `--dry-run`. Com `dry_run: false` e `confirm: true`, roda
 npm; as unidades de administrador podem abrir o UAC.
 
 **Recusas e limites.** ID fora do catálogo devolve 6. Sem o UAC aceito, a
-unidade de administrador fica pendente com 13.
+unidade de administrador fica pendente com 13. Incluir `revios` em `items` é
+sempre recusado antes de rodar o CLI (mesmo com `dry_run: true`) com exit code
+2, devolvendo `officialUrls` e informando que `revios` só é baixado e aberto
+pela CLI ou pela TUI após o aviso e a confirmação digitada `REVIOS`; o MCP só
+lê o estado dele com `windows_revios_status`.
 
 **Exemplos.**
 
@@ -496,6 +501,42 @@ unidade de administrador fica pendente com 13.
 - **Instalar depois do aceite:** `install { "items": ["git"], "dry_run": false, "confirm": true }`.
 - **CLI pelo npm:** `install { "items": ["specsfy"], "dry_run": false, "confirm": true }`.
 - **Campo de outra edição:** `install { "edition": "windows", "items": ["node"], "force": true }` com o servidor iniciado sem edição devolve 2.
+
+### Tool `windows_revios_status`
+
+**Finalidade.** Lê o estado do item opcional `revios` na edição Windows
+(`applied`, `downloaded` ou `unknown`), em modo somente leitura. Roda
+`{{bin}} check revios`.
+
+**Entrada.**
+
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição da conexão | Deve ser `windows` (ou omitido quando o servidor foi iniciado em `windows`). |
+
+**Saída.** O envelope do CLI com a linha do `check revios`: `id: "revios"`,
+`status` (`applied` só quando os dois sinais documentados do ReviOS estão no
+Registro do Windows, `downloaded` quando o AME Wizard e o Playbook conferidos
+estão em `~/.setupvibe/downloads/revios` com `revios.json`, ou `unknown` sem
+sinal nem download conferido; nunca `installed`), `output`, `signals`, `files`,
+`officialUrls` e `optInOnly: true`.
+
+**Efeitos e permissões.** Só leitura. Nunca baixa arquivos nem abre o AME
+Wizard; para baixar e abrir o ReviOS, a pessoa usa a CLI ou a TUI com a
+confirmação digitada `REVIOS`.
+
+**Recusas e limites.** Só existe quando o servidor MCP inicia em `windows` ou
+sem edição fixa; no segundo caso, chamar com outra edição devolve exit code 2.
+Fora de um Windows 11 x64 compatível, devolve 11. A prova da leitura do
+Registro num Windows 11 real ainda não foi feita.
+
+**Exemplos.**
+
+- **Consultar o estado:** `windows_revios_status {}` devolve `applied`, `downloaded` ou `unknown`.
+- **Conferir sinais do Registro:** `windows_revios_status { "edition": "windows" }` lista `signals` quando o estado é `applied`.
+- **Ver arquivos já conferidos:** `windows_revios_status {}` mostra `files` quando o AME Wizard e o Playbook estão em `~/.setupvibe/downloads/revios`.
+- **Obter os endereços oficiais:** `windows_revios_status {}` sempre devolve `officialUrls` com as páginas do ReviOS e do AME Wizard.
+- **Pedir fora do Windows:** `windows_revios_status { "edition": "linux" }` com o servidor iniciado sem edição devolve exit code 2.
 
 ### Tool `remove`
 

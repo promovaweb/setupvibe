@@ -4,7 +4,7 @@
 stdio. Nothing but the protocol goes to stdout; diagnostics go to stderr. The
 same `setupvibe.exe` holds the TUI, the CLI and the MCP server.
 
-On Windows, the server exposes 26 tools, 6 resources and 1 prompt. Tools that
+On Windows, the server exposes 27 tools, 6 resources and 1 prompt. Tools that
 run the CLI return the same envelope as `--json`, so the agent sees what a
 person would see in PowerShell. Tools that change the machine run a dry run by
 default; `remove`, `migrate` and the writes of the edition tools also need
@@ -85,7 +85,8 @@ same list as this document.
 | `list` | Kit and CLIs with their state | no |
 | `item` | sheet of one item: long description, versions, date, program, links and relations | no |
 | `check` | Item check | no |
-| `install` | Installs kit items | yes, outside the dry run |
+| `install` | Installs kit items (refuses `revios`) | yes, outside the dry run |
+| `windows_revios_status` | State of the optional `revios` item (`applied`, `downloaded` or `unknown`) | no |
 | `remove` | Refuses on Windows | no |
 | `update` | Refuses on Windows | no |
 | `health` | SetupVibe findings | no |
@@ -496,7 +497,11 @@ changes: the tool runs `--dry-run`. With `dry_run: false` and
 WinGet, Chocolatey or npm; the administrator units may open UAC.
 
 **Refusals and limits.** An ID outside the catalog returns 6. Without UAC
-accepted, the administrator unit stays pending with 13.
+accepted, the administrator unit stays pending with 13. Including `revios` in
+`items` is always refused before the CLI runs (even with `dry_run: true`) with
+exit code 2, returning `officialUrls` and stating that `revios` is downloaded
+and opened only by the CLI or the TUI after its warning and typed `REVIOS`
+confirmation; the MCP only reads its state with `windows_revios_status`.
 
 **Examples.**
 
@@ -505,6 +510,42 @@ accepted, the administrator unit stays pending with 13.
 - **Install after the user agrees:** `install { "items": ["git"], "dry_run": false, "confirm": true }`.
 - **CLI through npm:** `install { "items": ["specsfy"], "dry_run": false, "confirm": true }`.
 - **Field of another edition:** `install { "edition": "windows", "items": ["node"], "force": true }` with the server started without an edition returns 2.
+
+### Tool `windows_revios_status`
+
+**Purpose.** Reads the state of the optional `revios` item on the Windows
+edition (`applied`, `downloaded` or `unknown`), read-only. Runs
+`{{bin}} check revios`.
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | connection edition | Must be `windows` (or omitted when the server started in `windows`). |
+
+**Output.** The CLI envelope with the `check revios` row: `id: "revios"`,
+`status` (`applied` only when both documented ReviOS signals exist in the
+Windows Registry, `downloaded` when the checked AME Wizard and Playbook are in
+`~/.setupvibe/downloads/revios` with `revios.json`, or `unknown` with no
+signal and no checked download; never `installed`), `output`, `signals`,
+`files`, `officialUrls` and `optInOnly: true`.
+
+**Effects and permissions.** Read only. Never downloads files or opens the AME
+Wizard; to download and open ReviOS, the person uses the CLI or the TUI with
+the typed `REVIOS` confirmation.
+
+**Refusals and limits.** Only exists when the MCP server starts in `windows`
+or without a fixed edition; in the second case, calling it with another
+edition returns exit code 2. Outside a supported Windows 11 x64 host, returns
+11. Reading the Registry on a real Windows 11 machine has not been proven yet.
+
+**Examples.**
+
+- **Check the state:** `windows_revios_status {}` returns `applied`, `downloaded` or `unknown`.
+- **Inspect Registry signals:** `windows_revios_status { "edition": "windows" }` lists `signals` when the state is `applied`.
+- **See checked files:** `windows_revios_status {}` shows `files` when the AME Wizard and Playbook are in `~/.setupvibe/downloads/revios`.
+- **Get the official addresses:** `windows_revios_status {}` always returns `officialUrls` with the ReviOS and AME Wizard pages.
+- **Ask outside Windows:** `windows_revios_status { "edition": "linux" }` with the server started without an edition returns exit code 2.
 
 ### Tool `remove`
 
