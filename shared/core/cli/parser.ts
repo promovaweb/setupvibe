@@ -65,7 +65,8 @@ export function parse(root: Command, argv: readonly string[]): Parsed {
         let value = inlineValue;
         if (value === undefined) {
           const next = argv[i + 1];
-          const nextIsValue = next !== undefined && !next.startsWith("-");
+          // A lone "-" is the standard input, a value like any other.
+          const nextIsValue = next !== undefined && (next === "-" || !next.startsWith("-"));
           if (nextIsValue) {
             value = next;
             i += 1;

@@ -21,6 +21,12 @@ describe("parser", () => {
     expect(h.options.help).toBe(true);
   });
 
+  test("a lone - is a value: the standard input", () => {
+    const words = ["docker", "stack", "save", "app", "--file"];
+    expect(parse(root, [...words, "-", "--json"]).options).toMatchObject({ file: "-", json: true });
+    expect(() => parse(root, [...words, "--json"])).toThrow("requires a value");
+  });
+
   test("--skill accepts an optional value", () => {
     expect(parse(root, ["--skill"]).options.skill).toBe(true);
     expect(parse(root, ["--skill", "mcp"]).options.skill).toBe("mcp");
