@@ -1,5 +1,7 @@
 /** Storybook stories for MachinesTab (spec 0109, T039). The component lives in web/src/modules/ansible/. */
+import { useEffect } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
+import { useScreenState } from "../../lib/url.ts";
 import { ansibleSample } from "../../../tests/modules/fixtures.ts";
 import { MachinesTab } from "../../modules/ansible/MachinesTab.tsx";
 import { inAnsible, production } from "../../../../.storybook/ansible-service.tsx";
@@ -16,9 +18,17 @@ type Story = StoryObj<typeof MachinesTab>;
 
 export const Default: Story = {};
 
-export const GroupOpen: Story = { decorators: inAnsible({ at: "/ansible/infra?group=app" }) };
-
-export const MachineOpen: Story = { decorators: inAnsible({ at: "/ansible/infra?host=web-01" }) };
+/** The group is in the history, not in the address. */
+export const GroupOpen: Story = {
+  render: function GroupOpen(args) {
+    const { set } = useScreenState();
+    useEffect(() => {
+      set({ group: "app" });
+      return () => set({ group: null });
+    }, []);
+    return <MachinesTab {...args} />;
+  },
+};
 
 export const Loading: Story = { decorators: inAnsible({ loading: true }) };
 

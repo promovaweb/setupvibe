@@ -1,14 +1,14 @@
 /**
  * The secrets of an environment (spec 0109, T041), never with a value: the
  * summary with the way to each problem, the grid of the full width whose row
- * opens the detail (`?secret=`), and the open values found in the files. An
- * environment without a key that works says what to do before anything else.
+ * opens the page of the secret (spec 0111), and the open values found in the
+ * files. An environment without a key that works says what to do before
+ * anything else.
  */
 import { useMemo, useState } from "react";
 import { EllipsisVertical, FileSearch, KeySquare, PencilLine, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
@@ -16,14 +16,15 @@ import { Button } from "../../components/ui/button.tsx";
 import { DropdownMenu, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { AnsibleFinding, AnsibleSecret } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { detailState, useScreenState } from "../../lib/url.ts";
 import { Meta } from "../proxmox/Meta.tsx";
-import { CALLS, groupNames, keyNeed, NO_PLACES, scopeText, secretId, type AnsibleCalls, type Places, type Target } from "./ansible.ts";
+import { CALLS, keyNeed, scopeText, secretId, type AnsibleCalls, type Target } from "./ansible.ts";
 import { KeyDialog, type KeyAction } from "./KeyDialog.tsx";
-import { CARD_LINK, GRID_MENU, KeyNote, ReadFailure, Section, usePhone, useRead } from "./parts.tsx";
+import { CARD_LINK, GRID_MENU, KeyNote, ReadFailure, readPlaces, usePhone, useRead } from "./parts.tsx";
 import { ProtectDialog } from "./ProtectDialog.tsx";
 import { RemoveDialog } from "./RemoveDialog.tsx";
-import { SecretDialog, ShowInTerminal, type SecretAsk } from "./SecretDialog.tsx";
+import { secretHref } from "./routes.ts";
+import { SecretDialog, type SecretAsk } from "./SecretDialog.tsx";
 
 interface SecretsTabProps {
   target: Target;
@@ -31,32 +32,30 @@ interface SecretsTabProps {
   onChanged?(): void;
 }
 type Named = AnsibleFinding & { name: string };
-type Asked = { kind: "secret"; ask: SecretAsk; environment?: string } | { kind: "remove"; secret: AnsibleSecret } | { kind: "protect"; finding: Named } | { kind: "key"; action: KeyAction };
+type Asked = { kind: "secret"; ask: SecretAsk } | { kind: "remove"; secret: AnsibleSecret } | { kind: "protect"; finding: Named } | { kind: "key"; action: KeyAction };
 
 export function SecretsTab({ target, calls = CALLS, onChanged }: SecretsTabProps) {
   const { t } = useI18n();
   const phone = usePhone();
-  const url = useUrlState();
+  const screen = useScreenState();
   const { project, environment } = target;
   const [asked, setAsked] = useState<Asked>();
   const secrets = useRead(() => calls.read(project, "secrets", { env: environment }), [project, environment]);
   const scan = useRead(() => calls.read(project, "secrets/scan"), [project]);
   const keys = useRead(() => calls.read(project, "keys"), [project]);
-  // The groups and the machines only fill a list of choices: without Ansible the form offers every machine.
-  const places = useRead(() => calls.read(project, "inventory", { env: environment }).then(({ groups, hosts }): Places => ({ groups: groupNames(groups), hosts: hosts.map((host) => host.name) }), () => NO_PLACES), [project, environment]);
+  const places = useRead(() => readPlaces(calls, target), [project, environment]);
 
   const data = secrets.data?.environment === environment ? secrets.data : undefined;
   const all = data?.secrets ?? [];
   const missing = all.filter((secret) => secret.missingIn.length > 0);
-  const onlyMissing = url.get("filter") === "missing";
+  const onlyMissing = screen.get("filter") === "missing";
   const rows = onlyMissing ? missing : all;
   // A finding outside the inventories, such as a playbook, belongs to every environment.
   const findings = (scan.data?.findings ?? []).filter((finding) => finding.environment === null || finding.environment === environment);
   const row = keys.data?.keys.find((key) => key.environment === environment);
   const need = keyNeed(data?.key, row);
-  const open = rows.find((secret) => secretId(secret) === url.get("secret"));
   const label = t("ans.s.of", { env: environment });
-  const href = (secret: AnsibleSecret) => url.href({ secret: secretId(secret) });
+  const href = (secret: AnsibleSecret) => secretHref(target, secret, all);
   const places_ = (secret: AnsibleSecret) => (secret.usedIn.length === 0 ? t("ans.s.noPlace") : secret.usedIn.length === 1 ? t("ans.s.onePlace") : t("ans.s.places", { n: secret.usedIn.length }));
   const lacks = (secret: AnsibleSecret) => (secret.missingIn.length ? <Meta items={secret.missingIn} className="text-warn" /> : <span className="text-ink-2">{t("ans.s.nowhere")}</span>);
   const reload = () => {
@@ -107,8 +106,8 @@ export function SecretsTab({ target, calls = CALLS, onChanged }: SecretsTabProps
         <SummaryStrip
           label={t("ans.s.summary")}
           figures={[
-            { label: t("ans.s.count"), value: all.length, icon: KeySquare, href: url.href({ filter: null, secret: null }) },
-            { label: t("ans.s.missing"), value: missing.length, tone: missing.length ? "warn" : undefined, href: url.href({ filter: "missing", secret: null }) },
+            { label: t("ans.s.count"), value: all.length, icon: KeySquare },
+            { label: t("ans.s.missing"), value: missing.length, tone: missing.length ? "warn" : undefined },
             { label: t("ans.s.open"), value: scan.data ? findings.length : "—", icon: FileSearch, tone: findings.length ? "warn" : undefined },
           ]}
           aside={
@@ -121,112 +120,55 @@ export function SecretsTab({ target, calls = CALLS, onChanged }: SecretsTabProps
           }
         />
       ) : null}
-      <div className="flex min-w-0 flex-col gap-gutter xl:flex-row xl:items-start">
-        <Panel aria-labelledby={listId} className="h-auto w-full min-w-0 flex-1">
-          <PanelHeader id={listId} title={label} icon={KeySquare}>
-            <div className="flex flex-wrap items-center gap-2">
-              {onlyMissing ? (
-                <Button asChild>
-                  <Link href={url.href({ filter: null })}>{t("ans.s.all")}</Link>
-                </Button>
-              ) : null}
-              {data && need === "none" && all.length ? create : null}
-            </div>
-          </PanelHeader>
-          <div className={rows.length && !phone ? "pt-3" : "p-4"}>
-            <RegionState
-              loading={secrets.loading}
-              failed={secrets.failed}
-              ready={data !== undefined}
-              empty={rows.length === 0}
-              skeleton={<GridSkeleton columns={4} rows={4} />}
-              error={t("ans.s.error")}
-              onRetry={reload}
-              whenEmpty={
-                onlyMissing && all.length ? (
-                  <EmptyNote framed={false} icon={ShieldCheck} title={t("ans.s.noneMissing")} body={t("ans.s.noneMissingBody", { env: environment })} />
-                ) : (
-                  <EmptyNote framed={false} icon={KeySquare} title={t("ans.s.none")} body={t("ans.s.noneBody")} action={need === "none" ? create : undefined} />
-                )
-              }
-            >
-              {phone ? (
-                <ul aria-label={label} className="-m-4 mt-0 flex flex-col border-t border-rule">
-                  {rows.map((secret) => (
-                    <li key={secretId(secret)} className="relative flex items-start justify-between gap-2 border-b border-rule px-4 py-3 last:border-b-0">
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <Link href={href(secret)} className={`${CARD_LINK} font-mono text-code`}>
-                          {secret.name}
-                        </Link>
-                        <Meta className="text-sm text-ink-2" items={[scopeText(secret.scope, t), places_(secret)]} />
-                        {secret.missingIn.length ? <p className="text-sm text-warn">{`${t("ans.s.missingIn")} ${secret.missingIn.join(", ")}`}</p> : null}
-                      </div>
-                      <div className="relative z-10 shrink-0">{menu(secret)}</div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <DataGrid<AnsibleSecret> flush className={`${GRID_MENU} mt-0`} label={label} columns={columns} rows={rows} rowId={secretId} activeId={open && secretId(open)} href={href} link="name" actions={menu} actionsLabel={t("mod.actions")} />
-              )}
-            </RegionState>
+      <Panel aria-labelledby={listId} className="h-auto">
+        <PanelHeader id={listId} title={label} icon={KeySquare}>
+          <div className="flex flex-wrap items-center gap-2">
+            {onlyMissing ? (
+              <Button onClick={() => screen.set({ filter: null })}>{t("ans.s.all")}</Button>
+            ) : missing.length ? (
+              <Button onClick={() => screen.set({ filter: "missing" })}>{t("ans.s.onlyMissing")}</Button>
+            ) : null}
+            {data && need === "none" && all.length ? create : null}
           </div>
-        </Panel>
-        {open ? (
-          <DetailPanel
-            title={open.name}
-            icon={KeySquare}
-            closeHref={url.href({ secret: null })}
-            closeLabel={t("ans.s.close", { name: open.name })}
-            footer={
-              <>
-                <Button onClick={() => setAsked({ kind: "secret", ask: { name: open.name, scope: open.scope ?? undefined, change: true } })}>{t("ans.s.change")}</Button>
-                <Button variant="danger" onClick={() => setAsked({ kind: "remove", secret: open })}>
-                  {t("ans.remove")}
-                </Button>
-              </>
+        </PanelHeader>
+        <div className={rows.length && !phone ? "pt-3" : "p-4"}>
+          <RegionState
+            loading={secrets.loading}
+            failed={secrets.failed}
+            ready={data !== undefined}
+            empty={rows.length === 0}
+            skeleton={<GridSkeleton columns={4} rows={4} />}
+            error={t("ans.s.error")}
+            onRetry={reload}
+            whenEmpty={
+              onlyMissing && all.length ? (
+                <EmptyNote framed={false} icon={ShieldCheck} title={t("ans.s.noneMissing")} body={t("ans.s.noneMissingBody", { env: environment })} />
+              ) : (
+                <EmptyNote framed={false} icon={KeySquare} title={t("ans.s.none")} body={t("ans.s.noneBody")} action={need === "none" ? create : undefined} />
+              )
             }
           >
-            <div className="flex flex-col gap-4">
-              {open.opened ? null : <StatusBadge tone="error">{t("ans.s.locked")}</StatusBadge>}
-              <Facts
-                stack
-                rows={[
-                  [t("ans.scope"), scopeText(open.scope, t)],
-                  [t("ans.s.file"), open.file && <span className="font-mono text-code wrap-anywhere">{open.file}</span>],
-                  [t("ans.s.variable"), <span className="font-mono text-code wrap-anywhere">{open.variable}</span>],
-                ]}
-              />
-              <Section title={t("ans.s.usedIn")}>
-                {open.usedIn.length ? (
-                  <ul className="flex flex-col gap-1">
-                    {open.usedIn.map((place) => (
-                      <li key={`${place.file}:${place.line}`} className="font-mono text-code wrap-anywhere">{`${place.file}:${place.line}`}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-ink-2">{t("ans.s.noPlace")}</p>
-                )}
-              </Section>
-              <Section title={t("ans.s.missingIn")}>
-                {open.missingIn.length ? (
-                  <div className="flex flex-wrap gap-2">
-                    {open.missingIn.map((name) => (
-                      <Button key={name} onClick={() => setAsked({ kind: "secret", ask: { name: open.name, scope: open.scope ?? undefined }, environment: name })}>
-                        <Plus size={16} aria-hidden="true" />
-                        {t("ans.s.createIn", { env: name })}
-                      </Button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-ink-2">{t("ans.s.nowhere")}</p>
-                )}
-                {open.unknownIn.length ? <p className="text-sm text-ink-2">{t("ans.s.unknown", { names: open.unknownIn.join(", ") })}</p> : null}
-              </Section>
-              {open.opened ? <ShowInTerminal target={target} name={open.name} scope={open.scope} /> : null}
-            </div>
-          </DetailPanel>
-        ) : null}
-      </div>
+            {phone ? (
+              <ul aria-label={label} className="-m-4 mt-0 flex flex-col border-t border-rule">
+                {rows.map((secret) => (
+                  <li key={secretId(secret)} className="relative flex items-start justify-between gap-2 border-b border-rule px-4 py-3 last:border-b-0">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <Link href={href(secret)} state={detailState()} className={`${CARD_LINK} font-mono text-code`}>
+                        {secret.name}
+                      </Link>
+                      <Meta className="text-sm text-ink-2" items={[scopeText(secret.scope, t), places_(secret)]} />
+                      {secret.missingIn.length ? <p className="text-sm text-warn">{`${t("ans.s.missingIn")} ${secret.missingIn.join(", ")}`}</p> : null}
+                    </div>
+                    <div className="relative z-10 shrink-0">{menu(secret)}</div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <DataGrid<AnsibleSecret> flush className={`${GRID_MENU} mt-0`} label={label} columns={columns} rows={rows} rowId={secretId} href={href} linkState={detailState} link="name" actions={menu} actionsLabel={t("mod.actions")} />
+            )}
+          </RegionState>
+        </div>
+      </Panel>
       <Panel aria-labelledby={openId} className="h-auto">
         <PanelHeader id={openId} title={t("ans.o.list")} icon={FileSearch}>
           <Button onClick={scan.reload} disabled={scan.loading}>
@@ -270,7 +212,7 @@ export function SecretsTab({ target, calls = CALLS, onChanged }: SecretsTabProps
         </div>
       </Panel>
       {asked?.kind === "secret" ? (
-        <SecretDialog target={{ project, environment: asked.environment ?? environment }} places={asked.environment ? NO_PLACES : places.data} known={asked.environment ? [] : all} ask={asked.ask} calls={calls} onClose={close} />
+        <SecretDialog target={target} places={places.data} known={all} ask={asked.ask} calls={calls} onClose={close} />
       ) : null}
       {asked?.kind === "remove" ? <RemoveDialog removal={{ kind: "secret", secret: asked.secret, target }} onClose={close} /> : null}
       {asked?.kind === "protect" ? <ProtectDialog target={target} finding={asked.finding} onClose={close} /> : null}

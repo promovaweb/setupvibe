@@ -6,7 +6,7 @@ import { ANSIBLE_INSTALL, ansibleInfra, ansibleSample, ansibleWithKey, type Ansi
 
 const SLOW = { timeout: 4000 };
 const LONG = 30_000;
-const PAGE = "/ansible/infra";
+const PAGE = "/ansible/infra/producao/machines";
 const API = "/api/v1/ansible/projects/infra";
 /** What is typed in the hidden fields: it can only be in the body of its own route. */
 const TYPED = "Um-valor-que-ninguem-ve-93";
@@ -25,13 +25,13 @@ afterEach(() => {
 
 type Scope = ReturnType<typeof within>;
 const server = (sample: AnsibleSample = ansibleSample(), overrides: Partial<World> = {}) => world({ edition: "server", ansible: sample, ...overrides });
-const at = (tab?: string, env = "producao", more: Record<string, string> = {}) => `${PAGE}?${new URLSearchParams({ env, ...(tab ? { tab } : {}), ...more })}`;
+const at = (tab: string, env = "producao") => `/ansible/infra/${env}/${tab}`;
 const operations = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 const plans = (w: World) => operations(w).filter((body) => body.dry_run);
 const runs = (w: World) => operations(w).filter((body) => body.confirm).map(({ command, args, options }) => ({ command: command.join(" "), args, options }));
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 const disabled = (control: HTMLElement) => (control as HTMLButtonElement).disabled;
-const param = (name: string) => new URLSearchParams(location.search).get(name);
+const here = () => location.pathname + location.search;
 const absent = (scope: Scope, role: string, name: string | RegExp) => scope.queryByRole(role as "button", { name }) === null;
 const grid = async (ui: Scope, name: string) => within(await ui.findByRole("grid", { name }, SLOW));
 const headers = (table: Scope) => table.getAllByRole("columnheader").map((cell: HTMLElement) => cell.textContent);
@@ -72,10 +72,10 @@ test("AC-024: the projects come in a table with ID, path, environments and the s
   expect(cells(table, "infra").slice(0, 3)).toEqual(["infra", "/home/ana/projetos/infra", "producaohomologacao"]);
   expect([cells(table, "loja")[3], cells(table, "antigo")[3]]).toEqual(["Sem chave", "Pasta não encontrada"]);
   const link = table.getByRole("link", { name: "infra" });
-  expect(link.getAttribute("href")).toBe(PAGE);
+  expect(link.getAttribute("href")).toBe("/ansible/infra");
   fireEvent.click(link);
   await ui.findByRole("heading", { level: 1, name: "infra" }, SLOW);
-  expect(location.pathname).toBe(PAGE);
+  await waitFor(() => expect(here()).toBe(PAGE), SLOW);
 }, LONG);
 
 // SPECSFY: SPEC-0109 AC-024 US-003 FR-010
@@ -87,7 +87,7 @@ test("AC-024: the tab and the environment stay in the address", async () => {
   await grid(ui, "Máquinas de homologacao");
   fireEvent.click(ui.getByRole("tab", { name: "Segredos" }));
   await grid(ui, "Segredos de homologacao");
-  expect([param("env"), param("tab")]).toEqual(["homologacao", "secrets"]);
+  expect(here()).toBe("/ansible/infra/homologacao/secrets");
 }, LONG);
 
 // SPECSFY: SPEC-0109 AC-024 US-003 FR-002 FR-010
@@ -97,14 +97,14 @@ test("AC-024: the groups come as a tree that filters the machines, and a machine
   expect(headers(table).slice(0, 5)).toEqual(["ID", "Endereço", "Usuário", "Porta", "Grupos"]);
   expect(cells(table, "web-02").slice(0, 5)).toEqual(["web-02", "10.0.0.12", "deploy", "2222", "appweb"]);
   const tree = within(ui.getByRole("navigation", { name: "Grupos de producao" }));
-  fireEvent.click(tree.getByRole("link", { name: /^app/ }));
+  fireEvent.click(tree.getByRole("button", { name: /^app/ }));
   await waitFor(() => expect(table.queryByRole("link", { name: "vps-01" }) === null).toBe(true), SLOW);
-  expect(param("group")).toBe("app");
+  expect([here(), tree.getByRole("button", { name: /^app/ }).getAttribute("aria-pressed")]).toEqual([PAGE, "true"]);
   fireEvent.click(table.getByRole("link", { name: "web-01" }));
-  const detail = within(await ui.findByRole("complementary", { name: "web-01" }, SLOW));
-  await detail.findByText("inventory/producao/group_vars/web/vars.yml:3", {}, SLOW);
-  expect(param("host")).toBe("web-01");
-  expect(detail.getAllByText("segredo").length).toBe(1);
+  await ui.findByRole("heading", { level: 1, name: "web-01" }, SLOW);
+  await ui.findByText("inventory/producao/group_vars/web/vars.yml:3", {}, SLOW);
+  expect(here()).toBe(`${PAGE}/web-01`);
+  expect(ui.getAllByText("segredo").length).toBe(1);
 }, LONG);
 
 // SPECSFY: SPEC-0109 AC-024 US-003 FR-003 NFR-003
@@ -160,14 +160,22 @@ test("AC-024: testing the connection shows the result of each machine, and a par
   line("db-01").getByText(/Confira se ela está ligada/);
   line("web-02").getByText("Acesso recusado");
   expect(runs(w)).toEqual([{ command: "ansible ping", args: [], options: { project: "infra", env: "producao" } }]);
+  // The list keeps the result, also after a machine is opened and left.
+  await click(box, "Fechar");
+  const row = () => cells(within(ui.getByRole("grid", { name: "Máquinas de producao" })), "db-01");
+  await waitFor(() => expect(row()[5]).toBe("Não respondeu"), SLOW);
+  fireEvent.click(ui.getByRole("link", { name: "db-01" }));
+  await ui.findByRole("heading", { level: 1, name: "db-01" }, SLOW);
+  fireEvent.click(ui.getByRole("link", { name: "Voltar" }));
+  await grid(ui, "Máquinas de producao");
+  expect(row()[5]).toBe("Não respondeu");
 }, LONG);
 
 // SPECSFY: SPEC-0109 AC-024 US-003 FR-003 FR-010
 test("AC-024: a variable whose name looks like a secret goes to the form of the secret with the name filled in", async () => {
   const w = server();
-  const ui = mount(at(undefined, "producao", { host: "web-01" }), w);
-  const detail = within(await ui.findByRole("complementary", { name: "web-01" }, SLOW));
-  await click(detail, "Nova variável");
+  const ui = mount(`${PAGE}/web-01`, w);
+  await click(ui, "Nova variável");
   const form = await dialog("Nova variável");
   type(form.getByLabelText("Nome"), "redis_password");
   expect(disabled(form.getByRole("button", { name: "Ver o plano" }))).toBe(true);
@@ -316,7 +324,7 @@ test("AC-025: the open values come with file and line, and Protect opens the pla
 // SPECSFY: SPEC-0109 AC-025 US-002 US-003 FR-010
 test("AC-025: an environment without a key offers to generate or to register one", async () => {
   const w = server();
-  const ui = mount("/ansible/loja?tab=secrets", w);
+  const ui = mount("/ansible/loja/producao/secrets", w);
   const note = within((await ui.findByText("Este ambiente ainda não tem chave", {}, SLOW)).closest("[data-empty]") as HTMLElement);
   expect(absent(ui, "button", "Novo segredo")).toBe(true);
   note.getByRole("button", { name: "Cadastrar chave" });
@@ -503,6 +511,6 @@ test("AC-026: the diagnosis gives each problem with its solution, and the key wi
   checks.getByText("A chave de homologacao não tem cópia");
   fireEvent.click(checks.getByRole("link", { name: "Abrir as chaves de homologacao" }));
   await ui.findByRole("tab", { name: "Chaves", selected: true }, SLOW);
-  expect(param("env")).toBe("homologacao");
+  expect(here()).toBe("/ansible/infra/homologacao/keys");
   expect(plans(w)).toEqual([]);
 }, LONG);

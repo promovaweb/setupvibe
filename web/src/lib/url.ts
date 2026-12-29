@@ -3,23 +3,13 @@
  * sorting and period live on the current history entry without changing the
  * address bar or touching Web Storage. Back, forward and reload restore them;
  * a fresh navigation starts empty.
- *
- * `useUrlState` and `withParams` remain exported temporarily for the three
- * modules still migrating in batches U2 (Docker), U3 (Proxmox) and U4 (Ansible).
  */
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { useLocation, useSearch } from "wouter";
 import { readHistoryState, subscribeHistoryState, writeHistoryState } from "./location.ts";
 
 const SCREEN_KEY = "__sv_screen";
-
-/** Modules still migrating to path-only addresses in batch U4 of spec 0111. */
-export const DEFERRED_QUERY_PREFIXES = ["/ansible"] as const;
-
-/** True when `path` belongs to a module that still uses query parameters until U2-U4. */
-export function isDeferredQueryPath(path: string): boolean {
-  return DEFERRED_QUERY_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-}
+/** Controls of the list a detail was opened from, so its way back opens the list as it was. */
+const LIST_KEY = "__sv_list";
 
 /** Decodes a URL path segment safely, returning the raw text when a stray `%` would throw. */
 export function decodeSegment(raw: string | undefined): string {
@@ -68,31 +58,14 @@ export function useScreenState(): ScreenState {
   return { get, set };
 }
 
-/** Address of `path` with `changes` applied over `search`; null or "" removes a parameter. */
-export function withParams(path: string, search: string, changes: Record<string, string | null | undefined>): string {
-  const params = new URLSearchParams(search);
-  for (const [key, value] of Object.entries(changes)) {
-    if (value === null || value === undefined || value === "") params.delete(key);
-    else params.set(key, value);
-  }
-  const text = params.toString();
-  return text ? `${path}?${text}` : path;
+/** History state for the link that opens a detail: it carries the controls of the list. */
+export function detailState(): Record<string, unknown> | undefined {
+  const list = readScreenMap();
+  return Object.keys(list).length ? { [LIST_KEY]: list } : undefined;
 }
 
-export interface UrlState {
-  get(name: string): string | null;
-  /** Address with the changes, for a link. */
-  href(changes: Record<string, string | null | undefined>): string;
-  /** Goes to the address with the changes; `replace` keeps the history as it is (typing in a filter). */
-  set(changes: Record<string, string | null | undefined>, options?: { replace?: boolean }): void;
-}
-
-/** Legacy query-parameter state, kept for Ansible (U4). */
-export function useUrlState(): UrlState {
-  const [path, navigate] = useLocation();
-  const search = useSearch();
-  const href = useCallback((changes: Record<string, string | null | undefined>) => withParams(path, search, changes), [path, search]);
-  const set = useCallback((changes: Record<string, string | null | undefined>, options?: { replace?: boolean }) => navigate(withParams(path, search, changes), { replace: options?.replace ?? false }), [navigate, path, search]);
-  const get = useCallback((name: string) => new URLSearchParams(search).get(name), [search]);
-  return { get, href, set };
+/** History state for the way back of a detail: the controls the list had when the detail was opened. */
+export function listState(): Record<string, unknown> | undefined {
+  const list = readHistoryState()?.[LIST_KEY];
+  return list && typeof list === "object" ? { [SCREEN_KEY]: list } : undefined;
 }

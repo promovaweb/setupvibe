@@ -1,10 +1,12 @@
 /**
  * Tabs of a page (spec 0046, FR-004): sibling views of one screen, short
- * enough to stay inside it. Each tab is an address (a query parameter or a
- * route), so reload, back and a shared link restore it. The keyboard is the
- * one of a WAI-ARIA tablist with automatic activation: the arrows move to the
- * next or previous tab and open it, `Home` and `End` go to the ends, and only
- * the open tab is in the tab order.
+ * enough to stay inside it. Each tab is a link to its own path (spec 0111), so
+ * reload, back and a shared link restore it, and Ctrl, Cmd or the middle
+ * button open it in another tab of the browser. The keyboard is the one of a
+ * WAI-ARIA tablist with automatic activation: the arrows move to the next or
+ * previous tab and open it, `Home` and `End` go to the ends, the space bar
+ * opens the tab in focus as Enter does, and only the open tab is in the tab
+ * order.
  *
  * One ink marks the open tab. It is a single element that moves by
  * `transform` under the tabs (`.tab-ink`, duration from a `--dur-*` token),
@@ -16,7 +18,7 @@
  */
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { cn } from "../../lib/cn.ts";
 
 export interface TabItem {
@@ -87,11 +89,14 @@ export function Tabs({ label, items: all, value, className, marker, replace, con
     navigate(target.href, { replace });
     requestAnimationFrame(() => document.getElementById(tabId(base, target.id))?.focus());
   };
-  const onKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const onKey = (event: KeyboardEvent<HTMLAnchorElement>, at: number) => {
+    // Alt and an arrow belong to the history of the browser.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "ArrowRight") go(index + 1);
     else if (event.key === "ArrowLeft") go(index - 1);
     else if (event.key === "Home") go(0);
     else if (event.key === "End") go(items.length - 1);
+    else if (event.key === " ") go(at);
     else return;
     event.preventDefault();
   };
@@ -107,22 +112,22 @@ export function Tabs({ label, items: all, value, className, marker, replace, con
           className="tab-ink pointer-events-none absolute top-0 left-0 rounded-full bg-accent-fill"
           style={{ width: ink?.w ?? 0, height: ink?.h ?? 0, transform: `translate(${ink?.x ?? 0}px, ${ink?.y ?? 0}px)`, opacity: ink ? 1 : 0 }}
         />
-        {items.map((item) => {
+        {items.map((item, at) => {
           const selected = item.id === items[index]?.id;
           const Icon = item.icon;
           return (
-            <button
+            <Link
               key={item.id}
+              href={item.href}
+              replace={replace}
               id={tabId(base, item.id)}
-              type="button"
               role="tab"
               aria-selected={selected}
               aria-controls={controls ?? panelId(base)}
               tabIndex={selected ? 0 : -1}
-              onClick={() => navigate(item.href, { replace })}
-              onKeyDown={onKey}
+              onKeyDown={(event: KeyboardEvent<HTMLAnchorElement>) => onKey(event, at)}
               className={cn(
-                "relative z-10 flex h-10 items-center justify-center gap-2 rounded-full border border-rule-soft px-4 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:border-rule hover:text-ink focus-visible:outline-focus",
+                "relative z-10 flex h-10 items-center justify-center gap-2 rounded-full border border-rule-soft px-4 text-sm font-medium whitespace-nowrap text-ink-2 no-underline outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:border-rule hover:text-ink focus-visible:outline-focus",
                 wrapped ? "flex-none" : "flex-1",
                 selected && "border-accent-fill font-semibold text-accent-ink hover:border-accent-fill hover:text-accent-ink",
               )}
@@ -134,7 +139,7 @@ export function Tabs({ label, items: all, value, className, marker, replace, con
                   {item.count}
                 </span>
               ) : null}
-            </button>
+            </Link>
           );
         })}
       </div>

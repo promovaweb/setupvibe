@@ -9,9 +9,9 @@ import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { useI18n, type Translate } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { AnsibleCheck } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
 import { CALLS, commandIn, type AnsibleCalls } from "./ansible.ts";
 import { ReadFailure, useRead } from "./parts.tsx";
+import { tabHref } from "./routes.ts";
 
 const TONES: Record<AnsibleCheck["status"], Tone> = { ok: "ok", warn: "warn", fail: "error" };
 const RANK: Record<AnsibleCheck["status"], number> = { fail: 0, warn: 1, ok: 2 };
@@ -49,7 +49,6 @@ export function checkText({ id, status, message, solution }: AnsibleCheck, t: Tr
 
 export function DoctorTab({ project, calls = CALLS }: { project: string; calls?: AnsibleCalls }) {
   const { t } = useI18n();
-  const url = useUrlState();
   const doctor = useRead(() => calls.read(project, "doctor"), [project]);
   const checks = [...(doctor.data?.checks ?? [])].sort((a, b) => RANK[a.status] - RANK[b.status]);
   const problems = checks.filter((check) => check.status !== "ok").length;
@@ -101,7 +100,7 @@ export function DoctorTab({ project, calls = CALLS }: { project: string; calls?:
                     ) : null}
                     {check.status !== "ok" && keysOf ? (
                       <Button asChild className="self-start">
-                        <Link href={url.href({ tab: "keys", env: keysOf })}>
+                        <Link href={tabHref({ project, environment: keysOf }, "keys")}>
                           <KeyRound size={16} aria-hidden="true" />
                           {t("ans.dc.openKeys", { name: keysOf })}
                         </Link>

@@ -454,7 +454,8 @@ desconhecido.
   centralizadas quando não cabem na largura, sem rolagem lateral.
 - Assunto que divide uma tela vira abas na página (`Tabs`), com caminho próprio
   na URL (sem query string, spec 0111), setas, Home e End e um traço que desliza
-  até a aba escolhida.
+  até a aba escolhida. Cada aba é um link: Ctrl, Cmd e o botão do meio abrem em
+  outra aba do navegador.
 - Tabela com até seis colunas de dado, mais a de ações. O resto fica no
   detalhe da linha (página inteira do item em `/docker/:view/:id` e demais
   módulos da spec 0111, ou `RowDetail` com a coluna `detail` do `DataGrid`);

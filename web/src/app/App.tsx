@@ -41,8 +41,7 @@ import { NewUserPage } from "../modules/users/NewUserPage.tsx";
 import { UserDetailPage } from "../modules/users/UserDetailPage.tsx";
 import { UsersPage } from "../modules/users/UsersPage.tsx";
 import { I18nProvider, useI18n } from "../lib/i18n.tsx";
-import { navigate, readHistoryState, useBrowserPath, useBrowserSearch, useStripQuery } from "../lib/location.ts";
-import { isDeferredQueryPath } from "../lib/url.ts";
+import { navigate, readHistoryState, useBrowserPath, useStripQuery } from "../lib/location.ts";
 import { safeNext } from "../lib/validate.ts";
 import { AppProvider, useApp } from "./state.tsx";
 
@@ -87,6 +86,8 @@ const JobDetailPage = onDemand(() => import("../modules/proxmox/JobDetailPage.ts
 // Ansible (spec 0109) comes the same way: its texts and its forms are not in the first load.
 const AnsiblePage = onDemand(() => import("../modules/ansible/AnsiblePage.tsx").then((module) => ({ default: module.AnsiblePage })));
 const AnsibleProjectPage = onDemand(() => import("../modules/ansible/ProjectPage.tsx").then((module) => ({ default: module.ProjectPage })));
+const AnsibleHostPage = onDemand(() => import("../modules/ansible/HostPage.tsx").then((module) => ({ default: module.HostPage })));
+const AnsibleSecretPage = onDemand(() => import("../modules/ansible/SecretPage.tsx").then((module) => ({ default: module.SecretPage })));
 
 // QEMU is of one edition only (Omarchy): out of the first load too, to give room to the item of Ansible (spec 0109).
 const QemuPage = onDemand(() => import("../modules/qemu/QemuPage.tsx").then((module) => ({ default: module.QemuPage })));
@@ -145,9 +146,12 @@ const MODULE_ROUTES = [
   ["/proxmox/:connection/jobs/:job", ofProxmox(JobDetailPage)],
   ["/proxmox/:connection/:section?", ofProxmox(ProxmoxServerPage)],
   ["/proxmox", ofProxmox(ProxmoxPage)],
-  // Spec 0109: the projects and one of them.
+  // Spec 0109, spec 0111: a machine and a secret precede the environment and the tab of the project.
+  ["/ansible/:project/:environment/machines/:host", ofAnsible(AnsibleHostPage)],
+  ["/ansible/:project/:environment/secrets/:scope/:secret", ofAnsible(AnsibleSecretPage)],
+  ["/ansible/:project/:environment/secrets/:secret", ofAnsible(AnsibleSecretPage)],
+  ["/ansible/:project/:environment?/:tab?", ofAnsible(AnsibleProjectPage)],
   ["/ansible", ofAnsible(AnsiblePage)],
-  ["/ansible/:project", ofAnsible(AnsibleProjectPage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],
   ["/docker/stacks/sources", ofEdition("docker", StackSourcesPage)],
   ["/docker/stacks/new", ofEdition("docker", StackEditorPage)],
@@ -210,7 +214,7 @@ function Screens() {
   const { boot, session, expired, lostAt } = useApp();
   const [path] = useLocation();
 
-  useStripQuery(path, isDeferredQueryPath);
+  useStripQuery(path);
 
   useEffect(() => {
     document.title = "SetupVibe";
@@ -255,7 +259,7 @@ export function App() {
   return (
     <I18nProvider>
       <AppProvider>
-        <Router hook={useBrowserPath} searchHook={useBrowserSearch}>
+        <Router hook={useBrowserPath}>
           <Screens />
         </Router>
       </AppProvider>

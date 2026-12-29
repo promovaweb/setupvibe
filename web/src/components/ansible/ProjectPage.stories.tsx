@@ -20,15 +20,13 @@ type Story = StoryObj<typeof ProjectPage>;
 
 export const Default: Story = {};
 
-export const Group: Story = { decorators: inAnsible({ at: "/ansible/infra?group=app" }) };
+export const Staging: Story = { decorators: inAnsible({ at: "/ansible/infra/homologacao/machines" }) };
 
-export const Machine: Story = { decorators: inAnsible({ at: "/ansible/infra?host=web-01" }) };
+export const Secrets: Story = { decorators: inAnsible({ at: "/ansible/infra/producao/secrets" }) };
 
-export const Secrets: Story = { decorators: inAnsible({ at: "/ansible/infra?tab=secrets" }) };
+export const Keys: Story = { decorators: inAnsible({ at: "/ansible/infra/producao/keys" }) };
 
-export const Keys: Story = { decorators: inAnsible({ at: "/ansible/infra?tab=keys" }) };
-
-export const Doctor: Story = { decorators: inAnsible({ at: "/ansible/infra?tab=doctor" }) };
+export const Doctor: Story = { decorators: inAnsible({ at: "/ansible/infra/producao/doctor" }) };
 
 export const Loading: Story = { decorators: inAnsible({ loading: true }) };
 
@@ -38,6 +36,10 @@ export const Failed: Story = { decorators: inAnsible({ sample: ansibleSample({ f
 export const FolderGone: Story = { args: { project: "antigo" } };
 
 export const NotInTheList: Story = { args: { project: "outro" } };
+
+export const NoSuchEnvironment: Story = { decorators: inAnsible({ at: "/ansible/infra/teste/machines" }) };
+
+export const NoSuchPart: Story = { decorators: inAnsible({ at: "/ansible/infra/producao/nada" }) };
 
 export const NoInventory: Story = { decorators: inAnsible({ sample: ansibleSample({ projects: [bare] }) }) };
 

@@ -1,5 +1,7 @@
 /** Storybook stories for SecretsTab (spec 0109, T041). The component lives in web/src/modules/ansible/. */
+import { useEffect } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
+import { useScreenState } from "../../lib/url.ts";
 import { ansibleInfra, ansibleSample, ansibleWithKey } from "../../../tests/modules/fixtures.ts";
 import { SecretsTab } from "../../modules/ansible/SecretsTab.tsx";
 import { inAnsible, production } from "../../../../.storybook/ansible-service.tsx";
@@ -17,9 +19,17 @@ type Story = StoryObj<typeof SecretsTab>;
 /** The summary, the secrets and the open values. */
 export const Default: Story = {};
 
-export const SecretOpen: Story = { decorators: inAnsible({ at: "/ansible/infra?tab=secrets&secret=all/api_token" }) };
-
-export const OnlyMissing: Story = { decorators: inAnsible({ at: "/ansible/infra?tab=secrets&filter=missing" }) };
+/** The filter is in the history, not in the address. */
+export const OnlyMissing: Story = {
+  render: function OnlyMissing(args) {
+    const { set } = useScreenState();
+    useEffect(() => {
+      set({ filter: "missing" });
+      return () => set({ filter: null });
+    }, []);
+    return <SecretsTab {...args} />;
+  },
+};
 
 export const Loading: Story = { decorators: inAnsible({ loading: true }) };
 

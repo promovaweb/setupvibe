@@ -1,6 +1,6 @@
 /**
  * What the pages of Ansible share (spec 0109, T039 to T041): the calls, the
- * tabs, the scope of a variable, what a failure means and the checks of the
+ * scope of a variable, what a failure means and the checks of the
  * forms. The texts of the module come with it, so they stay out of the first
  * load.
  */
@@ -17,15 +17,11 @@ addWebMessages(ansibleSecretMessages);
 
 export { CALLS, type AnsibleCalls } from "./calls.ts";
 
-export const PROJECT_TABS = ["machines", "secrets", "keys", "doctor"] as const;
-export type ProjectTab = (typeof PROJECT_TABS)[number];
-
 /** Project and environment an action is about. */
 export interface Target {
   project: string;
   environment: string;
 }
-export const projectHref = (project: string) => `/ansible/${encodeURIComponent(project)}`;
 /** Options every command about an environment takes. */
 export const targetOptions = ({ project, environment }: Target) => ({ project, env: environment });
 

@@ -364,9 +364,10 @@ aparecem como abas logo abaixo do título da tela.
 
 Nas outras telas, os assuntos ficam em abas na própria página: Usuários
 (Contas e Conferência), Doctor (A corrigir e Em ordem), QEMU (Máquinas
-virtuais e Host) e o filtro de status do Inventário. A aba escolhida fica no
-endereço (`?tab=`). As setas, `Home` e `End` andam entre as abas, e `[` e `]`
-também.
+virtuais e Host) e o filtro de status do Inventário. A aba escolhida tem
+caminho próprio, como `/doctor/ok`. Cada aba é um link: abra em outra aba do
+navegador com `Ctrl`, `Cmd` ou o botão do meio. As setas, `Home` e `End` andam
+entre as abas, e `[` e `]` também.
 
 ### Tailscale como gerenciador
 
@@ -866,9 +867,26 @@ página de conceito [Proxmox](../conceitos/proxmox.md).
 ### Ansible na web
 
 A página `/ansible` lista os projetos, com a pasta, os ambientes e o estado das chaves,
-e registra ou cria um projeto. Ao abrir um deles, em `/ansible/<projeto>`, ficam quatro
-partes: **Máquinas**, **Segredos**, **Chaves** e **Diagnóstico**. O conteúdo e as ações são
-os mesmos da TUI, com plano, confirmação e resultado.
+e registra ou cria um projeto. Ao abrir um deles, ficam quatro partes: **Máquinas**,
+**Segredos**, **Chaves** e **Diagnóstico**. O conteúdo e as ações são os mesmos da TUI, com
+plano, confirmação e resultado.
+
+Cada lugar tem o próprio caminho, que você pode copiar e abrir direto:
+
+| Endereço | O que abre |
+| --- | --- |
+| `/ansible/<projeto>` | O primeiro ambiente do projeto, em Máquinas |
+| `/ansible/<projeto>/<ambiente>/machines` | As máquinas do ambiente |
+| `/ansible/<projeto>/<ambiente>/machines/<máquina>` | Uma máquina, com as variáveis e as ações |
+| `/ansible/<projeto>/<ambiente>/secrets` | Os segredos e os valores abertos |
+| `/ansible/<projeto>/<ambiente>/secrets/<segredo>` | Um segredo, sem o valor |
+| `/ansible/<projeto>/<ambiente>/keys` | As chaves dos ambientes |
+| `/ansible/<projeto>/<ambiente>/doctor` | O diagnóstico do projeto |
+
+Quando o mesmo nome de segredo existe em mais de um lugar do ambiente, o endereço leva o
+lugar antes do nome, como em `secrets/group%3Aweb/db_password`. O grupo escolhido em
+Máquinas e o filtro de Segredos não aparecem no endereço, e voltar devolve a lista como
+estava. O valor de um segredo nunca vai para o endereço.
 
 O valor de um segredo, a chave e a frase são digitados num campo escondido e enviados uma
 vez, por rotas próprias. A página não mostra um valor guardado: ela copia o comando

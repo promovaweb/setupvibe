@@ -28,19 +28,6 @@ function walkTs(dir: string): string[] {
   return out;
 }
 
-/**
- * Modules still migrating in later batches of spec 0111:
- * - modules/ansible/ (Lote U4)
- * Plus the low-level URL/location adapters that support it until U4 finishes.
- */
-const DEFERRED_FILES = [
-  /^modules\/ansible\//,
-  /^lib\/url\.ts$/,
-  /^lib\/location\.ts$/,
-  /^lib\/api\.ts$/,
-  /^components\/state\/FilterBar\.tsx$/,
-];
-
 function stripCommentsAndNonPageUrls(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -48,21 +35,23 @@ function stripCommentsAndNonPageUrls(source: string): string {
 }
 
 // SPECSFY: SPEC-0111 AC-001 US-001 FR-001 NFR-001
-test("AC-001: no migrated screen builds a page address with ? or reads location.search", () => {
+test("AC-001: no screen builds a page address with ? or reads location.search", () => {
   const violations: Array<{ file: string; reason: string }> = [];
+  const readers: string[] = [];
   for (const full of walkTs(WEB_SRC)) {
     const rel = relative(WEB_SRC, full).replace(/\\/g, "/");
-    if (DEFERRED_FILES.some((pattern) => pattern.test(rel))) continue;
     const raw = readFileSync(full, "utf8");
     const code = stripCommentsAndNonPageUrls(raw);
-    if (/\buseUrlState\b/.test(code)) violations.push({ file: rel, reason: "imports or calls useUrlState" });
+    if (/\b(useUrlState|withParams)\b/.test(code)) violations.push({ file: rel, reason: "keeps state in the query string" });
     if (/\buseSearch\b/.test(code)) violations.push({ file: rel, reason: "imports or calls useSearch" });
-    if (/\blocation\.search\b/.test(code)) violations.push({ file: rel, reason: "reads location.search" });
+    if (/\blocation\.search\b|\bsearchParams\b/.test(code)) readers.push(rel);
     // Page address strings with ? (excluding /api/v1/..., external http(s)://, and regexes).
     const pageQuery = /["'`]\/(?!api\/|mcp\/)[^"'`\n]*\?[a-zA-Z_][a-zA-Z0-9_-]*=/;
     if (pageQuery.test(code)) violations.push({ file: rel, reason: "constructs page URL with query parameter" });
   }
   expect(violations).toEqual([]);
+  // The one that takes the query string of an old address away has to see it.
+  expect(readers).toEqual(["lib/location.ts"]);
 });
 
 // SPECSFY: SPEC-0111 AC-001 US-001 FR-001 NFR-001
@@ -72,6 +61,7 @@ test("AC-001: a legacy page address with ? strips the query string and opens the
     ["/doctor?tab=ok", "/doctor", "Doctor"],
     ["/users?tab=check", "/users", "Usuários"],
     ["/inventory?status=installed", "/inventory", "Inventário"],
+    ["/ansible?tab=keys", "/ansible", "Ansible"],
   ] as const) {
     reset();
     const ui = mount(legacy, world({ users: users() }));

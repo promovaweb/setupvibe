@@ -48,22 +48,15 @@ export function writeHistoryState(next: Record<string, unknown> | null): void {
   window.dispatchEvent(new Event(SCREEN_CHANGE));
 }
 
-/** Query parameters that open the side detail of a list in deferred modules (Docker, Proxmox, Ansible). */
-const DETAIL = ["item", "peer", "vm", "row"];
-
 /**
  * The view transition a navigation asks for (spec 0045, FR-007): a new path
- * changes the page, a detail parameter slides the side detail, and anything
- * else in the query (a filter, a tab, a search) changes at once. A redirect
- * replaces the entry while another change is being applied, so it never
- * starts a transition of its own.
+ * changes the page, and the same path changes at once. A redirect replaces
+ * the entry while another change is being applied, so it never starts a
+ * transition of its own.
  */
 function kindOf(to: string, options: NavigateOptions): TransitionKind | undefined {
   if (options.transition !== undefined) return options.transition || undefined;
-  const target = new URL(to, location.href);
-  if (target.pathname !== location.pathname) return options.replace ? undefined : "page";
-  const current = new URLSearchParams(location.search);
-  return DETAIL.some((name) => target.searchParams.get(name) !== current.get(name)) ? "detail" : undefined;
+  return new URL(to, location.href).pathname !== location.pathname && !options.replace ? "page" : undefined;
 }
 
 export interface NavigateOptions {
@@ -87,25 +80,19 @@ export function navigate(to: string, options: NavigateOptions = {}): void {
 }
 
 /**
- * Strips any query string from the address bar on migrated paths (spec 0111,
- * DEC-003), keeping `history.state` intact. Deferred modules (Docker, Proxmox,
- * Ansible) keep their query parameters until their batches land.
+ * Strips any query string from the address bar (spec 0111, DEC-003), keeping
+ * `history.state` intact: no page of the web has one.
  */
-export function useStripQuery(path: string, isDeferred: (pathname: string) => boolean): void {
-  const search = useBrowserSearch();
+export function useStripQuery(path: string): void {
+  const search = useSyncExternalStore(subscribe, () => location.search);
   useLayoutEffect(() => {
-    if (!search || isDeferred(path)) return;
+    if (!search) return;
     history.replaceState(history.state, "", path);
     window.dispatchEvent(new Event(CHANGE));
-  }, [path, search, isDeferred]);
+  }, [path, search]);
 }
 
 /** wouter location hook: `[path, navigate]`. */
 export function useBrowserPath(): [string, typeof navigate] {
   return [useSyncExternalStore(subscribe, () => location.pathname), navigate];
-}
-
-/** wouter search hook: the query string without the `?`. */
-export function useBrowserSearch(): string {
-  return useSyncExternalStore(subscribe, () => location.search.replace(/^\?/, ""));
 }

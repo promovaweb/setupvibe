@@ -9,7 +9,7 @@ import { useResource, type Resource } from "../../features/dashboard/useResource
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { AnsibleFileChange } from "../../lib/types.ts";
-import { commandIn, installOf, refusalOf, refusalText, type KeyNeed, type Refusal } from "./ansible.ts";
+import { commandIn, groupNames, installOf, NO_PLACES, refusalOf, refusalText, type AnsibleCalls, type KeyNeed, type Places, type Refusal, type Target } from "./ansible.ts";
 import type { KeyAction } from "./KeyDialog.tsx";
 
 const PHONE = "(max-width: 40rem)";
@@ -44,6 +44,10 @@ export function useRead<T>(load: () => Promise<T>, deps: readonly unknown[]): Re
   }, deps);
   return { ...resource, refusal: refusal.current };
 }
+
+/** The groups and the machines an environment has. They only fill a list of choices: without Ansible the form offers every machine. */
+export const readPlaces = (calls: AnsibleCalls, { project, environment }: Target): Promise<Places> =>
+  calls.read(project, "inventory", { env: environment }).then(({ groups, hosts }) => ({ groups: groupNames(groups), hosts: hosts.map((host) => host.name) }), () => NO_PLACES);
 
 /** The link that covers a whole card. */
 export const CARD_LINK = "font-medium wrap-anywhere text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus";

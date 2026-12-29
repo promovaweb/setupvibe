@@ -18,10 +18,11 @@ import { useI18n, type Translate } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import type { AnsibleKey, AnsibleProject } from "../../lib/types.ts";
 import { Meta } from "../proxmox/Meta.tsx";
-import { CALLS, projectHref, type AnsibleCalls } from "./ansible.ts";
+import { CALLS, type AnsibleCalls } from "./ansible.ts";
 import { CARD_LINK, GRID_MENU, ReadFailure, usePhone, useRead } from "./parts.tsx";
 import { ProjectDialog } from "./ProjectDialog.tsx";
 import { RemoveDialog } from "./RemoveDialog.tsx";
+import { projectHref } from "./routes.ts";
 
 /** The keys of a project in one badge, by the worst of them. */
 export function keysSummary(keys: readonly AnsibleKey[], t: Translate): { tone: Tone; text: string } {

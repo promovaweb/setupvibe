@@ -1,12 +1,14 @@
 /**
- * One project of Ansible (`/ansible/:project`, spec 0109, T039): the
- * environment and its parts in tabs, both in the address. A project whose
- * folder is gone, one without an inventory and one that is not in the list
+ * One project of Ansible (`/ansible/:project/:environment/:tab`, spec 0109,
+ * T039, and spec 0111): the environment and its parts in tabs, both in the
+ * path. Without them the project opens on the machines of its first
+ * environment. A project whose folder is gone, one without an inventory, one
+ * that is not in the list and an environment or a part that does not exist
  * each say so, with the way out.
  */
 import { useState } from "react";
-import { ArrowLeft, FileX, RefreshCw, SearchX } from "lucide-react";
-import { Link, useLocation, useRoute } from "wouter";
+import { ArrowLeft, FileX, RefreshCw } from "lucide-react";
+import { Link, Redirect, useLocation, useRoute } from "wouter";
 import { ActionText, enter, PageHeader } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
@@ -16,20 +18,20 @@ import { Skeleton } from "../../components/ui/misc.tsx";
 import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { decodeSegment } from "../../lib/url.ts";
 import { Meta } from "../proxmox/Meta.tsx";
-import { CALLS, PROJECT_TABS, type AnsibleCalls, type ProjectTab } from "./ansible.ts";
+import { CALLS, type AnsibleCalls } from "./ansible.ts";
 import { DoctorTab } from "./DoctorTab.tsx";
 import { KeysTab } from "./KeysTab.tsx";
 import { MachinesTab } from "./MachinesTab.tsx";
-import { FolderGone, ReadFailure, useRead } from "./parts.tsx";
+import { FolderGone, ReadFailure } from "./parts.tsx";
+import { Missing, MissingEnvironment, MissingProject, usePlace } from "./place.tsx";
 import { ProjectDialog } from "./ProjectDialog.tsx";
 import { RemoveDialog } from "./RemoveDialog.tsx";
+import { NONE, PROJECT_ROUTE, PROJECT_TABS, projectHref, tabHref, type ProjectTab } from "./routes.ts";
 import { SecretsTab } from "./SecretsTab.tsx";
 
 const ICONS: Record<ProjectTab, string> = { machines: "host", secrets: "secrets", keys: "key", doctor: "doctor" };
-/** What only one tab or one environment understands leaves the address with it. */
-const OWN = { group: null, host: null, secret: null, filter: null };
 
 interface ProjectPageProps {
   /** The project to show; without it, the one of the address. */
@@ -39,28 +41,26 @@ interface ProjectPageProps {
 
 export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps) {
   const { t } = useI18n();
-  const url = useUrlState();
   const [, navigate] = useLocation();
   const tabs = useTabsId();
-  const [, params] = useRoute<{ project: string }>("/ansible/:project");
-  const name = given ?? decodeURIComponent(params?.project ?? "");
+  const [, params] = useRoute<{ project: string; environment?: string; tab?: string }>(PROJECT_ROUTE);
+  const name = given ?? decodeSegment(params?.project);
+  const askedEnvironment = decodeSegment(params?.environment);
+  const askedTab = decodeSegment(params?.tab);
   const [asked, setAsked] = useState<"point" | "remove">();
-  const resource = useRead(() => calls.read(name, "project"), [name]);
+  const resource = usePlace(calls, name);
   const detail = resource.data?.project;
-  const tab = PROJECT_TABS.find((entry) => entry === url.get("tab")) ?? "machines";
+  const tab = askedTab ? PROJECT_TABS.find((entry) => entry === askedTab) : "machines";
   const environments = detail?.environments.map((entry) => entry.name) ?? [];
-  const environment = environments.find((entry) => entry === url.get("env")) ?? environments[0];
+  const known = environments.includes(askedEnvironment);
+  // No environment in the address, or the mark of a project that had none.
+  const open = !known && (askedEnvironment === "" || askedEnvironment === NONE);
+  const environment = known ? askedEnvironment : open ? environments[0] : undefined;
   const target = { project: name, environment: environment ?? "" };
+  // The address always says what it shows, so a copied one opens the same screen.
+  const full = environment && tab && (open || !askedTab) ? tabHref(target, tab) : undefined;
   // The keys and the checks are of the whole project.
   const choosing = tab === "machines" || tab === "secrets";
-  const back = (variant?: "primary") => (
-    <Button asChild variant={variant}>
-      <Link href="/ansible">
-        <ArrowLeft size={16} aria-hidden="true" />
-        {variant ? t("ans.back") : <ActionText>{t("ans.back")}</ActionText>}
-      </Link>
-    </Button>
-  );
 
   return (
     <>
@@ -75,11 +75,19 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
             />
           ) : undefined
         }
-        actions={back()}
+        actions={
+          <Button asChild>
+            <Link href="/ansible">
+              <ArrowLeft size={16} aria-hidden="true" />
+              <ActionText>{t("ans.back")}</ActionText>
+            </Link>
+          </Button>
+        }
       />
+      {full ? <Redirect to={full} replace /> : null}
       {resource.failed && !detail ? (
         resource.refusal?.code === "not_found" ? (
-          <EmptyNote icon={SearchX} title={t("ans.notFound")} body={t("ans.notFoundBody", { name })} className="max-w-none" action={back("primary")} />
+          <MissingProject name={name} />
         ) : (
           <ReadFailure refusal={resource.refusal} message={t("ans.projectError")} onRetry={resource.reload} />
         )
@@ -90,16 +98,20 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
         </div>
       ) : !detail.exists ? (
         <FolderGone path={detail.path} onPoint={() => setAsked("point")} onRemove={() => setAsked("remove")} />
+      ) : !known && !open ? (
+        <MissingEnvironment target={{ project: name, environment: askedEnvironment }} />
+      ) : !tab ? (
+        <Missing title={t("ans.noSuchPart")} body={t("ans.noSuchPartBody", { path: askedTab, name })} href={projectHref(name)} action={t("ans.openProject", { name })} />
       ) : (
         <>
           <div style={enter(1)} className="enter-rise flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
             <div className="min-w-0 flex-1 basis-96 max-sm:basis-full">
-              <Tabs base={tabs} label={t("ans.tabs", { name })} value={tab} items={PROJECT_TABS.map((entry) => ({ id: entry, label: t(`ans.tab.${entry}`), href: url.href({ ...OWN, tab: entry === "machines" ? null : entry }), icon: conceptIcon(ICONS[entry]) }))} />
+              <Tabs base={tabs} label={t("ans.tabs", { name })} value={tab} items={PROJECT_TABS.map((entry) => ({ id: entry, label: t(`ans.tab.${entry}`), href: tabHref(target, entry), icon: conceptIcon(ICONS[entry]) }))} />
             </div>
             {choosing && environment ? (
               <Field label={t("ans.environment")} reserve={false} className="w-56 max-sm:w-full">
                 {(tie) => (
-                  <Select {...tie} value={environment} onChange={(event) => url.set({ ...OWN, env: event.target.value })}>
+                  <Select {...tie} value={environment} onChange={(event) => navigate(tabHref({ project: name, environment: event.target.value }, tab))}>
                     {environments.map((entry) => (
                       <option key={entry} value={entry}>
                         {entry}
