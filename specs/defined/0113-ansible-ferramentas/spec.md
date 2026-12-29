@@ -1092,53 +1092,53 @@ Pending.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T020 [TEST] [TDD] [US-003] Escrever o teste RED de AC-020 (api: leituras) em `shared/tests/ansible-tools-api.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-003, FR-007, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T020 [TEST] [TDD] [US-003] Escrever o teste RED de AC-020 (api: leituras) em `shared/tests/ansible-tools-api.test.ts`, com o marcador `SPECSFY: AC-020` — Refs: AC-020, US-003, FR-007, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T021 [TEST] [TDD] [US-003] Escrever o teste RED de AC-021 (api: ações) em `shared/tests/ansible-tools-api.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-003, FR-007, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T021 [TEST] [TDD] [US-003] Escrever o teste RED de AC-021 (api: ações) em `shared/tests/ansible-tools-api.test.ts`, com o marcador `SPECSFY: AC-021` — Refs: AC-021, US-003, FR-007, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T022 [TEST] [TDD] [US-003] Escrever o teste RED de AC-022 (api: pedidos recusados) em `shared/tests/ansible-tools-api.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-003, FR-007, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T022 [TEST] [TDD] [US-003] Escrever o teste RED de AC-022 (api: pedidos recusados) em `shared/tests/ansible-tools-api.test.ts`, com o marcador `SPECSFY: AC-022` — Refs: AC-022, US-003, FR-007, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T023 [TEST] [TDD] [US-003] Escrever o teste RED de AC-023 (mcp: leituras) em `shared/tests/ansible-tools-mcp.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-003, FR-008 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T023 [TEST] [TDD] [US-003] Escrever o teste RED de AC-023 (mcp: leituras) em `shared/tests/ansible-tools-mcp.test.ts`, com o marcador `SPECSFY: AC-023` — Refs: AC-023, US-003, FR-008 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T024 [TEST] [TDD] [US-003] Escrever o teste RED de AC-024 (mcp: ações com plano) em `shared/tests/ansible-tools-mcp.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-003, FR-008, NFR-003, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [TEST] [TDD] [US-003] Escrever o teste RED de AC-024 (mcp: ações com plano) em `shared/tests/ansible-tools-mcp.test.ts`, com o marcador `SPECSFY: AC-024` — Refs: AC-024, US-003, FR-008, NFR-003, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T025 [TEST] [TDD] [US-003] Escrever o teste RED de AC-025 (paridade) em `shared/tests/ansible-tools-mcp.test.ts`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-003, FR-008, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T025 [TEST] [TDD] [US-003] Escrever o teste RED de AC-025 (paridade) em `shared/tests/ansible-tools-mcp.test.ts`, com o marcador `SPECSFY: AC-025` — Refs: AC-025, US-003, FR-008, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T026 [TEST] [TDD] [US-003] Escrever o teste RED de AC-026 (web: galaxy e módulos) em `web/tests/modules/ansible-tools.test.tsx`, com o marcador `SPECSFY: AC-026` — Refs: AC-026, US-003, FR-009 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
@@ -1226,21 +1226,23 @@ Pending.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
   <!-- specsfy:evidence {"task":"T035","refs":["AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","US-002","FR-005","NFR-003","NFR-001","NFR-002","FR-006"],"files":["shared/ansible/templates.ts"],"commands":[{"run":"bun test shared/tests/ansible-templates.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T036 [CODE] [US-003] Ligar os commands em `shared/commands/ansible.ts`, as rotas em `shared/service/api/routes/ansible.ts`, as operações em `shared/service/api/operations/catalog.ts` e a descrição em `shared/service/api/openapi.ts` — Refs: AC-020, AC-021, AC-022, US-003, FR-007, NFR-002, NFR-003, NFR-001 — Depends: T020, T021, T022, T035
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T036 [CODE] [US-003] Ligar os commands em `shared/commands/ansible.ts`, as rotas em `shared/service/api/routes/ansible.ts`, as operações em `shared/service/api/operations/catalog.ts` e a descrição em `shared/service/api/openapi.ts` — Refs: AC-020, AC-021, AC-022, US-003, FR-007, NFR-002, NFR-003, NFR-001 — Depends: T020, T021, T022, T035
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T036","refs":["AC-020","AC-021","AC-022","US-003","FR-007","NFR-002","NFR-003","NFR-001"],"files":["shared/commands/ansible.ts","shared/service/api/routes/ansible.ts","shared/service/api/operations/catalog.ts","shared/service/api/openapi.ts"],"commands":[{"run":"bun test shared/tests/ansible-tools-api.test.ts shared/tests/ansible-tools-mcp.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T037 [CODE] [US-003] Ligar as tools em `shared/mcp/tools.ts` e a tabela em `shared/parity.ts` — Refs: AC-023, AC-024, AC-025, US-003, FR-008, NFR-003, NFR-004 — Depends: T023, T024, T025, T036
-  - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-mcp.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T037 [CODE] [US-003] Ligar as tools em `shared/mcp/tools.ts` e a tabela em `shared/parity.ts` — Refs: AC-023, AC-024, AC-025, US-003, FR-008, NFR-003, NFR-004 — Depends: T023, T024, T025, T036
+  - [x] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/ansible-tools-mcp.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T037","refs":["AC-023","AC-024","AC-025","US-003","FR-008","NFR-003","NFR-004"],"files":["shared/mcp/tools.ts","shared/parity.ts"],"commands":[{"run":"bun test shared/tests/ansible-tools-api.test.ts shared/tests/ansible-tools-mcp.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 - [ ] T038 [CODE] [US-003] Criar as páginas Galaxy, Módulos, Conferência e Modelos em `web/src/modules/ansible/`, com `DataGrid` e coluna ID nas listas, link da linha inteira para a tela de detalhe e as stories — Refs: AC-026, AC-027, AC-028, US-003, FR-009, NFR-001 — Depends: T026, T027, T028, T037
   - [ ] **PREP**: Ler o código citado, a spec, o levantamento e o brief do lote.
