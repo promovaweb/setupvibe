@@ -295,7 +295,7 @@ describe("Managed SSH machine actions web UI (SPEC-0119)", () => {
     expect(document.body.textContent).toContain("db-1");
     expect(document.body.textContent).toContain("setupvibe server machines update db-1 --yes");
 
-    const confirmBtn = ui.getByRole("button", { name: /confirmar atualização/i });
+    const confirmBtn = await ui.findByRole("button", { name: /confirmar atualização/i });
     fireEvent.click(confirmBtn);
 
     await waitFor(() => expect(document.body.textContent).toContain("Reinício pedido"));
@@ -484,7 +484,7 @@ describe("Managed SSH machine actions web UI (SPEC-0119)", () => {
     // No password input field in the web form
     expect(document.body.querySelectorAll('input[type="password"]').length).toBe(0);
 
-    const userInput = ui.getByLabelText(/usuário/i);
+    const userInput = await ui.findByLabelText(/usuário/i);
     type(userInput, "dev");
 
     const planBtn = ui.getByRole("button", { name: /ver plano|planejar/i });
@@ -559,7 +559,7 @@ describe("Managed SSH machine actions web UI (SPEC-0119)", () => {
     const ui = mount("/machines/ansible-inventory", w);
 
     await waitFor(() => expect(document.body.textContent).toContain("infra"));
-    const planBtn = ui.getByRole("button", { name: /ver diferença|planejar/i });
+    const planBtn = await ui.findByRole("button", { name: /ver diferença|planejar/i });
     fireEvent.click(planBtn);
 
     await waitFor(() => expect(document.body.textContent).toContain("+web-1 ansible_host=203.0.113.10"));
