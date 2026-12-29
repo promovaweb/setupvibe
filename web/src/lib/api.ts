@@ -313,7 +313,7 @@ export const api = {
   /** Result of the background `tailscale enroll --after` run, without the key (spec 0117). */
   tailscaleEnrollRecord: () => request<TailscaleEnrollRecordData>("GET", "/tailscale/enroll"),
   /** Managed SSH machines list (spec 0118). */
-  machines: (tag?: string) => request<ManagedMachinesListData>("GET", tag ? `/machines?${query({ tag })}` : "/machines"),
+  machines: () => request<ManagedMachinesListData>("GET", "/machines"),
   /** One managed SSH machine with host fingerprint, origins, links and warnings (spec 0118). */
   machineDetail: (name: string) => request<ManagedMachineDetailData>("GET", `/machines/${encodeURIComponent(name)}`),
   /** Last saved status of one managed SSH machine without opening SSH (spec 0118). */

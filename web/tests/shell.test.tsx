@@ -8,8 +8,8 @@ afterEach(reset);
 
 // SPECSFY: SPEC-0033 AC-007 US-003 FR-005 FR-006 NFR-003 NFR-004
 test.each([
-  ["server", true, "Painel, Sistema, Inventário, Usuários, Tailscale, Docker, Doctor, Logs, Proxmox, Ansible, Configurações, API, Sobre"],
-  ["omarchy", false, "Painel, Sistema, Inventário, Usuários, Tailscale, Docker, Doctor, Logs, QEMU, Proxmox, Ansible, Configurações, API, Sobre"],
+  ["server", true, "Painel, Sistema, Inventário, Usuários, Tailscale, Docker, Doctor, Logs, Proxmox, Ansible, Máquinas, Configurações, API, Sobre"],
+  ["omarchy", false, "Painel, Sistema, Inventário, Usuários, Tailscale, Docker, Doctor, Logs, QEMU, Proxmox, Ansible, Máquinas, Configurações, API, Sobre"],
 ])("AC-007: the sidebar of %s has the modules of the edition with the keys of the TUI", async (edition, docker, expected) => {
   const ui = mount("/", world({ edition, dockerEnabled: docker }));
   const nav = within(await ui.findByRole("navigation", { name: "Módulos" }));
@@ -23,8 +23,9 @@ test.each([
     expect(link.querySelector("svg")).not.toBeNull();
     // The API item of spec 0050 (DEC-001) has no key; every other item has one.
     // Since spec 0090 Omarchy has eleven items for ten digits: the newest one, Proxmox, stays without.
+    // Machines (spec 0118) never takes a digit.
     // Since spec 0109 Ansible comes after all of them, and only takes a digit when one is left.
-    if (link.getAttribute("href") === "/api-docs" || link.getAttribute("href") === "/ansible" || (edition === "omarchy" && link.getAttribute("href") === "/proxmox")) expect(link.querySelector("kbd")).toBeNull();
+    if (link.getAttribute("href") === "/api-docs" || link.getAttribute("href") === "/ansible" || link.getAttribute("href") === "/machines" || (edition === "omarchy" && link.getAttribute("href") === "/proxmox")) expect(link.querySelector("kbd")).toBeNull();
     else expect(link.querySelector("kbd")!.textContent).toMatch(/^([0-9]|Esc)$/);
   }
   expect(links.slice(1, 7).map((link) => link.querySelector("kbd")?.textContent)).toEqual(["6", "1", "2", "5", "9", "3"]);

@@ -10,7 +10,7 @@ const meta: Meta<typeof HostFingerprint> = {
 export default meta;
 type Story = StoryObj<typeof HostFingerprint>;
 
-export const Confirm: Story = {
+export const Default: Story = {
   args: {
     machineName: "db-1",
     keys: [
