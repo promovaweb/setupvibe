@@ -1593,37 +1593,37 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T022 [TEST] [TDD] [US-007] Escrever o teste RED de AC-022 (api: leituras e rota da credencial) em `shared/tests/tailscale-network-api.test.ts`, com o marcador `SPECSFY: AC-022` e transporte e executor falsos — Refs: AC-022, US-007, FR-010, FR-004, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-api.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T022 [TEST] [TDD] [US-007] Escrever o teste RED de AC-022 (api: leituras e rota da credencial) em `shared/tests/tailscale-network-api.test.ts`, com o marcador `SPECSFY: AC-022` e transporte e executor falsos — Refs: AC-022, US-007, FR-010, FR-004, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-api.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T023 [TEST] [TDD] [US-007] Escrever o teste RED de AC-023 (api: operações e recusas) em `shared/tests/tailscale-network-api.test.ts`, com o marcador `SPECSFY: AC-023` e transporte e executor falsos — Refs: AC-023, US-007, FR-010, FR-003, FR-009, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-api.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T023 [TEST] [TDD] [US-007] Escrever o teste RED de AC-023 (api: operações e recusas) em `shared/tests/tailscale-network-api.test.ts`, com o marcador `SPECSFY: AC-023` e transporte e executor falsos — Refs: AC-023, US-007, FR-010, FR-003, FR-009, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-api.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T024 [TEST] [TDD] [US-007] Escrever o teste RED de AC-024 (mcp: lê e aprova) em `shared/tests/tailscale-network-mcp.test.ts`, com o marcador `SPECSFY: AC-024` e transporte e executor falsos — Refs: AC-024, US-007, FR-011, NFR-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-mcp.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T024 [TEST] [TDD] [US-007] Escrever o teste RED de AC-024 (mcp: lê e aprova) em `shared/tests/tailscale-network-mcp.test.ts`, com o marcador `SPECSFY: AC-024` e transporte e executor falsos — Refs: AC-024, US-007, FR-011, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-mcp.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T025 [TEST] [TDD] [US-007] Escrever o teste RED de AC-025 (mcp: o que não existe) em `shared/tests/tailscale-network-mcp.test.ts`, com o marcador `SPECSFY: AC-025` e transporte e executor falsos — Refs: AC-025, US-007, FR-011, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-mcp.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T025 [TEST] [TDD] [US-007] Escrever o teste RED de AC-025 (mcp: o que não existe) em `shared/tests/tailscale-network-mcp.test.ts`, com o marcador `SPECSFY: AC-025` e transporte e executor falsos — Refs: AC-025, US-007, FR-011, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-mcp.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [ ] T026 [TEST] [TDD] [US-007] Escrever o teste RED de AC-026 (web: credencial) em `web/tests/modules/tailscale-network.test.tsx`, com o marcador `SPECSFY: AC-026` e transporte e executor falsos — Refs: AC-026, US-007, FR-012, FR-003, NFR-006 — Depends: none
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1673,13 +1673,13 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T032 [TEST] [TDD] [US-007] Escrever o teste RED de AC-032 (edições sem o módulo completo) em `shared/tests/tailscale-network-mcp.test.ts`, com o marcador `SPECSFY: AC-032` e transporte e executor falsos — Refs: AC-032, US-007, FR-010, FR-014, NFR-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-mcp.test.ts` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T032 [TEST] [TDD] [US-007] Escrever o teste RED de AC-032 (edições sem o módulo completo) em `shared/tests/tailscale-network-mcp.test.ts`, com o marcador `SPECSFY: AC-032` e transporte e executor falsos — Refs: AC-032, US-007, FR-010, FR-014, NFR-005 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-mcp.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 #### Fase 2 — Código, por história
 
@@ -1728,21 +1728,23 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
   <!-- specsfy:evidence {"task":"T037","refs":["AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009","AC-010","AC-011","AC-012","AC-013","AC-014","AC-015","AC-016","AC-017","AC-018","AC-019","AC-020","AC-021","US-001","US-002","US-003","US-004","US-005","US-006","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","FR-008","FR-009","FR-010","FR-011","FR-012","FR-013","FR-014","NFR-001","NFR-002","NFR-003","NFR-004"],"files":["shared/commands/tailscale-network.ts","shared/commands/remote-tailscale.ts"],"commands":[{"run":"bun test shared/tests/tailscale-credential.test.ts shared/tests/tailscale-policy.test.ts shared/tests/tailscale-enroll.test.ts shared/tests/tailscale-devices.test.ts","exit":0}]} -->
 
-- [ ] T038 [CODE] [US-007] Expor as leituras e a rota `POST /api/v1/tailscale/credential` (só sessão, valor pelo stdin do executor) em `shared/service/api/routes/tailscale.ts` e no roteador, aceitar as operações sem valor e recusar `credential connect` e `key create` em `shared/service/api/operations/catalog.ts`, e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-018, AC-022, AC-023, AC-032, US-005, US-007, FR-003, FR-004, FR-007, FR-009, FR-010, FR-011, FR-014, NFR-001, NFR-003, NFR-005 — Depends: T022, T023, T032
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-api.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T038 [CODE] [US-007] Expor as leituras e a rota `POST /api/v1/tailscale/credential` (só sessão, valor pelo stdin do executor) em `shared/service/api/routes/tailscale.ts` e no roteador, aceitar as operações sem valor e recusar `credential connect` e `key create` em `shared/service/api/operations/catalog.ts`, e descrever tudo em `shared/service/api/openapi.ts` — Refs: AC-018, AC-022, AC-023, AC-032, US-005, US-007, FR-003, FR-004, FR-007, FR-009, FR-010, FR-011, FR-014, NFR-001, NFR-003, NFR-005 — Depends: T022, T023, T032
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-api.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T038","refs":["AC-018","AC-022","AC-023","AC-032","US-005","US-007","FR-003","FR-004","FR-007","FR-009","FR-010","FR-011","FR-014","NFR-001","NFR-003","NFR-005"],"files":["shared/service/api/routes/tailscale.ts","shared/service/api/operations/catalog.ts","shared/service/api/openapi.ts"],"commands":[{"run":"bun test --timeout 30000 ./shared/tests/tailscale-network-api.test.ts ./shared/tests/tailscale-network-mcp.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [ ] T039 [CODE] [US-007] Registrar as tools `tailscale_network` e `tailscale_network_action` em `shared/mcp/tailscale-network.ts` e `shared/mcp/tools.ts`, os commands novos com rota, tool e tecla em `shared/parity.ts` (teclas de DEC-010) e as contagens em `shared/tests/mcp-tools.test.ts` — Refs: AC-018, AC-024, AC-025, AC-032, US-005, US-007, FR-007, FR-010, FR-011, FR-014, NFR-001, NFR-005 — Depends: T024, T025, T032
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-mcp.test.ts shared/tests/mcp-tools.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T039 [CODE] [US-007] Registrar as tools `tailscale_network` e `tailscale_network_action` em `shared/mcp/tailscale-network.ts` e `shared/mcp/tools.ts`, os commands novos com rota, tool e tecla em `shared/parity.ts` (teclas de DEC-010) e as contagens em `shared/tests/mcp-tools.test.ts` — Refs: AC-018, AC-024, AC-025, AC-032, US-005, US-007, FR-007, FR-010, FR-011, FR-014, NFR-001, NFR-005 — Depends: T024, T025, T032
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-network-mcp.test.ts shared/tests/mcp-tools.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T039","refs":["AC-018","AC-024","AC-025","AC-032","US-005","US-007","FR-007","FR-010","FR-011","FR-014","NFR-001","NFR-005"],"files":["shared/mcp/tailscale-network.ts","shared/mcp/tools.ts","shared/parity.ts","shared/tests/mcp-tools.test.ts"],"commands":[{"run":"bun test --timeout 30000 ./shared/tests/tailscale-network-api.test.ts ./shared/tests/tailscale-network-mcp.test.ts","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
 #### Fase de interface
 
