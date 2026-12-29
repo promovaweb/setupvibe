@@ -112,9 +112,11 @@
 | 105 | 0106-proxmox-no | Complete | — |
 | 106 | 0107-proxmox-historico | Complete | — |
 | 107 | 0109-ansible-projetos-segredos | Complete | — |
-| 108 | 0108-proxmox-grupos | Implementing | — |
-| 109 | 0110-ansible-execucao | Implementing | — |
-| 110 | 0111-web-enderecos-sem-query | Implementing | — |
+| 108 | 0113-ansible-ferramentas | Defined | — |
+| 109 | 0108-proxmox-grupos | Implementing | — |
+| 110 | 0110-ansible-execucao | Implementing | — |
+| 111 | 0111-web-enderecos-sem-query | Implementing | — |
+| 112 | 0112-login-registro-terminal | Implementing | — |
 
 ## Marcos
 
