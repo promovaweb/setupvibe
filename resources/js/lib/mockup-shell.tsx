@@ -306,6 +306,18 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
       if (body.dry_run && command === "machines tailscale install" && w.machinesInstallPlan) {
         return ok({ id: "op-mockup-1", status: "planned", plan: { preview: true, data: { applied: false, plan: w.machinesInstallPlan } }, expires_at: "2026-12-18T12:10:00.000Z" }, 201);
       }
+      if (body.dry_run && command === "machines update" && w.machinesUpdatePlan) {
+        return ok({ id: "op-mockup-1", status: "planned", plan: { preview: true, data: { applied: false, plan: w.machinesUpdatePlan } }, expires_at: "2026-12-18T12:10:00.000Z" }, 201);
+      }
+      if (body.dry_run && command === "machines reboot" && w.machinesRebootPlan) {
+        return ok({ id: "op-mockup-1", status: "planned", plan: { preview: true, data: { applied: false, dryRun: true, plan: w.machinesRebootPlan } }, expires_at: "2026-12-18T12:10:00.000Z" }, 201);
+      }
+      if (body.dry_run && command === "machines remote-init" && w.machinesRemoteInitPlan) {
+        return ok({ id: "op-mockup-1", status: "planned", plan: { preview: true, data: { applied: false, plan: w.machinesRemoteInitPlan } }, expires_at: "2026-12-18T12:10:00.000Z" }, 201);
+      }
+      if (body.dry_run && command === "machines ansible-inventory" && w.machinesInventoryPlan) {
+        return ok({ id: "op-mockup-1", status: "planned", plan: { preview: true, data: { applied: false, plan: w.machinesInventoryPlan } }, expires_at: "2026-12-18T12:10:00.000Z" }, 201);
+      }
       const plan = groups?.plan ?? files ?? node?.plan ?? disks?.plan ?? storage?.plan ?? access?.plan ?? firewall?.plan ?? cluster?.plan ?? PROXMOX_PLANS[command];
       const refused = groups?.refused ?? node?.refused ?? disks?.refused ?? storage?.refused ?? access?.refused ?? firewall?.refused ?? cluster?.refused;
       if (body.dry_run && refused) return ok({ id: "op-mockup-1", status: "failed", plan: null, result: { ok: false, error: { code: 2, message: refused } }, expires_at: null }, 201);
@@ -451,6 +463,15 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
   if (method === "GET" && pathname === "/api/v1/machines/keys") {
     return w.machinesKeys ? ok(w.machinesKeys) : fail(503, "generic_error");
   }
+  if (method === "GET" && pathname === "/api/v1/machines/runs") {
+    if (!w.machinesRuns) return fail(503, "generic_error");
+    const machine = query.get("machine");
+    const action = query.get("action");
+    let list = w.machinesRuns.runs;
+    if (machine) list = list.filter((r) => r.machine === machine);
+    if (action) list = list.filter((r) => r.action === action);
+    return ok({ runs: list });
+  }
   if (method === "GET" && pathname.startsWith("/api/v1/machines/import/")) {
     const source = decodeURIComponent(pathname.slice("/api/v1/machines/import/".length));
     const preview = w.machinesImport?.[source];
@@ -459,7 +480,10 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
   if (method === "GET" && pathname.startsWith("/api/v1/machines/")) {
     const rest = pathname.slice("/api/v1/machines/".length);
     const isStatus = rest.endsWith("/status");
-    const name = decodeURIComponent(isStatus ? rest.slice(0, -"/status".length) : rest);
+    const isRuns = rest.endsWith("/runs");
+    const name = decodeURIComponent(
+      isStatus ? rest.slice(0, -"/status".length) : isRuns ? rest.slice(0, -"/runs".length) : rest,
+    );
     if (!w.machines) return fail(503, "generic_error");
     const found = w.machines.machines.find((m) => m.name === name);
     if (!found) return fail(404, "not_found");
@@ -471,7 +495,14 @@ function answerApi(w: MockupWorldData, method: string, pathname: string, query: 
         hostFingerprint: found.hostFingerprint,
       });
     }
-    return ok({ machine: found });
+    if (isRuns) {
+      if (!w.machinesRuns) return fail(503, "generic_error");
+      const action = query.get("action");
+      let list = w.machinesRuns.runs.filter((r) => r.machine === found.name);
+      if (action) list = list.filter((r) => r.action === action);
+      return ok({ runs: list });
+    }
+    return ok({ machine: found, terminal: `setupvibe ${w.system.edition} machines ssh ${found.name}` });
   }
   if (method === "GET" && pathname.startsWith("/api/v1/tailscale/network/devices/")) {
     const id = decodeURIComponent(pathname.slice("/api/v1/tailscale/network/devices/".length));

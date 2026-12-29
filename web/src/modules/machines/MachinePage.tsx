@@ -6,7 +6,7 @@
  * 403 (forbidden) and 503/network (unavailable) from 404 (not found).
  */
 import { useState } from "react";
-import { ArrowLeft, KeyRound, Network, Pencil, RefreshCw, Server, ShieldAlert, ShieldCheck, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowUpCircle, History, KeyRound, Network, Pencil, Play, Power, RefreshCw, Rocket, Server, ShieldAlert, ShieldCheck, Terminal, Trash2, TriangleAlert } from "lucide-react";
 import { Link, useParams } from "wouter";
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { MachineLinks } from "../../components/machines/MachineLinks.tsx";
@@ -138,6 +138,44 @@ export function MachinePage() {
             </div>
           ) : null}
 
+          <div style={enter(1)} className="enter-rise xl:col-span-12">
+            <Panel aria-labelledby="sv-mach-actions">
+              <PanelHeader id="sv-mach-actions" title={t("mach.act.more")} icon={Play} />
+              <div className="flex flex-wrap items-center gap-2 p-4">
+              <Button variant="outline" asChild>
+                <Link href={`/machines/${encodeURIComponent(machine.name)}/terminal`}>
+                  <Terminal size={16} aria-hidden="true" />
+                  {t("mach.act.terminal")}
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href={`/machines/${encodeURIComponent(machine.name)}/update`}>
+                  <ArrowUpCircle size={16} aria-hidden="true" />
+                  {t("mach.act.update")}
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href={`/machines/${encodeURIComponent(machine.name)}/reboot`}>
+                  <Power size={16} aria-hidden="true" />
+                  {t("mach.act.reboot")}
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href={`/machines/${encodeURIComponent(machine.name)}/remote-init`}>
+                  <Rocket size={16} aria-hidden="true" />
+                  {t("mach.act.remoteInit")}
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href={`/machines/${encodeURIComponent(machine.name)}/runs`}>
+                  <History size={16} aria-hidden="true" />
+                  {t("mach.act.runs")}
+                </Link>
+              </Button>
+              </div>
+            </Panel>
+          </div>
+
           <div style={enter(1)} className="enter-rise xl:col-span-6">
             <Panel aria-labelledby="sv-mach-facts" className="h-full">
               <PanelHeader id="sv-mach-facts" title={t("mach.detail.facts")} icon={Server} />
@@ -198,7 +236,7 @@ export function MachinePage() {
             <CliCommandCard
               title={t("mach.detail.terminalTitle")}
               description={t("mach.detail.terminalDesc")}
-              command={sshCommand(machine)}
+              command={data.terminal ?? sshCommand(machine)}
             />
           </div>
         </div>

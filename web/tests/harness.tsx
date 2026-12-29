@@ -31,6 +31,7 @@ import type {
   LogEvent,
   MachineData,
   MachineImportPreviewData,
+  MachineRunsData,
   ManagedLocalKeysData,
   ManagedMachinesListData,
   ModuleEntry,
@@ -163,6 +164,8 @@ export interface World {
   machines?: ManagedMachinesListData | { status: number; code: string; message?: string };
   /** Local SSH keys for GET /api/v1/machines/keys (spec 0118). */
   machinesKeys?: ManagedLocalKeysData | { status: number; code: string; message?: string };
+  /** Action run history for GET /api/v1/machines/runs and /:name/runs (spec 0119). */
+  machinesRuns?: MachineRunsData | { status: number; code: string; message?: string };
   /** Passive import previews by source for GET /api/v1/machines/import/:source (spec 0118). */
   machinesImport?: Record<string, MachineImportPreviewData | { status: number; code: string; message?: string; details?: Record<string, unknown> }>;
   /** Explicit error override for GET /api/v1/machines/:name (spec 0118). */
@@ -597,6 +600,20 @@ function answer(w: World, call: Call): Response {
       if (!value) return ok({ keys: [] });
       return "status" in value ? json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code } }) : ok(value);
     }
+    case "GET /api/v1/machines/runs": {
+      const value = w.machinesRuns;
+      if (!value) return ok({ runs: [] });
+      if ("status" in value) return json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code } });
+      const machine = call.query.get("machine");
+      const action = call.query.get("action");
+      const since = call.query.get("since");
+      const limit = Number(call.query.get("limit") ?? 200);
+      let list = value.runs;
+      if (machine) list = list.filter((r) => r.machine === machine);
+      if (action) list = list.filter((r) => r.action === action);
+      if (since) list = list.filter((r) => r.startedAt >= since);
+      return ok({ runs: list.slice(0, Number.isFinite(limit) && limit > 0 ? limit : 200) });
+    }
     case "GET /api/v1/qemu":
       return w.qemu && w.edition === "omarchy" ? ok(w.qemu) : fail(404, "not_found");
     case "GET /api/v1/proxmox":
@@ -623,7 +640,10 @@ function answer(w: World, call: Call): Response {
   if (call.method === "GET" && call.path.startsWith("/api/v1/machines/")) {
     const rest = call.path.slice("/api/v1/machines/".length);
     const isStatus = rest.endsWith("/status");
-    const name = decodeURIComponent(isStatus ? rest.slice(0, -"/status".length) : rest);
+    const isRuns = rest.endsWith("/runs");
+    const name = decodeURIComponent(
+      isStatus ? rest.slice(0, -"/status".length) : isRuns ? rest.slice(0, -"/runs".length) : rest,
+    );
     const err = w.machinesDetailError?.[name];
     if (err) return json(err.status, { ok: false, error: { code: err.code, message: err.message ?? err.code } });
     const list = w.machines && !("status" in w.machines) ? w.machines.machines : [];
@@ -637,7 +657,18 @@ function answer(w: World, call: Call): Response {
         hostFingerprint: found.hostFingerprint,
       });
     }
-    return ok({ machine: found });
+    if (isRuns) {
+      const value = w.machinesRuns;
+      if (!value) return ok({ runs: [] });
+      if ("status" in value) return json(value.status, { ok: false, error: { code: value.code, message: value.message ?? value.code } });
+      const action = call.query.get("action");
+      const since = call.query.get("since");
+      let runs = value.runs.filter((r) => r.machine === found.name);
+      if (action) runs = runs.filter((r) => r.action === action);
+      if (since) runs = runs.filter((r) => r.startedAt >= since);
+      return ok({ runs });
+    }
+    return ok({ machine: found, terminal: `setupvibe ${w.edition} machines ssh ${found.name}` });
   }
   if (call.method === "GET" && call.path.startsWith("/api/v1/tailscale/network/devices/")) {
     const id = decodeURIComponent(call.path.slice("/api/v1/tailscale/network/devices/".length));

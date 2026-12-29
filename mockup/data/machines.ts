@@ -5,7 +5,12 @@
 import type {
   MachineImportPreviewData,
   MachineInstallPlanData,
+  MachineInventoryPlanData,
+  MachineRebootPlanData,
+  MachineRemoteInitPlanData,
+  MachineRunsData,
   MachineTrustPlanData,
+  MachineUpdatePlanData,
   ManagedLocalKeysData,
   ManagedMachinesListData,
 } from "../../web/src/lib/types.ts";
@@ -223,6 +228,150 @@ function sampleInstallPlan(): MachineInstallPlanData {
   };
 }
 
+function sampleRuns(): MachineRunsData {
+  return {
+    runs: [
+      {
+        id: "run-9a8b7c6d-1111-4000-8000-000000000001",
+        machine: "web-1",
+        action: "update",
+        origin: "web",
+        startedAt: "2026-12-29T10:15:00.000Z",
+        finishedAt: "2026-12-29T10:16:12.000Z",
+        code: 0,
+        state: "ok",
+        summary: "4 pacotes atualizados; reinício pedido.",
+      },
+      {
+        id: "run-1f2e3d4c-2222-4000-8000-000000000002",
+        machine: "db-1",
+        action: "reboot",
+        origin: "cli",
+        startedAt: "2026-12-29T09:40:00.000Z",
+        finishedAt: "2026-12-29T09:40:05.000Z",
+        code: 0,
+        state: "ok",
+        summary: "Reinício pedido em db-1.",
+      },
+      {
+        id: "run-5a4b3c2d-3333-4000-8000-000000000003",
+        machine: "db-1",
+        action: "update",
+        origin: "mcp",
+        startedAt: "2026-12-29T08:10:00.000Z",
+        finishedAt: "2026-12-29T08:10:14.000Z",
+        code: 10,
+        state: "failed",
+        summary: "apt ocupado em db-1.",
+      },
+    ],
+  };
+}
+
+function sampleUpdatePlan(): MachineUpdatePlanData {
+  return {
+    machines: [
+      {
+        machine: "web-1",
+        address: "203.0.113.10",
+        user: "deploy",
+        system: { id: "debian", version: "12", name: "Debian 12" },
+        pendingUpdates: 3,
+        sudo: "nopasswd",
+        action: "update",
+        reason: null,
+        message: "3 atualizações pendentes em Debian 12.",
+        hint: null,
+      },
+      {
+        machine: "db-1",
+        address: "198.51.100.20",
+        user: "ops",
+        system: { id: "ubuntu", version: "24.04", name: "Ubuntu 24.04" },
+        pendingUpdates: 2,
+        sudo: "password",
+        action: "refuse",
+        reason: "sudo",
+        message: "db-1 pede confirmação do sudo no terminal.",
+        hint: "setupvibe server machines update db-1 --yes",
+      },
+    ],
+  };
+}
+
+function sampleRebootPlan(): MachineRebootPlanData {
+  return {
+    swarmReadable: true,
+    machines: [
+      {
+        machine: "web-1",
+        address: "203.0.113.10",
+        user: "deploy",
+        sudo: "nopasswd",
+        isSwarmManager: true,
+        action: "reboot",
+        reason: null,
+        message: "Pronta para reiniciar com confirmação por nome.",
+        hint: null,
+      },
+    ],
+  };
+}
+
+function sampleRemoteInitPlan(): MachineRemoteInitPlanData {
+  return {
+    machine: "web-1",
+    address: "203.0.113.10",
+    sshUser: "deploy",
+    user: "dev",
+    sshKeyPath: "/home/ops/.ssh/id_ed25519.pub",
+    publicKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey ops@staycloud",
+    nopasswd: true,
+    passwordStdin: false,
+    reinstall: false,
+    system: { id: "debian", version: "12", name: "Debian 12" },
+    sudo: "nopasswd",
+    installedVersion: null,
+    action: "install",
+    reason: null,
+    message: "Instalar o SetupVibe remote em web-1 para o usuário dev.",
+    hint: null,
+    steps: ["Baixar install.sh da branch v2", "Executar remote init com chave pública"],
+  };
+}
+
+function sampleInventoryPlan(): MachineInventoryPlanData {
+  return {
+    project: "infra",
+    environment: "prod",
+    group: "web",
+    groupMissing: false,
+    createGroup: false,
+    updateExisting: false,
+    withKeyPath: false,
+    entries: [
+      {
+        machine: "web-1",
+        address: "203.0.113.10",
+        user: "deploy",
+        port: 22,
+        keyPath: "/home/ops/.ssh/id_ed25519",
+        status: "add",
+        linkedHost: "web-1",
+        message: "Adicionar web-1 ao grupo web.",
+      },
+    ],
+    changes: [],
+    diff: [
+      "--- inventories/prod/hosts.ini",
+      "+++ inventories/prod/hosts.ini",
+      " [web]",
+      "+web-1 ansible_host=203.0.113.10 ansible_user=deploy ansible_port=22",
+    ].join("\n"),
+    warnings: [],
+  };
+}
+
 function baseWorld(screen: string, route: string, rawVariant: string, context: MockupDataContext, extra: Partial<MockupWorldData> = {}): { world: MockupWorldData } {
   const variant = normalizeVariant(rawVariant);
   const seed = context.seed ?? DEFAULT_SEED;
@@ -231,6 +380,7 @@ function baseWorld(screen: string, route: string, rawVariant: string, context: M
       world: buildWorld(screen, route, variant, seed, {
         machines: { machines: [] },
         machinesKeys: { keys: [] },
+        machinesRuns: { runs: [] },
         machinesImport: { ansible: { source: "ansible", available: true, reason: null, warnings: [], candidates: [] } },
         ...extra,
       }),
@@ -241,8 +391,9 @@ function baseWorld(screen: string, route: string, rawVariant: string, context: M
       world: buildWorld(screen, route, variant, seed, {
         machines: null,
         machinesKeys: null,
+        machinesRuns: null,
         machinesImport: null,
-        errorEndpoints: ["/api/v1/machines", "/api/v1/machines/keys", "/api/v1/machines/import/ansible"],
+        errorEndpoints: ["/api/v1/machines", "/api/v1/machines/keys", "/api/v1/machines/runs", "/api/v1/machines/import/ansible"],
       }),
     };
   }
@@ -250,9 +401,14 @@ function baseWorld(screen: string, route: string, rawVariant: string, context: M
     world: buildWorld(screen, route, variant, seed, {
       machines: sampleMachines(),
       machinesKeys: sampleKeys(),
+      machinesRuns: sampleRuns(),
       machinesImport: sampleImport(context.params?.source || "ansible"),
       machinesTrustPlan: sampleTrustPlan(),
       machinesInstallPlan: sampleInstallPlan(),
+      machinesUpdatePlan: sampleUpdatePlan(),
+      machinesRebootPlan: sampleRebootPlan(),
+      machinesRemoteInitPlan: sampleRemoteInitPlan(),
+      machinesInventoryPlan: sampleInventoryPlan(),
       ...extra,
     }),
   };
@@ -281,3 +437,21 @@ export const keyRemove = (v = "default", ctx: MockupDataContext = {}) =>
   baseWorld("machines-key-remove", `/machines/${ctx.params?.name || "web-1"}/keys/remove`, v, ctx);
 export const tailscaleSingle = (v = "default", ctx: MockupDataContext = {}) =>
   baseWorld("machines-tailscale-single", `/machines/${ctx.params?.name || "web-1"}/tailscale`, v, ctx);
+export const runs = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-runs", "/machines/runs", v, ctx);
+export const updateBatch = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-update", "/machines/update", v, ctx);
+export const rebootBatch = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-reboot", "/machines/reboot", v, ctx);
+export const ansibleInventory = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-ansible-inventory", "/machines/ansible-inventory", v, ctx);
+export const terminal = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-terminal", `/machines/${ctx.params?.name || "web-1"}/terminal`, v, ctx);
+export const updateSingle = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-update-single", `/machines/${ctx.params?.name || "web-1"}/update`, v, ctx);
+export const rebootSingle = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-reboot-single", `/machines/${ctx.params?.name || "web-1"}/reboot`, v, ctx);
+export const remoteInit = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-remote-init", `/machines/${ctx.params?.name || "web-1"}/remote-init`, v, ctx);
+export const runsSingle = (v = "default", ctx: MockupDataContext = {}) =>
+  baseWorld("machines-runs-single", `/machines/${ctx.params?.name || "web-1"}/runs`, v, ctx);

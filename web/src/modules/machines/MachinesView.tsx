@@ -6,7 +6,7 @@
  * Read status, and Install Tailscale on selected machines.
  */
 import { useState } from "react";
-import { Download, Network, Plus, RefreshCw, Server } from "lucide-react";
+import { ArrowUpCircle, ChevronDown, Download, Network, Plus, Power, RefreshCw, Server, Waypoints } from "lucide-react";
 import { Link } from "wouter";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { MachinesTable } from "../../components/machines/MachinesTable.tsx";
@@ -14,7 +14,7 @@ import { OperationDialog, type OperationAsk } from "../../components/operation/O
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
-import { Skeleton } from "../../components/ui/misc.tsx";
+import { DropdownMenu, Skeleton } from "../../components/ui/misc.tsx";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
@@ -58,9 +58,10 @@ export function MachinesView() {
     });
   };
 
-  const openTailscaleBatch = () => {
-    const targets = selectedList.length ? selectedList : machines.map((m) => m.name);
-    navigate("/machines/tailscale", { state: { selected: targets } });
+  const openBatch = (path: string) => {
+    // A reboot takes only the marked machines; the other actions start with all of them.
+    const targets = selectedList.length || path === "/machines/reboot" ? selectedList : machines.map((m) => m.name);
+    navigate(path, { state: { selected: targets } });
   };
 
   return (
@@ -77,14 +78,41 @@ export function MachinesView() {
                   <RefreshCw size={16} aria-hidden="true" />
                   <ActionText>{t("mach.refresh")}</ActionText>
                 </Button>
-                <Button type="button" variant="outline" onClick={openTailscaleBatch}>
-                  <Network size={16} aria-hidden="true" />
-                  <ActionText>
-                    {selectedList.length > 0
-                      ? `${t("mach.tailscale")} (${selectedList.length})`
-                      : t("mach.tailscale")}
-                  </ActionText>
-                </Button>
+                <DropdownMenu
+                  label={t("mach.act.more")}
+                  trigger={
+                    <span className="inline-flex items-center gap-1.5">
+                      <ActionText>
+                        {selectedList.length > 0
+                          ? `${t("mach.act.more")} (${selectedList.length})`
+                          : t("mach.act.more")}
+                      </ActionText>
+                      <ChevronDown size={15} aria-hidden="true" />
+                    </span>
+                  }
+                  items={[
+                    {
+                      label: t("mach.act.update"),
+                      icon: ArrowUpCircle,
+                      onSelect: () => openBatch("/machines/update"),
+                    },
+                    {
+                      label: t("mach.act.reboot"),
+                      icon: Power,
+                      onSelect: () => openBatch("/machines/reboot"),
+                    },
+                    {
+                      label: t("mach.act.ansible"),
+                      icon: Waypoints,
+                      onSelect: () => openBatch("/machines/ansible-inventory"),
+                    },
+                    {
+                      label: t("mach.tailscale"),
+                      icon: Network,
+                      onSelect: () => openBatch("/machines/tailscale"),
+                    },
+                  ]}
+                />
               </>
             ) : null}
             <Button variant="outline" asChild>

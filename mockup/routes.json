@@ -584,6 +584,78 @@
       "actions": []
     },
     {
+      "path": "/machines/runs",
+      "page": "machines-runs",
+      "data": "machines.runs",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/update",
+      "page": "machines-update",
+      "data": "machines.updateBatch",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/reboot",
+      "page": "machines-reboot",
+      "data": "machines.rebootBatch",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/ansible-inventory",
+      "page": "machines-ansible-inventory",
+      "data": "machines.ansibleInventory",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/terminal",
+      "page": "machines-terminal",
+      "data": "machines.terminal",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/update",
+      "page": "machines-update-single",
+      "data": "machines.updateSingle",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/reboot",
+      "page": "machines-reboot-single",
+      "data": "machines.rebootSingle",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/remote-init",
+      "page": "machines-remote-init",
+      "data": "machines.remoteInit",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machines/:name/runs",
+      "page": "machines-runs-single",
+      "data": "machines.runsSingle",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/users",
       "page": "users",
       "data": "users.index",

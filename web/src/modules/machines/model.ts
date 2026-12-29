@@ -7,7 +7,7 @@ import { api, type ApiError } from "../../lib/api.ts";
 import { FOLLOW_MS, isRunning } from "../../lib/operations.ts";
 import type { MachineImportPreviewData, MachineImportSource, ManagedMachine, OperationView } from "../../lib/types.ts";
 
-export const RESERVED_MACHINE_NAMES = new Set(["keys", "import", "new", "tailscale"]);
+export const RESERVED_MACHINE_NAMES = new Set(["keys", "import", "new", "tailscale", "runs", "update", "reboot", "ansible-inventory"]);
 export const MACHINE_NAME_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 export const LINUX_USER_RE = /^[a-z_][a-z0-9_.-]{0,31}\$?$/;
 const HOST_OR_IPV4_RE = /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/;
@@ -185,10 +185,40 @@ export function readErrorKind(error: unknown): "forbidden" | "not-found" | "unav
   return "unavailable";
 }
 
+/** Unwraps `plan` data from an `OperationView` dry-run response. */
+export function extractPlanData<T>(view: OperationView): T | null {
+  const raw = (view.plan as { data?: Record<string, unknown> } | null)?.data;
+  if (!raw) return null;
+  const layer1 = (raw.plan && typeof raw.plan === "object" ? raw.plan : raw) as Record<string, unknown>;
+  const layer2 = (layer1.plan && typeof layer1.plan === "object" ? layer1.plan : layer1) as T;
+  return layer2 ?? null;
+}
+
+/** Formats duration between two ISO timestamps in a short human string. */
+export function formatRunDuration(startedAt: string, finishedAt: string): string {
+  const start = Date.parse(startedAt);
+  const end = Date.parse(finishedAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return "—";
+  const sec = Math.round((end - start) / 1000);
+  if (sec < 60) return `${sec}s`;
+  const min = Math.floor(sec / 60);
+  const rem = sec % 60;
+  return rem > 0 ? `${min}m ${rem}s` : `${min}m`;
+}
+
+/** Maps a machine run final state to a StatusBadge tone. */
+export function runStateTone(state: string): "ok" | "warn" | "error" | "off" {
+  if (state === "ok") return "ok";
+  if (state === "refused" || state === "timeout") return "warn";
+  if (state === "failed") return "error";
+  return "off";
+}
+
 /** Loads one managed machine while preserving HTTP status classification (403 vs 404 vs 503). */
 export function useMachineDetail(name: string) {
   const [state, setState] = useState<{
     machine?: ManagedMachine;
+    terminal?: string;
     loading: boolean;
     errorKind: "forbidden" | "not-found" | "unavailable" | null;
   }>({ loading: true, errorKind: null });
@@ -196,10 +226,17 @@ export function useMachineDetail(name: string) {
 
   useEffect(() => {
     let stale = false;
-    setState((prev) => ({ machine: prev.machine, loading: true, errorKind: null }));
+    setState((prev) => ({ machine: prev.machine, terminal: prev.terminal, loading: true, errorKind: null }));
     api.machineDetail(name).then(
       (res) => {
-        if (!stale) setState({ machine: res.machine, loading: false, errorKind: null });
+        if (!stale) {
+          setState({
+            machine: res.machine,
+            terminal: res.terminal ?? `setupvibe machines ssh ${res.machine.name}`,
+            loading: false,
+            errorKind: null,
+          });
+        }
       },
       (err) => {
         if (!stale) setState({ loading: false, errorKind: readErrorKind(err) });

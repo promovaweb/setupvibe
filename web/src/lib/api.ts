@@ -54,6 +54,7 @@ import type {
   MachineData,
   MachineImportPreviewData,
   MachineImportSource,
+  MachineRunsData,
   ManagedLocalKeysData,
   ManagedMachineDetailData,
   ManagedMachinesListData,
@@ -320,6 +321,22 @@ export const api = {
   machineStatus: (name: string) => request<ManagedMachineStatusData>("GET", `/machines/${encodeURIComponent(name)}/status`),
   /** Local SSH keys in ~/.ssh without private key bytes (spec 0118). */
   machineKeys: () => request<ManagedLocalKeysData>("GET", "/machines/keys"),
+  /** History of machine actions across all machines, newest first (spec 0119). */
+  machineRuns: (params?: { machine?: string; action?: string; since?: string; limit?: number }) => {
+    const clean = params
+      ? (Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== "")) as Record<string, string | number>)
+      : {};
+    const qs = query(clean);
+    return request<MachineRunsData>("GET", `/machines/runs${qs ? `?${qs}` : ""}`);
+  },
+  /** History of machine actions for one machine, newest first (spec 0119). */
+  machineRunsOf: (name: string, params?: { action?: string; since?: string; limit?: number }) => {
+    const clean = params
+      ? (Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== "")) as Record<string, string | number>)
+      : {};
+    const qs = query(clean);
+    return request<MachineRunsData>("GET", `/machines/${encodeURIComponent(name)}/runs${qs ? `?${qs}` : ""}`);
+  },
   /** Passive import preview from ssh-config, tailscale, swarm, ansible or proxmox (spec 0118). */
   machineImportPreview: (source: MachineImportSource, params?: { project?: string; environment?: string; connection?: string }) => {
     const clean = params

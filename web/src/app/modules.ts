@@ -28,6 +28,7 @@ addWebMessages({
     "sub.machines": "Outras máquinas que você gerencia por SSH",
     "view.machines.list": "Lista",
     "view.machines.keys": "Chaves",
+    "view.machines.runs": "Histórico",
   },
   en: {
     "dk.nodes": "Nodes",
@@ -40,6 +41,7 @@ addWebMessages({
     "sub.machines": "Other machines you manage over SSH",
     "view.machines.list": "List",
     "view.machines.keys": "Keys",
+    "view.machines.runs": "History",
   },
 });
 
@@ -109,6 +111,7 @@ const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string
   machines: [
     ["", "view.machines.list", "machines"],
     ["keys", "view.machines.keys", "key"],
+    ["runs", "view.machines.runs", "history"],
   ],
   docker: [
     ["", "dk.containers", "containers"],

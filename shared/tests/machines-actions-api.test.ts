@@ -292,6 +292,18 @@ describe("AC-023 API: leituras e operações", () => {
     expect(actions).toEqual(["ansible-inventory:web", "reboot:web", "remote-init:web"]);
     noLeak();
   });
+
+  // SPECSFY: SPEC-0119 US-008 FR-007 FR-009 NFR-001 AC-023
+  test("AC-023 o formato que a web envia, com yes no plano e na execução, é aceito nas três ações que o usam", async () => {
+    await start();
+    const update = await operate({ command: ["machines", "update"], args: ["app-2"], options: { yes: true } });
+    expect(update.status, JSON.stringify(update.result)).toBe("succeeded");
+    const init = await operate({ command: ["machines", "remote-init"], args: ["app-2"], options: { user: "dev", yes: true, "ssh-key": lab!.keyPublicPath, nopasswd: true } });
+    expect(init.status, JSON.stringify(init.result)).toBe("succeeded");
+    const inv = await operate({ command: ["machines", "ansible-inventory"], args: ["app-2"], options: { project: "infra", environment: "prod", group: "web", yes: true } });
+    expect(inv.status, JSON.stringify(inv.result)).toBe("succeeded");
+    noLeak();
+  });
 });
 
 describe("AC-024 API: recusas", () => {

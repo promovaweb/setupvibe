@@ -123,8 +123,17 @@ const TailscaleNetworkPreparePage = onDemand(() => import("../modules/tailscale/
 const TailscaleNetworkKeyPage = onDemand(() => import("../modules/tailscale/NetworkKeyPage.tsx").then((module) => ({ default: module.NetworkKeyPage })));
 const TailscaleEnrollPage = onDemand(() => import("../modules/tailscale/EnrollPage.tsx").then((module) => ({ default: module.EnrollPage })));
 
-// Managed SSH machines pages (spec 0118) load on demand.
+// Managed SSH machines pages (spec 0118 & 0119) load on demand.
 const MachinesView = onDemand(() => import("../modules/machines/MachinesView.tsx").then((module) => ({ default: module.MachinesView })));
+const MachinesRunsView = onDemand(() => import("../modules/machines/MachinesRunsView.tsx").then((module) => ({ default: module.MachinesRunsView })));
+const MachinesUpdatePage = onDemand(() => import("../modules/machines/MachinesUpdatePage.tsx").then((module) => ({ default: module.MachinesUpdatePage })));
+const MachinesRebootPage = onDemand(() => import("../modules/machines/MachinesRebootPage.tsx").then((module) => ({ default: module.MachinesRebootPage })));
+const MachinesAnsibleInventoryPage = onDemand(() => import("../modules/machines/MachinesAnsibleInventoryPage.tsx").then((module) => ({ default: module.MachinesAnsibleInventoryPage })));
+const MachineTerminalPage = onDemand(() => import("../modules/machines/MachineTerminalPage.tsx").then((module) => ({ default: module.MachineTerminalPage })));
+const MachineUpdatePage = onDemand(() => import("../modules/machines/MachineUpdatePage.tsx").then((module) => ({ default: module.MachineUpdatePage })));
+const MachineRebootPage = onDemand(() => import("../modules/machines/MachineRebootPage.tsx").then((module) => ({ default: module.MachineRebootPage })));
+const MachineRemoteInitPage = onDemand(() => import("../modules/machines/MachineRemoteInitPage.tsx").then((module) => ({ default: module.MachineRemoteInitPage })));
+const MachineRunsPage = onDemand(() => import("../modules/machines/MachineRunsPage.tsx").then((module) => ({ default: module.MachineRunsPage })));
 const MachineKeysView = onDemand(() => import("../modules/machines/MachineKeysView.tsx").then((module) => ({ default: module.MachineKeysView })));
 const MachineKeyNewPage = onDemand(() => import("../modules/machines/MachineKeyNewPage.tsx").then((module) => ({ default: module.MachineKeyNewPage })));
 const MachineNewPage = onDemand(() => import("../modules/machines/MachineNewPage.tsx").then((module) => ({ default: module.MachineNewPage })));
@@ -212,15 +221,24 @@ const MODULE_ROUTES = [
   ["/ansible/:project/:environment/templates/:template", ofAnsible(AnsibleTemplatePage)],
   ["/ansible/:project/:environment?/:tab?", ofAnsible(AnsibleProjectPage)],
   ["/ansible", ofAnsible(AnsiblePage)],
-  // Spec 0118: managed SSH machines; fixed subroutes precede /:name.
+  // Spec 0118 & 0119: managed SSH machines; fixed subroutes precede /:name.
   ["/machines/keys/new", ofMachines(MachineKeyNewPage)],
   ["/machines/keys", ofMachines(MachineKeysView)],
+  ["/machines/runs", ofMachines(MachinesRunsView)],
+  ["/machines/update", ofMachines(MachinesUpdatePage)],
+  ["/machines/reboot", ofMachines(MachinesRebootPage)],
+  ["/machines/ansible-inventory", ofMachines(MachinesAnsibleInventoryPage)],
   ["/machines/new", ofMachines(MachineNewPage)],
   ["/machines/import/:source/:scope/:environment", ofMachines(MachinesImportSourcePage)],
   ["/machines/import/:source/:scope", ofMachines(MachinesImportSourcePage)],
   ["/machines/import/:source", ofMachines(MachinesImportSourcePage)],
   ["/machines/import", ofMachines(MachinesImportPage)],
   ["/machines/tailscale", ofMachines(MachinesTailscalePage)],
+  ["/machines/:name/terminal", ofMachines(MachineTerminalPage)],
+  ["/machines/:name/update", ofMachines(MachineUpdatePage)],
+  ["/machines/:name/reboot", ofMachines(MachineRebootPage)],
+  ["/machines/:name/remote-init", ofMachines(MachineRemoteInitPage)],
+  ["/machines/:name/runs", ofMachines(MachineRunsPage)],
   ["/machines/:name/edit", ofMachines(MachineEditPage)],
   ["/machines/:name/remove", ofMachines(MachineRemovePage)],
   ["/machines/:name/trust", ofMachines(MachineTrustPage)],

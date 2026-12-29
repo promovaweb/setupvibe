@@ -26,7 +26,12 @@ import type {
   MachineData,
   MachineImportPreviewData,
   MachineInstallPlanData,
+  MachineInventoryPlanData,
+  MachineRebootPlanData,
+  MachineRemoteInitPlanData,
+  MachineRunsData,
   MachineTrustPlanData,
+  MachineUpdatePlanData,
   ManagedLocalKeysData,
   ManagedMachinesListData,
   MigrationStatus,
@@ -102,6 +107,11 @@ export interface MockupWorldData {
   machinesImport?: Record<string, MachineImportPreviewData> | null;
   machinesTrustPlan?: MachineTrustPlanData | null;
   machinesInstallPlan?: MachineInstallPlanData | null;
+  machinesRuns?: MachineRunsData | null;
+  machinesUpdatePlan?: MachineUpdatePlanData | null;
+  machinesRebootPlan?: MachineRebootPlanData | null;
+  machinesRemoteInitPlan?: MachineRemoteInitPlanData | null;
+  machinesInventoryPlan?: MachineInventoryPlanData | null;
   netcheck: NetcheckResult | null;
   machine: MachineData | null;
   qemu: QemuData | null;

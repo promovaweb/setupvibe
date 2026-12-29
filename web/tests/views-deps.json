@@ -53,6 +53,7 @@
     "GET /machines/",
     "GET /machines/import/",
     "GET /machines/keys",
+    "GET /machines/runs",
     "GET /migration",
     "GET /modules",
     "GET /operations",

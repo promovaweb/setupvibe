@@ -3455,6 +3455,7 @@ export interface ManagedMachinesListData {
 
 export interface ManagedMachineDetailData {
   machine: ManagedMachine;
+  terminal?: string;
 }
 
 export interface ManagedMachineStatusData {
@@ -3557,4 +3558,150 @@ export interface MachineInstallResultEntry {
   nodeId: string | null;
   ips: string[];
   dnsName: string | null;
+}
+
+/* Managed SSH machine daily actions (spec 0119): exact shapes of runs API and operations. */
+
+export type MachineRunAction = "ssh" | "run" | "update" | "reboot" | "remote-init" | "ansible-inventory";
+export type MachineRunOrigin = "cli" | "tui" | "web" | "mcp";
+export type MachineRunFinalState = "ok" | "failed" | "timeout" | "refused" | "skipped" | "cancelled";
+
+export interface MachineRun {
+  id: string;
+  machine: string;
+  action: MachineRunAction | (string & {});
+  origin: MachineRunOrigin;
+  startedAt: string;
+  finishedAt: string;
+  code: number;
+  state: MachineRunFinalState;
+  summary: string;
+}
+
+export interface MachineRunsData {
+  runs: MachineRun[];
+}
+
+export interface MachineUpdatePlanEntry {
+  machine: string;
+  address: string;
+  user: string;
+  system: { id: string | null; version: string | null; name: string | null } | null;
+  pendingUpdates: number | null;
+  sudo: "root" | "nopasswd" | "password" | "none";
+  action: "update" | "refuse";
+  reason: string | null;
+  message: string;
+  hint: string | null;
+}
+
+export interface MachineUpdatePlanData {
+  machines: MachineUpdatePlanEntry[];
+}
+
+export interface MachineUpdateResultEntry {
+  machine: string;
+  state: MachineRunFinalState;
+  code: number;
+  upgraded: number | null;
+  rebootRequired: boolean;
+  reason: string | null;
+  message: string;
+  hint: string | null;
+  runWarning?: string;
+}
+
+export interface MachineRebootPlanEntry {
+  machine: string;
+  address: string;
+  user: string;
+  sudo: "root" | "nopasswd" | "password" | "none";
+  isSwarmManager: boolean;
+  action: "reboot" | "refuse";
+  reason: string | null;
+  message: string;
+  hint: string | null;
+}
+
+export interface MachineRebootPlanData {
+  swarmReadable: boolean;
+  machines: MachineRebootPlanEntry[];
+}
+
+export interface MachineRebootResultEntry {
+  machine: string;
+  state: MachineRunFinalState;
+  rebootState: "reboot-requested" | "back" | "not-back" | "refused" | "failed" | "cancelled";
+  code: number;
+  reason: string | null;
+  message: string;
+  hint: string | null;
+  runWarning?: string;
+}
+
+export interface MachineRemoteInitPlanData {
+  machine: string;
+  address: string;
+  sshUser: string;
+  user: string;
+  sshKeyPath: string | null;
+  publicKey: string | null;
+  nopasswd: boolean;
+  passwordStdin: boolean;
+  reinstall: boolean;
+  system: { id: string | null; version: string | null; name: string | null } | null;
+  sudo: "root" | "nopasswd" | "password" | "none";
+  installedVersion: string | null;
+  action: "install" | "refuse";
+  reason: string | null;
+  message: string;
+  hint: string | null;
+  steps: string[];
+}
+
+export interface MachineRemoteInitResultData {
+  machine: string;
+  state: MachineRunFinalState;
+  code: number;
+  remoteData: Record<string, unknown> | null;
+  reason: string | null;
+  message: string;
+  hint: string | null;
+  next: string;
+  runWarning?: string;
+}
+
+export interface MachineInventoryPlanEntry {
+  machine: string;
+  address: string;
+  user: string;
+  port: number;
+  keyPath: string | null;
+  status: "add" | "update" | "unchanged" | "conflict" | "existing-address";
+  linkedHost: string;
+  message: string;
+}
+
+export interface MachineInventoryPlanData {
+  project: string;
+  environment: string;
+  group: string;
+  groupMissing: boolean;
+  createGroup: boolean;
+  updateExisting: boolean;
+  withKeyPath: boolean;
+  entries: MachineInventoryPlanEntry[];
+  changes: unknown[];
+  diff: string;
+  warnings: string[];
+}
+
+export interface MachineInventoryResultData {
+  project: string;
+  environment: string;
+  group: string;
+  applied: boolean;
+  linked: number;
+  warning: string | null;
+  entries: MachineInventoryPlanEntry[];
 }
