@@ -138,7 +138,7 @@ export function MachineForm({ mode, initial = EMPTY_MACHINE, machines, keys, can
   const inline = (field: GuideField) => (focus === field ? <FieldHelp field={field} titled={false} className="enter-rise rounded-md bg-well p-3 lg:hidden" /> : null);
 
   return (
-    <div data-layout="fluid" className="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)]">
+    <div data-layout="fluid" className="grid grid-cols-1 gap-gutter lg:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)]">
       <form onSubmit={submit} noValidate style={enter(1)} className="enter-rise flex min-w-0 flex-col gap-3 rounded-lg border border-rule bg-raised p-4">
         <div className="flex flex-col gap-1.5">
           <Field label={t("mach.form.paste")} help={t("mach.form.pasteHelp")}>
@@ -292,7 +292,7 @@ export function MachineForm({ mode, initial = EMPTY_MACHINE, machines, keys, can
         </div>
       </form>
 
-      <MachineGuide field={focus} command={command} mode={mode} className="sticky top-4 hidden lg:flex" />
+      <MachineGuide field={focus} command={command} mode={mode} className="hidden lg:flex" />
     </div>
   );
 }
