@@ -6,6 +6,7 @@ Items in the DevOps category of the SetupVibe catalog.
 | --- | --- | --- |
 | [Docker](./docker.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Docker Engine with Buildx and Compose; Docker Desktop on macOS. |
 | [Ansible](./ansible.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Automation and configuration management. |
+| [ansible-lint](./ansible-lint.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Checker of Ansible playbooks and roles. |
 | [GitHub CLI](./gh.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | GitHub from the terminal. |
 | [PM2](./pm2.md) | `remote`, `macos`, `linux` | Node.js process manager, with optional autostart. |
 | [Portainer](./portainer.md) | `remote`, `linux`, `server` | Docker Swarm web UI deployed as a stack on port 9443, restricted to Tailscale on Remote and Server. |

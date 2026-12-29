@@ -57,6 +57,8 @@ export type AnsibleExec = (call: AnsibleCall) => Promise<CmdResult>;
 
 /** What the module needs from the machine, so the tests run nothing. */
 export interface AnsibleDeps {
+  /** Variables that SetupVibe sets in the processes of this work only, such as where the log goes. */
+  own?: Record<string, string>;
   /** Service database; opened and closed on each call when omitted. */
   db?: Database;
   exec?: AnsibleExec;
@@ -311,6 +313,11 @@ export function ansibleEnv(base: Record<string, string | undefined> = process.en
   };
 }
 
+/** The environment of one call, with what only this process gets or loses. */
+function processEnv(base: AnsibleDeps["env"], own: RunOptions["env"] = {}): Record<string, string> {
+  return Object.fromEntries(Object.entries({ ...ansibleEnv(base), ...own }).filter((e): e is [string, string] => e[1] !== undefined));
+}
+
 /** Grace period between SIGINT and SIGTERM when cancelling an Ansible process group. */
 export const ANSIBLE_CANCEL_GRACE_MS = 10_000;
 
@@ -440,19 +447,23 @@ const realExec: AnsibleExec = async (call) => {
   }
 };
 
-/** How this edition installs Ansible. */
-export function installHint(): string {
+/** Item of the inventory that brings a program: every one comes with Ansible, except the lint. */
+const itemOf = (program: string) => (program === "ansible-lint" ? "ansible-lint" : "ansible");
+
+/** How this edition installs Ansible, or another item that works beside it. */
+export function installHint(item = "ansible"): string {
   const id = currentEditionId();
   // The wsl edition runs on Windows, where Ansible does not: the project belongs inside the distribution.
-  if (id === "wsl") return `${manifest.bin} remote install ansible, inside the distribution, and use ${manifest.bin} remote ansible there`;
-  if ((edition().inventory as Inventory).items.some((item) => item.id === "ansible")) return `${manifest.bin} ${id} install ansible`;
-  return id === "omarchy" ? "sudo pacman -S ansible" : "install the ansible package of the system";
+  if (id === "wsl") return `${manifest.bin} remote install ${item}, inside the distribution, and use ${manifest.bin} remote ansible there`;
+  if ((edition().inventory as Inventory).items.some((i) => i.id === item)) return `${manifest.bin} ${id} install ${item}`;
+  return id === "omarchy" ? `sudo pacman -S ${item}` : `install the ${item} package of the system`;
 }
 
 /** Path of an Ansible program, or NOT_FOUND with the way to install it. */
 export function requireProgram(program: string, deps: AnsibleDeps = {}): string {
   const found = deps.which ? deps.which(program) : (Bun.which(program) ?? Bun.which(program, { PATH: join(homedir(), ".local", "bin") }));
-  if (!found) throw error.notFound(`Ansible is not installed: the program ${program} was not found. Install it with: ${installHint()}`, { program, install: installHint() });
+  const install = installHint(itemOf(program));
+  if (!found) throw error.notFound(`${itemOf(program) === "ansible" ? "Ansible" : program} is not installed: the program ${program} was not found. Install it with: ${install}`, { program, install });
   return found;
 }
 
@@ -475,7 +486,8 @@ export interface RunOptions {
   next?: boolean;
   /** Sees the output before the mask, which could change an encrypted text. It never holds an open value in this case. */
   raw?: (stdout: string) => void;
-  env?: Record<string, string>;
+  /** Variables of this process only. An undefined one is taken out of what SetupVibe received. */
+  env?: Record<string, string | undefined>;
   input?: string | Uint8Array;
   timeoutMs?: number;
   /**
@@ -729,7 +741,7 @@ export async function runAnsible(program: string, args: string[], target: Ansibl
   const result = await (deps.exec ?? realExec)({
     argv: [executable, ...(options.subcommand === undefined ? [] : [options.subcommand]), ...identity, ...args],
     cwd: target.path,
-    env: { ...ansibleEnv(deps.env), ...options.env },
+    env: processEnv(deps.env, { ...deps.own, ...options.env }),
     ...(options.input === undefined ? {} : { input: options.input }),
     timeoutMs: options.timeoutMs ?? ANSIBLE_TIMEOUT_MS,
     ...(options.signal ? { signal: options.signal } : {}),

@@ -1,0 +1,1 @@
+[31mInvalid configuration file /w/p/.ansible-lint. $.profile 'nope' is not one of ['min', 'basic', 'moderate', 'safety', 'shared', 'production', None]. See https://docs.ansible.com/projects/lint/configuring/[0m

@@ -39,6 +39,7 @@ Ansible automates server provisioning, system configuration and application depl
 
 - **`linux`, `remote`, `macos` and `server` editions:** installs `pipx:ansible@14.6.0` via [mise](../../concepts/mise.md) with `mise use --global --yes`, without sudo, after installing its [uv](../languages/uv.md) dependency.
 - **`omarchy` edition:** installs the same version through the mise of SetupVibe, with the data in `~/.setupvibe/omarchy/mise`, without touching the mise of Omarchy. The extra step below is the same.
+- **Python version:** the installation uses Python 3.14 (`UV_PYTHON=3.14`), which uv downloads when it is missing. The `ansible-core` 2.21 of this version does not start on Python 3.15.
 - **Post-install step (`ansible:env`):** right after `mise`, SetupVibe injects `docker[ssh]` and `requests` into Ansible's virtual environment using `mise exec -- uv pip install --python <venv>/bin/python docker[ssh] requests` and symlinks every `ansible*` executable (`ansible`, `ansible-playbook`, `ansible-galaxy`, etc.) into `~/.local/bin/`.
 - **Windows:** Ansible does not run as a native Windows control node; use the `remote` edition inside WSL.
 - **Version, verify and idempotency:** pinned to `14.6.0` (`exact` policy). Verify runs `ansible --version`. Re-running skips the item once verify passes (pass `--force` to reinstall).

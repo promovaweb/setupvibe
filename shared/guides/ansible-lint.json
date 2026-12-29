@@ -1,0 +1,85 @@
+{
+  "id": "ansible-lint",
+  "pt-BR": {
+    "purpose": "O ansible-lint confere playbooks e roles do Ansible antes de você rodar num servidor. Ele aponta erros de sintaxe, módulos desconhecidos e maus hábitos, com o arquivo e a linha.",
+    "whatItDoes": "Ele lê os arquivos do projeto, compara com um conjunto de regras e lista o que encontrou. Parte dos problemas ele mesmo corrige. Nenhum servidor é acessado. O SetupVibe instala pelo mise, com o uv, num ambiente separado do Ansible.",
+    "howToUse": [
+      "Confira o projeto inteiro rodando `ansible-lint --offline` na pasta dele.",
+      "Comece pelas regras básicas com `ansible-lint --offline --profile basic`.",
+      "Confira um arquivo só com `ansible-lint --offline site.yml`.",
+      "Veja as regras disponíveis com `ansible-lint -L`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "ansible-lint --version",
+        "explain": "A saída traz a versão do ansible-lint e a do ansible-core que ele usa."
+      },
+      {
+        "title": "Confira o projeto",
+        "command": "ansible-lint --offline --profile basic",
+        "explain": "Rode na pasta do projeto. Cada problema aparece com a regra, o arquivo e a linha."
+      },
+      {
+        "title": "Corrija o que for automático",
+        "command": "ansible-lint --offline --profile basic --fix",
+        "explain": "Este comando altera os arquivos na hora. Salve o trabalho no Git antes de rodar."
+      }
+    ],
+    "tips": [
+      "O `--offline` evita que o programa baixe coleções da internet durante a conferência.",
+      "Um arquivo `.ansible-lint` na pasta do projeto guarda o perfil e as regras ignoradas.",
+      "Módulo desconhecido costuma ser uma coleção que falta: instale com `ansible-galaxy collection install`.",
+      "O perfil `production` é o mais exigente; comece pelo `basic` e suba aos poucos."
+    ]
+  },
+  "en": {
+    "purpose": "ansible-lint checks Ansible playbooks and roles before you run them on a server. It points at syntax errors, unknown modules and bad habits, with the file and the line.",
+    "whatItDoes": "It reads the files of the project, compares them with a set of rules and lists what it found. It corrects part of the problems itself. No server is reached. SetupVibe installs it through mise, with uv, in an environment apart from Ansible.",
+    "howToUse": [
+      "Check the whole project by running `ansible-lint --offline` in its folder.",
+      "Start with the basic rules with `ansible-lint --offline --profile basic`.",
+      "Check a single file with `ansible-lint --offline site.yml`.",
+      "See the available rules with `ansible-lint -L`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "ansible-lint --version",
+        "explain": "The output brings the version of ansible-lint and of the ansible-core it uses."
+      },
+      {
+        "title": "Check the project",
+        "command": "ansible-lint --offline --profile basic",
+        "explain": "Run it in the folder of the project. Each problem shows the rule, the file and the line."
+      },
+      {
+        "title": "Correct what is automatic",
+        "command": "ansible-lint --offline --profile basic --fix",
+        "explain": "This command changes the files right away. Save your work in Git before running it."
+      }
+    ],
+    "tips": [
+      "`--offline` keeps the program from downloading collections during the check.",
+      "A `.ansible-lint` file in the folder of the project keeps the profile and the ignored rules.",
+      "An unknown module is usually a missing collection: install it with `ansible-galaxy collection install`.",
+      "The `production` profile is the strictest; start with `basic` and move up little by little."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://github.com/ansible/ansible-lint"
+    },
+    {
+      "label": {
+        "pt-BR": "Documentação",
+        "en": "Documentation"
+      },
+      "url": "https://docs.ansible.com/projects/lint/"
+    }
+  ]
+}

@@ -2402,7 +2402,10 @@
       "install": {
         "unix": {
           "method": "mise",
-          "tool": "pipx:ansible"
+          "tool": "pipx:ansible",
+          "env": {
+            "UV_PYTHON": "3.14"
+          }
         },
         "windows": {
           "method": "unsupported",
@@ -2411,6 +2414,40 @@
       },
       "verify": {
         "command": "ansible --version"
+      }
+    },
+    {
+      "id": "ansible-lint",
+      "name": "ansible-lint",
+      "category": "devops",
+      "description": {
+        "en": "Checker of Ansible playbooks and roles.",
+        "pt-BR": "Conferência de playbooks e roles do Ansible."
+      },
+      "details": {
+        "en": "ansible-lint reads the playbooks, roles and variables of an Ansible project, points at errors and bad habits, and corrects some of them. It is installed by mise, with uv, in an environment of its own, apart from Ansible.",
+        "pt-BR": "O ansible-lint lê os playbooks, as roles e as variáveis de um projeto do Ansible, aponta erros e maus hábitos e corrige parte deles. Ele é instalado pelo mise, com o uv, num ambiente próprio, separado do Ansible."
+      },
+      "homepage": "https://github.com/ansible/ansible-lint",
+      "docs": "https://docs.ansible.com/projects/lint/",
+      "version": "26.11.1",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "uv"
+      ],
+      "install": {
+        "unix": {
+          "method": "mise",
+          "tool": "pipx:ansible-lint"
+        },
+        "windows": {
+          "method": "unsupported",
+          "reason": "ansible-lint does not run on Windows."
+        }
+      },
+      "verify": {
+        "command": "ansible-lint --version"
       }
     },
     {

@@ -1,0 +1,1 @@
+{"$schema": "https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.5.json", "version": "2.1.0", "runs": [{"tool": {"driver": {"name": "ansible-lint", "version": "26.11.1", "informationUri": "https://github.com/ansible/ansible-lint", "rules": []}}, "columnKind": "utf16CodeUnits", "results": [], "originalUriBaseIds": {"SRCROOT": {"uri": "file:///u/c/p/"}}}]}

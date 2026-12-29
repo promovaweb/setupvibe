@@ -472,6 +472,7 @@ const OMARCHY_MISE_LINKS: Record<string, string[]> = {
   uv: ["uv", "uvx"],
   "n8n-cli": ["n8n-cli"],
   yazi: ["yazi", "ya"],
+  "ansible-lint": ["ansible-lint"],
   lazydb: ["lazydb"],
   revdiff: ["revdiff"],
   diskwatch: ["diskwatch"],

@@ -68,7 +68,7 @@ describe("catalog", () => {
         else seen.set(item.id, item.details);
       }
     }
-    expect(seen.size).toBe(100); // spec 0086 adds 15 new items
+    expect(seen.size).toBe(101); // spec 0113 adds ansible-lint
   });
 
   // SPECSFY: SPEC-0052 AC-002 FR-001 NFR-002 US-002

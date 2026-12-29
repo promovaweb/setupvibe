@@ -12,6 +12,7 @@ import type { Inventory, Localized } from "./inventory.ts";
 
 import agentlytics from "./guides/agentlytics.json" with { type: "json" };
 import ansible from "./guides/ansible.json" with { type: "json" };
+import ansibleLint from "./guides/ansible-lint.json" with { type: "json" };
 import antigravity from "./guides/antigravity.json" with { type: "json" };
 import bandwhich from "./guides/bandwhich.json" with { type: "json" };
 import bat from "./guides/bat.json" with { type: "json" };
@@ -124,6 +125,7 @@ export interface ItemGuide {
 const RAW_GUIDES: readonly ItemGuide[] = [
   agentlytics,
   ansible,
+  ansibleLint,
   antigravity,
   bandwhich,
   bat,
