@@ -16,7 +16,7 @@ const DOCS = new URL("../../docs/images/web/", import.meta.url).pathname;
 const SHOTS = [
   { path: "/", file: "dashboard.png", wait: "main" },
   { path: "/settings", file: "configuracoes.png", wait: "main" },
-  { path: "/inventory?status=all", file: "inventario.png", wait: "table" },
+  { path: "/inventory/list/all", file: "inventario.png", wait: "table" },
   { path: "/inventory", file: "inventario-pacotes.png", wait: "[data-kit-cover] path[d]" },
   { path: "/inventory/kit-laravel-php", file: "inventario-pacote.png", wait: "table" },
 ] as const;

@@ -19,12 +19,13 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 // SPECSFY: SPEC-0052 AC-012 US-001 FR-006 NFR-001
 test("AC-012: clicking the name opens the dedicated item page at /inventory/<id> and Back preserves the tab", async () => {
   const w = world({ inventory: inventory(), bundles: bundles() });
-  const ui = mount("/inventory?status=installed", w);
+  const ui = mount("/inventory/list/installed", w);
   const grid = await ui.findByRole("grid", { name: "Itens" });
   fireEvent.click(within(grid).getByRole("link", { name: "Btop" }));
   await ui.findByRole("heading", { level: 1, name: "Btop" });
   expect(location.pathname).toBe("/inventory/btop");
-  expect(ui.getByRole("link", { name: /Voltar/ }).getAttribute("href")).toBe("/inventory?status=installed");
+  expect(location.search).toBe("");
+  expect(ui.getByRole("link", { name: /Voltar/ }).getAttribute("href")).toBe("/inventory/list/installed");
   expect(document.querySelector("dialog[data-item-drawer]")).toBeNull();
 });
 
@@ -86,7 +87,7 @@ test("AC-014: the actions follow the status and open the operation dialog with t
 // SPECSFY: SPEC-0052 AC-015 US-001 FR-006 NFR-001
 test("AC-015: Back returns to the list and reloading /inventory/<id> renders the page again", async () => {
   const w = world({ inventory: inventory(), bundles: bundles() });
-  const ui = mount("/inventory?status=all", w);
+  const ui = mount("/inventory/list/all", w);
   const grid = await ui.findByRole("grid", { name: "Itens" });
   fireEvent.click(within(grid).getByRole("link", { name: "Jq" }));
   await ui.findByRole("heading", { level: 1, name: "Jq" });
@@ -105,19 +106,20 @@ test("AC-016: the items of a kit page link to /inventory/<id> and Back returns t
   const ui = mount("/inventory/kit-laravel", w);
   const grid = await ui.findByRole("grid", { name: "Ferramentas do kit" });
   const composerLink = within(grid).getByRole("link", { name: /Composer/ });
-  expect(composerLink.getAttribute("href")).toBe("/inventory/composer?from=%2Finventory%2Fkit-laravel");
+  expect(composerLink.getAttribute("href")).toBe("/inventory/composer");
   fireEvent.click(composerLink);
   await ui.findByRole("heading", { level: 1, name: "Composer" });
   expect(location.pathname).toBe("/inventory/composer");
+  expect(location.search).toBe("");
   expect(ui.getByRole("link", { name: /Voltar/ }).getAttribute("href")).toBe("/inventory/kit-laravel");
 });
 
 // SPECSFY: SPEC-0052 AC-017 US-001 FR-006 NFR-002
-test("AC-017: legacy /inventory?item=<id> redirects to /inventory/<id>; an unknown id says so", async () => {
+test("AC-017: legacy /inventory?item=<id> strips query params (spec 0111 DEC-003); an unknown id says so", async () => {
   const w = world({ inventory: inventory(), bundles: bundles(), items: { composer: itemInfo("composer") } });
   const length = history.length;
   mount("/inventory?status=all&item=composer", w);
-  await waitFor(() => expect(here()).toBe("/inventory/composer"));
+  await waitFor(() => expect(here()).toBe("/inventory"));
   expect(history.length).toBe(length);
   reset();
   const uiMissing = mount("/inventory/nada", world({ inventory: inventory(), bundles: bundles() }));

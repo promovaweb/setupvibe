@@ -12,6 +12,7 @@
  */
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, CircleAlert, CircleCheck, CircleX, RefreshCw, Wrench, type LucideIcon } from "lucide-react";
+import { useParams } from "wouter";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { RegionState } from "../../components/state/RegionState.tsx";
@@ -21,7 +22,6 @@ import { CopyCommand } from "../../components/ui/copy.tsx";
 import { Panel, Skeleton } from "../../components/ui/misc.tsx";
 import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
-import { useUrlState } from "../../lib/url.ts";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { useFindingText } from "./findingText.ts";
@@ -58,9 +58,9 @@ export function DoctorPage() {
   const inOrder = findings.filter((finding) => finding.level === "ok");
   // Problems before warnings, in one list.
   const toFix = [...findings.filter((finding) => finding.level === "fail"), ...findings.filter((finding) => finding.level === "warn")];
-  const url = useUrlState();
+  const params = useParams<{ tab?: string }>();
   const base = useTabsId();
-  const tab = url.get("tab") === "ok" ? "ok" : "fix";
+  const tab = params.tab === "ok" ? "ok" : "fix";
   const fix = () => setAsk({ title: t("doctor.applySafe"), request: { command: ["doctor"], options: { fix: true } }, expected: { 3: t("doctor.remain") } });
 
   useEffect(() => {
@@ -140,8 +140,8 @@ export function DoctorPage() {
           label={t("tab.doctor")}
           value={tab}
           items={[
-            { id: "fix", label: t("doctor.t.fix"), icon: conceptIcon("fix"), href: url.href({ tab: null }), count: toFix.length },
-            { id: "ok", label: t("doctor.ok"), icon: conceptIcon("ok"), href: url.href({ tab: "ok" }), count: inOrder.length },
+            { id: "fix", label: t("doctor.t.fix"), icon: conceptIcon("fix"), href: "/doctor", count: toFix.length },
+            { id: "ok", label: t("doctor.ok"), icon: conceptIcon("ok"), href: "/doctor/ok", count: inOrder.length },
           ]}
         />
         <TabPanel base={base} value={tab}>

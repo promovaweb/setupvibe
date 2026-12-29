@@ -33,11 +33,13 @@ test("AC-013: a connected client shows this machine, what it serves, the warning
   within(rows[2]!).getByText("offline");
 
   fireEvent.click(within(rows[0]!).getByRole("link", { name: "notebook" }));
-  const detail = within(await ui.findByRole("complementary", { name: "notebook" }));
+  await ui.findByRole("heading", { level: 1, name: "notebook" });
+  const detail = within(await ui.findByRole("region", { name: "Detalhes da máquina" }));
   for (const text of ["100.64.0.2", "luiz@example.com", "203.0.113.7:41641"]) detail.getByText(text);
   detail.getByText("Tráfego");
   detail.getByText("Chave expira");
-  expect(new URLSearchParams(location.search).get("peer")).toBe("notebook");
+  expect(location.pathname).toBe("/tailscale/peers/notebook");
+  expect(location.search).toBe("");
 });
 
 // SPECSFY: SPEC-0034 AC-014 US-005 FR-007

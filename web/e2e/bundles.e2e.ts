@@ -256,7 +256,7 @@ export default async function bundles(journey: Journey): Promise<void> {
     for (const [status, name] of [["all", "todos"], ["installed", "instalados"]] as const) {
       const made = await context(journey, 1366, 768, "dark");
       const page = await made.newPage();
-      await open(page, `/inventory?status=${status}`);
+      await open(page, `/inventory/list/${status}`);
       await page.getByRole("grid", { name: "Itens" }).waitFor();
       expect((await page.locator("[data-bundle-grid]").count()) === 0, "a grade de kits apareceu numa aba antiga");
       // The kits are read apart from the list: the sixth figure (Kits) arrives with them.

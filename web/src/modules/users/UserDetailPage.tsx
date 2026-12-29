@@ -19,6 +19,7 @@ import { ErrorNote, Panel, PanelHeader, Skeleton } from "../../components/ui/mis
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { ApiError, api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { decodeSegment } from "../../lib/url.ts";
 import type { AccountDetails } from "../../lib/types.ts";
 import { GrantSudoDialog } from "./GrantSudoDialog.tsx";
 import { displayName, isNopasswdAccount, sudoKey, userInitials } from "./model.ts";
@@ -62,7 +63,7 @@ function DetailSkeleton() {
 export function UserDetailPage() {
   const { t } = useI18n();
   const [, params] = useRoute<{ login: string }>("/users/:login");
-  const login = decodeURIComponent(params?.login ?? "");
+  const login = decodeSegment(params?.login);
   const [granting, setGranting] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [notFound, setNotFound] = useState(false);

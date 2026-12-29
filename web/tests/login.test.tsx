@@ -18,7 +18,7 @@ test("AC-004: the PIN returns to the requested route and Sair ends the session",
   const w = world({ session: false });
   const ui = mount("/inventory", w);
   await ui.findByRole("heading", { name: "Entrar" });
-  expect(`${location.pathname}${location.search}`).toBe("/login?next=%2Finventory");
+  expect(`${location.pathname}${location.search}`).toBe("/login");
 
   type(pinField(ui), PIN);
 
@@ -194,7 +194,8 @@ test("AC-006: a 401 in the middle of the use closes the socket, drops the data a
   fireEvent.click(ui.getAllByRole("link", { name: /Configurações/ }).find((link) => link.getAttribute("href") === "/settings")!);
 
   await ui.findByRole("heading", { name: "Entrar" });
-  expect(`${location.pathname}${location.search}`).toBe("/login?next=%2Fsettings");
+  expect(`${location.pathname}${location.search}`).toBe("/login");
+  expect((history.state as { next?: string } | null)?.next).toBe("/settings");
   expect((await ui.findByRole("status")).textContent).toBe("Sua sessão terminou. Entre de novo.");
   expect(socket.closedWith).toBe(1000);
   expect(ui.queryByText("vps-01")).toBeNull();
@@ -209,7 +210,8 @@ test("AC-006: a WebSocket close with 4401 is treated as a lost session", async (
   w.session = false;
   FakeSocket.last().drop(4401);
   await ui.findByRole("heading", { name: "Entrar" });
-  expect(`${location.pathname}${location.search}`).toBe("/login?next=%2Fdoctor");
+  expect(`${location.pathname}${location.search}`).toBe("/login");
+  expect((history.state as { next?: string } | null)?.next).toBe("/doctor");
 });
 
 /* Spec 0040: compact entry screens on the shadcn/ui primitives. */

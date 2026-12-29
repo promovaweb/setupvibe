@@ -166,7 +166,8 @@ test("AC-020 sem sessão a tela API leva ao login, sem carregar o Swagger nem pe
   const ui = mount("/api-docs", w);
   await ui.findByRole("button", { name: /Entrar/ });
   expect(location.pathname).toBe("/login");
-  expect(new URLSearchParams(location.search).get("next")).toBe("/api-docs");
+  expect(location.search).toBe("");
+  expect((history.state as { next?: string } | null)?.next).toBe("/api-docs");
   expect(swaggerElements()).toHaveLength(0);
   expect(callsTo(w, "GET", "/api/v1/openapi.json")).toHaveLength(0);
   expect(bundleCalls).toHaveLength(0);

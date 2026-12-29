@@ -64,8 +64,9 @@ export function setupCodeError(value: string): WebKey | undefined {
  */
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/";
-  if (/^\/(api|mcp|assets)(\/|$)/.test(next) || /^\/(login|setup)(\/|\?|$)/.test(next)) return "/";
-  return next;
+  const clean = next.split(/[?#]/, 1)[0] ?? "/";
+  if (!clean || /^\/(api|mcp|assets)(\/|$)/.test(clean) || /^\/(login|setup)(\/|$)/.test(clean)) return "/";
+  return clean;
 }
 
 /**

@@ -371,7 +371,7 @@ test("AC-016: an empty state says what it is, why it is empty and what to do", a
   });
   const all = { icon: true, title: true, reason: true, action: true };
 
-  let ui = mount("/inventory?status=installed&category=languages", world({ inventory: inventory() }));
+  let ui = mount("/inventory/category/languages/installed", world({ inventory: inventory() }));
   await ui.findByRole("tablist", { name: "Filtro de status" });
   let note = await waitFor(() => {
     const found = document.querySelector("main [data-empty]");
@@ -380,13 +380,13 @@ test("AC-016: an empty state says what it is, why it is empty and what to do", a
   });
   expect(parts(note)).toEqual(all);
   fireEvent.click(note.querySelector("[data-empty-action] a, [data-empty-action] button")!);
-  await waitFor(() => expect(new URLSearchParams(location.search).get("status")).toBeNull());
+  await waitFor(() => expect(location.pathname).toBe("/inventory"));
   reset();
 
   const empty = logs();
   for (const run of empty.runs) empty.events[run] = [];
-  ui = mount("/logs", world({ logs: empty }));
-  await ui.findByRole("heading", { name: "Logs", level: 1 });
+  ui = mount(`/logs/${encodeURIComponent(empty.runs[0]!)}`, world({ logs: empty }));
+  await ui.findByRole("heading", { level: 1 });
   note = await waitFor(() => {
     const found = document.querySelector("main [data-empty]");
     expect(found).not.toBeNull();

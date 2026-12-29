@@ -10,7 +10,7 @@ const operations = (w: ReturnType<typeof world>) => callsTo(w, "POST", "/api/v1/
 // SPECSFY: SPEC-0034 AC-001 US-001 FR-001 FR-002 NFR-003 NFR-004
 test("AC-001: categories, status filter in the address and the detail opened from the keyboard", async () => {
   const w = world({ inventory: inventory() });
-  const ui = mount("/inventory?category=devops&status=problems", w);
+  const ui = mount("/inventory/category/devops/problems", w);
 
   // Since spec 0046 the categories are one select in the header of the list, with installed over total in each option.
   const categories = (await ui.findByRole("combobox", { name: "Categorias" })) as HTMLSelectElement;
@@ -38,7 +38,8 @@ test("AC-001: categories, status filter in the address and the detail opened fro
   expect(ui.getByRole("link", { name: /Site oficial/ }).getAttribute("href")).toBe("https://www.docker.com");
   // The return address preserves the filters so Back restores them (spec 0072).
   expect(location.pathname).toBe("/inventory/docker");
-  expect(ui.getByRole("link", { name: /Voltar/ }).getAttribute("href")).toBe("/inventory?category=devops&status=problems");
+  expect(location.search).toBe("");
+  expect(ui.getByRole("link", { name: /Voltar/ }).getAttribute("href")).toBe("/inventory/category/devops/problems");
 });
 
 // SPECSFY: SPEC-0034 AC-003 US-001 FR-001 FR-002 NFR-001
@@ -171,7 +172,7 @@ test("AC-002 (0042): the legend explains each status with the badge of the table
 test("AC-005 (0042): an empty filter says why and offers the way out; an unsupported system explains itself without a table", async () => {
   const data = inventory();
   data.categories[1] = { id: "languages", title: "Languages", counts: { installed: 1, outdated: 0, failed: 0, available: 0, other: 0, markable: 1 }, items: [{ id: "go", name: "Go", description: { en: "go", "pt-BR": "go" }, version: "1.23", status: "installed", method: "mise go", installed: "1.23" }] };
-  const ui = mount("/inventory?category=languages&status=problems", world({ inventory: data }));
+  const ui = mount("/inventory/category/languages/problems", world({ inventory: data }));
   await ui.findByText(gen["empty.problems"]!);
   fireEvent.click(ui.getByRole("button", { name: "Mostrar todos" }));
   await ui.findByRole("grid", { name: "Itens" });

@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo } from "react";
 import { FilterX, RefreshCw, SearchX, UserPlus, UserX } from "lucide-react";
-import { Link, Redirect, useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
@@ -22,7 +22,7 @@ import { conceptIcon } from "../../lib/icons.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { useScreenState } from "../../lib/url.ts";
 import { summarizeUsers } from "./model.ts";
 import { UserCardGrid } from "./UserCardGrid.tsx";
 import { UserChecklist } from "./UserChecklist.tsx";
@@ -61,14 +61,11 @@ function UsersSkeleton() {
 
 export function UsersPage() {
   const { t } = useI18n();
-  const url = useUrlState();
-  const [, navigate] = useLocation();
+  const screen = useScreenState();
+  const [path, navigate] = useLocation();
   const data = useResource(api.users, []);
 
-  const legacyNew = url.get("new") === "1";
-  const legacyItem = url.get("item");
-
-  const query = (url.get("q") ?? "").trim().toLowerCase();
+  const query = (screen.get("q") ?? "").trim().toLowerCase();
   const accounts = data.data?.accounts ?? [];
   const checklist = data.data?.checklist ?? [];
   const pending = data.data?.pending ?? 0;
@@ -80,7 +77,7 @@ export function UsersPage() {
   const summary = useMemo(() => summarizeUsers(accounts, checklist, pending), [accounts, checklist, pending]);
 
   const base = useTabsId();
-  const tab = url.get("tab") === "check" ? "check" : "accounts";
+  const tab = path === "/users/check" ? "check" : "accounts";
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -91,9 +88,6 @@ export function UsersPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate, data]);
-
-  if (legacyNew) return <Redirect to="/users/new" replace />;
-  if (legacyItem) return <Redirect to={`/users/${encodeURIComponent(legacyItem)}`} replace />;
 
   return (
     <>
@@ -116,15 +110,15 @@ export function UsersPage() {
         }
       />
       <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<UsersSkeleton />} error={t("users.error")} onRetry={data.reload}>
-        <UsersDashboard summary={summary} checkHref={url.href({ tab: "check" })} />
+        <UsersDashboard summary={summary} checkHref="/users/check" />
         <Tabs
           base={base}
           marker="data-page-tabs"
           label={t("tab.user")}
           value={tab}
           items={[
-            { id: "accounts", label: t("users.accounts"), icon: conceptIcon("accounts"), href: url.href({ tab: null }), count: accounts.length },
-            { id: "check", label: t("users.t.check"), icon: conceptIcon("checklist"), href: url.href({ tab: "check" }), count: pending || undefined },
+            { id: "accounts", label: t("users.accounts"), icon: conceptIcon("accounts"), href: "/users", count: accounts.length },
+            { id: "check", label: t("users.t.check"), icon: conceptIcon("checklist"), href: "/users/check", count: pending || undefined },
           ]}
           className="-mt-2"
         />
@@ -142,7 +136,7 @@ export function UsersPage() {
                   body={t(accounts.length ? "users.noMatchWhy" : "users.emptyWhy")}
                   action={
                     accounts.length ? (
-                      <Button onClick={() => url.set({ q: null })}>
+                      <Button onClick={() => screen.set({ q: null })}>
                         <FilterX size={16} aria-hidden="true" />
                         {t("mod.clearFilter")}
                       </Button>

@@ -352,7 +352,7 @@ compartilhar:
 | --- | --- |
 | Sistema | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
 | Docker | Containers (`/docker`), Serviços (`/docker/services`), Stacks (`/docker/stacks`, `/docker/stacks/fontes`, `/docker/stacks/:name`, `/docker/stacks/:name/mapa`, `/docker/stacks/new`, `/docker/stacks/:name/edit`), Redes (`/docker/networks`), Volumes (`/docker/volumes`), Imagens (`/docker/images`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
-| Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
+| Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`, detalhe em `/tailscale/services/<service>`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`, detalhe em `/tailscale/peers/<peer>`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`), Edição (`/settings/edition`) e Aparência (`/settings/appearance`) |
 
 O submenu abre sozinho no módulo em que você está, e o módulo continua com o
@@ -430,9 +430,9 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | --- | --- | --- | --- | --- |
 | Painel | `/` | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o próximo passo e as seções operacionais com cards para cada módulo |
 | Inventário | `/inventory` | `1` | Inventário | consulta os itens por categoria e status, instala, remove ou atualiza um item ou um lote |
-| Usuários | `/users` | `2` | Usuários | vê o Dashboard dos Usuários e a grade de cartões, abre a página do usuário (`/users/<login>`) com ações de sudo e cria contas em `/users/new` com formulário e FAQ |
-| Doctor | `/doctor` | `3` | Doctor | lê problemas e avisos com o comando que resolve e aplica as correções seguras |
-| Logs | `/logs` | `4` | Logs | relê as execuções do SetupVibe e os eventos de cada uma |
+| Usuários | `/users` | `2` | Usuários | vê o Dashboard dos Usuários e a grade de cartões, a conferência em `/users/check`, abre a página do usuário (`/users/<login>`) com ações de sudo e cria contas em `/users/new` com formulário e FAQ |
+| Doctor | `/doctor` | `3` | Doctor | lê problemas e avisos com o comando que resolve (itens em ordem em `/doctor/ok`) e aplica as correções seguras |
+| Logs | `/logs` | `4` | Logs | relê as execuções do SetupVibe e os eventos de cada uma em `/logs/<run>` |
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
@@ -442,7 +442,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
 | Migração | `/migrate` | `M` | Migração | aparece só enquanto há um SetupVibe 1 a migrar; mostra o que foi encontrado e roda o `migrate` |
 
-Os números seguem a ordem da edição. Na Omarchy, o módulo QEMU (`/qemu`)
+Os números seguem a ordem da edição. Na Omarchy, o módulo QEMU (`/qemu`, aba do host em `/qemu/host` e detalhe da VM em `/qemu/vms/<vm>`)
 fica com o `8`, Docker com o `9` e Configurações com o `0`; o Proxmox não tem
 tecla e abre pela barra lateral. Sem sessão, a web abre em
 `/login`; antes de a conta existir, em `/setup`.
@@ -467,8 +467,9 @@ instalados. O [capítulo 3](03-itens-e-versoes.md#pacotes-de-instalação)
 mostra os kits pelo terminal.
 
 As outras abas mostram a lista de ferramentas. **Todos** fica em
-`/inventory?status=all`, e as abas de situação usam o mesmo parâmetro. Os
-endereços com `?item=` e `?category=` também abrem a lista. Todas as abas
+`/inventory/list/all`, as demais abas de situação ficam em
+`/inventory/list/<status>` e o filtro por categoria fica em
+`/inventory/category/<categoria>`. Todas as abas
 começam com uma faixa de números, sem barra: Instalados, Desatualizados, Com
 falha, Disponíveis, Outro gerenciador e, quando a edição tem pacotes, Pacotes.
 Cada rótulo leva à aba que mostra aqueles itens. Ao lado fica o chip do sistema
@@ -487,8 +488,8 @@ do cabeçalho marca os itens visíveis que aceitam marcação, igual à tecla `a
 A linha de um item instalado tem o botão **Atualizar** ou **Remover**, e toda
 linha tem o ícone **Ver detalhes**. Para instalar, abra a página do item ou
 marque uma ou mais linhas e use **Instalar** na barra de seleção. Clicar no nome da ferramenta, na
-linha ou em **Ver detalhes** abre a página própria do item em `/inventory/<id>`
-(links antigos `/inventory?item=<id>` redirecionam para essa rota). O mesmo vale
+linha ou em **Ver detalhes** abre a página própria do item em `/inventory/<id>`,
+sem parâmetros na URL (o caminho de volta à lista ou ao kit fica no histórico). O mesmo vale
 para as ferramentas listadas na página de um kit (`/inventory/kit-<id>`). A
 página traz cabeçalho com ícone, nome, status, versão instalada, método, botão
 **Voltar** (que retorna à lista ou ao kit de origem) e os botões das ações

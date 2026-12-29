@@ -7,13 +7,15 @@
  *   replacing the old `ItemDrawer` and `?item=<id>` pattern.
  */
 import { useParams } from "wouter";
+import { decodeSegment } from "../../lib/url.ts";
 import { BundlePage } from "./BundlePage.tsx";
 import { ToolPage } from "./ToolPage.tsx";
 
 const KIT_PREFIX = "kit-";
 
 export function ItemPage() {
-  const { id = "" } = useParams<{ id: string }>();
+  const { id: rawId = "" } = useParams<{ id: string }>();
+  const id = decodeSegment(rawId);
   if (id.startsWith(KIT_PREFIX)) return <BundlePage kitId={id.slice(KIT_PREFIX.length)} />;
   return <ToolPage id={id} />;
 }

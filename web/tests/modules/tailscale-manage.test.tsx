@@ -19,11 +19,6 @@ test("AC-023 a web publica e remove serviços pela visão Serviços", async () =
   const headers = grid.getAllByRole("columnheader");
   expect(headers.length).toBeLessThanOrEqual(6);
   grid.getByRole("columnheader", { name: /ID/ });
-  fireEvent.click(grid.getByRole("link", { name: `https://${HOST}` }));
-  const detail = within(await ui.findByRole("complementary", { name: `https://${HOST}` }));
-  detail.getByText("http://127.0.0.1:7373");
-  detail.getByText("Funnel");
-
   fireEvent.click(ui.getByRole("button", { name: "Publicar serviço" }));
   const form = within(await ui.findByRole("dialog", { name: "Publicar serviço" }));
   for (const label of ["Porta local", "Caminho", "Protocolo", "Porta na tailnet"]) {
@@ -37,9 +32,15 @@ test("AC-023 a web publica e remove serviços pela visão Serviços", async () =
   await waitFor(() => expect(ops(w)[0]?.body).toEqual({ command: ["tailscale", "serve", "add"], args: [], options: { port: "3000", path: "/app" }, dry_run: true }));
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
+  // Open the dedicated service page (spec 0111) and verify facts + Remove action.
+  fireEvent.click(grid.getByRole("link", { name: `https://${HOST}` }));
+  await ui.findByRole("heading", { level: 1, name: `https://${HOST}` });
+  const detail = within(await ui.findByRole("region", { name: "Detalhes do serviço" }));
+  detail.getByText("http://127.0.0.1:7373");
+  detail.getByText("Funnel");
+
   w.calls.length = 0;
-  const again = within(await ui.findByRole("complementary", { name: `https://${HOST}` }));
-  fireEvent.click(again.getByRole("button", { name: "Remover" }));
+  fireEvent.click(ui.getByRole("button", { name: "Remover" }));
   await ui.findByRole("alertdialog");
   await waitFor(() => expect(ops(w)[0]?.body).toEqual({ command: ["tailscale", "serve", "remove"], args: [], options: { path: "/" }, dry_run: true }));
 });

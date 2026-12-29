@@ -21,7 +21,7 @@
  */
 import { useMemo, useState } from "react";
 import { ArrowDownUp, Container, Cpu, HardDrive, ListOrdered, Network, Server } from "lucide-react";
-import { useLocation, useSearch } from "wouter";
+import { useLocation } from "wouter";
 import { viewIdOf } from "../../app/modules.ts";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { Facts } from "../../components/data/DetailPanel.tsx";
@@ -37,6 +37,7 @@ import { api } from "../../lib/api.ts";
 import { bytes, percent, rate } from "../../lib/format.ts";
 import { useI18n, type Language } from "../../lib/i18n.tsx";
 import { useConnection, useLive } from "../../lib/live.ts";
+import { useScreenState } from "../../lib/url.ts";
 import type { MachineInfo, MachineLive, MachinePeriod, StatsContainerItem } from "../../lib/types.ts";
 import { ForecastChart, MACHINE_PERIODS } from "./ForecastChart.tsx";
 
@@ -96,14 +97,9 @@ type ContainerMetric = "container_cpu" | "container_mem";
 export function MachinePage() {
   const { t, language } = useI18n();
   const [path, navigate] = useLocation();
-  const search = useSearch();
-  const params = new URLSearchParams(search);
-  const period: MachinePeriod = isPeriod(params.get("period")) ? (params.get("period") as MachinePeriod) : "24h";
-  const setPeriod = (next: MachinePeriod) => {
-    const updated = new URLSearchParams(search);
-    updated.set("period", next);
-    navigate(`${path}?${updated.toString()}`, { replace: true });
-  };
+  const screen = useScreenState();
+  const period: MachinePeriod = isPeriod(screen.get("period")) ? (screen.get("period") as MachinePeriod) : "24h";
+  const setPeriod = (next: MachinePeriod) => screen.set({ period: next });
 
   const [cpuMetric, setCpuMetric] = useState<CpuMetric>("cpu");
   const [memMetric, setMemMetric] = useState<MemMetric>("mem_used");

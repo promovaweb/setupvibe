@@ -141,7 +141,7 @@ export default async function modules(journey: Journey): Promise<void> {
 
   await journey.check("AC-010: the Logs show the run that just ended, with its events", async () => {
     await open(page, "/logs");
-    const runs = page.getByRole("navigation", { name: "Execuções" }).getByRole("link");
+    const runs = page.getByRole("grid", { name: "Execuções" }).getByRole("link");
     const none = page.getByText("Nenhuma execução ainda.");
     await runs.first().or(none).first().waitFor();
     if (await none.isVisible()) return;

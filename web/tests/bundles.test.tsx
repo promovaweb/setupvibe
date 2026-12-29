@@ -25,18 +25,18 @@ test("AC-014: Bundles is the first tab of /inventory and the old tabs keep their
   expect(tabs[0]).toMatch(/^Kits/);
   expect(tabs.slice(1).map((t) => t.replace(/\d+$/, ""))).toEqual(["Todos", "Para instalar", "Instalados", "Com problema"]);
   await waitFor(() => expect(document.querySelector("[data-bundle-grid]")).not.toBeNull());
-  // Todos is now ?status=all; the other tabs keep their addresses.
+  // Spec 0111: tabs and categories use clean paths without query parameters.
   fireEvent.click(ui.getAllByRole("tab")[1]!);
-  await waitFor(() => expect(location.pathname + location.search).toBe("/inventory?status=all"));
+  await waitFor(() => expect(location.pathname + location.search).toBe("/inventory/list/all"));
   await ui.findByRole("grid", { name: "Itens" });
   fireEvent.click(ui.getAllByRole("tab")[3]!);
-  await waitFor(() => expect(location.pathname + location.search).toBe("/inventory?status=installed"));
+  await waitFor(() => expect(location.pathname + location.search).toBe("/inventory/list/installed"));
   fireEvent.click(ui.getAllByRole("tab")[0]!);
   await waitFor(() => expect(location.pathname + location.search).toBe("/inventory"));
   await waitFor(() => expect(document.querySelector("[data-bundle-grid]")).not.toBeNull());
   reset();
-  // The old list addresses open the list as before (while ?item= redirects to /inventory/<id> per spec 0072).
-  for (const path of ["/inventory?status=installed", "/inventory?category=devops", "/inventory?status=all"]) {
+  // Clean list addresses open the list directly without showing bundles.
+  for (const path of ["/inventory/list/installed", "/inventory/category/devops", "/inventory/list/all"]) {
     ui = mount(path, world({ inventory: inventory(), bundles: bundles() }));
     await ui.findByRole("grid", { name: "Itens" });
     expect(document.querySelector("[data-bundle-grid]")).toBeNull();

@@ -337,7 +337,8 @@ export function BundlePage({ kitId }: { kitId: string }) {
                   columns={columns}
                   rows={visible}
                   rowId={(item) => item.id}
-                  href={(item) => toolHref(item.id, kitHref(bundle.id))}
+                  href={(item) => toolHref(item.id)}
+                  linkState={() => ({ from: kitHref(bundle.id) })}
                   link="tool"
                   selection={
                     choosable.size

@@ -68,6 +68,8 @@ interface DataGridProps<T> {
   activeId?: string;
   /** Address of the row; the whole row follows it. */
   href?(row: T): string;
+  /** Optional history state passed when following `href` (spec 0111). */
+  linkState?(row: T): Record<string, unknown> | undefined;
   /** Id of the column whose cell holds the anchor of the row. */
   link?: string;
   selection?: GridSelection;
@@ -82,7 +84,7 @@ interface DataGridProps<T> {
 }
 
 
-export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link, selection, actions, actionsLabel, detail, flush, className }: DataGridProps<T>) {
+export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, linkState, link, selection, actions, actionsLabel, detail, flush, className }: DataGridProps<T>) {
   const { t } = useI18n();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [, navigate] = useLocation();
@@ -139,7 +141,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
     else if (event.key === "ArrowUp") focusRow(index - 1);
     else if (event.key === "Home") focusRow(0);
     else if (event.key === "End") focusRow(ids.length - 1);
-    else if (event.key === "Enter" && href) navigate(href(row));
+    else if (event.key === "Enter" && href) navigate(href(row), { state: linkState?.(row) });
     else if (event.key === " " && selection) toggle(id);
     else return;
     event.preventDefault();
@@ -214,7 +216,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                 onKeyDown={(event) => onKey(event, index, row.original, row.id)}
                 onClick={(event) => {
                   if (!href || (event.target as HTMLElement).closest("a,button,input,label,[role=menu]")) return;
-                  navigate(href(row.original));
+                  navigate(href(row.original), { state: linkState?.(row.original) });
                 }}
                 className={cn(
                   "border-b border-rule bg-raised outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) last:border-b-0 focus-visible:outline-focus",
@@ -238,7 +240,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                   return (
                     <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle max-sm:px-1.5 @max-4xl:px-2", flush && "first:pl-4 last:pr-4", column.numeric && "num text-right whitespace-nowrap", column.nowrap && "whitespace-nowrap", column.wide && "hidden sm:table-cell")}>
                       {href && cell.column.id === link ? (
-                        <Link href={href(row.original)} tabIndex={-1} className="font-medium text-ink no-underline hover:underline">
+                        <Link href={href(row.original)} state={linkState?.(row.original)} tabIndex={-1} className="font-medium text-ink no-underline hover:underline">
                           {content}
                         </Link>
                       ) : (

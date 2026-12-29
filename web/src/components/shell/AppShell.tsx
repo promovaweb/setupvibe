@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { modules, session, system } = useApp();
   const [path, navigate] = useLocation();
-  const marker = resolveSidebarMarker(typeof location === "undefined" ? null : new URLSearchParams(location.search).get("marker"));
+  const marker = resolveSidebarMarker(typeof document === "undefined" ? null : document.documentElement.dataset.sidebarMarker);
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);

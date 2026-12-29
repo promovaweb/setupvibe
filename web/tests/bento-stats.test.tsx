@@ -53,7 +53,7 @@ test("AC-003: the action says Instalar or Atualizar and installs the bundle", as
 
 // SPECSFY: SPEC-0053 AC-006 AC-005 AC-011 US-001 US-002 FR-002 FR-003 FR-004 FR-006 NFR-001
 test("AC-006: the top of the Inventory shows figures, without a bar, in every tab", async () => {
-  for (const path of ["/inventory", "/inventory?status=all", "/inventory?status=installed"]) {
+  for (const path of ["/inventory", "/inventory/list/all", "/inventory/list/installed"]) {
     mount(path, world({ inventory: inventory(), bundles: bundles() }));
     await waitFor(() => expect(main().querySelectorAll("[data-inv-summary] [data-strip-figure]").length, path).toBe(6));
     const summary = main().querySelector<HTMLElement>("[data-inv-summary]")!;
@@ -64,10 +64,10 @@ test("AC-006: the top of the Inventory shows figures, without a bar, in every ta
     expect(summary.querySelector('[role="meter"]'), path).toBeNull();
     expect(main().querySelectorAll('[data-chart="distribution"]').length, path).toBe(0);
     const link = (label: string) => within(summary).getByRole("link", { name: label }).getAttribute("href");
-    expect(link("Instalados")).toBe("/inventory?status=installed");
-    expect(link("Desatualizados")).toBe("/inventory?status=problems");
-    expect(link("Com falha")).toBe("/inventory?status=problems");
-    expect(link("Disponíveis")).toBe("/inventory?status=actionable");
+    expect(link("Instalados")).toBe("/inventory/list/installed");
+    expect(link("Desatualizados")).toBe("/inventory/list/problems");
+    expect(link("Com falha")).toBe("/inventory/list/problems");
+    expect(link("Disponíveis")).toBe("/inventory/list/actionable");
     expect(link("Kits")).toBe("/inventory");
     reset();
   }

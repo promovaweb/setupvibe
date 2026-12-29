@@ -125,7 +125,7 @@ test("AC-004: clicking Detalhes opens /inventory/kit-<id> with Back button, head
   expect(jqRow.textContent).toContain("1.6");
   expect(jqRow.textContent).toContain("mise");
   const jqLink = within(jqRow).getByRole("link", { name: /jq/i });
-  expect(jqLink.getAttribute("href")).toBe("/inventory/jq?from=%2Finventory%2Fkit-base");
+  expect(jqLink.getAttribute("href")).toBe("/inventory/jq");
 });
 
 test("AC-004b: Laravel kit page shows real display names and non-empty descriptions for every tool", async () => {
@@ -144,10 +144,10 @@ test("AC-004b: Laravel kit page shows real display names and non-empty descripti
 });
 
 // SPECSFY: SPEC-0058 AC-005 US-002 FR-003 FR-004 NFR-003
-test("AC-005: kit page supports status filter, excluding items via Switch, installing via OperationDialog, and redirects ?bundle= without colliding with item routes", async () => {
+test("AC-005: kit page supports status filter, excluding items via Switch, installing via OperationDialog, and opens at /inventory/kit-<id> without colliding with item routes", async () => {
   const w = world({ inventory: inventory(), bundles: bundles() });
   w.ops.steps = [{ id: "composer", description: "Install composer" }];
-  const ui = mount("/inventory?bundle=laravel", w);
+  const ui = mount("/inventory/kit-laravel", w);
   await waitFor(() => expect(location.pathname).toBe("/inventory/kit-laravel"));
   await ui.findByRole("heading", { level: 1, name: "Laravel" });
 

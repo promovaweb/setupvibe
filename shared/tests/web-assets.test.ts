@@ -47,6 +47,13 @@ describe("serveWeb", () => {
   });
 
   // SPECSFY: SPEC-0033 AC-017 US-006 FR-014 FR-015
+  // SPECSFY: SPEC-0111 AC-005
+  test("AC-005 (0111): the address of an item opens the page, whatever the name of the item", () => {
+    const status = (path: string) => serveWeb(new Request(`http://127.0.0.1:7373${path}`), manifest)!.status;
+    for (const path of ["/logs/2026-12-28T11-30-00-000Z-update.log", "/ansible/infra/producao/machines/web.example.com", "/tailscale/services/svc%3Aweb%2F443", "/docker/stacks/app.v2/source", "/users/Maria_Silva", "/logs/50%", "/logs/"]) expect([path, status(path)]).toEqual([path, 200]);
+    for (const path of ["/robots.txt", "/favicon.ico", "/assets/missing.js", "/assets/a/b", "/logs//x", "/.env", "/Users"]) expect([path, status(path)]).toEqual([path, 404]);
+  });
+
   test("AC-017: the API and MCP paths are left to the router and only GET and HEAD are served", () => {
     expect(get("/api/v1/system")).toBeUndefined();
     expect(get("/api")).toBeUndefined();

@@ -48,13 +48,17 @@ test("AC-001: /users shows the Users Dashboard strip and uniform card grid with 
 
 // SPECSFY: SPEC-0060 AC-002 US-001 FR-001 FR-002 NFR-001
 // SPECSFY: SPEC-0034 AC-004 US-002 FR-003 FR-004 NFR-003 NFR-004
-test("AC-002: /users filters cards by ?q= and switches to the working user checklist tab", async () => {
+test("AC-002: /users filters cards in screen state and switches to the working user checklist tab", async () => {
   const w = world({ users: users(), accountDetails: accountDetails() });
-  const ui = mount("/users?q=ana", w);
+  const ui = mount("/users", w);
 
   await ui.findByRole("region", { name: "Dashboard dos Usuários" });
-  const cards = [...document.querySelectorAll("[data-user-card]")] as HTMLElement[];
-  expect(cards.map((card) => card.getAttribute("data-user-card"))).toEqual(["ana"]);
+  type(ui.getByLabelText("Filtrar contas"), "ana");
+  await waitFor(() => {
+    const cards = [...document.querySelectorAll("[data-user-card]")] as HTMLElement[];
+    expect(cards.map((card) => card.getAttribute("data-user-card"))).toEqual(["ana"]);
+  });
+  expect(location.search).toBe("");
 
   fireEvent.click(ui.getByRole("tab", { name: /^Conferência/ }));
   const checklist = within(await ui.findByRole("region", { name: "Usuário de trabalho" }));
@@ -67,8 +71,9 @@ test("AC-002: /users filters cards by ?q= and switches to the working user check
 // SPECSFY: SPEC-0060 AC-003 US-001 FR-001 FR-002 NFR-001
 test("AC-003: empty filter result shows EmptyState with Clear filter recovery", async () => {
   const w = world({ users: users(), accountDetails: accountDetails() });
-  const ui = mount("/users?q=ninguem", w);
+  const ui = mount("/users", w);
 
+  type(await ui.findByLabelText("Filtrar contas"), "ninguem");
   await ui.findByText("Nenhuma conta com este filtro.");
   fireEvent.click(ui.getByRole("button", { name: "Limpar filtro" }));
   await waitFor(() => expect(document.querySelectorAll("[data-user-card]").length).toBe(2));
@@ -203,11 +208,17 @@ for (const row of INVALID) {
 }
 
 // SPECSFY: SPEC-0060 AC-009 US-003 FR-005 FR-006 NFR-001
-test("AC-009: legacy query params ?new=1 and ?item=<login> redirect to /users/new and /users/<login>", async () => {
+test("AC-009: legacy query params on /users strip the query string (spec 0111 DEC-003)", async () => {
   mount("/users?new=1", world({ users: users() }));
-  await waitFor(() => expect(location.pathname).toBe("/users/new"));
+  await waitFor(() => {
+    expect(location.pathname).toBe("/users");
+    expect(location.search).toBe("");
+  });
 
   reset();
   mount("/users?item=ana", world({ users: users(), accountDetails: accountDetails() }));
-  await waitFor(() => expect(location.pathname).toBe("/users/ana"));
+  await waitFor(() => {
+    expect(location.pathname).toBe("/users");
+    expect(location.search).toBe("");
+  });
 });

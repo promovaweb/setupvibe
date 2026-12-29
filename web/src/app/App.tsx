@@ -1,15 +1,15 @@
 /**
- * Root of the web application (spec 0033).
+ * Root of the web application (spec 0033, spec 0111).
  *
  * The session decides which screen a path may show (FR-001, FR-003, FR-004):
  * without an account every path leads to `/setup`; with an account and no
- * session, to `/login?next=<path>`; with a session, `/setup` and `/login`
- * lead to the dashboard. While the session is being read the page shows the
- * outline of the shell, and when the service does not answer it says so and
- * offers to try again.
+ * session, to `/login` with the destination in `history.state`; with a
+ * session, `/setup` and `/login` lead to the destination or the dashboard.
+ * While the session is being read the page shows the outline of the shell,
+ * and when the service does not answer it says so and offers to try again.
  */
-import { lazy, Suspense, useEffect, type ComponentType } from "react";
-import { Redirect, Route, Router, Switch, useLocation, useSearch } from "wouter";
+import { lazy, Suspense, useEffect, useLayoutEffect, type ComponentType } from "react";
+import { Redirect, Route, Router, Switch, useLocation } from "wouter";
 import { AppShell } from "../components/shell/AppShell.tsx";
 import { ErrorNote, Skeleton } from "../components/ui/misc.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
@@ -27,6 +27,7 @@ import { StacksPage } from "../modules/docker/StacksPage.tsx";
 import { DoctorPage } from "../modules/doctor/DoctorPage.tsx";
 import { InventoryPage } from "../modules/inventory/InventoryPage.tsx";
 import { ItemPage } from "../modules/inventory/ItemPage.tsx";
+import { LogRunPage } from "../modules/logs/LogRunPage.tsx";
 import { LogsPage } from "../modules/logs/LogsPage.tsx";
 import { MigratePage } from "../modules/migrate/MigratePage.tsx";
 import { ApiPage } from "../features/api/ApiPage.tsx";
@@ -34,18 +35,20 @@ import { MachinePage } from "../modules/machine/MachinePage.tsx";
 import { ofAnsible } from "../modules/ansible/gate.tsx";
 import { ofProxmox } from "../modules/proxmox/gate.tsx";
 import { TailscalePage } from "../modules/tailscale/TailscalePage.tsx";
+import { TailscalePeerPage } from "../modules/tailscale/TailscalePeerPage.tsx";
+import { TailscaleServicePage } from "../modules/tailscale/TailscaleServicePage.tsx";
 import { NewUserPage } from "../modules/users/NewUserPage.tsx";
 import { UserDetailPage } from "../modules/users/UserDetailPage.tsx";
 import { UsersPage } from "../modules/users/UsersPage.tsx";
 import { I18nProvider, useI18n } from "../lib/i18n.tsx";
-import { useBrowserPath, useBrowserSearch } from "../lib/location.ts";
+import { navigate, readHistoryState, useBrowserPath, useBrowserSearch, useStripQuery } from "../lib/location.ts";
+import { isDeferredQueryPath } from "../lib/url.ts";
 import { safeNext } from "../lib/validate.ts";
 import { AppProvider, useApp } from "./state.tsx";
 
 /**
- * The Proxmox pages load on their first visit (spec 0094): three of the seven
- * editions never open them, and the first load of every screen has a size
- * limit (spec 0033, NFR-005). The outline shows while the chunk arrives.
+ * Heavy or edition-specific pages load on their first visit (spec 0094):
+ * the first load of every screen has a 400 KB gzip size limit (spec 0033, NFR-005).
  */
 function onDemand(load: () => Promise<{ default: ComponentType }>): ComponentType {
   const Page = lazy(load);
@@ -74,26 +77,35 @@ const AnsibleProjectPage = onDemand(() => import("../modules/ansible/ProjectPage
 
 // QEMU is of one edition only (Omarchy): out of the first load too, to give room to the item of Ansible (spec 0109).
 const QemuPage = onDemand(() => import("../modules/qemu/QemuPage.tsx").then((module) => ({ default: module.QemuPage })));
+const QemuVmPage = onDemand(() => import("../modules/qemu/QemuVmPage.tsx").then((module) => ({ default: module.QemuVmPage })));
 
 // The map of a stack is one screen behind the stack itself: out of the first load as well.
 const StackMapPage = onDemand(() => import("../modules/docker/StackMapPage.tsx").then((module) => ({ default: module.StackMapPage })));
 
-/** Page of each module (spec 0034); a module the edition lacks answers with the missing-module page. */
+/** Page of each module (spec 0034, spec 0111); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [
   ["/inventory", ofEdition("inventory", InventoryPage)],
-  // Screen of one item (spec 0042, FR-005).
+  ["/inventory/list/:status", ofEdition("inventory", InventoryPage)],
+  ["/inventory/category/:category/:status?", ofEdition("inventory", InventoryPage)],
+  // Screen of one item or bundle (spec 0042, spec 0058, spec 0072).
   ["/inventory/:id", ofEdition("inventory", ItemPage)],
   ["/users", ofEdition("user", UsersPage)],
-  // Dedicated new-user page and user detail page (spec 0060); /users/new must precede /users/:login.
+  // Fixed Users subpages must precede /users/:login (spec 0060, spec 0111).
+  ["/users/check", ofEdition("user", UsersPage)],
   ["/users/new", ofEdition("user", NewUserPage)],
   ["/users/:login", ofEdition("user", UserDetailPage)],
-  ["/doctor", ofEdition("doctor", DoctorPage)],
+  ["/doctor/:tab?", ofEdition("doctor", DoctorPage)],
+  ["/logs/:run", ofEdition("logs", LogRunPage)],
   ["/logs", ofEdition("logs", LogsPage)],
-  // A module with children in the sidebar answers each view at its own address, in one route so the page stays mounted between views (spec 0046, FR-001).
+  // Tailscale item detail pages precede the view route (spec 0111).
+  ["/tailscale/peers/:peer", ofEdition("tailscale", TailscalePeerPage)],
+  ["/tailscale/services/:service", ofEdition("tailscale", TailscaleServicePage)],
   ["/tailscale/:view?", ofEdition("tailscale", TailscalePage)],
   ["/machine/:view?", ofEdition("machine", MachinePage)],
   ["/about", ofEdition("about", AboutPage)],
-  ["/qemu", ofEdition("qemu", QemuPage)],
+  // QEMU VM detail page precedes the tab route (spec 0111).
+  ["/qemu/vms/:vm", ofEdition("qemu", QemuVmPage)],
+  ["/qemu/:tab?", ofEdition("qemu", QemuPage)],
   // Spec 0090: the servers and, at its own address, one VM or container.
   ["/proxmox", ofProxmox(ProxmoxPage)],
   ["/proxmox/:connection/guests/:vmid", ofProxmox(GuestDetailPage)],
@@ -110,6 +122,13 @@ const MODULE_ROUTES = [
   ["/docker/stacks/:name", ofEdition("docker", StacksPage)],
   ["/docker/:view?", ofEdition("docker", DockerPage)],
 ] as const;
+
+function RedirectWithState({ to, state }: { to: string; state?: Record<string, unknown> | null }) {
+  useLayoutEffect(() => {
+    navigate(to, { replace: true, state: state ?? null });
+  }, [to, state]);
+  return null;
+}
 
 function BootSkeleton() {
   const { t } = useI18n();
@@ -142,7 +161,8 @@ function Unreachable() {
 function Screens() {
   const { boot, session, expired, lostAt } = useApp();
   const [path] = useLocation();
-  const search = useSearch();
+
+  useStripQuery(path, isDeferredQueryPath);
 
   useEffect(() => {
     document.title = "SetupVibe";
@@ -155,10 +175,14 @@ function Screens() {
   if (!session.authenticated) {
     if (path === "/login") return <LoginPage />;
     if (path === "/setup") return <Redirect to="/login" replace />;
-    const from = expired && lostAt ? lostAt : `${path}${search ? `?${search}` : ""}`;
-    return <Redirect to={from === "/" ? "/login" : `/login?next=${encodeURIComponent(from)}`} replace />;
+    const from = safeNext(expired && lostAt ? lostAt : path);
+    return <RedirectWithState to="/login" state={from !== "/" ? { next: from } : null} />;
   }
-  if (path === "/login") return <Redirect to={safeNext(new URLSearchParams(search).get("next"))} replace />;
+  if (path === "/login") {
+    const state = readHistoryState();
+    const next = typeof state?.next === "string" ? state.next : undefined;
+    return <Redirect to={safeNext(next)} replace />;
+  }
   if (path === "/setup") return <Redirect to="/" replace />;
 
   return (
@@ -170,8 +194,8 @@ function Screens() {
         <Route path="/migrate" component={MigratePage} />
         {/* Spec 0050: the API explorer; not under /api, which belongs to the service. */}
         <Route path="/api-docs" component={ApiPage} />
-        {MODULE_ROUTES.map(([path, page]) => (
-          <Route key={path} path={path} component={page} />
+        {MODULE_ROUTES.map(([routePath, page]) => (
+          <Route key={routePath} path={routePath} component={page} />
         ))}
         <Route component={ModulePage} />
       </Switch>

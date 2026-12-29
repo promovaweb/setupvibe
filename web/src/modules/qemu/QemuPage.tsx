@@ -11,10 +11,11 @@
  * Keys: `/` filters, `n` creates a machine and `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, CircleStop, Disc3, KeyRound, Download, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
+import { ChevronDown, CircleStop, Disc3, KeyRound, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
+import { useParams } from "wouter";
 import { useApp } from "../../app/state.tsx";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
+import { Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { removal } from "../../components/operation/RemoveAction.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -35,7 +36,7 @@ import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { QemuVm } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { useScreenState } from "../../lib/url.ts";
 import { VmForm, type VmField, type VmValues } from "./VmForm.tsx";
 
 const PHASES: Record<string, string> = { installer: "vm.phase.installer", "disk-boot": "vm.phase.diskBoot", provisioned: "vm.phase.provisioned", "disk-preserved": "vm.phase.diskPreserved" };
@@ -75,7 +76,8 @@ function QemuSkeleton() {
 export function QemuPage() {
   const { t, language } = useI18n();
   const { system } = useApp();
-  const url = useUrlState();
+  const screen = useScreenState();
+  const params = useParams<{ tab?: string }>();
   const data = useResource(api.qemu, []);
   const [ask, setAsk] = useState<OperationAsk>();
   const [form, setForm] = useState<Form>();
@@ -84,11 +86,10 @@ export function QemuPage() {
 
   const vms = data.data?.vms.ok ? data.data.vms.data.items : [];
   const host = data.data?.doctor.ok ? data.data.doctor.data : undefined;
-  const query = (url.get("q") ?? "").trim().toLowerCase();
+  const query = (screen.get("q") ?? "").trim().toLowerCase();
   const visible = useMemo(() => (query ? vms.filter((vm) => vm.name.toLowerCase().includes(query)) : vms), [vms, query]);
-  const open = vms.find((vm) => vm.name === url.get("vm"));
   const base = useTabsId();
-  const tab = url.get("tab") === "host" ? "host" : "vms";
+  const tab = params.tab === "host" ? "host" : "vms";
   const reserved = { cpus: vms.reduce((total, vm) => total + vm.cpus, 0), memory: vms.reduce((total, vm) => total + vm.memoryMiB, 0), disk: vms.reduce((total, vm) => total + vm.diskGiB, 0) };
   const state = (vm: QemuVm) => t(`vm.state.${vm.state}`);
 
@@ -218,8 +219,8 @@ export function QemuPage() {
           label={t("tab.qemu")}
           value={tab}
           items={[
-            { id: "vms", label: t("vm.c.machines"), icon: conceptIcon("vm"), href: url.href({ tab: null }), count: vms.length },
-            { id: "host", label: t("vm.c.host"), icon: conceptIcon("host"), href: url.href({ tab: "host", vm: null }) },
+            { id: "vms", label: t("vm.c.machines"), icon: conceptIcon("vm"), href: "/qemu", count: vms.length },
+            { id: "host", label: t("vm.c.host"), icon: conceptIcon("host"), href: "/qemu/host" },
           ]}
         />
         <TabPanel base={base} value={tab}>
@@ -263,8 +264,7 @@ export function QemuPage() {
                     columns={columns}
                     rows={visible}
                     rowId={(vm) => vm.name}
-                    activeId={open?.name}
-                    href={(vm) => url.href({ vm: vm.name })}
+                    href={(vm) => `/qemu/vms/${encodeURIComponent(vm.name)}`}
                     link="name"
                     actionsLabel={t("mod.actions")}
                     actions={(vm) => <DropdownMenu label={t("mod.actionsOf", { name: vm.name })} trigger={<Ellipsis size={16} aria-hidden="true" />} items={actions(vm)} />}
@@ -278,7 +278,7 @@ export function QemuPage() {
                     body={t(vms.length ? "vm.c.noMatchWhy" : "vm.c.noneBody")}
                     action={
                       vms.length ? (
-                        <Button onClick={() => url.set({ q: null })}>
+                        <Button onClick={() => screen.set({ q: null })}>
                           <FilterX size={16} aria-hidden="true" />
                           {t("mod.clearFilter")}
                         </Button>
@@ -292,25 +292,6 @@ export function QemuPage() {
                   />
                 )}
               </Panel>
-              {open ? (
-                <DetailPanel title={open.name} icon={conceptIcon("vm")} closeHref={url.href({ vm: null })} closeLabel={t("detail.close")}>
-                  <Facts
-                    rows={[
-                      [t("vm.d.state"), <StatusBadge tone={open.state === "running" ? "ok" : "off"}>{state(open)}</StatusBadge>],
-                      [t("vm.d.phase"), t(PHASES[open.phase] ?? "vm.d.unknown")],
-                      [t("vm.f.cpus"), open.cpus],
-                      [t("vm.f.memory"), bytes(open.memoryMiB * MIB, language)],
-                      [t("vm.c.disk"), `${open.diskGiB} GB`],
-                      [t("vm.d.diskFile"), <span className="font-mono text-sm break-all">{open.disk}</span>],
-                      ["ISO", <span className="font-mono text-sm break-all">{open.iso}</span>],
-                      [t("vm.d.isoAttached"), t(open.attached ? "vm.d.yes" : "vm.d.no")],
-                      [t("vm.c.sshPort"), <span className="num">{open.port}</span>],
-                      ["PID", open.pid === null ? undefined : <span className="num">{open.pid}</span>],
-                      [t("vm.c.remote"), open.remote ? `${open.remote.user}, ${open.remote.version}, ${open.remote.arch}` : undefined],
-                    ]}
-                  />
-                </DetailPanel>
-              ) : null}
             </div>
           )}
         </TabPanel>

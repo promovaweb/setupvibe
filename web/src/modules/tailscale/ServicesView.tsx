@@ -6,9 +6,8 @@
  * the plan of `tailscale serve add|remove --dry-run` before anything runs.
  */
 import { useMemo, useState } from "react";
-import { Globe, Plus, Trash2 } from "lucide-react";
+import { Globe, Plus } from "lucide-react";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import type { OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { enter } from "../../components/shell/PageHeader.tsx";
@@ -19,7 +18,6 @@ import { Dialog } from "../../components/ui/dialog.tsx";
 import { Field, Input, Select } from "../../components/ui/field.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { TailscaleData, TailscaleService } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
 
 /** Stable id of a published address: protocol, port and path. */
 export const serviceId = (s: TailscaleService) => `${s.scheme}:${s.port}${s.scheme === "tcp" ? "" : s.service ? `/svc:${s.service}` : s.path}`;
@@ -101,10 +99,8 @@ function PublishDialog({ onClose, onSubmit }: { onClose(): void; onSubmit(option
 
 export function ServicesView({ status, onAsk }: { status: TailscaleData; onAsk(ask: OperationAsk): void }) {
   const { t } = useI18n();
-  const url = useUrlState();
   const [publishing, setPublishing] = useState(false);
   const services = status.services ?? [];
-  const open = services.find((s) => serviceId(s) === url.get("service"));
   const exposure = (s: TailscaleService) => (s.funnel ? t("tsw.svc.public") : t("tsw.svc.private"));
   const columns = useMemo<GridColumn<TailscaleService>[]>(
     () => [
@@ -118,14 +114,6 @@ export function ServicesView({ status, onAsk }: { status: TailscaleData; onAsk(a
     [t],
   );
   const publish = () => setPublishing(true);
-  const remove = (s: TailscaleService) =>
-    onAsk({
-      title: t("tsw.svc.removeTitle", { url: s.url }),
-      destructive: true,
-      ...(s.funnel ? { warning: t("tsw.fn.offWarning", { url: s.url }) } : {}),
-      request: { command: ["tailscale", "serve", "remove"], args: [], options: removeOptions(s) },
-      done: t("tsw.svc.removed"),
-    });
   return (
     <>
       <SummaryStrip
@@ -144,50 +132,22 @@ export function ServicesView({ status, onAsk }: { status: TailscaleData; onAsk(a
           {t("tsw.pub.title")}
         </Button>
       </div>
-      <div style={enter(2)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
-        <div className="min-w-0 flex-1">
-          {services.length ? (
-            <DataGrid label={t("view.tailscale.services")} columns={columns} rows={services} rowId={serviceId} activeId={open ? serviceId(open) : undefined} href={(s) => url.href({ service: serviceId(s) })} link="url" />
-          ) : (
-            <EmptyNote
-              icon={Globe}
-              title={t("tsw.svc.empty")}
-              body={t("tsw.svc.emptyBody")}
-              action={
-                <Button variant="primary" onClick={publish}>
-                  <Plus size={16} aria-hidden="true" />
-                  {t("tsw.pub.title")}
-                </Button>
-              }
-            />
-          )}
-        </div>
-        {open ? (
-          <DetailPanel
-            title={open.url}
-            closeHref={url.href({ service: null })}
-            closeLabel={t("detail.close")}
-            footer={
-              open.service ? undefined : (
-                <Button variant="danger" onClick={() => remove(open)}>
-                  <Trash2 size={16} aria-hidden="true" />
-                  {t("tsw.svc.remove")}
-                </Button>
-              )
+      <div style={enter(2)} className="enter-rise min-w-0">
+        {services.length ? (
+          <DataGrid label={t("view.tailscale.services")} columns={columns} rows={services} rowId={serviceId} href={(s) => `/tailscale/services/${encodeURIComponent(serviceId(s))}`} link="url" />
+        ) : (
+          <EmptyNote
+            icon={Globe}
+            title={t("tsw.svc.empty")}
+            body={t("tsw.svc.emptyBody")}
+            action={
+              <Button variant="primary" onClick={publish}>
+                <Plus size={16} aria-hidden="true" />
+                {t("tsw.pub.title")}
+              </Button>
             }
-          >
-            <Facts
-              rows={[
-                [t("ts.svc.target"), <span className="font-mono text-sm break-all">{open.target}</span>],
-                [t("ts.svc.protocol"), open.scheme.toUpperCase()],
-                [t("ts.svc.port"), String(open.port)],
-                [t("ts.svc.path"), open.scheme === "tcp" ? undefined : open.path],
-                [t("ts.svc.service"), open.service],
-                ["Funnel", exposure(open)],
-              ]}
-            />
-          </DetailPanel>
-        ) : null}
+          />
+        )}
       </div>
       {publishing ? (
         <PublishDialog

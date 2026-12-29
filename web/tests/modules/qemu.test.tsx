@@ -16,15 +16,16 @@ async function openMenu(ui: ReturnType<typeof mount>, vm: string) {
 
 // SPECSFY: SPEC-0034 AC-019 US-007 FR-010 NFR-003
 test("AC-019: the host line, the filtered list and the details of a machine", async () => {
-  // The host has its own tab since spec 0046.
-  let ui = mount("/qemu?tab=host", world({ edition: "omarchy", qemu: qemu() }));
+  // The host has its own tab path since spec 0111.
+  let ui = mount("/qemu/host", world({ edition: "omarchy", qemu: qemu() }));
   const host = within(await ui.findByRole("region", { name: "Host" }));
   host.getByText("KVM");
   host.getByText("vncviewer");
   host.getByText("setupvibe omarchy qemu init");
   reset();
 
-  ui = mount("/qemu?q=de", world({ edition: "omarchy", qemu: qemu() }));
+  ui = mount("/qemu", world({ edition: "omarchy", qemu: qemu() }));
+  type(await ui.findByLabelText("Filtrar VMs"), "de");
   const grid = within(await ui.findByRole("grid", { name: "Máquinas virtuais" }));
   for (const name of ["Nome", "Estado", "vCPUs", "Memória"]) grid.getByRole("columnheader", { name: new RegExp(name) });
   const rows = grid.getAllByRole("row").filter((row) => row.hasAttribute("data-row"));
@@ -33,9 +34,11 @@ test("AC-019: the host line, the filtered list and the details of a machine", as
   within(rows[0]!).getByText("4,0 GB");
 
   fireEvent.click(within(rows[0]!).getByRole("link", { name: "dev" }));
-  const detail = within(await ui.findByRole("complementary", { name: "dev" }));
+  await ui.findByRole("heading", { level: 1, name: "dev" });
+  const detail = within(await ui.findByRole("region", { name: "Detalhes da máquina virtual" }));
   for (const text of ["Remote preparada", "debian-13.1.0-amd64-netinst", "/home/luiz/.setupvibe/qemu/dev/disk.qcow2", "31337", "2222"]) detail.getByText(text);
-  expect(new URLSearchParams(location.search).get("vm")).toBe("dev");
+  expect(location.pathname).toBe("/qemu/vms/dev");
+  expect(location.search).toBe("");
 });
 
 // SPECSFY: SPEC-0034 AC-020 US-007 FR-010 FR-017

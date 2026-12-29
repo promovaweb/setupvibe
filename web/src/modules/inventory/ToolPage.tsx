@@ -30,6 +30,7 @@ import { api, ApiError } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
+import { readHistoryState } from "../../lib/location.ts";
 import type { InventoryItem, ItemInfo } from "../../lib/types.ts";
 import { kitHref } from "./bundles.ts";
 import { categoryIcon } from "./categoryIcon.tsx";
@@ -59,19 +60,19 @@ function version(value: string | null | undefined) {
   return /^[0-9a-f]{40}$/.test(value) ? <span title={value}>{value.slice(0, 7)}</span> : value;
 }
 
-/** Validates an internal return address under `/inventory`, preventing open redirects. */
+/** Validates an internal return address under `/inventory` from `history.state`, preventing open redirects. */
 function safeBackHref(): string {
-  if (typeof window === "undefined") return "/inventory?status=all";
-  const from = new URLSearchParams(window.location.search).get("from");
-  if (from && from.startsWith("/inventory") && !from.startsWith("//")) return from;
-  return "/inventory?status=all";
+  const from = readHistoryState()?.from;
+  if (typeof from === "string" && from.startsWith("/inventory") && !from.startsWith("//")) {
+    const clean = from.split(/[?#]/, 1)[0];
+    if (clean) return clean;
+  }
+  return "/inventory/list/all";
 }
 
-/** Builds a clean `/inventory/<id>` link preserving an optional return address. */
-export function toolHref(id: string, from?: string): string {
-  const base = `/inventory/${encodeURIComponent(id)}`;
-  if (!from || !from.startsWith("/inventory") || from.startsWith("//")) return base;
-  return `${base}?from=${encodeURIComponent(from)}`;
+/** Builds a clean `/inventory/<id>` link without query parameters (spec 0111). */
+export function toolHref(id: string): string {
+  return `/inventory/${encodeURIComponent(id)}`;
 }
 
 export function ToolPage({ id }: { id: string }) {
@@ -148,7 +149,8 @@ export function ToolPage({ id }: { id: string }) {
         {entries.map((entry) => (
           <Link
             key={entry.id}
-            href={toolHref(entry.id, backHref)}
+            href={toolHref(entry.id)}
+            state={{ from: backHref }}
             aria-label={t("drawer.open", { name: entry.id })}
             className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-7 max-w-full flex-wrap gap-x-1.5 gap-y-0.5 px-2 py-1 font-mono text-xs whitespace-normal no-underline")}
           >

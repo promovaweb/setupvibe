@@ -190,7 +190,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () =>
       onUnauthorized(() => {
         if (!authenticated.current) return;
-        setLostAt(`${location.pathname}${location.search}`);
+        setLostAt(location.pathname);
         forget();
         setExpired(true);
         setSession((current) => (current ? { ...current, authenticated: false } : current));

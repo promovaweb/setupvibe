@@ -31,7 +31,7 @@
  * items, `a` marks the visible ones and `s` moves to the next status filter.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { GridSkeleton } from "../../components/data/DataGrid.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { removal } from "../../components/operation/RemoveAction.tsx";
@@ -47,7 +47,7 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { conceptIcon } from "../../lib/icons.ts";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { InventoryItem } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
+import { decodeSegment } from "../../lib/url.ts";
 import { CategorySelect } from "./CategoryList.tsx";
 import { categoryIcon } from "./categoryIcon.tsx";
 import { InventoryGrid } from "./InventoryGrid.tsx";
@@ -65,10 +65,19 @@ const RefreshIcon = conceptIcon("refresh");
 const FilterClearIcon = conceptIcon("filterClear");
 const EmptyPackageIcon = conceptIcon("emptyPackage");
 
+/** Canonical clean path for an Inventory list view (spec 0111). */
+export function inventoryListHref(status: Filter, category: string | null, offersBundles: boolean): string {
+  if (category) {
+    const base = `/inventory/category/${encodeURIComponent(category)}`;
+    return status === "all" ? base : `${base}/${status}`;
+  }
+  return status === "all" && !offersBundles ? "/inventory" : `/inventory/list/${status}`;
+}
+
 export function InventoryPage() {
   const { t, language } = useI18n();
-  const url = useUrlState();
-  const [, navigate] = useLocation();
+  const [path, navigate] = useLocation();
+  const params = useParams<{ status?: string; category?: string }>();
   const data = useResource(api.inventory, []);
   // Spec 0051: the bundles of the edition; a 404 (Windows, WSL) leaves the list as the only view.
   const bundles = useResource(api.bundles, []);
@@ -77,8 +86,8 @@ export function InventoryPage() {
   const listId = useId();
   const base = useTabsId();
 
-  const category = url.get("category");
-  const filter: Filter = isFilter(url.get("status")) ? (url.get("status") as Filter) : "all";
+  const category = params.category ? decodeSegment(params.category) : null;
+  const filter: Filter = isFilter(params.status ?? null) ? (params.status as Filter) : "all";
   const categories = data.data?.categories ?? [];
   const all = useMemo(() => categories.flatMap((entry) => entry.items), [categories]);
   const scope = useMemo(() => (category ? (categories.find((entry) => entry.id === category)?.items ?? []) : all), [categories, all, category]);
@@ -86,11 +95,9 @@ export function InventoryPage() {
   const unsupported = !!data.data && !data.data.system && !categories.length;
   const bundleList = bundles.data?.bundles ?? [];
   const offersBundles = bundleList.length > 0;
-  const legacyBundle = url.get("bundle");
-  const legacyItem = url.get("item");
-  const listAddress = Boolean(url.get("status") || url.get("category"));
+  const listAddress = path !== "/inventory";
   const view: "bundles" | "list" = offersBundles && !listAddress ? "bundles" : "list";
-  const currentListHref = url.href({ item: null, bundle: null });
+  const currentListHref = path;
   const markedItems = useMemo(() => all.filter((item) => marked.has(item.id)), [all, marked]);
   /** The marked items an action reaches: the keys and the batch bar run it only over them. */
   const reach = (verb: Verb) => markedItems.filter((item) => allows(verb, item)).map((item) => item.id);
@@ -121,18 +128,11 @@ export function InventoryPage() {
       else if (event.key === "U") act("update", reach("update"));
       else if (event.key === "r") act("remove", reach("remove"));
       else if (event.key === "a") markVisible();
-      else if (event.key === "s") url.set({ status: FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length]!, item: null }, { replace: true });
+      else if (event.key === "s") navigate(inventoryListHref(FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length]!, category, offersBundles), { replace: true });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-
-  useEffect(() => {
-    if (legacyBundle) navigate(kitHref(legacyBundle), { replace: true });
-    else if (legacyItem) navigate(toolHref(legacyItem), { replace: true });
-  }, [legacyBundle, legacyItem, navigate]);
-
-  if (legacyBundle || legacyItem) return null;
 
   return (
     <>
@@ -160,7 +160,7 @@ export function InventoryPage() {
                   icon: conceptIcon(entry.key),
                   value: entry.value,
                   tone: (entry.key === "outdated" || entry.key === "failed") && entry.value > 0 ? (entry.key === "failed" ? "error" : "warn") : undefined,
-                  href: entry.status ? url.href({ status: entry.status, item: null, bundle: null }) : url.href({ status: null, category: null, item: null, bundle: null }),
+                  href: entry.status ? inventoryListHref(entry.status, category, offersBundles) : "/inventory",
                 }))}
                 aside={<InventoryIntro system={data.data?.system ?? null} />}
               />
@@ -173,8 +173,8 @@ export function InventoryPage() {
               value={view === "bundles" ? "bundles" : filter}
               replace
               items={[
-                ...(offersBundles ? [{ id: "bundles", label: t("bun.tab"), icon: conceptIcon("bundles"), href: url.href({ status: null, category: null, item: null, bundle: null }), count: bundleList.length }] : []),
-                ...FILTERS.map((value) => ({ id: value, label: upper(t(`filter.${value}`)), icon: conceptIcon(value), href: url.href({ status: value === "all" ? (offersBundles ? "all" : null) : value, item: null, bundle: null }), count: scope.filter((entry) => passes(entry, value)).length })),
+                ...(offersBundles ? [{ id: "bundles", label: t("bun.tab"), icon: conceptIcon("bundles"), href: "/inventory", count: bundleList.length }] : []),
+                ...FILTERS.map((value) => ({ id: value, label: upper(t(`filter.${value}`)), icon: conceptIcon(value), href: inventoryListHref(value, category, offersBundles), count: scope.filter((entry) => passes(entry, value)).length })),
               ]}
             />
             {view === "bundles" ? (
@@ -190,7 +190,12 @@ export function InventoryPage() {
               <Panel aria-labelledby={listId} className="@container flex h-auto min-w-0 flex-1 flex-col">
                 <PanelHeader id={listId} icon={category ? categoryIcon(category) : conceptIcon("inventory")} title={t("inv.items")}>
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-                    <CategorySelect categories={categories} current={category} className="w-64 max-w-full" />
+                    <CategorySelect
+                      categories={categories}
+                      current={category}
+                      onChange={(nextCategory) => navigate(inventoryListHref(filter, nextCategory || null, offersBundles))}
+                      className="w-64 max-w-full"
+                    />
                     <span className="num text-sm text-ink-2">{t("inv.count", { n: visible.length })}</span>
                   </div>
                 </PanelHeader>
@@ -203,7 +208,8 @@ export function InventoryPage() {
                   <InventoryGrid
                     flush
                     items={visible}
-                    href={(item: InventoryItem) => toolHref(item.id, currentListHref === "/inventory?status=all" ? undefined : currentListHref)}
+                    href={(item: InventoryItem) => toolHref(item.id)}
+                    linkState={() => ({ from: currentListHref })}
                     selection={{ selected: marked, onChange: setMarked, rowLabel: (id) => t("inv.mark", { id }), allLabel: t("inv.markVisible"), reach: (id) => visible.some((item) => item.id === id && markable(item)) }}
                     onAction={act}
                   />
@@ -216,7 +222,7 @@ export function InventoryPage() {
                     body={t(filter !== "all" || category ? "inv.emptyWhy" : "inv.emptyAllWhy")}
                     action={
                       filter !== "all" || category ? (
-                        <Button onClick={() => url.set({ status: null, category: null, item: null })}>
+                        <Button onClick={() => navigate(inventoryListHref("all", null, offersBundles))}>
                           <FilterClearIcon size={16} aria-hidden="true" />
                           {t("inv.showAll")}
                         </Button>

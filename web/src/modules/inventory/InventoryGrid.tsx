@@ -19,6 +19,7 @@ interface InventoryGridProps {
   /** The side detail is open: the name column steps out, since the panel heads with the name and the id says almost the same (Hallmark sweep of spec 0042). */
   narrow?: boolean;
   href(item: InventoryItem): string;
+  linkState?(item: InventoryItem): Record<string, unknown> | undefined;
   selection: GridSelection;
   onAction(verb: Verb, ids: string[]): void;
   /** Inside the card of the list, under its header (spec 0046). */
@@ -31,7 +32,7 @@ function version(value: string | null | undefined) {
   return /^[0-9a-f]{40}$/.test(value) ? <span title={value}>{value.slice(0, 7)}</span> : value;
 }
 
-export function InventoryGrid({ items, activeId, narrow = false, href, selection, onAction, flush }: InventoryGridProps) {
+export function InventoryGrid({ items, activeId, narrow = false, href, linkState, selection, onAction, flush }: InventoryGridProps) {
   const { t } = useI18n();
   const columns = useMemo<GridColumn<InventoryItem>[]>(
     () => [
@@ -63,9 +64,10 @@ export function InventoryGrid({ items, activeId, narrow = false, href, selection
       rowId={(item) => item.id}
       activeId={activeId}
       href={href}
+      linkState={linkState}
       link={narrow ? "id" : "name"}
       selection={selection}
-      actions={(item) => <RowActions item={item} onAction={onAction} detailHref={href(item)} />}
+      actions={(item) => <RowActions item={item} onAction={onAction} detailHref={href(item)} detailState={linkState?.(item)} />}
       actionsLabel={t("inv.rowActions")}
     />
   );

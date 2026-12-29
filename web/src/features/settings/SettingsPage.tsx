@@ -18,6 +18,7 @@ import { ErrorNote, HeaderIcon, Panel, PANEL_TITLE, Skeleton } from "../../compo
 import { cn } from "../../lib/cn.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { decodeSegment } from "../../lib/url.ts";
 import { isPaletteId } from "../../lib/theme.ts";
 import type { SettingsView } from "../../lib/types.ts";
 import { useResource } from "../dashboard/useResource.ts";
@@ -79,7 +80,7 @@ export function SettingsPage() {
   // Scroll to the section of the anchor once the sections exist.
   const ready = Boolean(data);
   useEffect(() => {
-    if (ready && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView?.();
+    if (ready && location.hash) document.getElementById(decodeSegment(location.hash.slice(1)))?.scrollIntoView?.();
   }, [ready]);
 
   return (

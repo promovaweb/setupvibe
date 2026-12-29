@@ -17,12 +17,12 @@ export const SHELL: readonly Screen[] = [
 
 /** The modules (spec 0034). */
 export const MODULES: readonly Screen[] = [
-  // Spec 0051: /inventory opens on the Bundles tab; the list of items is Todos, ?status=all.
-  { name: "inventory", path: "/inventory?status=all", ready: { role: "grid", name: "Itens" } },
+  // Spec 0051 / Spec 0111: /inventory opens on the Bundles tab; the list of items is /inventory/list/all.
+  { name: "inventory", path: "/inventory/list/all", ready: { role: "grid", name: "Itens" } },
   { name: "inventory-bundles", path: "/inventory", ready: { role: "tab", name: /^Pacotes/ } },
-  // Users and Doctor in tabs since spec 0046.
-  { name: "users", path: "/users", ready: { role: "region", name: "Usuário de trabalho" } },
-  { name: "users-accounts", path: "/users?tab=accounts", ready: { role: "grid", name: "Contas" } },
+  // Users and Doctor use dedicated tab paths since spec 0111.
+  { name: "users", path: "/users", ready: { role: "heading", name: "Usuários" } },
+  { name: "users-check", path: "/users/check", ready: { role: "region", name: "Usuário de trabalho" } },
   { name: "doctor", path: "/doctor", ready: { role: "region", name: "Resultado da checagem" } },
   { name: "logs", path: "/logs", ready: { role: "heading", name: "Logs" } },
   { name: "tailscale", path: "/tailscale", ready: { role: "heading", name: "Tailscale" } },

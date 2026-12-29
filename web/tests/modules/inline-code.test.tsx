@@ -53,7 +53,7 @@ test("AC-010: the item screen shows the command of the description in <code>, wi
 
 // SPECSFY: SPEC-0043 AC-011 US-002 FR-004
 test("AC-011: the side detail of the list renders the same code spans", async () => {
-  const ui = mount("/inventory?category=devops", world({ inventory: withSshpass() }));
+  const ui = mount("/inventory/category/devops", world({ inventory: withSshpass() }));
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
   const row = grid.getAllByRole("row").find((r) => r.getAttribute("data-row") === "sshpass")!;
   fireEvent.keyDown(row, { key: "Enter" });

@@ -71,13 +71,16 @@ test("AC-007: Machine submenus render history, period selector (24h/48h/72h/Sema
   expect(document.querySelector("[data-forecast-band='cpu']")).not.toBeNull();
   expect(document.querySelector("[data-now-divider]")).not.toBeNull();
 
-  // Period selector updates URL query parameter
+  // Period selector updates history.state without changing the address bar (spec 0111)
   fireEvent.click(ui.getByRole("radio", { name: "Semana" }));
-  await waitFor(() => expect(location.search).toContain("period=7d"));
+  await waitFor(() => expect((ui.getByRole("radio", { name: "Semana" }) as HTMLInputElement).checked).toBe(true));
+  expect(location.search).toBe("");
   fireEvent.click(ui.getByRole("radio", { name: "72 h" }));
-  await waitFor(() => expect(location.search).toContain("period=72h"));
+  await waitFor(() => expect((ui.getByRole("radio", { name: "72 h" }) as HTMLInputElement).checked).toBe(true));
+  expect(location.search).toBe("");
   fireEvent.click(ui.getByRole("radio", { name: "48 h" }));
-  await waitFor(() => expect(location.search).toContain("period=48h"));
+  await waitFor(() => expect((ui.getByRole("radio", { name: "48 h" }) as HTMLInputElement).checked).toBe(true));
+  expect(location.search).toBe("");
 
   // Navigate to Disk and check disk full ETA callout
   fireEvent.click(sub.getByRole("link", { name: "Disco" }));
@@ -179,7 +182,8 @@ test("AC-016: Dense 7-day history caps visible static markers to avoid blobbing 
   const w = Object.assign(world({ machine: machine(), history: denseHistory, dockerEnabled: true }), {
     forecast: sampleForecast,
   });
-  mount("/machine/cpu?period=7d", w);
+  const ui = mount("/machine/cpu", w);
+  fireEvent.click(await ui.findByRole("radio", { name: "Semana" }));
   const plot = await waitFor(() => {
     const el = document.querySelector("[data-chart-interactive]") as HTMLElement | null;
     expect(el).not.toBeNull();

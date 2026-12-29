@@ -184,8 +184,8 @@ test("AC-004: the settings are rows with the explanation and the control", async
 
 // SPECSFY: SPEC-0045 AC-005 US-001 FR-002 FR-003
 test("AC-005: doctor, users and tailscale are composed for the width", async () => {
-  // What is in order has its own tab since spec 0046.
-  let ui = mount("/doctor?tab=ok", world({ doctor: doctor() }));
+  // What is in order has its own tab path since spec 0111.
+  let ui = mount("/doctor/ok", world({ doctor: doctor() }));
   await ui.findByRole("heading", { name: "Doctor", level: 1 });
   const list = await waitFor(() => {
     const found = main().querySelector("[data-ok-list]");
@@ -198,7 +198,7 @@ test("AC-005: doctor, users and tailscale are composed for the width", async () 
   reset();
 
   // Users splits the accounts and the check in tabs since spec 0046; spec 0060 (FR-002) replaced the table with a uniform card grid.
-  ui = mount("/users?tab=accounts", world({ users: users() }));
+  ui = mount("/users", world({ users: users() }));
   await waitFor(() => expect(main().querySelector("[data-users-grid]")).not.toBeNull());
   expect(main().querySelector("[data-page-tabs]")).not.toBeNull();
   reset();
@@ -327,9 +327,8 @@ test("AC-011: no action is repeated inside one region", async () => {
   reset();
   const log = logs();
   ui = mount("/logs", world({ logs: log }));
-  await ui.findByRole("grid", { name: "Eventos" });
+  await ui.findByRole("grid", { name: "Execuções" });
   expect(ui.queryAllByRole("navigation", { name: "Últimas execuções" }).length).toBe(0);
-  expect(ui.getAllByRole("navigation", { name: "Execuções" }).length).toBe(1);
 });
 
 // SPECSFY: SPEC-0045 AC-012 US-002 FR-006 NFR-004
@@ -349,10 +348,10 @@ test("AC-012: nothing disappears: what leaves the view is one click away", async
   reset();
   const log = logs();
   ui = mount("/logs", world({ logs: log }));
-  await ui.findByRole("grid", { name: "Eventos" });
-  const runs = within(ui.getByRole("navigation", { name: "Execuções" })).getAllByRole("link");
-  expect(runs.length).toBe(log.runs.length);
-  for (const run of runs) expect(run.textContent).toMatch(/install/);
+  const runsGrid = within(await ui.findByRole("grid", { name: "Execuções" }));
+  const rows = runsGrid.getAllByRole("row").filter((row) => row.hasAttribute("data-row"));
+  expect(rows.length).toBe(log.runs.length);
+  for (const row of rows) expect(row.textContent).toMatch(/install/);
 });
 
 // SPECSFY: SPEC-0045 AC-013 US-002 FR-005 FR-006
@@ -737,7 +736,7 @@ test("AC-028: an empty state has one discreet animated detail", async () => {
   expect(source).toMatch(/@utility empty-in\s*\{[^}]*var\(--dur-/);
   expect(blockOf(source, "@utility empty-in")).not.toMatch(/infinite/);
   expect(reduced()).toMatch(/empty-in/);
-  const ui = mount("/inventory?status=problems&category=ai", world({ inventory: inventory() }));
+  const ui = mount("/inventory/category/ai/problems", world({ inventory: inventory() }));
   const empty = await waitFor(() => {
     const found = document.querySelector("main [data-empty]");
     expect(found).not.toBeNull();
@@ -868,7 +867,7 @@ test("AC-034: the stylesheet carries the Hallmark stamp of the refinement", () =
 // SPECSFY: SPEC-0045 AC-035 US-004 NFR-003
 test("AC-035: on a phone the filters and the actions stay on one line", async () => {
   // Spec 0060 (FR-002) renders accounts as a card grid (`[data-users-grid]`) instead of a `role="grid"` table.
-  let ui = mount("/users?tab=accounts", world({ users: users() }));
+  let ui = mount("/users", world({ users: users() }));
   await waitFor(() => expect(main().querySelector("[data-users-grid]")).not.toBeNull());
   const actions = document.querySelector("main [data-page-actions]") as HTMLElement;
   expect(actions).not.toBeNull();

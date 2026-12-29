@@ -43,9 +43,18 @@ export function isServicePath(pathname: string): boolean {
   return /^\/(api|mcp)(\/|$)/.test(pathname);
 }
 
-/** True for a route of the application: lower-case segments, no file name, no dot segment. */
+/**
+ * True for a route of the application. The first segment is the name of a
+ * page, in lower case. The ones after it may name an item (spec 0111): a log
+ * file, a machine such as `web.example.com`, a service with `/` and `:`
+ * encoded. A file name at the root, a missing asset and a dot segment are not
+ * routes. The answer is always the same page, so a name here opens nothing.
+ */
 export function isAppRoute(pathname: string): boolean {
-  return /^\/([a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*\/?)?$/.test(pathname);
+  if (pathname === "/") return true;
+  const [page, ...rest] = pathname.replace(/\/$/, "").slice(1).split("/");
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(page!) || page === "assets") return false;
+  return rest.every((segment) => segment !== "" && !/^(?:\.|%2e){1,2}$/i.test(segment));
 }
 
 /**

@@ -452,9 +452,9 @@ desconhecido.
 - Aba com contagem zero não aparece, salvo a que está aberta.
 - Pílulas de abas e seletores (`Tabs`, `Segmented`) quebram linha e ficam
   centralizadas quando não cabem na largura, sem rolagem lateral.
-- Assunto que divide uma tela vira abas na página (`Tabs`), com o estado no
-  endereço (`?tab=`), setas, Home e End e um traço que desliza até a aba
-  escolhida.
+- Assunto que divide uma tela vira abas na página (`Tabs`), com caminho próprio
+  na URL (sem query string, spec 0111), setas, Home e End e um traço que desliza
+  até a aba escolhida.
 - Tabela com até seis colunas de dado, mais a de ações. O resto fica no
   detalhe da linha (`RowDetail`, coluna `detail` do `DataGrid`); toda
   coluna que a largura esconde aparece no detalhe.

@@ -1,16 +1,17 @@
 /**
- * Location of the web for wouter: the path and the query string of the
- * address bar, read through the History API.
+ * Location of the web for wouter: the path and history state of the address
+ * bar, read through the History API.
  *
  * The stock hook of wouter patches `history.pushState` once, when the module
  * loads. This one changes nothing global: a navigation writes the history
  * and announces itself with an event of its own, and the back button
  * arrives by `popstate`.
  */
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { transition, type TransitionKind } from "./motion.ts";
 
 const CHANGE = "sv:navigate";
+const SCREEN_CHANGE = "sv:screen";
 
 const subscribe = (notify: () => void) => {
   window.addEventListener("popstate", notify);
@@ -21,7 +22,33 @@ const subscribe = (notify: () => void) => {
   };
 };
 
-/** Query parameters that open the side detail of a list; `row` is the detail of a row of any table (spec 0046, FR-009). */
+/** Subscribes to history state updates (navigation, back/forward and screen state writes). */
+export function subscribeHistoryState(notify: () => void): () => void {
+  window.addEventListener("popstate", notify);
+  window.addEventListener(CHANGE, notify);
+  window.addEventListener(SCREEN_CHANGE, notify);
+  return () => {
+    window.removeEventListener("popstate", notify);
+    window.removeEventListener(CHANGE, notify);
+    window.removeEventListener(SCREEN_CHANGE, notify);
+  };
+}
+
+/** Reads `history.state` when it is a plain object, or null otherwise. */
+export function readHistoryState(): Record<string, unknown> | null {
+  if (typeof history === "undefined") return null;
+  const raw = history.state;
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+}
+
+/** Replaces `history.state` on the current entry without altering the address bar. */
+export function writeHistoryState(next: Record<string, unknown> | null): void {
+  if (typeof history === "undefined") return;
+  history.replaceState(next, "", `${location.pathname}${location.search}${location.hash}`);
+  window.dispatchEvent(new Event(SCREEN_CHANGE));
+}
+
+/** Query parameters that open the side detail of a list in deferred modules (Docker, Proxmox, Ansible). */
 const DETAIL = ["item", "peer", "vm", "row"];
 
 /**
@@ -39,21 +66,38 @@ function kindOf(to: string, options: NavigateOptions): TransitionKind | undefine
   return DETAIL.some((name) => target.searchParams.get(name) !== current.get(name)) ? "detail" : undefined;
 }
 
-interface NavigateOptions {
+export interface NavigateOptions {
   replace?: boolean;
   /** Names the view transition, or `false` for none; without it the address decides. */
   transition?: TransitionKind | false;
+  /** Initial history state for the destination page (spec 0111). */
+  state?: Record<string, unknown> | null;
 }
 
 /** Goes to a path of the web; `replace` keeps the history entry. */
 export function navigate(to: string, options: NavigateOptions = {}): void {
   const apply = () => {
-    history[options.replace ? "replaceState" : "pushState"](null, "", to);
+    const nextState = options.state !== undefined ? options.state : null;
+    history[options.replace ? "replaceState" : "pushState"](nextState, "", to);
     window.dispatchEvent(new Event(CHANGE));
   };
   const kind = kindOf(to, options);
   if (kind) transition(apply, kind);
   else apply();
+}
+
+/**
+ * Strips any query string from the address bar on migrated paths (spec 0111,
+ * DEC-003), keeping `history.state` intact. Deferred modules (Docker, Proxmox,
+ * Ansible) keep their query parameters until their batches land.
+ */
+export function useStripQuery(path: string, isDeferred: (pathname: string) => boolean): void {
+  const search = useBrowserSearch();
+  useLayoutEffect(() => {
+    if (!search || isDeferred(path)) return;
+    history.replaceState(history.state, "", path);
+    window.dispatchEvent(new Event(CHANGE));
+  }, [path, search, isDeferred]);
 }
 
 /** wouter location hook: `[path, navigate]`. */

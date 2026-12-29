@@ -106,10 +106,10 @@ export function viewsOf(id: string, route: string, edition?: string): NavView[] 
   return VIEWS[key]?.map(([view, labelKey, concept]) => ({ id: view || "main", route: view ? `${route}/${view}` : route, labelKey, icon: conceptIcon(concept) }));
 }
 
-/** The view of a path inside an item: the exact route of a child, or the first view. */
+/** The view of a path inside an item: the exact route of a child, a subpage under it, or the first view. */
 export function viewForPath(item: NavItem | undefined, path: string): NavView | undefined {
   if (!item?.views) return undefined;
-  return item.views.find((view) => view.route === path) ?? item.views[0];
+  return item.views.find((view) => view.route === path || (view.id !== "main" && path.startsWith(`${view.route}/`))) ?? item.views[0];
 }
 
 /** The id of the open view of a module page ("main" for the first one), from the path. */

@@ -16,29 +16,35 @@ afterEach(reset);
 const operations = (w: ReturnType<typeof world>) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
 
 // SPECSFY: SPEC-0072 AC-004 US-002 FR-003 NFR-001
-test("AC-004: ItemDrawer is removed and legacy /inventory?item=<id> redirects to /inventory/<id>", async () => {
+test("AC-004: ItemDrawer is removed and legacy /inventory?item=<id> strips query params", async () => {
   expect(existsSync(join(import.meta.dir, "../src/modules/inventory/ItemDrawer.tsx"))).toBe(false);
   const w = world({ inventory: inventory(), bundles: bundles() });
   mount("/inventory?status=all&item=composer", w);
-  await waitFor(() => expect(location.pathname).toBe("/inventory/composer"));
+  await waitFor(() => {
+    expect(location.pathname).toBe("/inventory");
+    expect(location.search).toBe("");
+  });
   expect(document.querySelector("[data-item-drawer]")).toBeNull();
 });
 
 // SPECSFY: SPEC-0072 AC-005 US-002 FR-003 FR-004 FR-005 NFR-001
 test("AC-005: rows in Inventory and Kit page navigate to /inventory/<id> and Back returns to origin", async () => {
   const w = world({ inventory: inventory(), bundles: bundles() });
-  const ui = mount("/inventory?status=all", w);
+  const ui = mount("/inventory/list/all", w);
   const grid = await ui.findByRole("grid", { name: /Itens/i });
   const link = within(grid).getAllByRole("link").find((a) => a.getAttribute("href")?.startsWith("/inventory/"));
   expect(link).toBeDefined();
   expect(link!.getAttribute("href")).not.toContain("?item=");
 
-  // Navigate to item from a kit and check Back button returns to the kit.
+  // Navigate to item from a kit and check Back button returns to the kit via history.state (no ?from=).
   reset();
   const wKit = world({ inventory: inventory(), bundles: bundles() });
   wKit.items = { composer: itemInfo("composer") };
-  const uiKit = mount("/inventory/composer?from=%2Finventory%2Fkit-laravel", wKit);
+  const uiKit = mount("/inventory/kit-laravel", wKit);
+  const kitGrid = await uiKit.findByRole("grid", { name: "Ferramentas do kit" });
+  fireEvent.click(within(kitGrid).getByRole("link", { name: /Composer/ }));
   await uiKit.findByRole("heading", { level: 1, name: "Composer" });
+  expect(location.search).toBe("");
   const back = uiKit.getByRole("link", { name: /Voltar/i });
   expect(back.getAttribute("href")).toBe("/inventory/kit-laravel");
 });

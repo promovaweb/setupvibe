@@ -181,12 +181,14 @@ test("AC-007: the keys [ and ] walk between the views", async () => {
 test("AC-008: tabs are a tablist with the address", async () => {
   const ui = mount("/users", rich());
   const list = within(await ui.findByRole("tablist", { name: "Usuários" }));
-  // Spec 0060 made "Contas" the default tab on /users; selecting "Conferência" writes `?tab=check` to the address.
+  // Spec 0060 made "Contas" the default tab on /users; spec 0111 gives "Conferência" the path `/users/check`.
   fireEvent.click(list.getByRole("tab", { name: /^Conferência/ }));
-  await waitFor(() => expect(location.search).toBe("?tab=check"));
-  const chosen = list.getByRole("tab", { name: /^Conferência/ });
+  await waitFor(() => expect(location.pathname).toBe("/users/check"));
+  expect(location.search).toBe("");
+  const currentList = within(await ui.findByRole("tablist", { name: "Usuários" }));
+  const chosen = currentList.getByRole("tab", { name: /^Conferência/ });
   expect(chosen.getAttribute("aria-selected")).toBe("true");
-  expect(list.getByRole("tab", { name: /^Contas/ }).getAttribute("aria-selected")).toBe("false");
+  expect(currentList.getByRole("tab", { name: /^Contas/ }).getAttribute("aria-selected")).toBe("false");
   const panel = ui.getByRole("tabpanel");
   expect(panel.getAttribute("aria-labelledby")).toBe(chosen.id);
 });
@@ -410,9 +412,9 @@ test("AC-022: every datum the width hides is in the detail of the row", async ()
   for (const file of sources().filter((path) => path.endsWith(".tsx") || path.endsWith(".ts"))) {
     const source = read(file);
     expect({ file, roomy: /roomy:/.test(source) }).toEqual({ file, roomy: false });
-    // A column hidden by width needs a detail of the row in the same module: the screen that draws the grid opens it.
+    // A column hidden by width needs a detail view in the same module (side panel or dedicated full page since spec 0111).
     const module = sources().filter((other) => other.startsWith(file.slice(0, file.lastIndexOf("/") + 1))).map(read).join("\n");
-    if (/wide: true/.test(source)) expect({ file, detail: /<(RowDetail|DetailPanel|ItemDetail|AccountDetail)\b/.test(module) }).toEqual({ file, detail: true });
+    if (/wide: true/.test(source)) expect({ file, detail: /<(RowDetail|DetailPanel|ItemDetail|AccountDetail)\b|\b(ToolPage|UserDetailPage|QemuVmPage|TailscalePeerPage|TailscaleServicePage|LogRunPage)\b/.test(module) }).toEqual({ file, detail: true });
   }
   const ui = mount("/docker/volumes", rich());
   const grid = await ui.findByRole("grid", { name: "Volumes" });
@@ -442,7 +444,8 @@ test("AC-024: tailnet machines show the system and the last contact in the detai
   const grid = await ui.findByRole("grid", { name: "Máquinas" });
   expect(dataHeaders(grid).length).toBeLessThanOrEqual(5);
   fireEvent.click(within(grid).getByText("nas"));
-  const detail = within(await ui.findByRole("complementary", { name: "nas" }));
+  await ui.findByRole("heading", { level: 1, name: "nas" });
+  const detail = within(await ui.findByRole("region", { name: "Detalhes da máquina" }));
   detail.getByText("Sistema");
   detail.getByText("Último contato");
   detail.getByText("DNS");

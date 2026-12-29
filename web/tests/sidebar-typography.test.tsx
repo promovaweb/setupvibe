@@ -93,7 +93,8 @@ test("AC-002: Space Grotesk OFL is embedded locally and the typography scale is 
 test("AC-003: three distinct active markers work via tokens across all eleven themes with AA contrast and reduced motion", async () => {
   for (const variant of ["icon-badge", "cutout-tab", "typo-prompt"] as const) {
     reset();
-    const ui = mount(`/?marker=${variant}`, world());
+    document.documentElement.dataset.sidebarMarker = variant;
+    const ui = mount("/", world());
     const nav = await ui.findByRole("navigation", { name: "Módulos" });
     await within(nav).findByRole("link", { name: /Inventário/ });
     expect(nav.getAttribute("data-sidebar-marker")).toBe(variant);
@@ -103,6 +104,7 @@ test("AC-003: three distinct active markers work via tokens across all eleven th
     expect(mark.getAttribute("data-marker")).toBe(variant);
     expect(mark.className).toMatch(/\bvt-mark\b/);
   }
+  delete document.documentElement.dataset.sidebarMarker;
 
   // Contrast of side-signal vs side >= 4.5:1 in all 11 palettes x 2 modes.
   const css = readWeb("styles/app.css");

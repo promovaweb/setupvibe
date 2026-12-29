@@ -1,4 +1,4 @@
-/** Logs of the web: runs, events and the run that arrives live (spec 0034, US-004). */
+/** Logs of the web: full-width runs grid, dedicated run page and live updates (spec 0034, US-004; spec 0111). */
 import { afterEach, expect, test } from "bun:test";
 import { act, FakeSocket, fireEvent, mount, reset, waitFor, within, world } from "../harness.tsx";
 import { logs } from "./fixtures.ts";
@@ -6,20 +6,27 @@ import { logs } from "./fixtures.ts";
 afterEach(reset);
 
 // SPECSFY: SPEC-0034 AC-010 US-004 FR-006
-test("AC-010: the list shows every run, no strip repeats the latest ones, and a run shows its events", async () => {
+test("AC-010: /logs lists every run in a full-width DataGrid and clicking a row opens /logs/:run with its events", async () => {
   const data = logs();
   const ui = mount("/logs", world({ logs: data }));
-  const list = within(await ui.findByRole("navigation", { name: "Execuções" }));
-  // Spec 0045 (FR-006) took the strip of the last 16 runs away: the list beside the events already holds them all.
+  const list = within(await ui.findByRole("grid", { name: "Execuções" }));
   expect(ui.queryAllByRole("navigation", { name: "Últimas execuções" }).length).toBe(0);
+  expect(ui.queryByRole("grid", { name: "Eventos" })).toBeNull();
+  const rows = list.getAllByRole("row").filter((row) => row.hasAttribute("data-row"));
+  expect(rows.length).toBe(20);
   const links = list.getAllByRole("link");
   expect(links.length).toBe(20);
   // Newest first.
-  expect(links[0]!.getAttribute("href")).toContain(encodeURIComponent(data.runs[0]!));
-  expect(links[0]!.textContent).toContain("install");
+  expect(links[0]!.getAttribute("href")).toBe(`/logs/${encodeURIComponent(data.runs[0]!)}`);
+  expect(rows[0]!.textContent).toContain("install");
 
   fireEvent.click(links[3]!);
-  await waitFor(() => expect(new URLSearchParams(location.search).get("run")).toBe(data.runs[3]!));
+  await waitFor(() => {
+    expect(location.pathname).toBe(`/logs/${encodeURIComponent(data.runs[3]!)}`);
+    expect(location.search).toBe("");
+  });
+  // Dedicated run page: no runs list beside it, events in full width.
+  expect(ui.queryByRole("grid", { name: "Execuções" })).toBeNull();
   const grid = within(await ui.findByRole("grid", { name: "Eventos" }));
   for (const name of ["Hora", "Status", "Item", "Ação"]) grid.getByRole("columnheader", { name: new RegExp(name) });
   grid.getByText("10:00:01");
@@ -44,7 +51,7 @@ test("AC-012: a run that ends while the module is open shows up at the top witho
   const data = logs();
   const w = world({ logs: data });
   const ui = mount("/logs", w);
-  const list = within(await ui.findByRole("navigation", { name: "Execuções" }));
+  const list = within(await ui.findByRole("grid", { name: "Execuções" }));
   expect(list.getAllByRole("link").length).toBe(20);
   const root = document.body.firstChild;
 
@@ -53,6 +60,6 @@ test("AC-012: a run that ends while the module is open shows up at the top witho
   data.events[fresh] = [{ time: "09:30:01", item: "jq", action: "remove", status: "ok" }];
   act(() => FakeSocket.last().emit("operations", { id: "run-7", seq: 4, status: "succeeded", exit_code: 0, result: null }));
   await waitFor(() => expect(list.getAllByRole("link").length).toBe(21));
-  expect(list.getAllByRole("link")[0]!.textContent).toContain("remove");
+  expect(list.getAllByRole("row").filter((row) => row.hasAttribute("data-row"))[0]!.textContent).toContain("remove");
   expect(document.body.firstChild).toBe(root);
 });

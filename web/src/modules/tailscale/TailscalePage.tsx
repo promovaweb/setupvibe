@@ -24,7 +24,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Download, Globe, HeartPulse, Laptop, LogIn, LogOut, Network, Plug, Power, Radar, RefreshCw, TriangleAlert, Unplug } from "lucide-react";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
-import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
+import { Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
@@ -38,11 +38,10 @@ import { useApp } from "../../app/state.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { conceptIcon } from "../../lib/icons.ts";
 import { api } from "../../lib/api.ts";
-import { bytes, dateTime } from "../../lib/format.ts";
+import { dateTime } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { TailscalePeer } from "../../lib/types.ts";
-import { useUrlState } from "../../lib/url.ts";
 import { useLocation } from "wouter";
 import { TAILSCALE_MANAGERS, viewIdOf } from "../../app/modules.ts";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
@@ -99,7 +98,6 @@ function TailscaleSkeleton() {
 export function TailscalePage() {
   const { t, language } = useI18n();
   const { system } = useApp();
-  const url = useUrlState();
   const data = useResource(api.tailscale, []);
   const { reload } = data;
   const [ask, setAsk] = useState<OperationAsk>();
@@ -107,7 +105,6 @@ export function TailscalePage() {
   const [loginUrl, setLoginUrl] = useState<string>();
   const status = data.data;
   const peers = status?.peers ?? [];
-  const open = peers.find((peer) => peer.name === url.get("peer"));
   const self = status?.self;
   const manager = TAILSCALE_MANAGERS.has(system?.edition ?? "");
   /** Settings read again after each operation. */
@@ -295,29 +292,8 @@ export function TailscalePage() {
                 />
               </SummaryStrip>
             ) : null}
-            <div style={enter(2)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
-              <div className="min-w-0 flex-1">
-                {peers.length ? <DataGrid label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} activeId={open?.name} href={(peer) => url.href({ peer: peer.name })} link="name" /> : <EmptyNote icon={Network} title={t("ts.noPeers")} body={t("ts.noPeersWhy")} />}
-              </div>
-              {open ? (
-                <DetailPanel title={open.name} icon={conceptIcon("self")} closeHref={url.href({ peer: null })} closeLabel={t("detail.close")}>
-                  <Facts
-                    rows={[
-                      ["DNS", <span className="font-mono text-sm break-words">{address(open.dnsName)}</span>],
-                      [t("ts.ips"), open.ips.join(", ")],
-                      [t("ts.c.os"), open.os],
-                      [t("ts.user"), open.user],
-                      [t("ts.col.conn"), connection(open)],
-                      [t("ts.c.seen"), seen(open)],
-                      [t("ts.c.address"), open.curAddr || undefined],
-                      [t("ts.traffic"), `${bytes(open.rxBytes, language)} ${t("dash.down")}, ${bytes(open.txBytes, language)} ${t("dash.up")}`],
-                      [t("ts.keyExpiry"), expiry(open.keyExpiry)],
-                      [t("ts.tags"), open.tags.length ? open.tags.join(", ") : undefined],
-                      [t("ts.exitNode"), open.exitNode ? t("ts.inUse") : open.exitNodeOption ? t("ts.offered") : undefined],
-                    ]}
-                  />
-                </DetailPanel>
-              ) : null}
+            <div style={enter(2)} className="enter-rise min-w-0">
+              {peers.length ? <DataGrid label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} href={(peer) => `/tailscale/peers/${encodeURIComponent(peer.name)}`} link="name" /> : <EmptyNote icon={Network} title={t("ts.noPeers")} body={t("ts.noPeersWhy")} />}
             </div>
           </>
         ) : view === "check" ? (
