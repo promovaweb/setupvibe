@@ -456,6 +456,8 @@ const changed = (project: AnsibleProject) => listeners.forEach((listen) => liste
 
 const ACCESS = /could not read (Username|Password)|terminal prompts disabled|Authentication failed|Permission denied|Host key verification failed|HTTP (Code|Error)?:? ?40[13]/i;
 const OFFLINE = /Connection (refused|reset|timed out)|Could not connect|Failed to connect|Could not resolve host|Name or service not known|Temporary failure in name resolution|nodename nor servname|Network is unreachable|No route to host|timed out/i;
+/** The server answered, but it is overloaded or out of service. */
+const OUT_OF_SERVICE = /HTTP (?:Code|Error)?:? ?(429|5\d\d)/i;
 
 /** The cause of a failure. For a role it is in a warning, and the error only suggests ignoring it. */
 function causeOf(result: AnsibleResult, timeoutMs: number, cancelled: boolean): GalaxyFailure {
@@ -463,6 +465,8 @@ function causeOf(result: AnsibleResult, timeoutMs: number, cancelled: boolean): 
   if (result.code === 124) return { reason: "timeout", message: `The server did not finish in ${timeoutMs / 1000} s.` };
   const lines = result.stderr.split(/\r?\n/).filter((l) => !/--ignore-errors|^<<< caused by/.test(l)).map((l) => l.replace(/^\[WARNING\]: - (.*(?:NOT installed|failed))/, "[ERROR]: $1"));
   const message = hideCredentials(failureText({ ...result, stderr: lines.join("\n") }));
+  const down = OUT_OF_SERVICE.exec(result.stderr)?.[1];
+  if (down) return { reason: "offline", message: `The server is out of service (HTTP ${down}). Try again later. ${message}` };
   return { reason: ACCESS.test(result.stderr) ? "access" : OFFLINE.test(result.stderr) ? "offline" : "failed", message };
 }
 

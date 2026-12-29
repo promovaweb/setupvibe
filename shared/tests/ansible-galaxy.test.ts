@@ -286,6 +286,15 @@ describe("ansible galaxy remove", () => {
 
 describe("ansible galaxy without a network and with credentials", () => {
   // SPECSFY: AC-004
+  test("AC-004 a server that is out of service is a network failure, in plain words", async () => {
+    requirements("collections:\n  - community.general\n");
+    install = () => ({ code: 1, stdout: "", stderr: "[ERROR]: Error when finding available api versions from default (https://galaxy.ansible.com) (HTTP Code: 503, Message: Service Unavailable)\n" });
+    const r = await applyGalaxy(project, "install", {}, deps());
+    expect(r.failure!.reason).toBe("offline");
+    expect(r.failure!.message).toStartWith("The server is out of service (HTTP 503). Try again later.");
+    expect(r.failure!.message).toContain("galaxy.ansible.com");
+  });
+  // SPECSFY: AC-004
   test("AC-004 the failure brings the cause and what did get installed", async () => {
     requirements(`roles:\n  - acme.nginx\n  - name: acme.web\n    src: git+https://deployer:${TOKEN}@127.0.0.1:9/acme/web.git\ncollections:\n  - community.general\n`);
     install = () => { role("acme.nginx"); return OFFLINE_ROLE; };
