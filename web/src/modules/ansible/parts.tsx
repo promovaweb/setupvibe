@@ -13,15 +13,15 @@ import { commandIn, groupNames, installOf, NO_PLACES, refusalOf, refusalText, ty
 import type { KeyAction } from "./KeyDialog.tsx";
 
 const PHONE = "(max-width: 40rem)";
-/** True under 40rem; false where the browser cannot answer. */
-export function usePhone(): boolean {
+/** True under 40rem, or in the query given; false where the browser cannot answer. */
+export function usePhone(narrow = PHONE): boolean {
   return useSyncExternalStore(
     (listener) => {
-      const query = typeof matchMedia === "function" ? matchMedia(PHONE) : undefined;
+      const query = typeof matchMedia === "function" ? matchMedia(narrow) : undefined;
       query?.addEventListener?.("change", listener);
       return () => query?.removeEventListener?.("change", listener);
     },
-    () => (typeof matchMedia === "function" ? matchMedia(PHONE).matches : false),
+    () => (typeof matchMedia === "function" ? matchMedia(narrow).matches : false),
   );
 }
 

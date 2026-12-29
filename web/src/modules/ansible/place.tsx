@@ -37,7 +37,7 @@ export function Missing({ title, body, href, action, state, icon = SearchX }: Mi
       body={body}
       className="max-w-none"
       action={
-        <Button asChild variant="primary">
+        <Button asChild variant="primary" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11">
           <Link href={href} state={state}>
             <ArrowLeft size={16} aria-hidden="true" />
             {action}

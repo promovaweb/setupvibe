@@ -867,8 +867,8 @@ página de conceito [Proxmox](../conceitos/proxmox.md).
 ### Ansible na web
 
 A página `/ansible` lista os projetos, com a pasta, os ambientes e o estado das chaves,
-e registra ou cria um projeto. Ao abrir um deles, ficam quatro partes: **Máquinas**,
-**Segredos**, **Chaves** e **Diagnóstico**. O conteúdo e as ações são os mesmos da TUI, com
+e registra ou cria um projeto. Ao abrir um deles, ficam seis partes: **Máquinas**,
+**Segredos**, **Chaves**, **Diagnóstico**, **Playbooks** e **Histórico**. O conteúdo e as ações são os mesmos da TUI, com
 plano, confirmação e resultado.
 
 Cada lugar tem o próprio caminho, que você pode copiar e abrir direto:
@@ -882,6 +882,10 @@ Cada lugar tem o próprio caminho, que você pode copiar e abrir direto:
 | `/ansible/<projeto>/<ambiente>/secrets/<segredo>` | Um segredo, sem o valor |
 | `/ansible/<projeto>/<ambiente>/keys` | As chaves dos ambientes |
 | `/ansible/<projeto>/<ambiente>/doctor` | O diagnóstico do projeto |
+| `/ansible/<projeto>/<ambiente>/playbooks` | Os playbooks, com o alvo e a última execução |
+| `/ansible/<projeto>/<ambiente>/playbooks/<arquivo>` | Um playbook, com as tarefas, as máquinas e as ações |
+| `/ansible/<projeto>/<ambiente>/history` | O que foi executado no ambiente |
+| `/ansible/<projeto>/<ambiente>/history/<execução>` | Uma execução, em andamento ou terminada |
 
 Quando o mesmo nome de segredo existe em mais de um lugar do ambiente, o endereço leva o
 lugar antes do nome, como em `secrets/group%3Aweb/db_password`. O grupo escolhido em
@@ -892,6 +896,32 @@ O valor de um segredo, a chave e a frase são digitados num campo escondido e en
 vez, por rotas próprias. A página não mostra um valor guardado: ela copia o comando
 `ansible secret show`, que você roda no terminal da máquina. Sem HTTPS no serviço, o que
 você digita passa em texto pela rede até chegar lá: use o endereço da tailnet.
+
+#### Executar um playbook pela web
+
+1. Em **Playbooks**, abra o arquivo. A página mostra as tarefas em ordem e as máquinas
+   alcançadas.
+2. Use **Conferir sintaxe** para achar erros de escrita e **Simular** para ver o que mudaria
+   sem mudar nada.
+3. Clique em **Executar** e confira o ambiente. **Mais opções** limita a execução a algumas
+   máquinas ou grupos, escolhe tarefas por tag, passa variáveis, define a tarefa inicial e o
+   tempo máximo.
+4. Leia o plano, que diz quantas e quais máquinas serão alcançadas, e confirme.
+
+A página da execução mostra a tarefa atual, quantas máquinas estão em cada estado e o
+resultado de cada uma, com as que falharam primeiro. O endereço é o mesmo durante e depois:
+recarregar ou abrir em outra aba continua de onde a execução está. Fechar a página não para
+o Ansible.
+
+**Cancelar execução** pede confirmação. O que já mudou nas máquinas não volta atrás, e o
+estado fica em **Cancelando** até o Ansible parar. Quando só parte das máquinas falha,
+**Repetir nas que falharam** abre o plano já preenchido com elas.
+
+**Comando avulso**, em Playbooks, roda um só módulo do Ansible, como `uptime` pelo módulo
+`command`, com o mesmo plano e a mesma página de andamento.
+
+Variáveis e argumentos ficam guardados no histórico. O serviço recusa um valor que pareça
+segredo: guarde-o em **Segredos** e use o nome da variável no playbook.
 
 As pastas e os arquivos citados na página são da máquina onde o serviço roda, não do seu
 computador. A cópia exportada de uma chave também fica lá. A página de conceito

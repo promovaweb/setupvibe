@@ -7,7 +7,7 @@ import type { ProxmoxDisk, ProxmoxDiskData, ProxmoxDiskDetail, ProxmoxDiskIdenti
 import type { ProxmoxImage, ProxmoxImageTarget, ProxmoxImageTargetsData, ProxmoxNewSnippet, ProxmoxSnippet, ProxmoxSnippetContentData, ProxmoxSnippetsData, ProxmoxSnippetSaved, ProxmoxUploadPlan } from "../../src/lib/types.ts";
 import type { ProxmoxNodeCertificate, ProxmoxNodeDetail, ProxmoxNodeGuest, ProxmoxNodeReads, ProxmoxNodeService, ProxmoxNodeTask, ProxmoxNodeTaskDetail, ProxmoxNodeUpdate } from "../../src/lib/types.ts";
 import type { ProxmoxMetricHistory, ProxmoxMetricName, ProxmoxMetricReads, ProxmoxMetricSeries, ProxmoxStorageForecast, ProxmoxTimeframe, ProxmoxTopConsumer, ProxmoxTopMetric } from "../../src/lib/types.ts";
-import type { AnsibleCheck, AnsibleFileChange, AnsibleFinding, AnsibleGroup, AnsibleHost, AnsibleHostCheck, AnsibleHostFacts, AnsibleKey, AnsibleProjectDetail, AnsibleSecret, AnsibleVariable, CliEnvelope } from "../../src/lib/types.ts";
+import type { AnsibleCheck, AnsibleEvent, AnsibleFileChange, AnsibleFinding, AnsibleGroup, AnsibleHost, AnsibleHostCheck, AnsibleHostFacts, AnsibleHostStatus, AnsibleHostSummary, AnsibleKey, AnsiblePlaybook, AnsibleProjectDetail, AnsibleRun, AnsibleSecret, AnsibleTask, AnsibleVariable, CliEnvelope } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
 import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
@@ -2443,6 +2443,8 @@ export interface AnsibleProjectSample {
   environments: AnsibleEnvironmentSample[];
   findings: AnsibleFinding[];
   checks: AnsibleCheck[];
+  /** Playbooks of the project (spec 0110), each with what it does. */
+  playbooks?: AnsiblePlaybookSample[];
 }
 type AnsibleRefusal = { status: number; code: string; message?: string; details?: Record<string, unknown> };
 export interface AnsibleSample {
@@ -2453,6 +2455,10 @@ export interface AnsibleSample {
   fails?: Record<string, AnsibleRefusal>;
   /** Refusal of the routes that take a value, a key or a phrase. */
   refuse?: (method: string, path: string, body: any) => AnsibleRefusal | undefined;
+  /** The history, newest first (spec 0110). A confirmed run enters it. */
+  runs?: AnsibleRun[];
+  /** A run that starts stays running, with this many of its events. */
+  holdAt?: number;
 }
 
 export const ANSIBLE_INSTALL = "setupvibe server install ansible";
@@ -2515,6 +2521,7 @@ export const ansibleInfra = (more: Partial<AnsibleProjectSample> = {}): AnsibleP
     { file: "files/deploy.pem", line: 1, name: null, reason: "private-key", value: "(secret)", environment: null, inGit: false, fix: null },
   ],
   checks: ansibleChecks(),
+  playbooks: ansiblePlaybooks(),
   ...more,
 });
 /** `loja`: a project that still has no key, no machine and no secret. */
@@ -2531,7 +2538,7 @@ export const ansibleGone = (): AnsibleProjectSample => ({
   findings: [],
   checks: [{ id: "folder", status: "fail", message: "The folder is gone: /home/ana/projetos/antigo.", solution: "Point to the new place with: setupvibe server ansible project add <folder> --name antigo" }],
 });
-export const ansibleSample = (more: Partial<AnsibleSample> = {}): AnsibleSample => ({ installed: true, projects: [ansibleInfra(), ansibleLoja(), ansibleGone()], ...more });
+export const ansibleSample = (more: Partial<AnsibleSample> = {}): AnsibleSample => ({ installed: true, projects: [ansibleInfra(), ansibleLoja(), ansibleGone()], runs: ansibleRuns(), ...more });
 /** `infra` with another state of the key of an environment. */
 export function ansibleWithKey(environment: string, key: Partial<AnsibleKey>): AnsibleSample {
   const infra = ansibleInfra();
@@ -2539,6 +2546,132 @@ export function ansibleWithKey(environment: string, key: Partial<AnsibleKey>): A
   found.key = { ...found.key, ...key };
   if (key.state === "missing" || key.state === "wrong") found.secrets = found.secrets.map((secret) => ({ ...secret, opened: false, file: null, kind: "reference" }));
   return ansibleSample({ projects: [infra] });
+}
+
+/* ------------------------------------------------ Ansible runs (spec 0110) */
+
+export type AnsiblePlaybookSample = AnsiblePlaybook & { hosts: string[]; tasks: AnsibleTask[]; warnings?: string[] };
+const ansibleTask = (play: string, name: string, ...tags: string[]): AnsibleTask => ({ play, name, tags });
+/** `site.yml` reaches the machines of `app`, `backup.yml` only the database, and `antigo.yml` cannot be read. */
+export const ansiblePlaybooks = (): AnsiblePlaybookSample[] => [
+  {
+    file: "site.yml", plays: [{ name: "Servidores web", hosts: "web" }, { name: "Banco de dados", hosts: "db" }], error: null, hosts: ["db-01", "web-01", "web-02"],
+    tasks: [ansibleTask("Servidores web", "Instalar o nginx", "nginx"), ansibleTask("Servidores web", "Gravar a configuração", "nginx", "config"), ansibleTask("Servidores web", "Reiniciar o nginx", "nginx"), ansibleTask("Banco de dados", "Conferir o Postgres", "db")],
+  },
+  { file: "playbooks/backup.yml", plays: [{ name: "Cópia do banco", hosts: "db" }], error: null, hosts: ["db-01"], tasks: [ansibleTask("Cópia do banco", "Gerar o arquivo"), ansibleTask("Cópia do banco", "Enviar a cópia", "envio")], warnings: ["host_key_checking is off in ansible.cfg:3"] },
+  { file: "antigo.yml", plays: [], error: "mapping values are not allowed here (line 4)", hosts: [], tasks: [] },
+];
+
+interface AnsibleRunAsk {
+  id: string;
+  kind?: AnsibleRun["kind"];
+  target?: string;
+  environment?: string;
+  actor?: string;
+  status?: AnsibleRun["status"];
+  startedAt?: string;
+  seconds?: number;
+  hosts?: string[];
+  tasks?: string[];
+  /** The task where a machine stops, and how. */
+  stops?: Record<string, { task: string; status: "failed" | "unreachable"; message: string }>;
+  /** The task that changes the machines, with a difference. */
+  changes?: string;
+  options?: Record<string, unknown>;
+  parentRunId?: string | null;
+}
+const ANSIBLE_DIFF = { before_header: "/etc/nginx/nginx.conf", after_header: "/etc/nginx/nginx.conf", before: "worker_processes 2;\nserver_tokens on;\n", after: "worker_processes 4;\nserver_tokens on;\n" };
+
+/** Totals of each machine from the events, as the service counts them. */
+export function ansibleHostTotals(events: readonly AnsibleEvent[]): Record<string, AnsibleHostSummary> {
+  const totals: Record<string, AnsibleHostSummary> = {};
+  for (const event of events) {
+    if (event.type !== "host_result") continue;
+    const host = (totals[event.host] ??= { ok: 0, changed: 0, failed: 0, unreachable: 0, skipped: 0, status: "ok", failedTask: null, message: null });
+    host[event.status] += 1;
+    if (event.status === "changed") host.ok += 1;
+    if (event.status !== "ok" && event.status !== "skipped") host.status = event.status;
+    if (event.status === "failed" || event.status === "unreachable") Object.assign(host, { failedTask: event.task, message: event.message });
+  }
+  return totals;
+}
+/** A run with every event it would have. */
+export function ansibleRun({ id, kind = "run", target = "site.yml", environment = "producao", actor = "luiz", status = "succeeded", startedAt = "2026-12-28T11:00:00.000Z", seconds = 42, hosts = ["db-01", "web-01", "web-02"], tasks = ["Instalar o nginx", "Gravar a configuração", "Reiniciar o nginx"], stops = {}, changes = "Gravar a configuração", options = {}, parentRunId = null }: AnsibleRunAsk): AnsibleRun {
+  const events: AnsibleEvent[] = [{ type: "play_start", play: kind === "adhoc" ? "Ansible Ad-Hoc" : "Servidores web", hosts: ["web"], checkMode: kind === "simulate" }];
+  const out = new Set<string>();
+  for (const task of tasks) {
+    events.push({ type: "task_start", task, action: "ansible.builtin.template" });
+    for (const host of hosts) {
+      if (out.has(host)) continue;
+      const stop = stops[host]?.task === task ? stops[host] : undefined;
+      if (stop) out.add(host);
+      const result: AnsibleHostStatus = stop?.status ?? (task === changes ? "changed" : "ok");
+      events.push({ type: "host_result", host, task, action: "ansible.builtin.template", status: result, changed: result === "changed", ignored: false, message: stop?.message ?? null, stdout: kind === "adhoc" ? " 11:00:01 up 42 days, load average: 0.08" : null, stderr: null, rc: kind === "adhoc" ? 0 : null, diff: result === "changed" ? [ANSIBLE_DIFF] : null, durationMs: 1200, noLog: false });
+    }
+  }
+  const finished = status === "running" ? null : new Date(Date.parse(startedAt) + seconds * 1000).toISOString();
+  return { id, project: "infra", environment, kind, target, options: kind === "adhoc" ? { pattern: "all", module: target, args: "uptime", timeoutSeconds: 3600, ...options } : { limit: null, tags: [], skipTags: [], vars: {}, startAt: null, timeoutSeconds: 3600, diff: kind === "simulate", ...options }, actor, status, startedAt, finishedAt: finished, exitCode: status === "running" ? null : status === "succeeded" ? 0 : status === "cancelled" ? 130 : 5, hosts: ansibleHostTotals(events), eventsTruncated: false, parentRunId, events };
+}
+/** The run as it was after its first events. */
+export function ansibleCut(run: AnsibleRun, count: number, status: AnsibleRun["status"] = "running"): AnsibleRun {
+  const events = run.events.slice(0, count);
+  return { ...run, status, events, hosts: ansibleHostTotals(events), ...(status === "running" ? { finishedAt: null, exitCode: null } : {}) };
+}
+export const ansibleRunId = (n: number) => `0198f3a0-7c10-7a00-8000-0000000000${String(n).padStart(2, "0")}`;
+const ANSIBLE_STOPS: AnsibleRunAsk["stops"] = {
+  "db-01": { task: "Instalar o nginx", status: "unreachable", message: "ssh: connect to host 10.0.0.21 port 22: Connection timed out" },
+  "web-02": { task: "Gravar a configuração", status: "failed", message: "Destination directory /etc/nginx does not exist" },
+};
+/** The partial failure of the sample. */
+export const ansiblePartialRun = (more: Partial<AnsibleRunAsk> = {}) => ansibleRun({ id: ansibleRunId(7), status: "failed", startedAt: "2026-12-28T11:20:00.000Z", seconds: 95, stops: ANSIBLE_STOPS, ...more });
+/** One run of each kind and of each end, newest first. */
+export const ansibleRuns = (): AnsibleRun[] => [
+  ansiblePartialRun(),
+  ansibleCut(ansibleRun({ id: ansibleRunId(6), target: "playbooks/backup.yml", status: "cancelled", startedAt: "2026-12-28T10:40:00.000Z", seconds: 12, hosts: ["db-01"], tasks: ["Gerar o arquivo", "Enviar a cópia"], changes: "Gerar o arquivo" }), 3, "cancelled"),
+  ansibleRun({ id: ansibleRunId(5), kind: "simulate", startedAt: "2026-12-28T10:10:00.000Z", seconds: 21 }),
+  ansibleRun({ id: ansibleRunId(4), kind: "adhoc", target: "command", actor: "api", startedAt: "2026-12-28T09:30:00.000Z", seconds: 3, tasks: ["command"], changes: "" }),
+  ansibleRun({ id: ansibleRunId(3), startedAt: "2026-12-27T18:00:00.000Z", environment: "homologacao", hosts: ["hml-db-01", "hml-web-01"] }),
+  ansibleCut(ansibleRun({ id: ansibleRunId(2), status: "timed_out", startedAt: "2026-12-27T15:00:00.000Z", seconds: 3600 }), 6, "timed_out"),
+  ansibleCut(ansibleRun({ id: ansibleRunId(1), status: "interrupted", startedAt: "2026-12-26T15:00:00.000Z", seconds: 60 }), 4, "interrupted"),
+];
+
+const ansibleItems = (value: unknown) => (typeof value === "string" && value !== "" ? value.split("\n") : []);
+/** The machines of an environment a limit reaches, among the ones of a playbook. */
+function ansibleReached(sample: AnsibleSample, options: Record<string, string | true>, among?: string[]): string[] {
+  const env = sample.projects.find((entry) => entry.detail.name === options.project)?.environments.find((entry) => entry.name === options.env);
+  const wanted = String(options.limit ?? "all").split(",");
+  return (env?.hosts ?? []).filter((host) => (!among || among.includes(host.name) || options.env !== "producao") && (wanted.includes("all") || wanted.includes(host.name) || host.groups.some((group) => wanted.includes(group)))).map((host) => host.name);
+}
+/** The plan of a playbook or of a single command, as the service writes it. */
+function ansibleRunPlan(sample: AnsibleSample, key: string, args: string[], options: Record<string, string | true>): Record<string, unknown> {
+  if (key === "adhoc") {
+    const hosts = ansibleReached(sample, { ...options, limit: args[0] ?? "all" });
+    return { project: options.project, environment: options.env, target: args[0], module: options.module ?? "command", args: options.args ?? null, hosts, hostCount: hosts.length, timeoutSeconds: Number(options.timeout ?? 3600), warnings: [], actor: "luiz" };
+  }
+  const source = key === "playbook retry" ? sample.runs?.find((run) => run.id === args[0]) : undefined;
+  const file = source?.target ?? args[0] ?? "";
+  const playbook = sample.projects.find((entry) => entry.detail.name === (source?.project ?? options.project))?.playbooks?.find((entry) => entry.file === file);
+  const failed = Object.entries(source?.hosts ?? {}).filter(([, host]) => host.failed + host.unreachable > 0).map(([name]) => name);
+  const hosts = source ? failed : ansibleReached(sample, options, playbook?.hosts);
+  const vars = Object.fromEntries(ansibleItems(options.var).map((entry) => [entry.slice(0, entry.indexOf("=")), entry.slice(entry.indexOf("=") + 1)]));
+  return { project: source?.project ?? options.project, environment: source?.environment ?? options.env, kind: source?.kind ?? (key === "playbook simulate" ? "simulate" : "run"), file, hosts, hostCount: hosts.length, tasks: playbook?.tasks ?? [], tags: [], selectedTags: ansibleItems(options.tag), skipTags: ansibleItems(options["skip-tag"]), vars, limit: source ? failed.join(",") : (options.limit ?? null), startAt: options["start-at"] ?? null, timeoutSeconds: Number(options.timeout ?? 3600), checkModeDisabled: [], warnings: [], parentRunId: source?.id ?? null, playbookChanged: false, droppedHosts: [], actor: "luiz" };
+}
+const ANSIBLE_STARTS = new Set(["playbook run", "playbook simulate", "playbook retry", "adhoc"]);
+/** True for a command that leaves a run in the history. */
+export const ansibleStarts = (command: readonly string[]) => command[0] === "ansible" && ANSIBLE_STARTS.has(command.slice(1).join(" "));
+/** Puts the run of a confirmed command in the history: finished, or held at `holdAt`. */
+export function ansibleStart(sample: AnsibleSample, command: string[], args: string[] = [], options: Record<string, string | true> = {}): AnsibleRun {
+  const key = command.slice(1).join(" ");
+  const plan = ansibleRunPlan(sample, key, args, options) as any;
+  const adhoc = key === "adhoc";
+  const runs = (sample.runs ??= []);
+  const full = ansibleRun({
+    id: ansibleRunId(90 - runs.length), kind: adhoc ? "adhoc" : plan.kind, target: adhoc ? plan.module : plan.file, environment: plan.environment, startedAt: new Date().toISOString(), hosts: plan.hosts,
+    tasks: adhoc ? [plan.module] : plan.tasks.map((task: AnsibleTask) => task.name), parentRunId: plan.parentRunId ?? null, options: adhoc ? { pattern: plan.target, args: plan.args } : { limit: plan.limit, tags: plan.selectedTags, skipTags: plan.skipTags, vars: plan.vars },
+  });
+  const run = sample.holdAt === undefined ? full : ansibleCut(full, sample.holdAt);
+  runs.unshift(run);
+  return run;
 }
 
 export const ANSIBLE_ROUTE = /^(?:\/api\/v1)?\/ansible\/projects(?:\/([^/]+)(?:\/(.+))?)?$/;
@@ -2558,9 +2691,16 @@ const ansibleSecretFiles = (env: string, options: Record<string, unknown>, name:
 
 /** A route of Ansible, as the service answers it; undefined for an address that is not of it. */
 export function ansibleRoute(sample: AnsibleSample, method: string, path: string, query: URLSearchParams, body: any): AnsibleAnswer | undefined {
+  const ok = (data: unknown, status = 200): AnsibleAnswer => ({ status, data });
+  const asked = /^(?:\/api\/v1)?\/ansible\/runs\/([^/]+)$/.exec(path);
+  if (asked) {
+    const failure = sample.fails?.run ?? sample.fails?.all;
+    if (failure) return ansibleRefused(failure);
+    const run = sample.runs?.find((entry) => entry.id === decodeURIComponent(asked[1]!));
+    return run ? ok({ run }) : ansibleRefused({ status: 404, code: "not_found", message: "No Ansible execution with this id." });
+  }
   const match = ANSIBLE_ROUTE.exec(path);
   if (!match) return undefined;
-  const ok = (data: unknown, status = 200): AnsibleAnswer => ({ status, data });
   const [, rawName, resource = "project"] = match;
   if (method === "GET") {
     const failure = sample.fails?.[rawName === undefined ? "projects" : resource] ?? sample.fails?.all;
@@ -2588,12 +2728,24 @@ export function ansibleRoute(sample: AnsibleSample, method: string, path: string
   if (resource === "secrets/scan") return ok({ project: name, findings: project.findings, warnings: [] });
   if (resource === "keys") return ok({ project: name, keys: project.environments.map((env) => env.key) });
   if (resource === "doctor") return ok({ project: name, checks: sample.installed ? project.checks : [{ id: "ansible", status: "fail", message: "Ansible is not installed.", solution: `Install it with: ${ANSIBLE_INSTALL}` }, ...project.checks.slice(1)] });
+  if (resource === "playbooks") return ok({ project: name, playbooks: (project.playbooks ?? []).map(({ file, plays, error }) => ({ file, plays, error })) });
+  if (resource === "runs") {
+    const wanted = (sample.runs ?? []).filter((run) => run.project === name && (!query.get("status") || run.status === query.get("status")));
+    return ok({ runs: wanted.slice(0, Number(query.get("limit") ?? 50)).map(({ events: _events, ...run }) => run) });
+  }
   const env = project.environments.find((entry) => entry.name === query.get("env")) ?? project.environments[0];
   if (!env) return ansibleRefused({ status: 404, code: "not_found" });
   const base = { project: name, environment: env.name, key: env.key.state };
   if (resource === "secrets") return ok({ ...base, secrets: env.secrets });
   if (!sample.installed) return ansibleRefused(ANSIBLE_MISSING);
   if (resource === "inventory") return ok({ ...base, complete: true, groups: env.groups, hosts: env.hosts.map(({ variables: _variables, ...host }) => host), secrets: env.secrets.map(({ name: secret, file, kind }) => ({ name: secret, file, kind })), sources: [{ path: `inventory/${env.name}/hosts.yml`, format: "yaml" }], warnings: env.warnings ?? [] });
+  if (resource === "playbook") {
+    const playbook = project.playbooks?.find((entry) => entry.file === query.get("file"));
+    if (!playbook) return ansibleRefused({ status: 404, code: "not_found", message: `Playbook "${query.get("file")}" was not found in ${name}.` });
+    if (playbook.error) return ansibleRefused({ status: 409, code: "config", message: `Could not list hosts for ${playbook.file}: ${playbook.error}` });
+    const { file, tasks, warnings = [] } = playbook;
+    return ok({ project: name, environment: env.name, file, tasks, warnings, hosts: ansibleReached(sample, { project: name, env: env.name }, playbook.hosts), tags: [...new Set(tasks.flatMap((task) => task.tags))].sort() });
+  }
   if (resource === "host") {
     const host = env.hosts.find((entry) => entry.name === query.get("host"));
     return host ? ok({ ...base, host }) : ansibleRefused({ status: 404, code: "not_found" });
@@ -2614,6 +2766,7 @@ export function ansiblePlan(sample: AnsibleSample, command: string[], args: stri
   const steps = (data: Record<string, unknown>) => ({ preview: true, data: { dryRun: true, ...data } });
   const variable = `inventory/${env}/${ansibleScopeFolder(options)}.yml`;
   const notes = keyRow?.exportedAt ? [] : ["The encrypted files only open with this key, which was never exported."];
+  if (ansibleStarts(command)) return { preview: true, data: { dryRun: true, plan: ansibleRunPlan(sample, key, args, options) } };
   switch (key) {
     case "project add": return steps({ project: { name: options.name ?? name.split("/").at(-1), path: name }, moved: sample.projects.find((entry) => entry.detail.name === options.name && !entry.detail.exists)?.detail.path ?? null, steps: [{ id: "ansible-project-add", description: "Register" }] });
     case "project init": return steps({ name: options.name ?? name.split("/").at(-1), path: name, environments: text(options.env).split("\n"), files: [{ path: "ansible.cfg", action: "create", content: "[defaults]\ninventory = inventory\n" }, ...text(options.env).split("\n").map((entry) => ({ path: `inventory/${entry}/hosts.yml`, action: "create", content: "all:\n  hosts: {}\n" }))] });
@@ -2662,6 +2815,16 @@ export function ansibleOutcome(sample: AnsibleSample, command: string[], args: s
     return { status: data.failed ? "failed" : "succeeded", exit_code: data.failed ? 5 : 0, result: { ok: !data.failed, data } };
   }
   if (key === "facts") return { status: "succeeded", exit_code: 0, result: { ok: true, data: { project: options.project, environment: options.env, facts: ansibleFacts(args[0]), warnings: [] } } };
+  if (key === "playbook syntax") {
+    const broken = sample.projects.find((entry) => entry.detail.name === options.project)?.playbooks?.find((entry) => entry.file === args[0])?.error;
+    const data = { project: options.project, file: args[0], valid: !broken, line: broken ? 4 : null, column: broken ? 9 : null, cause: broken ?? null };
+    return { status: broken ? "failed" : "succeeded", exit_code: broken ? 3 : 0, result: { ok: !broken, data } };
+  }
+  if (ansibleStarts(command)) {
+    const { id, status, hosts } = ansibleStart(sample, command, args, options);
+    const done = status === "succeeded" || status === "running";
+    return { status: done ? "succeeded" : "failed", exit_code: done ? 0 : 5, result: { ok: done, data: { id, status, hosts } } };
+  }
   const { data = {} } = ansiblePlan(sample, command, args, options);
   const { dryRun: _dryRun, ...rest } = data;
   return { status: "succeeded", exit_code: 0, result: { ok: true, data: { ...rest, changed: true, warning: null, ...(key === "key rotate" ? { rotated: true, backup: "~/.setupvibe/ansible/backups/infra-producao" } : {}) } } };

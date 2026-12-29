@@ -273,6 +273,22 @@
       "actions": []
     },
     {
+      "path": "/ansible/:project/:environment/playbooks/:file",
+      "page": "ansible-playbook",
+      "data": "ansible.playbook",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/ansible/:project/:environment/history/:run",
+      "page": "ansible-run",
+      "data": "ansible.run",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/tailscale",
       "page": "tailscale",
       "data": "tailscale.index",

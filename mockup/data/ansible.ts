@@ -4,7 +4,7 @@
  * without a key, and `antigo`, whose folder is gone. The mockup shell answers
  * the reads, the plans and the results from the sample.
  */
-import { ansibleInfra, ansibleLoja, ansibleSample, ansibleWithKey, type AnsibleSample } from "../../web/tests/modules/fixtures.ts";
+import { ansibleCut, ansibleInfra, ansibleLoja, ansiblePartialRun, ansibleRunId, ansibleSample, ansibleWithKey, type AnsibleSample } from "../../web/tests/modules/fixtures.ts";
 import { buildWorld, DEFAULT_SEED, normalizeVariant, type MockupDataContext, type MockupWorldData } from "../lib/world.ts";
 
 const shell = (path: string, variant: "default" | "empty" | "error", context: MockupDataContext) => buildWorld("ansible", path, variant, context.seed ?? DEFAULT_SEED, { edition: "server" });
@@ -51,3 +51,32 @@ export function project(rawVariant = "default", context: MockupDataContext = {})
   };
 }
 
+/** One playbook (spec 0110): `empty` is one that reaches no machine, and `error` a file that cannot be read. */
+export function playbook(rawVariant = "default", context: MockupDataContext = {}): IndexSample {
+  const variant = normalizeVariant(rawVariant);
+  const sample = ansibleSample();
+  if (variant === "empty") sample.projects[0]!.playbooks![0]!.hosts = [];
+  const file = variant === "error" ? "antigo.yml" : "site.yml";
+  return { world: shell(`/ansible/infra/producao/playbooks/${file}`, variant, context), ansible: sample };
+}
+
+/** The other states of a run, by the name `?show=` takes. */
+export type RunState = "running" | "succeeded" | "simulated" | "cancelled" | "timed-out" | "interrupted" | "adhoc";
+
+interface RunSample extends IndexSample {
+  /** Address of the run of each state. */
+  states: Record<RunState, string>;
+}
+
+/** One run (spec 0110): a partial failure by default, `empty` for one that is not in the history. */
+export function run(rawVariant = "default", context: MockupDataContext = {}): RunSample {
+  const variant = normalizeVariant(rawVariant);
+  const at = (n: number) => `/ansible/infra/producao/history/${ansibleRunId(n)}`;
+  const sample = variant === "error" ? ansibleSample({ fails: { run: { status: 500, code: "generic_error" } } }) : ansibleSample();
+  sample.runs!.unshift(ansibleCut(ansiblePartialRun({ id: ansibleRunId(50) }), 6));
+  return {
+    world: shell(at(variant === "empty" ? 99 : 7), variant, context),
+    ansible: sample,
+    states: { running: at(50), succeeded: at(3).replace("producao", "homologacao"), simulated: at(5), cancelled: at(6), "timed-out": at(2), interrupted: at(1), adhoc: at(4) },
+  };
+}

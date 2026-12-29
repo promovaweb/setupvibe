@@ -371,4 +371,8 @@ export const api = {
       },
     }),
   follow: (id: string) => request<OperationView>("GET", `/operations/${encodeURIComponent(id)}`),
+  /** The newest operations, without their events. */
+  operations: () => request<OperationView[]>("GET", "/operations"),
+  /** Asks a run to stop: the answer still says `running` while the command is stopping. */
+  cancel: (id: string) => request<OperationView>("DELETE", `/operations/${encodeURIComponent(id)}`),
 };

@@ -59,6 +59,21 @@ const ansibleStates = {
   "wrong-key": () => sample.ansibleWithKey("producao", { state: "wrong", locked: ["inventory/producao/group_vars/web/vault.yml"] }),
 } as Record<string, () => sample.AnsibleSample>;
 const ansible = ansibleStates[flag("ansible") ?? ""]?.() ?? sample.ansibleSample(empty ? { projects: [] } : {});
+/** The run of Ansible that goes on in the preview (spec 0110): one more event at each step, until its end or until it is cancelled. */
+const ANSIBLE_STEP_MS = 700;
+let ansibleGoing: { full: ReturnType<typeof sample.ansibleRun>; started: number; stopping?: number } | undefined;
+function ansibleAdvance(): void {
+  const { runs } = ansible;
+  if (!ansibleGoing || !runs) return;
+  const { full, started, stopping } = ansibleGoing;
+  const count = 1 + Math.floor(((stopping ?? Date.now()) - started) / ANSIBLE_STEP_MS);
+  // Two seconds to stop, so the page shows it is cancelling.
+  const stopped = stopping !== undefined && Date.now() - stopping > 2000;
+  const ended = stopping === undefined && count > full.events.length;
+  const cut = sample.ansibleCut(full, count, stopped ? "cancelled" : "running");
+  runs[runs.findIndex((run) => run.id === full.id)] = ended ? { ...full, finishedAt: new Date().toISOString() } : stopped ? { ...cut, finishedAt: new Date().toISOString(), exitCode: 130 } : cut;
+  if (ended || stopped) ansibleGoing = undefined;
+}
 /** The cluster of the preview (spec 0103); empty, a server alone. */
 const clusterSample = () => (empty ? sample.proxmoxClusterAlone() : sample.proxmoxClusterSample());
 /** The disks of the preview (spec 0105); empty, none. `--local` wipes them. */
@@ -404,9 +419,25 @@ async function api(request: Request, url: URL): Promise<Response> {
       if (body.command[0] === "edition") state.defaultEdition = body.args[0];
       operationStarted = Date.now();
       operationRan = { command: body.command, args: body.args ?? [], options: body.options ?? {} };
+      if (sample.ansibleStarts(body.command)) {
+        ansibleGoing = { full: sample.ansibleStart(ansible, body.command, body.args, body.options), started: Date.now() };
+        ansibleAdvance();
+      }
       return json({ id: "op-preview", status: "running", events: [] }, 202);
     }
+    case "GET /operations":
+      ansibleAdvance();
+      return json(ansibleGoing ? [{ id: "op-preview", mode: "run", status: "running", ...operationRan }] : []);
+    case "DELETE /operations/op-preview":
+      if (!ansibleGoing) return fail(409, "not_running");
+      ansibleGoing.stopping ??= Date.now();
+      return json({ id: "op-preview", mode: "run", status: "running" }, 202);
     case "GET /operations/op-preview": {
+      if (sample.ansibleStarts(operationRan.command)) {
+        ansibleAdvance();
+        const run = ansible.runs?.[0];
+        return json({ id: "op-preview", events: [], ...(ansibleGoing ? { status: "running" } : { status: "succeeded", exit_code: 0, result: { ok: true, data: { id: run?.id } } }) });
+      }
       const done = Date.now() - operationStarted > 2000;
       if (done && operationRan.command.join(" ") === "proxmox image template") {
         const stopped = operationRan.options.name === "parado";
@@ -417,6 +448,7 @@ async function api(request: Request, url: URL): Promise<Response> {
       return json(done ? { id: "op-preview", status: "succeeded", exit_code: 0, events, result: { ok: true, data: { results: [{ id: "check", status: "ok" }, { id: "apply", status: "ok" }] } } } : { id: "op-preview", status: "running", events });
     }
     default: {
+      ansibleAdvance();
       const automation = sample.ansibleRoute(ansible, request.method, url.pathname, url.searchParams, body);
       if (automation) return automation.status < 400 ? json(automation.data, automation.status) : json({ ok: false, error: { code: automation.code, message: automation.message, details: automation.details } }, automation.status);
       if (route.startsWith("GET /bundles/")) {

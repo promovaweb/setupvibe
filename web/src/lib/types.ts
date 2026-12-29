@@ -2241,6 +2241,14 @@ export interface RunEvent {
   action?: string;
   status?: "start" | "ok" | "skip" | "fail" | "info" | (string & {});
   message?: string;
+  /** Of an Ansible run (spec 0110): the play, the task and what it did on one machine. */
+  play?: string;
+  task?: string;
+  host?: string;
+  hostStatus?: AnsibleHostStatus;
+  changed?: boolean;
+  durationMs?: number;
+  diff?: AnsibleDiff[];
 }
 
 export type OperationStatus = "planned" | "consumed" | "expired" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted";
@@ -2491,6 +2499,99 @@ export interface AnsibleHostFacts {
   addresses: string[];
   python: string | null;
 }
+
+/* ----------------------------------------------- Ansible runs (spec 0110) */
+
+/** A playbook of the project, read from its file only. */
+export interface AnsiblePlaybook {
+  file: string;
+  plays: Array<{ name: string | null; hosts: string | null; importPlaybook?: string }>;
+  /** Why the file could not be read. */
+  error: string | null;
+}
+export interface AnsiblePlaybooksData {
+  project: string;
+  playbooks: AnsiblePlaybook[];
+}
+export interface AnsibleTask {
+  play: string;
+  name: string;
+  tags: string[];
+}
+/** What a playbook does and which machines of an environment it reaches. */
+export interface AnsiblePlaybookData {
+  project: string;
+  environment: string;
+  file: string;
+  hosts: string[];
+  tasks: AnsibleTask[];
+  tags: string[];
+  warnings: string[];
+}
+export type AnsibleRunKind = "run" | "simulate" | "adhoc";
+export type AnsibleRunStatus = "running" | "succeeded" | "failed" | "cancelled" | "timed_out" | "interrupted";
+export type AnsibleHostStatus = "ok" | "changed" | "failed" | "unreachable" | "skipped";
+export interface AnsibleHostSummary {
+  ok: number;
+  changed: number;
+  failed: number;
+  unreachable: number;
+  skipped: number;
+  rescued?: number;
+  ignored?: number;
+  status: AnsibleHostStatus;
+  failedTask?: string | null;
+  message?: string | null;
+}
+/** What one task changes on a machine, with the secrets masked. */
+export interface AnsibleDiff {
+  before_header?: string;
+  after_header?: string;
+  before?: string;
+  after?: string;
+  /** Text of a module that writes its own difference. */
+  prepared?: string;
+}
+export interface AnsibleHostResult {
+  type: "host_result";
+  host: string;
+  task: string;
+  action?: string;
+  status: AnsibleHostStatus;
+  changed: boolean;
+  ignored?: boolean;
+  message?: string | null;
+  stdout?: string | null;
+  stderr?: string | null;
+  rc?: number | null;
+  diff?: AnsibleDiff[] | null;
+  durationMs?: number | null;
+  noLog?: boolean;
+}
+export type AnsibleEvent =
+  | { type: "play_start"; play: string; hosts?: string[]; checkMode?: boolean }
+  | { type: "task_start"; task: string; action?: string }
+  | AnsibleHostResult
+  | { type: "recap"; hosts: Record<string, Partial<AnsibleHostSummary>> };
+/** One execution in the history: a playbook, a simulation or a single command. */
+export interface AnsibleRunSummary {
+  id: string;
+  project: string;
+  environment: string;
+  kind: AnsibleRunKind;
+  /** The playbook; the module, for a single command. */
+  target: string;
+  options: Record<string, unknown>;
+  actor: string;
+  status: AnsibleRunStatus;
+  startedAt: string;
+  finishedAt: string | null;
+  exitCode: number | null;
+  hosts: Record<string, AnsibleHostSummary>;
+  eventsTruncated: boolean;
+  parentRunId: string | null;
+}
+export type AnsibleRun = AnsibleRunSummary & { events: AnsibleEvent[] };
 /** The reads of one project, by the last part of the address; `project` is the address itself. */
 export interface AnsibleReads {
   project: { project: AnsibleProjectDetail };
@@ -2500,4 +2601,7 @@ export interface AnsibleReads {
   "secrets/scan": AnsibleScanData;
   keys: AnsibleKeysData;
   doctor: AnsibleDoctorData;
+  playbooks: AnsiblePlaybooksData;
+  playbook: AnsiblePlaybookData;
+  runs: { runs: AnsibleRunSummary[] };
 }

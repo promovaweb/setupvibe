@@ -40,6 +40,8 @@ export interface WriteDialogProps {
   done: string;
   result?: ReactNode;
   refusal?: Refusal;
+  /** A refusal with words of its own: the ones of the service go under them, and then what to do. */
+  explain?: { title: string; help: ReactNode };
   seconds?: number;
   onConfirm?(): void;
   /** Asks the same again, after a call that failed. */
@@ -51,7 +53,7 @@ export interface WriteDialogProps {
   onClose(): void;
 }
 
-export function WriteDialog({ title, phase, files = [], notes = [], children, request, destructive, gate, confirmLabel, done, result, refusal, seconds, onConfirm, onRetry, onAgain, onBack, onClose }: WriteDialogProps) {
+export function WriteDialog({ title, phase, files = [], notes = [], children, request, destructive, gate, confirmLabel, done, result, refusal, explain, seconds, onConfirm, onRetry, onAgain, onBack, onClose }: WriteDialogProps) {
   const { t } = useI18n();
   const { system } = useApp();
   const command = request && shownCommand(system?.edition ?? "", request);
@@ -184,7 +186,12 @@ export function WriteDialog({ title, phase, files = [], notes = [], children, re
           </div>
         ) : null}
 
-        {phase === "error" ? <ErrorNote message={refusal?.details || refusal?.message ? why.title : t("op.error")} retryLabel={onRetry ? t("app.retry") : undefined} onRetry={onRetry} /> : null}
+        {phase === "error" && explain ? (
+          <Outcome tone="error" role="alert" title={explain.title}>
+            {refusal?.message ? <p className="text-sm">{refusal.message}</p> : null}
+            {explain.help}
+          </Outcome>
+        ) : phase === "error" ? <ErrorNote message={refusal?.details || refusal?.message ? why.title : t("op.error")} retryLabel={onRetry ? t("app.retry") : undefined} onRetry={onRetry} /> : null}
       </div>
     </Dialog>
   );

@@ -41,6 +41,8 @@ export function sudoRefusal(error: unknown): { kind: "denied" | "limit"; wait?: 
   return undefined;
 }
 export const follow = (id: string): Promise<OperationView> => api.follow(id);
+/** Asks a run to stop; it may still be stopping when the answer comes. */
+export const cancel = (id: string): Promise<OperationView> => api.cancel(id);
 
 /** A secret that can be taken once: the first call answers it, the next ones undefined. */
 export function oneTimeSecret(value: string): () => string | undefined {

@@ -10,10 +10,12 @@ import type { Translate } from "../../lib/i18n.tsx";
 import { commandLine } from "../../lib/operations.ts";
 import type { AnsibleFileChange, AnsibleGroup, AnsibleKey, AnsibleKeyState, AnsibleScope, AnsibleSecret, OperationRequest, OperationView } from "../../lib/types.ts";
 import { ansibleMessages } from "./messages.ts";
+import { ansibleRunMessages } from "./run-messages.ts";
 import { ansibleSecretMessages } from "./secret-messages.ts";
 
 addWebMessages(ansibleMessages);
 addWebMessages(ansibleSecretMessages);
+addWebMessages(ansibleRunMessages);
 
 export { CALLS, type AnsibleCalls } from "./calls.ts";
 
@@ -126,16 +128,18 @@ export function refusalOf(cause: unknown): Refusal {
   if (cause instanceof ApiError) return { code: cause.code, message: cause.message, details: cause.details };
   return cause && typeof cause === "object" ? (cause as Refusal) : {};
 }
-const REASONS = new Set(["changed", "wrong-key", "missing-key", "wrong-phrase", "short-phrase", "in-repo", "encrypted-files", "rotation-pending", "folder-gone", "shared", "format", "invalid-result"]);
+const REASONS = new Set(["changed", "wrong-key", "missing-key", "wrong-phrase", "short-phrase", "in-repo", "encrypted-files", "rotation-pending", "folder-gone", "shared", "format", "invalid-result", "no-hosts", "playbook-changed", "no-failures", "interactive-playbook"]);
 /** Why something was refused: in the language of the page when the reason is known, with the words of the service beside it. */
 export function refusalText(refusal: Refusal, t: Translate): { title: string; detail?: string } {
   const reason = String(refusal.details?.reason ?? "");
   if (refusal.code === "session_required") return { title: t("ans.e.session") };
   if (refusal.details?.install !== undefined) return { title: t("ans.missing") };
-  if (REASONS.has(reason)) return { title: t(`ans.e.${reason}`), detail: ["changed", "wrong-key", "folder-gone", "wrong-phrase", "short-phrase"].includes(reason) ? undefined : refusal.message };
+  if (REASONS.has(reason)) return { title: t(`ans.e.${reason}`), detail: ["changed", "wrong-key", "folder-gone", "wrong-phrase", "short-phrase", "playbook-changed", "no-failures"].includes(reason) ? undefined : refusal.message };
   return { title: refusal.message || t("op.error") };
 }
-export const hasChanged = (refusal: Refusal | undefined) => refusal?.details?.reason === "changed";
+export const hasChanged = (refusal: Refusal | undefined) => refusal?.details?.reason === "changed" || refusal?.details?.reason === "playbook-changed";
+/** The service refused what was typed because it is or has a secret (spec 0110): the option it was in. */
+export const secretOption = (refusal: Refusal | undefined): "var" | "args" | undefined => (refusal?.code !== "invalid_argument" ? undefined : refusal.details?.option === "--var" ? "var" : refusal.details?.option === "--args" ? "args" : undefined);
 /** The way to install Ansible, when that is what is missing. */
 export const installOf = (refusal: Refusal | undefined) => (typeof refusal?.details?.install === "string" ? refusal.details.install : undefined);
 /** The command inside a sentence of the service, such as `Install it with: …`. */
@@ -154,6 +158,11 @@ export const checkAddress = (address: string, optional = true) => rule(address, 
 export const checkUser = (user: string, optional = true) => rule(user, /^[A-Za-z_][\w.@$-]*$/, "ans.v.user", optional);
 export const checkPort = (port: string, optional = true) => rule(port, /^([1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d\d|655[0-2]\d|6553[0-5])$/, "ans.v.port", optional);
 export const checkLength = (length: string) => rule(length, /^(1[2-9]|[2-9]\d|[1-4]\d\d|50\d|51[0-2])$/, "ans.v.length");
+export const checkModule = (name: string) => rule(name, /^[A-Za-z_][\w.]*$/, "ans.v.module");
+export const checkTimeout = (seconds: string) => rule(seconds, /^([1-9]\d{0,3}|[1-7]\d{4}|8[0-5]\d{3}|86[0-3]\d\d|86400)$/, "ans.v.timeout", true);
+/** The lines of a field that takes one item in each. */
+export const lineList = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+export const checkVariables = (text: string) => (lineList(text).every((line) => /^[A-Za-z_]\w*=/.test(line)) ? undefined : "ans.v.vars");
 /** The environments of a new project, typed with commas or spaces. */
 export const environmentList = (text: string) => [...new Set(text.split(/[\s,]+/).filter(Boolean))];
 export const checkEnvironments = (text: string) => (environmentList(text).length === 0 ? "ans.v.required" : environmentList(text).every((name) => /^[\w-]{1,40}$/.test(name)) ? undefined : "ans.v.environments");

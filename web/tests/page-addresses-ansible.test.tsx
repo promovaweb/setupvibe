@@ -63,8 +63,10 @@ test("AC-012: a project opens its first environment on the machines, and each ta
     ["Segredos", `${PRODUCTION}/secrets`],
     ["Chaves", `${PRODUCTION}/keys`],
     ["Diagnóstico", `${PRODUCTION}/doctor`],
+    ["Playbooks", `${PRODUCTION}/playbooks`],
+    ["Histórico", `${PRODUCTION}/history`],
   ]);
-  for (const [name, tab] of [["Segredos", "secrets"], ["Chaves", "keys"], ["Diagnóstico", "doctor"]] as const) {
+  for (const [name, tab] of [["Segredos", "secrets"], ["Chaves", "keys"], ["Diagnóstico", "doctor"], ["Playbooks", "playbooks"], ["Histórico", "history"]] as const) {
     fireEvent.click(ui.getByRole("tab", { name }));
     await ui.findByRole("tab", { name, selected: true }, SLOW);
     expect(here()).toBe(`${PRODUCTION}/${tab}`);

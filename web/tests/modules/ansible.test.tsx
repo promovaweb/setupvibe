@@ -82,7 +82,7 @@ test("AC-024: the projects come in a table with ID, path, environments and the s
 test("AC-024: the tab and the environment stay in the address", async () => {
   const ui = mount(PAGE, server());
   await grid(ui, "Máquinas de producao");
-  expect(ui.getAllByRole("tab").map((tab: HTMLElement) => tab.textContent)).toEqual(["Máquinas", "Segredos", "Chaves", "Diagnóstico"]);
+  expect(ui.getAllByRole("tab").map((tab: HTMLElement) => tab.textContent)).toEqual(["Máquinas", "Segredos", "Chaves", "Diagnóstico", "Playbooks", "Histórico"]);
   type(ui.getByRole("combobox", { name: "Ambiente" }), "homologacao");
   await grid(ui, "Máquinas de homologacao");
   fireEvent.click(ui.getByRole("tab", { name: "Segredos" }));

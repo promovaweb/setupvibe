@@ -22,16 +22,18 @@ import { decodeSegment } from "../../lib/url.ts";
 import { Meta } from "../proxmox/Meta.tsx";
 import { CALLS, type AnsibleCalls } from "./ansible.ts";
 import { DoctorTab } from "./DoctorTab.tsx";
+import { HistoryTab } from "./HistoryTab.tsx";
 import { KeysTab } from "./KeysTab.tsx";
 import { MachinesTab } from "./MachinesTab.tsx";
 import { FolderGone, ReadFailure } from "./parts.tsx";
 import { Missing, MissingEnvironment, MissingProject, usePlace } from "./place.tsx";
+import { PlaybooksTab } from "./PlaybooksTab.tsx";
 import { ProjectDialog } from "./ProjectDialog.tsx";
 import { RemoveDialog } from "./RemoveDialog.tsx";
 import { NONE, PROJECT_ROUTE, PROJECT_TABS, projectHref, tabHref, type ProjectTab } from "./routes.ts";
 import { SecretsTab } from "./SecretsTab.tsx";
 
-const ICONS: Record<ProjectTab, string> = { machines: "host", secrets: "secrets", keys: "key", doctor: "doctor" };
+const ICONS: Record<ProjectTab, string> = { machines: "host", secrets: "secrets", keys: "key", doctor: "doctor", playbooks: "checklist", history: "runs" };
 
 interface ProjectPageProps {
   /** The project to show; without it, the one of the address. */
@@ -60,7 +62,7 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
   // The address always says what it shows, so a copied one opens the same screen.
   const full = environment && tab && (open || !askedTab) ? tabHref(target, tab) : undefined;
   // The keys and the checks are of the whole project.
-  const choosing = tab === "machines" || tab === "secrets";
+  const choosing = tab !== undefined && tab !== "keys" && tab !== "doctor";
 
   return (
     <>
@@ -76,7 +78,7 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
           ) : undefined
         }
         actions={
-          <Button asChild>
+          <Button asChild className="pointer-coarse:min-h-11 pointer-coarse:min-w-11">
             <Link href="/ansible">
               <ArrowLeft size={16} aria-hidden="true" />
               <ActionText>{t("ans.back")}</ActionText>
@@ -147,6 +149,10 @@ export function ProjectPage({ project: given, calls = CALLS }: ProjectPageProps)
               />
             ) : tab === "secrets" ? (
               <SecretsTab key={environment} target={target} calls={calls} />
+            ) : tab === "playbooks" ? (
+              <PlaybooksTab key={environment} target={target} calls={calls} />
+            ) : tab === "history" ? (
+              <HistoryTab key={environment} target={target} calls={calls} />
             ) : (
               <MachinesTab key={environment} target={target} calls={calls} />
             )}

@@ -193,7 +193,7 @@ export function HiddenField({ hidden, name, label, help, error, onLines }: Hidde
 }
 
 /** Every machine, a group or one machine. */
-export function ScopeField({ value, places, onChange, help }: { value: string; places: Places; onChange(value: string): void; help?: string }) {
+export function ScopeField({ value, places, onChange, help, label }: { value: string; places: Places; onChange(value: string): void; help?: string; label?: string }) {
   const { t } = useI18n();
   const known = (kind: AnsibleScope["kind"], names: string[]) => names.map((name) => ({ value: scopeValue({ kind, name }), name }));
   const groups = known("group", places.groups.filter((name) => name !== "all"));
@@ -201,7 +201,7 @@ export function ScopeField({ value, places, onChange, help }: { value: string; p
   // A scope that is not in the inventory, such as the one of a file left behind, is still what the form is about.
   const other = value !== "group:all" && ![...groups, ...hosts].some((option) => option.value === value);
   return (
-    <Field label={t("ans.scope")} help={help} className="min-w-0">
+    <Field label={label ?? t("ans.scope")} help={help} className="min-w-0">
       {(tie) => (
         <Select {...tie} name="scope" value={value} onChange={(event) => onChange(event.target.value)}>
           <option value="group:all">{t("ans.scope.all")}</option>

@@ -87,6 +87,8 @@ const JobDetailPage = onDemand(() => import("../modules/proxmox/JobDetailPage.ts
 const AnsiblePage = onDemand(() => import("../modules/ansible/AnsiblePage.tsx").then((module) => ({ default: module.AnsiblePage })));
 const AnsibleProjectPage = onDemand(() => import("../modules/ansible/ProjectPage.tsx").then((module) => ({ default: module.ProjectPage })));
 const AnsibleHostPage = onDemand(() => import("../modules/ansible/HostPage.tsx").then((module) => ({ default: module.HostPage })));
+const AnsiblePlaybookPage = onDemand(() => import("../modules/ansible/PlaybookPage.tsx").then((module) => ({ default: module.PlaybookPage })));
+const AnsibleRunPage = onDemand(() => import("../modules/ansible/RunPage.tsx").then((module) => ({ default: module.RunPage })));
 const AnsibleSecretPage = onDemand(() => import("../modules/ansible/SecretPage.tsx").then((module) => ({ default: module.SecretPage })));
 
 // QEMU is of one edition only (Omarchy): out of the first load too, to give room to the item of Ansible (spec 0109).
@@ -150,6 +152,9 @@ const MODULE_ROUTES = [
   ["/ansible/:project/:environment/machines/:host", ofAnsible(AnsibleHostPage)],
   ["/ansible/:project/:environment/secrets/:scope/:secret", ofAnsible(AnsibleSecretPage)],
   ["/ansible/:project/:environment/secrets/:secret", ofAnsible(AnsibleSecretPage)],
+  // Spec 0110: a playbook and a run, live or finished.
+  ["/ansible/:project/:environment/playbooks/:file", ofAnsible(AnsiblePlaybookPage)],
+  ["/ansible/:project/:environment/history/:run", ofAnsible(AnsibleRunPage)],
   ["/ansible/:project/:environment?/:tab?", ofAnsible(AnsibleProjectPage)],
   ["/ansible", ofAnsible(AnsiblePage)],
   ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],

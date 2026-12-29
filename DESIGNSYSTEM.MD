@@ -526,6 +526,20 @@ desconhecido.
 - Tudo tem versão parada em `prefers-reduced-motion`: `motionOk()` no
   código e o bloco final de `app.css` para cada classe.
 
+### Execução longa em página própria (spec 0110)
+
+Uma execução que passa por várias máquinas não fica dentro do diálogo. O diálogo vai até a
+confirmação e leva à página da execução, com o mesmo endereço durante e depois do fim.
+
+- Em cima, a tarefa atual em destaque e o total de máquinas por estado. Abaixo, uma linha
+  por máquina, com as que falharam primeiro e a causa ao lado.
+- O anúncio para leitor de tela fala uma vez por tarefa, nunca por máquina.
+- A página mostra `Cancelando` até o fim de verdade, e o texto diz que o que já mudou não
+  volta atrás.
+- A ação principal muda com o estado: cancelar, repetir nas que falharam ou executar de novo.
+- Formulário de execução mostra só o que toda pessoa precisa escolher; o resto fica em
+  **Mais opções**, fechado.
+
 ### Paridade com a TUI
 
 O redesenho é visual. Cada dado e cada ação da web existe na TUI da mesma
@@ -689,5 +703,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 3.1.0 | 2026-12-09 | Vinte e um temas de cor selecionáveis (`data-palette` / `tui.palette`) com Marinho padrão (`#0B1424` / `#C5F23A`), Petróleo (`#5AE5CE`) preservado, `marca` exibido como SetupVibe, `--color-accent-fill` no botão principal, `live-dot` em `accent` e `PalettePicker` em `/settings/appearance` (spec 0055) | Produto |
 | 3.2.0 | 2026-12-09 | Redesenho Hallmark da sidebar (novo marcador padrão `icon-badge` no lugar da barra esquerda fina, com alternativas `cutout-tab` e `typo-prompt`), Space Grotesk OFL em `--font-display` e escala tipográfica elevada para corpo 17 px (spec 0056) | Produto |
 | 3.3.0 | 2026-12-28 | Telas de entrada no modelo Terminal, com foto sorteada sob camada preta de 75%; saem o painel dividido, o mapa e os laços (spec 0112) | Tela |
+| 3.3.1 | 2026-12-28 | Execução longa em página própria, com o Ansible como primeiro uso (spec 0110) | Tela |
 
 <!-- markdownlint-enable MD013 -->

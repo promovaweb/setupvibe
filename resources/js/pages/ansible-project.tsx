@@ -1,6 +1,6 @@
 /**
  * Mockup Inertia page for one project of Ansible (spec 0109). `?tab=secrets`,
- * `keys` and `doctor` open each part, `?env=homologacao` the other environment,
+ * `keys`, `doctor`, `playbooks` and `history` open each part, `?env=homologacao` the other environment,
  * and `?show=` a state that is not one of the variants: `no-ansible`,
  * `missing-key`, `wrong-key`, `cut-rotation`, `gone` and `no-inventory`.
  */
@@ -9,17 +9,19 @@ import { usePage } from "@inertiajs/react";
 import { useLocation } from "wouter";
 import type { ProjectState } from "../../../mockup/data/ansible.ts";
 import { ProjectPage } from "../../../web/src/modules/ansible/ProjectPage.tsx";
+import { PROJECT_TABS, tabHref } from "../../../web/src/modules/ansible/routes.ts";
 import type { AnsibleSample } from "../../../web/tests/modules/fixtures.ts";
 import { MockupScreen, setMockupAnsible } from "../lib/mockup-shell.tsx";
 
 const asked = () => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
 
-/** The router of the mockup starts without a query: what the address asks is opened once. */
-function OpenAsked() {
-  const [path, navigate] = useLocation();
+/** The router of the mockup starts without a query: the part and the environment it asks are opened once, in the path the page uses (spec 0111). */
+function OpenAsked({ project }: { project: string }) {
+  const [, navigate] = useLocation();
   useEffect(() => {
-    const kept = new URLSearchParams([...asked()].filter(([name]) => ["tab", "env", "group", "host", "secret", "filter"].includes(name))).toString();
-    if (kept) navigate(`${path}?${kept}`, { replace: true });
+    const tab = PROJECT_TABS.find((entry) => entry === asked().get("tab"));
+    const environment = asked().get("env");
+    if (tab || environment) navigate(tabHref({ project, environment: environment ?? "producao" }, tab ?? "machines"), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
@@ -31,7 +33,7 @@ export default function MockupAnsibleProjectPage() {
   setMockupAnsible(shown.ansible);
   return (
     <MockupScreen>
-      <OpenAsked />
+      <OpenAsked project={shown.project} />
       <ProjectPage project={shown.project} />
     </MockupScreen>
   );

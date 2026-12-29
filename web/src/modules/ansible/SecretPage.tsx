@@ -69,7 +69,7 @@ export function SecretPage({ calls = CALLS }: { calls?: AnsibleCalls }) {
         }
         actions={
           <>
-            <Button asChild>
+            <Button asChild className="pointer-coarse:min-h-11 pointer-coarse:min-w-11">
               <Link href={list} state={listState()}>
                 <ArrowLeft size={16} aria-hidden="true" />
                 <ActionText>{t("ans.dt.back")}</ActionText>

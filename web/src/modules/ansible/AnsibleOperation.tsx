@@ -28,6 +28,8 @@ export interface AnsibleAsk {
   result?(data: AnsibleData | undefined): ReactNode;
   /** The run ended as a failure, but this result still tells something, such as one machine that did not answer. */
   partial?(data: AnsibleData | undefined): boolean;
+  /** Words of its own for a call that was refused. */
+  explain?(refusal: Refusal | undefined): { title: string; help: ReactNode } | undefined;
 }
 
 interface AnsibleOperationProps {
@@ -86,6 +88,7 @@ export function AnsibleOperationView({ ask, op, expect, onAgain, onBack, onClose
       done={typeof ask.done === "function" ? ask.done(end) : ask.done}
       result={phase === "done" || phase === "partial" ? ask.result?.(end) : undefined}
       refusal={refusal}
+      explain={ask.explain?.(refusal)}
       seconds={op.seconds}
       onConfirm={() => op.confirm()}
       onRetry={op.retry}
