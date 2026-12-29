@@ -210,11 +210,14 @@ function lockOf(kind: GalaxyKind, name: string, folder: string, project: Ansible
 
 /* ------------------------------------------------------------------- List */
 
+/** Listing is a reading: the log that `ansible.cfg` may send to the project is not written. */
+const NOTHING_WRITTEN = { ANSIBLE_LOG_PATH: "/dev/null" };
+
 const NO_FOLDER = /None of the provided paths were usable/;
 
 async function readGalaxy(kind: GalaxyKind, project: AnsibleProject, masker: Masker, deps: AnsibleDeps): Promise<AnsibleResult> {
   const args = kind === "collection" ? ["list", "--format", "json"] : ["list"];
-  const result = await runAnsible("ansible-galaxy", [kind, ...args], { project: project.name, path: project.path }, { masker, shape: "document", timeoutMs: 120_000 }, deps);
+  const result = await runAnsible("ansible-galaxy", [kind, ...args], { project: project.name, path: project.path }, { masker, shape: "document", timeoutMs: 120_000 }, { ...deps, own: { ...NOTHING_WRITTEN, ...deps.own } });
   // Without any folder 2.19 ends with 5 and 2.21 with 0: both are an empty list.
   if (result.code !== 0 && !NO_FOLDER.test(result.stderr)) throw ansibleFailure(`Could not list the ${kind}s of ${project.name}`, { ...result, stderr: hideCredentials(result.stderr) });
   return result;

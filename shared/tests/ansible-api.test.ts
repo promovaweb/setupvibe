@@ -377,7 +377,7 @@ describe("refusals", () => {
   // SPECSFY: AC-020
   test("AC-020 the operations of Ansible exist only in the editions with the service", () => {
     const commands = operationCatalog("linux").filter((e) => e.path[0] === "ansible").map((e) => e.path.slice(1).join(" "));
-    expect(commands.sort()).toEqual(["adhoc", "facts", "group add", "group remove", "host add", "host remove", "host set", "key generate", "key remove", "key rotate", "ping", "playbook cancel", "playbook retry", "playbook run", "playbook simulate", "playbook syntax", "project add", "project init", "project remove", "secret generate", "secret protect", "secret remove", "var remove", "var set"]);
+    expect(commands.sort()).toEqual(["adhoc", "facts", "galaxy install", "galaxy remove", "galaxy upgrade", "group add", "group remove", "host add", "host remove", "host set", "key generate", "key remove", "key rotate", "lint fix", "lint run", "ping", "playbook cancel", "playbook retry", "playbook run", "playbook simulate", "playbook syntax", "project add", "project init", "project remove", "secret generate", "secret protect", "secret remove", "template apply", "var remove", "var set"]);
     for (const edition of ["remote", "omarchy", "server"] as const) expect(operationCatalog(edition).filter((e) => e.path[0] === "ansible"), edition).toHaveLength(commands.length);
     for (const edition of ["macos", "wsl", "windows"] as const) expect(operationCatalog(edition), edition).toEqual([]);
   });

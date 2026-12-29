@@ -72,6 +72,20 @@ export const ANSIBLE_CANCEL_WAIT_MS = 15_000;
 /** Operations that run without holding or waiting for the single-run slot. */
 const CONCURRENT_OPERATIONS = new Set(["ansible playbook cancel"]);
 
+/**
+ * Operations whose run carries the digest of its plan in `--expect` (spec
+ * 0113), so what changed after the plan is refused. The other commands take it
+ * from the request.
+ */
+const TIED_OPERATIONS = new Set(["ansible galaxy install", "ansible galaxy upgrade", "ansible galaxy remove", "ansible lint fix", "ansible template apply"]);
+
+/** Digest to send with the run of a plan; undefined when the request already has one or the command is not tied. */
+function planDigest(op: ValidOperation, plan: unknown): string | undefined {
+  if (!TIED_OPERATIONS.has(op.command.join(" ")) || op.options["--expect"] !== undefined) return undefined;
+  const digest = (plan as { data?: { digest?: unknown } } | null)?.data?.digest;
+  return typeof digest === "string" ? digest : undefined;
+}
+
 const slots = new WeakMap<ApiRuntime, RunSlot>();
 const slotOf = (runtime: ApiRuntime) => {
   let slot = slots.get(runtime);
@@ -282,13 +296,13 @@ export async function runInService(runtime: ApiRuntime, op: Pick<ValidOperation,
  * Starts a confirmed run; `secret` goes to the stdin of the command and
  * `sudoSecret` to its sudo channel, and nowhere else.
  */
-function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planId: string | null, secret?: string, sudoSecret?: string, notices: string[] = []) {
+function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContext, planId: string | null, secret?: string, sudoSecret?: string, notices: string[] = [], expect?: string) {
   const concurrent = CONCURRENT_OPERATIONS.has(op.command.join(" "));
   if (!concurrent) requireFree(runtime);
   if (planId && !closePlan(runtime.db(), planId, "consumed")) throw apiError("plan_mismatch", "This plan was already used.", { field: "plan_id" });
   const { record, event, finish } = beginRun(runtime, op, who, planId);
   let cancelled = false;
-  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(false), (line) => {
+  const handle = operationActor.run(who.actor, () => runtime.executor(op.argv(false, expect), (line) => {
     const parsed = parseLine(line);
     // Lines of the indented envelope are not events; an empty object is not one either.
     if (!parsed || isEnvelope(parsed) || !Object.keys(parsed).length) return;
@@ -376,7 +390,7 @@ export async function submitOperation(runtime: ApiRuntime, input: SubmitInput, w
     if (JSON.stringify({ command: plan.command, args: plan.args, options: plan.options }) !== op.key) throw apiError("plan_mismatch", "The plan was made for another command, arguments or options.", { field: "plan_id" });
     const notices: string[] = [];
     const sudoSecret = await resolveSudo(runtime, who, plan.plan, flags.sudoSecret, notices);
-    return runOperation(runtime, op, who, plan.id, flags.secret, sudoSecret, notices);
+    return runOperation(runtime, op, who, plan.id, flags.secret, sudoSecret, notices, planDigest(op, plan.plan));
   } catch (error) {
     if (error instanceof ApiError) auditOperation(runtime.log, "operation_refused", { command, status: error.code, actor: who.actor, ip: who.ip, code: error.status });
     throw error;

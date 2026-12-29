@@ -59,3 +59,29 @@ export function holdsSecretInVar(entry: string, where: { project?: string; envir
   if (eq <= 0) return holdsSecret(entry, where, deps);
   return looksSecret(entry.slice(0, eq)) || holdsSecret(entry.slice(eq + 1), where, deps);
 }
+
+const PRIVATE_KEY_TEXT = /BEGIN [A-Z0-9 ]*PRIVATE KEY|PuTTY-User-Key-File/i;
+
+/** Every name and text inside a JSON value, each one with the name it is under. */
+function leavesOf(value: unknown, name: string): Array<{ name: string; text: string }> {
+  if (Array.isArray(value)) return value.flatMap((item) => leavesOf(item, name));
+  if (value !== null && typeof value === "object") return Object.entries(value).flatMap(([key, item]) => [{ name, text: key }, ...leavesOf(item, key)]);
+  return [{ name, text: String(value) }];
+}
+
+/**
+ * True when a `name=value` of a template carries a secret (spec 0113): its
+ * value may be JSON, so the names and the texts inside it are looked at too.
+ */
+export function holdsSecretInTemplateVar(entry: string, where: { project?: string; environment?: string } = {}, deps: AnsibleDeps = {}): boolean {
+  if (PRIVATE_KEY_TEXT.test(entry) || holdsSecretInVar(entry, where, deps)) return true;
+  const eq = entry.indexOf("=");
+  const [name, raw] = [entry.slice(0, eq), entry.slice(eq + 1)];
+  if (eq <= 0 || !/^\s*[[{"]/.test(raw)) return false;
+  try {
+    return leavesOf(JSON.parse(raw), name).some((leaf) => holdsSecretInVar(`${leaf.name}=${leaf.text}`, where, deps));
+  } catch {
+    // Text that only looks like JSON: the pairs in it are checked as text.
+    return holdsSecretInArgs(raw, where, deps);
+  }
+}

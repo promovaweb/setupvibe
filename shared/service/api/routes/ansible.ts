@@ -4,8 +4,9 @@
  *
  * Each route runs the `ansible` command it stands for, in this process, and
  * answers its data. The reads are `project list`, `project show`, `inventory
- * show`, `host show`, `secret list`, `secret scan`, `key list` and `doctor`,
- * whose problems are an answer and not an error. No answer has a value of a
+ * show`, `host show`, `secret list`, `secret scan`, `key list`, `galaxy list`,
+ * `module list` and `show`, `template list` and `show`, and `doctor`, whose
+ * problems are an answer and not an error. No answer has a value of a
  * secret or a key.
  *
  * A value, a key or a phrase comes in the body of a route of its own, only from
@@ -162,6 +163,24 @@ const BASE = "/api/v1/ansible/projects";
 const PROJECT = `${BASE}/:project`;
 const env = z.string().optional().describe("Environment; optional when the project has only one.");
 const option = (query: Record<string, unknown>, name: string) => query[name] as string | undefined;
+const wholeNumber = z.string().regex(/^\d{1,9}$/).optional();
+const localized = z.object({ en: text, "pt-BR": text });
+const galaxyItem = z.object({
+  kind: z.enum(["role", "collection"]), name: text, version: nullable, folder: text, path: nullable,
+  origin: z.object({ kind: text.describe("Where it came from: galaxy, git, url and the like; own is code that Galaxy did not install, and system came with Ansible or a package."), address: nullable.describe("Without any credential.") }),
+  requested: z.boolean().describe("The requirements file asks for it."), requestedVersion: nullable, missing: z.boolean().nullable(), used: z.boolean().describe("The one Ansible uses, when the name is in more than one folder."),
+  locked: z.enum(["system", "link", "own-code"]).nullable().describe("Why it cannot be removed; null when it can."),
+});
+const templateFields = { id: text, title: localized, summary: localized, collections: z.array(z.object({ name: text, version: text })), changesAccess: z.boolean().describe("True when it changes who can enter the server."), systems: z.array(text), warnings: z.array(localized) };
+
+/** Answers 404 for a project that does not exist, before a command that does not look at it. */
+function knownProject(input: ApiInput): void {
+  try {
+    requireProject(input.params.project!, { db: input.runtime.db(), ...ansibleDeps });
+  } catch (e) {
+    throw commandError(e);
+  }
+}
 
 export const ansibleRoutes: ApiRoute[] = ([
   {
@@ -243,11 +262,7 @@ export const ansibleRoutes: ApiRoute[] = ([
     query: z.object({ status: z.enum(["running", "succeeded", "failed", "cancelled", "timed_out", "interrupted"]).optional().describe("Filter by execution status."), limit: z.string().regex(/^[1-9]\d*$/).optional().describe("Maximum number of executions to return.") }), errors: [400, 404, 409],
     data: z.object({ runs: rows("Recorded executions newest first, with per-machine totals and never a secret.") }),
     handler: (input) => {
-      try {
-        requireProject(input.params.project!, { db: input.runtime.db(), ...ansibleDeps });
-      } catch (e) {
-        throw commandError(e);
-      }
+      knownProject(input);
       return runCommand(input, ["history", "list"], [], { project: input.params.project, status: option(input.query, "status"), limit: option(input.query, "limit") });
     },
   },
@@ -255,5 +270,45 @@ export const ansibleRoutes: ApiRoute[] = ([
     method: "GET", path: "/api/v1/ansible/runs/:id", summary: "One Ansible execution with per-machine totals and masked events.",
     data: z.object({ run: z.record(z.string(), z.unknown()).describe("Execution record with per-machine summary and masked callback events.") }), errors: [404, 409],
     handler: (input) => runCommand(input, ["history", "show"], [input.params.id!], {}),
+  },
+  {
+    method: "GET", path: `${PROJECT}/galaxy`, summary: "Roles and collections of a project, with version, folder and origin, and what is asked and missing.",
+    data: z.object({ project: text, roles: z.array(galaxyItem), collections: z.array(galaxyItem), warnings: z.array(text) }), errors: [404, 409, 503],
+    handler: (input) => runCommand(input, ["galaxy", "list"], [input.params.project!], {}),
+  },
+  {
+    method: "GET", path: `${PROJECT}/modules`, summary: "Modules that a project can use, searched by name and summary, in pages.",
+    query: z.object({
+      search: z.string().max(200).optional().describe("Words of the name or of the summary."), page: wholeNumber.describe("Page, from 1."), limit: wholeNumber.describe("Modules in a page, from 1 to 200 (default 50)."),
+      complete: z.enum(["true", "false"]).optional().describe("With true, waits for every collection. Without it, the first answer has only ansible.builtin, with loading true: search again to see the rest."),
+    }), errors: [400, 404, 409, 503],
+    data: z.object({
+      project: text, items: z.array(z.object({ name: text, collection: text, summary: text })), total: z.number(), page: z.number(), perPage: z.number(), loading: z.boolean().describe("Other collections are still being read."),
+      collections: z.object({ read: z.number(), total: z.number().nullable() }), warnings: z.array(z.object({ collection: nullable, message: text })).describe("Collections left out, with the reason."),
+    }),
+    handler: (input) => runCommand(input, ["module", "list"], [input.params.project!], { search: option(input.query, "search"), page: option(input.query, "page"), limit: option(input.query, "limit"), partial: option(input.query, "complete") !== "true" }),
+  },
+  {
+    method: "GET", path: `${PROJECT}/module`, summary: "One module: options, defaults, accepted values, returns and examples.",
+    query: z.object({ module: z.string().min(1).max(200).describe("Full name, such as ansible.builtin.user.") }), errors: [400, 404, 409, 503],
+    data: z.looseObject({ project: text, name: text, collection: text, summary: text, options: rows("Options, each with name, description, type, required, default, choices, aliases and suboptions."), returns: rows("What it returns."), examples: nullable }),
+    handler: (input) => runCommand(input, ["module", "show"], [option(input.query, "module")!], { project: input.params.project }),
+  },
+  {
+    method: "GET", path: `${PROJECT}/templates`, summary: "Ready playbooks to apply to a project.",
+    data: z.object({ templates: z.array(z.object(templateFields)) }), errors: [404, 409],
+    handler: (input) => {
+      knownProject(input);
+      return runCommand(input, ["template", "list"], [], {});
+    },
+  },
+  {
+    method: "GET", path: `${PROJECT}/template`, summary: "One template: variables, names of the secrets, tasks and warnings.",
+    query: z.object({ template: z.string().min(1).max(100).describe("Id of the template, such as server-check.") }), errors: [400, 404, 409],
+    data: z.object({ template: z.looseObject({ ...templateFields, variables: rows("Variables, with type, default, required, description and rule."), secrets: rows("Secrets by name, never a value."), tasks: rows("Tasks, with play, name and when.") }) }),
+    handler: (input) => {
+      knownProject(input);
+      return runCommand(input, ["template", "show"], [option(input.query, "template")!], {});
+    },
   },
 ] satisfies Array<Omit<ApiRoute, "tag" | "available">>).map((route) => ({ ...route, tag: "ansible", available }));

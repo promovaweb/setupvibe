@@ -132,6 +132,18 @@ export const ANSIBLE_SURFACES: readonly AnsibleSurface[] = Object.freeze([
   { command: "adhoc", label: "ad-hoc command", key: "a", web: "operation", mcp: "ansible_action adhoc run", required: YES },
   { command: "history list", label: "history", web: `${ANSIBLE_READ}/:project/runs`, mcp: "ansible_projects runs", changes: false },
   { command: "history show", label: "one execution", key: "enter", web: "GET /api/v1/ansible/runs/:id", mcp: "ansible_projects run", changes: false },
+  // Spec 0113: the API and the MCP come first; the screens of the TUI and of the web are of the same spec.
+  { command: "galaxy list", label: "roles and collections", web: `${ANSIBLE_READ}/:project/galaxy`, mcp: "ansible_projects galaxy", changes: false },
+  { command: "galaxy install", label: "install what is asked", key: "i", web: "operation", mcp: "ansible_action galaxy install", required: YES },
+  { command: "galaxy upgrade", label: "upgrade what is asked", key: "u", web: "operation", mcp: "ansible_action galaxy upgrade", required: YES },
+  { command: "galaxy remove", label: "remove role or collection", key: "d", web: "operation", mcp: "ansible_action galaxy remove", required: YES },
+  { command: "module list", label: "modules", web: `${ANSIBLE_READ}/:project/modules`, mcp: "ansible_projects modules", changes: false },
+  { command: "module show", label: "one module", key: "enter", web: `${ANSIBLE_READ}/:project/module`, mcp: "ansible_projects module", changes: false },
+  { command: "lint run", label: "check project", key: "l", web: "operation", mcp: "ansible_action lint run", changes: false },
+  { command: "lint fix", label: "correct project", key: "f", web: "operation", mcp: "ansible_action lint fix", required: YES },
+  { command: "template list", label: "templates", web: `${ANSIBLE_READ}/:project/templates`, mcp: "ansible_projects templates", changes: false },
+  { command: "template show", label: "one template", key: "enter", web: `${ANSIBLE_READ}/:project/template`, mcp: "ansible_projects template", changes: false },
+  { command: "template apply", label: "apply template", key: "a", web: "operation", mcp: "ansible_action template apply", required: YES },
 ]);
 
 /** The actions of the Ansible module, from the table above. */
@@ -517,7 +529,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   {
     // Spec 0109 & 0110: the API and the MCP come first; the screens of the TUI and of the web are of the same spec.
     tui: "ansible", kind: "module", web: "/ansible", editions: ALL, owner: "SPEC-0109",
-    data: ["projects with their environments", "groups, machines and variables with the file of each one", "names of the secrets, where each is used and where it is missing", "open secrets in the files", "state of the keys and date of the copy", "connection, facts and diagnosis", "playbooks with their tasks, tags and targets", "execution history with per-machine totals and masked events"],
+    data: ["projects with their environments", "groups, machines and variables with the file of each one", "names of the secrets, where each is used and where it is missing", "open secrets in the files", "state of the keys and date of the copy", "connection, facts and diagnosis", "playbooks with their tasks, tags and targets", "execution history with per-machine totals and masked events", "roles and collections with version and origin", "modules with their options and examples", "findings of the check and the difference of the correction", "templates with variables, secrets and warnings"],
     actions: ansibleActions(),
   },
   {

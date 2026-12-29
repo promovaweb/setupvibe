@@ -15,6 +15,7 @@
  * set|generate|remove|protect` write them encrypted, and `key` keeps the key
  * of each environment in the vault of SetupVibe. A value, a key or a phrase
  * comes from the standard input or from a hidden field, never from an argument.
+ * `galaxy`, `module`, `lint` and `template` are in `ansible-tools.ts`.
  * The API runs these same commands for its reads and for the routes that take
  * one of them (`shared/service/api/routes/ansible.ts`).
  *
@@ -52,18 +53,19 @@ import { output } from "../core/cli/output.ts";
 import type { Command, Context, OptionDefinition, Result } from "../core/cli/registry.ts";
 import { openRunLog } from "../state/log.ts";
 import { formatBytes } from "../tailscale/status.ts";
+import { ansibleToolCommands } from "./ansible-tools.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
-const PROJECT_CODES = [ExitCode.CONFIG, ExitCode.NOT_FOUND];
-const READ_CODES = [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NOT_FOUND, ExitCode.PERMISSION];
-const CONNECT_CODES = [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NETWORK_OR_API, ExitCode.NOT_FOUND, ExitCode.PERMISSION];
-const EDIT_CODES = [...READ_CODES, ExitCode.INTERRUPTED];
+export const PROJECT_CODES = [ExitCode.CONFIG, ExitCode.NOT_FOUND];
+export const READ_CODES = [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NOT_FOUND, ExitCode.PERMISSION];
+export const CONNECT_CODES = [ExitCode.CONFIG, ExitCode.CREDENTIALS, ExitCode.NETWORK_OR_API, ExitCode.NOT_FOUND, ExitCode.PERMISSION];
+export const EDIT_CODES = [...READ_CODES, ExitCode.INTERRUPTED];
 
-const PROJECT_OPTION: OptionDefinition = { name: "--project", aliases: ["-p"], description: "Project to use; optional when there is only one.", argument: { name: "name" } };
+export const PROJECT_OPTION: OptionDefinition = { name: "--project", aliases: ["-p"], description: "Project to use; optional when there is only one.", argument: { name: "name" } };
 const ENV_OPTION: OptionDefinition = { name: "--env", aliases: ["-e", "--environment"], description: "Environment to use; optional when the project has only one.", argument: { name: "name" } };
-const TARGET_OPTIONS = [PROJECT_OPTION, ENV_OPTION];
-const YES_OPTION: OptionDefinition = { name: "--yes", aliases: ["-y"], description: "Do not ask for confirmation." };
-const EXPECT_OPTION: OptionDefinition = { name: "--expect", description: "Digest of the plan that was read; refuses to write when the files changed since.", argument: { name: "digest" } };
+export const TARGET_OPTIONS = [PROJECT_OPTION, ENV_OPTION];
+export const YES_OPTION: OptionDefinition = { name: "--yes", aliases: ["-y"], description: "Do not ask for confirmation." };
+export const EXPECT_OPTION: OptionDefinition = { name: "--expect", description: "Digest of the plan that was read; refuses to write when the files changed since.", argument: { name: "digest" } };
 const EDIT_OPTIONS = [...TARGET_OPTIONS, EXPECT_OPTION, DRY_RUN_OPTION, YES_OPTION];
 const NAME_OPTION: OptionDefinition = { name: "--name", description: "Name of the project: lower-case letters, digits and hyphens, up to 32; the name of the folder by default.", argument: { name: "name" } };
 const FIELD_OPTIONS: OptionDefinition[] = [
@@ -76,15 +78,15 @@ const SCOPE_OPTIONS: OptionDefinition[] = [
   { name: "--host", description: "Machine the variable belongs to.", argument: { name: "machine" } },
 ];
 
-const textOption = (ctx: Context, name: string) => {
+export const textOption = (ctx: Context, name: string) => {
   const value = ctx.options[name];
   return typeof value === "string" ? value : undefined;
 };
 /** Values of an option given more than once. */
-const listOption = (ctx: Context, name: string) => textOption(ctx, name)?.split("\n");
+export const listOption = (ctx: Context, name: string) => textOption(ctx, name)?.split("\n");
 
 /** Plain table: one header and one line per row, columns padded to the widest value. */
-function table(header: string[], rows: string[][]): string {
+export function table(header: string[], rows: string[][]): string {
   const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length)));
   const line = (cells: string[]) => cells.map((c, i) => (i === cells.length - 1 ? c : c.padEnd(widths[i]!))).join("  ").trimEnd();
   return [line(header), ...rows.map(line)].join("\n");
@@ -92,16 +94,17 @@ function table(header: string[], rows: string[][]): string {
 
 /** Text of a value, with `-` for an absent one. */
 const shown = (value: unknown) => (value === null || value === undefined || value === "" ? "-" : typeof value === "string" ? value : JSON.stringify(value));
-const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+export const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
-/** Writes the start and the end of a change to the run log; `--json` also prints them on stdout. */
-async function logged<T>(ctx: Context, action: string, item: string, work: () => Promise<T> | T): Promise<{ value: T; log: string }> {
+/** Writes the start and the end of a change to the run log; `--json` also prints them on stdout. `failureOf` tells when a result is a failure that did not throw. */
+export async function logged<T>(ctx: Context, action: string, item: string, work: () => Promise<T> | T, failureOf?: (value: T) => string | undefined): Promise<{ value: T; log: string }> {
   const log = openRunLog(`ansible-${action.replaceAll(" ", "-")}`, { json: ctx.json });
   const started = Date.now();
   log.event({ item, action, status: "start" });
   try {
     const value = await work();
-    log.event({ item, action, status: "ok", durationMs: Date.now() - started });
+    const failure = failureOf?.(value);
+    log.event({ item, action, status: failure === undefined ? "ok" : "fail", durationMs: Date.now() - started, ...(failure === undefined ? {} : { message: failure }) });
     return { value, log: log.path };
   } catch (e) {
     log.event({ item, action, status: "fail", durationMs: Date.now() - started, message: e instanceof Error ? e.message : String(e) });
@@ -109,10 +112,10 @@ async function logged<T>(ctx: Context, action: string, item: string, work: () =>
   }
 }
 
-const CANCELLED: Result = { code: ExitCode.INTERRUPTED, data: {}, text: "Cancelled." };
+export const CANCELLED: Result = { code: ExitCode.INTERRUPTED, data: {}, text: "Cancelled." };
 
 /** Confirmation of a change: `--yes`, or an answer in a terminal. */
-async function confirmed(ctx: Context, question: string): Promise<boolean> {
+export async function confirmed(ctx: Context, question: string): Promise<boolean> {
   if (ctx.options.yes === true) return true;
   if (!ctx.interactive) throw error.usage(`${question} It needs confirmation: pass --yes in non-interactive runs, or --dry-run to see the plan.`, { option: "--yes" });
   return confirm(question);
@@ -1259,7 +1262,7 @@ export function createAnsibleCommand(deps: PlaybookDeps = {}): Command {
   const bin = `${manifest.bin} ansible`;
   return {
     name: "ansible",
-    description: "Ansible projects: machines, variables, secrets, keys, connection test and diagnosis.",
+    description: "Ansible projects: machines, variables, secrets, keys, playbooks, Galaxy, modules, check, templates and diagnosis.",
     subcommands: [
       projectCommand(deps),
       {
@@ -1300,6 +1303,7 @@ export function createAnsibleCommand(deps: PlaybookDeps = {}): Command {
         run: (ctx) => runAdhocCommand(ctx, deps),
       },
       historyCommand(deps),
+      ...ansibleToolCommands(deps),
       {
         name: "ping",
         description: "Test the connection with the machines, each with its state and reason.",

@@ -51,7 +51,7 @@
  * as operations and wait for the one running.
  */
 import { isAbsolute, normalize } from "node:path";
-import { holdsSecret, holdsSecretInArgs, holdsSecretInVar } from "../../../ansible/guard.ts";
+import { holdsSecret, holdsSecretInArgs, holdsSecretInTemplateVar, holdsSecretInVar } from "../../../ansible/guard.ts";
 import { looksSecret } from "../../../ansible/run.ts";
 import type { EditionId } from "../../../core/app/edition.ts";
 import { commandShape } from "../../../core/cli/lookup.ts";
@@ -156,6 +156,8 @@ export const BLOCKED_OPTIONS: readonly string[] = Object.freeze(["--dry-run", "-
 
 const ARGUMENT = /^[^\s-][^\s\0]{0,255}$/;
 const VALUE = /^[^\r\n\0]{1,1024}$/;
+/** A variable of a template may be a list of people with their public keys. */
+const TEMPLATE_VALUE = /^[^\r\n\0]{1,16384}$/;
 /** An OpenSSH public key line: type, base64 body and an optional comment. */
 const SSH_PUBLIC_KEY = /^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com) [A-Za-z0-9+/]{40,}={0,3}( [^\r\n\0]{0,200})?$/;
 
@@ -213,7 +215,7 @@ const EMPTY_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze
 const SWITCH_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "proxmox guest cloudinit set": ["--upgrade"] });
 
 /** Options that take a text or a list of texts; the command reads one value per line. */
-const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"] });
+const REPEATABLE_OPTIONS: Readonly<Record<string, readonly string[]>> = Object.freeze({ "ansible project init": ["--env"], "ansible host add": ["--group"], "ansible host set": ["--group", "--remove-group"], "ansible playbook run": ["--tag", "--skip-tag", "--var"], "ansible playbook simulate": ["--tag", "--skip-tag", "--var"], "ansible lint fix": ["--rule"], "ansible template apply": ["--var"], "proxmox guest cloudinit set": ["--ssh-key", "--ip", "--ip6"], "proxmox disk init": ["--expect-serial"], "proxmox disk wipe": ["--expect-serial"], "proxmox disk pool create": ["--device", "--expect-serial"], "proxmox node dns set": ["--server"] });
 
 /** Options that are a check: null and false are refused, because leaving them out would run without it (spec 0105). The plan of a disk without a serial number answers null. */
 const CHECK_OPTIONS: readonly string[] = Object.freeze(["--expect-serial"]);
@@ -303,8 +305,9 @@ function checkAnsibleOperation(key: string, args: string[], options: Record<stri
   }
   const extraVars = text("--var");
   if (extraVars !== undefined) {
+    const holds = key === "ansible template apply" ? holdsSecretInTemplateVar : holdsSecretInVar;
     for (const entry of extraVars.split("\n")) {
-      if (holdsSecretInVar(entry, where)) {
+      if (holds(entry, where)) {
         throw apiError("invalid_argument", "An extra variable has a secret name or value, and operations are stored. Save it encrypted with ansible secret set instead.", { field: "options", option: "--var" });
       }
     }
@@ -397,8 +400,8 @@ export interface ValidOperation {
   args: string[];
   /** Options with their `--` name, sorted. */
   options: Record<string, string | true>;
-  /** argv after the binary, for the plan or the real run. */
-  argv(dryRun: boolean): string[];
+  /** argv after the binary, for the plan or the real run; `expect` ties the run to the digest of the plan. */
+  argv(dryRun: boolean, expect?: string): string[];
   /** Key that two equal requests share. */
   key: string;
 }
@@ -468,7 +471,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     if (value === false || value === undefined || value === null) continue;
     if (REPEATABLE_OPTIONS[key]?.includes(option)) {
       const lines: unknown[] = Array.isArray(value) ? value : typeof value === "string" ? value.split("\n") : [];
-      const accepted = option === "--ssh-key" ? SSH_PUBLIC_KEY : VALUE;
+      const accepted = option === "--ssh-key" ? SSH_PUBLIC_KEY : key === "ansible template apply" ? TEMPLATE_VALUE : VALUE;
       if (!lines.length || !lines.every((line) => typeof line === "string" && accepted.test(line))) {
         throw apiError("invalid_argument", option === "--ssh-key" ? "Send the SSH public keys themselves, a text or a list of texts, not file paths." : "This option takes a text or a list of texts.", { field: "options", option });
       }
@@ -508,7 +511,7 @@ export function validateOperation(edition: EditionId, request: OperationRequest)
     command: path,
     args,
     options: sorted,
-    argv: (dryRun) => [edition, ...path, ...words, ...optionArgs, ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
+    argv: (dryRun, expect) => [edition, ...path, ...words, ...optionArgs, ...(expect === undefined ? [] : ["--expect", expect]), ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
     key: JSON.stringify({ command: path, args, options: sorted }),
   };
 }

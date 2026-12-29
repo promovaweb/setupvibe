@@ -217,6 +217,11 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/ansible/projects/{project}/playbook": "Read one Ansible playbook with its tasks and machines",
   "GET /api/v1/ansible/projects/{project}/runs": "List the execution history of an Ansible project",
   "GET /api/v1/ansible/runs/{id}": "Read one Ansible execution with its masked events",
+  "GET /api/v1/ansible/projects/{project}/galaxy": "List the roles and collections of an Ansible project",
+  "GET /api/v1/ansible/projects/{project}/modules": "Search the modules of an Ansible project",
+  "GET /api/v1/ansible/projects/{project}/module": "Read one Ansible module with its options",
+  "GET /api/v1/ansible/projects/{project}/templates": "List the Ansible templates",
+  "GET /api/v1/ansible/projects/{project}/template": "Read one Ansible template",
   "POST /api/v1/operations": "Plan or run an operation of the catalog",
   "GET /api/v1/operations": "List the newest operations",
   "GET /api/v1/operations/{id}": "Read one operation with its events",
@@ -242,6 +247,11 @@ const MORE: Record<string, string> = {
   "GET /api/v1/ansible/projects/{project}/playbook": "Returns the data of `ansible playbook show <file> --json` without connecting to any machine. Answers 400 `invalid_argument` without `env` when the project has several environments, 404 `not_found` for an unknown project, environment or playbook and 503 `ansible_missing` without Ansible.",
   "GET /api/v1/ansible/projects/{project}/runs": "Returns the data of `ansible history list --project <project> --json`, newest first, with optional `status` and `limit` filters. Answers 404 `not_found` for an unknown project.",
   "GET /api/v1/ansible/runs/{id}": "Returns the data of `ansible history show <id> --json`, including per-machine totals and masked callback events. Answers 404 `not_found` for an unknown execution.",
+  "GET /api/v1/ansible/projects/{project}/galaxy": "Returns the data of `ansible galaxy list <project> --json`, without the network. Addresses come without any credential. Installing, upgrading and removing are the operations `ansible galaxy install`, `upgrade` and `remove`; the first two bring only what the requirements file asks. Answers 404 `not_found` for an unknown project and 503 `ansible_missing` without Ansible.",
+  "GET /api/v1/ansible/projects/{project}/modules": "Returns the data of `ansible module list <project> --json`. The first answer has only `ansible.builtin`, with `loading` true, while the other collections are read: search again, or send `complete=true` to wait for all of them. Answers 400 `invalid_argument` for a `limit` above 200, 404 `not_found` for an unknown project and 503 `ansible_missing` without Ansible.",
+  "GET /api/v1/ansible/projects/{project}/module": "Returns the data of `ansible module show <module> --json`. The texts come in parts, each with its type. Answers 400 `invalid_argument` for a short name and 404 `not_found`, with the reason, for a module or a collection that is not installed.",
+  "GET /api/v1/ansible/projects/{project}/templates": "Returns the data of `ansible template list --json`, with the texts in English and in Portuguese. Applying one is the operation `ansible template apply`. Answers 404 `not_found` for an unknown project.",
+  "GET /api/v1/ansible/projects/{project}/template": "Returns the data of `ansible template show <template> --json`. Its secrets are only named, never read. Answers 404 `not_found` for an unknown project or template.",
   "GET /api/v1/bundles/{id}":
     "Returns the bundle with its bilingual `details` object (`purpose`, `whatItDoes`, `audience`, `included`, `configures`, `firstSteps`) and its ordered `items`.",
   "POST /api/v1/operations":
@@ -357,6 +367,11 @@ const PLANNED_ROUTES = ["/api/v1/ansible/projects/:project/keys/:environment/exp
 
 /** Secret-free response examples for routes that declare them. */
 const RESPONSE_EXAMPLES: Record<string, unknown> = {
+  "GET /api/v1/ansible/projects/{project}/galaxy": {"ok":true,"data":{"project":"infra","roles":[],"collections":[{"kind":"collection","name":"community.docker","version":"4.7.0","folder":"/home/ana/.ansible/collections/ansible_collections","path":"/home/ana/.ansible/collections/ansible_collections/community/docker","origin":{"kind":"galaxy","address":"https://galaxy.ansible.com/api/"},"requested":true,"requestedVersion":">=4.7.0,<6.0.0","missing":false,"used":true,"locked":null}],"warnings":[]}},
+  "GET /api/v1/ansible/projects/{project}/modules": {"ok":true,"data":{"project":"infra","items":[{"name":"community.general.ufw","collection":"community.general","summary":"Manage firewall with UFW"}],"total":1,"page":1,"perPage":50,"loading":false,"collections":{"read":3,"total":3},"warnings":[]}},
+  "GET /api/v1/ansible/projects/{project}/module": {"ok":true,"data":{"project":"infra","name":"ansible.builtin.ping","collection":"ansible.builtin","summary":"Try to connect to host, verify a usable python and return pong on success","options":[{"name":"data","description":[[{"type":"text","text":"Data to return for the ping return value."}]],"type":"str","elements":null,"required":false,"default":"pong","choices":[],"aliases":[],"suboptions":[]}],"returns":[],"examples":"- ansible.builtin.ping:\n"}},
+  "GET /api/v1/ansible/projects/{project}/templates": {"ok":true,"data":{"templates":[{"id":"server-check","title":{"en":"General check","pt-BR":"Conferência geral"},"summary":{"en":"Reports disk, memory and services. Changes nothing.","pt-BR":"Mostra disco, memória e serviços. Não muda nada."},"collections":[],"changesAccess":false,"systems":["debian","ubuntu"],"warnings":[]}]}},
+  "GET /api/v1/ansible/projects/{project}/template": {"ok":true,"data":{"template":{"id":"server-check","title":{"en":"General check","pt-BR":"Conferência geral"},"summary":{"en":"Reports disk, memory and services. Changes nothing.","pt-BR":"Mostra disco, memória e serviços. Não muda nada."},"collections":[],"changesAccess":false,"systems":["debian","ubuntu"],"warnings":[],"variables":[{"name":"disk_warn_percent","type":"integer","default":80,"required":false,"description":{"en":"Use of a disk, in percent, from which it is a warning.","pt-BR":"Uso de um disco, em porcentagem, a partir do qual ele é um aviso."},"rule":{"en":"From 1 to 100.","pt-BR":"De 1 a 100."}}],"secrets":[],"tasks":[{"play":"General check","name":"Read the disks","when":"always"}]}}},
   "GET /api/v1/ansible/projects/{project}/playbooks": {
     ok: true,
     data: { project: "infra", playbooks: [{ file: "playbooks/site.yml", plays: [{ name: "Configure web", hosts: "web" }], error: null }] },
@@ -384,6 +399,12 @@ const REQUEST_EXAMPLES: Record<string, Record<string, { summary: string; value: 
     ansiblePlaybookRetry: { summary: "Plan retrying failed machines of a previous execution", value: { command: ["ansible", "playbook", "retry"], args: ["run-01"], dry_run: true } },
     ansiblePlaybookCancel: { summary: "Cancel a running Ansible execution (runs even while another operation is active)", value: { command: ["ansible", "playbook", "cancel"], args: ["run-01"], dry_run: true } },
     ansibleAdhoc: { summary: "Plan an ad-hoc module execution", value: { command: ["ansible", "adhoc"], args: ["web"], options: { project: "infra", env: "production", module: "command", args: "uptime" }, dry_run: true } },
+    ansibleGalaxyInstall: {"summary":"Plan installing what requirements.yml asks (the run uses the network)","value":{"command":["ansible","galaxy","install"],"options":{"project":"infra"},"dry_run":true}},
+    ansibleGalaxyUpgrade: {"summary":"Plan upgrading what requirements.yml asks (the run uses the network)","value":{"command":["ansible","galaxy","upgrade"],"options":{"project":"infra"},"dry_run":true}},
+    ansibleGalaxyRemove: {"summary":"Plan removing an installed collection","value":{"command":["ansible","galaxy","remove"],"args":["community.docker"],"options":{"project":"infra","kind":"collection"},"dry_run":true}},
+    ansibleLintRun: {"summary":"Check a project with ansible-lint (read-only)","value":{"command":["ansible","lint","run"],"options":{"project":"infra"},"dry_run":true}},
+    ansibleLintFix: {"summary":"Plan the automatic correction, with the difference of each file","value":{"command":["ansible","lint","fix"],"options":{"project":"infra","rule":["fqcn"]},"dry_run":true}},
+    ansibleTemplateApply: {"summary":"Plan writing the playbook of a template","value":{"command":["ansible","template","apply"],"args":["server-check"],"options":{"project":"infra","env":"production","hosts":"web","var":["disk_warn_percent=70"]},"dry_run":true}},
   },
 };
 

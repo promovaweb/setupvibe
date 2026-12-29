@@ -66,7 +66,7 @@ import { logEvents, logFiles } from "../tui/model.ts";
 import { collect } from "../tailscale/status.ts";
 import { machineInfo } from "../system/info.ts";
 import { LiveSampler } from "../system/live.ts";
-import { holdsSecret, holdsSecretInArgs, holdsSecretInVar } from "../ansible/guard.ts";
+import { holdsSecret, holdsSecretInArgs, holdsSecretInTemplateVar, holdsSecretInVar } from "../ansible/guard.ts";
 import { ACTOR_ENV_VARIABLE } from "../ansible/playbooks.ts";
 import { looksSecret } from "../ansible/run.ts";
 import { registerEditionOperations } from "./edition-operations.ts";
@@ -2627,7 +2627,11 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ...ansibleFields,
     file: ansibleText.optional().describe("Only for playbook: playbook file path inside the project."),
     status: ansibleRunStatus.optional().describe("Only for runs: filter executions by status."),
-    limit: z.number().int().min(1).max(200).optional().describe("Only for runs: maximum number of executions to return (default 50)."),
+    limit: z.number().int().min(1).max(200).optional().describe("Only for runs and modules: maximum number of executions or of modules to return (default 50)."),
+    search: ansibleText.optional().describe("Only for modules: words of the name or of the summary."),
+    page: z.number().int().min(1).optional().describe("Only for modules: page, from 1."),
+    module: ansibleWord.optional().describe("Only for module, which needs it: full name, such as community.general.ufw."),
+    template: ansibleWord.optional().describe("Only for template, which needs it: id from templates."),
     execution: ansibleWord.optional().describe("Only for run: execution identifier from runs."),
     since: ansibleText.optional().describe("Only for runs and run: relative duration (15m, 1h, 1d) or ISO-8601 timestamp."),
     max_events: z.number().int().min(1).max(200).optional().describe("Only for run: maximum number of newest events to return (default 100, max 200)."),
@@ -2651,13 +2655,18 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     playbook: { path: ["playbook", "show"], positional: "file", fields: ["project", "environment"] },
     runs: { path: ["history", "list"], fields: ["project", "status", "limit"], viewFields: ["since"] },
     run: { path: ["history", "show"], positional: "execution", fields: [], viewFields: ["since", "max_events"] },
+    galaxy: { path: ["galaxy", "list"], fields: ["project"] },
+    modules: { path: ["module", "list"], fields: ["project", "search", "page", "limit"] },
+    module: { path: ["module", "show"], positional: "module", fields: ["project"] },
+    templates: { path: ["template", "list"], fields: [] },
+    template: { path: ["template", "show"], positional: "template", fields: [] },
   };
   command({
     name: "ansible_projects", path: ["ansible"], title: "Ansible projects", strict: ansibleClosed,
-    summary: "Ansible projects of this machine: environments, groups, machines and variables, names of the secrets and where each is used, open secrets in the files, state of the keys, playbooks, execution history and diagnosis. Never the value of a secret nor a key.",
-    description: "Runs ansible project list, project show, inventory show, host show, secret list, secret scan, key list, doctor, playbook list, playbook show, history list or history show. inventory brings the groups and the machines; host, the variables in effect of one machine, each with the file it comes from; secrets, the names, where each is used and the environments that do not have it; secret_scan, open passwords, tokens and private keys with the file and the line; keys, whether the key of each environment opens its files; doctor, the problems with their solutions, and it ends as an error when there is one; playbooks lists playbooks without calling Ansible; playbook shows tasks, tags and reached machines without connecting; runs lists stored executions newest first; run returns one execution with its newest masked events, filtered by since and capped by count and size. A secret always comes as (secret). A field of another resource is refused. Read-only.",
+    summary: "Ansible projects of this machine: environments, groups, machines and variables, names of the secrets and where each is used, open secrets in the files, state of the keys, playbooks, execution history, roles and collections, modules, templates and diagnosis. Never the value of a secret nor a key.",
+    description: "Runs ansible project list, project show, inventory show, host show, secret list, secret scan, key list, doctor, playbook list, playbook show, history list, history show, galaxy list, module list, module show, template list or template show. inventory brings the groups and the machines; host, the variables in effect of one machine, each with the file it comes from; secrets, the names, where each is used and the environments that do not have it; secret_scan, open passwords, tokens and private keys with the file and the line; keys, whether the key of each environment opens its files; doctor, the problems with their solutions, and it ends as an error when there is one; playbooks lists playbooks without calling Ansible; playbook shows tasks, tags and reached machines without connecting; runs lists stored executions newest first; run returns one execution with its newest masked events, filtered by since and capped by count and size; galaxy lists the roles and collections, with version, folder and origin, and what requirements.yml asks and is missing; modules searches the modules that the project can use, in pages of up to 200, and the first search may take some seconds; module brings the options, defaults, accepted values and examples of one; templates and template bring the ready playbooks, with variables, names of the secrets, tasks and warnings. None of them uses the network. A secret always comes as (secret). A field of another resource is refused. Read-only.",
     input: {
-      resource: z.enum(["projects", "project", "inventory", "host", "secrets", "secret_scan", "keys", "doctor", "playbooks", "playbook", "runs", "run"]).describe("What to read."),
+      resource: z.enum(["projects", "project", "inventory", "host", "secrets", "secret_scan", "keys", "doctor", "playbooks", "playbook", "runs", "run", "galaxy", "modules", "module", "templates", "template"]).describe("What to read."),
       ...ansibleReadFields,
     },
     annotations: { readOnlyHint: true },
@@ -2709,7 +2718,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
 
   const ansibleActionFields = {
     ...ansibleFields,
-    name: ansibleWord.optional().describe("Name of the variable or of the secret, such as db_password. In project, the name to register it with; the one of the folder by default."),
+    name: ansibleWord.optional().describe("Name of the variable or of the secret, such as db_password. In project, the name to register it with; the one of the folder by default. In galaxy remove, the role or the collection. Galaxy install and upgrade take none."),
     path: ansiblePath.optional().describe("Only for project, which needs it: the folder, starting with / or ~/."),
     environments: z.array(ansibleWord).min(1).optional().describe("Only for project init: environments to create (one by default)."),
     address: ansibleText.optional().describe("Only for host add and set: IP address or host name."),
@@ -2721,11 +2730,11 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     value: ansibleText.optional().describe("Only for variable set, which needs it: an open value, never a secret."),
     as: z.enum(["become", "ssh"]).optional().describe("Only for secret generate, in the place of name: the sudo password (become) or the one of the login (ssh)."),
     length: z.number().int().min(12).max(512).optional().describe("Only for secret generate: number of letters and digits."),
-    file: ansibleText.optional().describe("Only for secret protect and playbook syntax, simulate or run: file path inside the project."),
+    file: ansibleText.optional().describe("Only for secret protect and playbook syntax, simulate or run: file path inside the project. In template apply, the name of the playbook to create inside playbooks/."),
     line: z.number().int().min(1).optional().describe("Only for secret protect: line of the name, when the file has it more than once."),
     to: ansibleWord.optional().describe("Only for secret protect: name for the secret; the one of the variable by default."),
     limit: ansibleText.optional().describe("Only for connection ping and playbook simulate or run: only these machines or groups, such as web or web:!web-02."),
-    expect: ansibleWord.optional().describe("Digest of the plan that the user reviewed: refuses to write when the files changed since. Not for project, connection, playbook or adhoc."),
+    expect: ansibleWord.optional().describe("Digest of the plan that the user reviewed: refuses to write when the files changed since. Not for project, connection, playbook, adhoc or lint run."),
     execution: ansibleWord.optional().describe("Only for playbook retry and cancel: execution identifier from ansible_projects runs."),
     tags: z.array(ansibleText).min(1).optional().describe("Only for playbook simulate and run: run only tasks with these tags."),
     skip_tags: z.array(ansibleText).min(1).optional().describe("Only for playbook simulate and run: skip tasks with these tags."),
@@ -2733,9 +2742,14 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     start_at: ansibleText.optional().describe("Only for playbook simulate and run: start at the task with this exact name."),
     timeout: z.number().int().min(1).max(86400).optional().describe("Only for playbook simulate, run, retry and adhoc run: timeout in seconds (default 3600, max 86400)."),
     diff: z.boolean().optional().describe("Only for playbook run: show file differences during execution."),
-    target: ansibleText.optional().describe("Only for adhoc run: machine or group pattern, such as all, web or web-01."),
+    target: ansibleText.optional().describe("Only for adhoc run: machine or group pattern, such as all, web or web-01. In template apply, the group or the machine that the playbook is for."),
     module: ansibleText.optional().describe("Only for adhoc run: Ansible module to run (command by default)."),
     args: ansibleText.optional().describe("Only for adhoc run: arguments passed to the module. Secrets are refused."),
+    kind: z.enum(["role", "collection"]).optional().describe("Only for galaxy remove, which needs it: what to remove."),
+    folder: ansibleText.optional().describe("Only for galaxy remove: folder that holds it, when it is in more than one."),
+    rules: z.array(ansibleWord).min(1).optional().describe("Only for lint fix: rules to correct, all of them by default. The YAML is always reformatted."),
+    template: ansibleWord.optional().describe("Only for template apply, which needs it: id from ansible_projects templates."),
+    variables: z.record(z.string().regex(/^[A-Za-z_]\w*$/), z.union([z.string().regex(/^[^\r\n\0]{0,4096}$/, "use one line"), z.number(), z.boolean(), z.array(z.unknown())])).optional().describe("Only for template apply: variables of the template, by name, with lists as lists. Secrets are refused."),
   };
   const ansibleWhere = ["project", "environment"];
   const ansibleExtraVarEntries = (raw: unknown): string[] => {
@@ -2743,6 +2757,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     if (raw && typeof raw === "object") return Object.entries(raw as Record<string, unknown>).map(([k, v]) => `${k}=${String(v)}`);
     return [];
   };
+  /** `name=value` of each variable of a template: what is not a text goes as JSON. */
+  const ansibleTemplateVars = (raw: unknown): string[] => Object.entries((raw ?? {}) as Record<string, unknown>).map(([name, value]) => `${name}=${typeof value === "string" ? value : JSON.stringify(value)}`);
   /** Per resource and action: the command, its argument, what it needs and what it takes. */
   const ansibleTakes: Record<string, Record<string, { path: string[]; positional?: string; needed: string[]; fields: string[]; what: string; noConfirm?: boolean; noDryRunFlag?: boolean }>> = {
     project: {
@@ -2780,15 +2796,27 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     adhoc: {
       run: { path: ["adhoc"], positional: "target", needed: ["target"], fields: [...ansibleWhere, "module", "args", "timeout"], what: "Running an ad-hoc command" },
     },
+    galaxy: {
+      install: { path: ["galaxy", "install"], needed: [], fields: ["project", "expect"], what: "Installing roles and collections" },
+      upgrade: { path: ["galaxy", "upgrade"], needed: [], fields: ["project", "expect"], what: "Upgrading roles and collections" },
+      remove: { path: ["galaxy", "remove"], positional: "name", needed: ["name", "kind"], fields: ["project", "kind", "folder", "expect"], what: "Removing a role or a collection" },
+    },
+    lint: {
+      run: { path: ["lint", "run"], needed: [], fields: ["project"], what: "Checking a project", noConfirm: true, noDryRunFlag: true },
+      fix: { path: ["lint", "fix"], needed: [], fields: ["project", "rules", "expect"], what: "Correcting a project" },
+    },
+    template: {
+      apply: { path: ["template", "apply"], positional: "template", needed: ["template"], fields: [...ansibleWhere, "target", "file", "variables", "expect"], what: "Writing the playbook of a template" },
+    },
   };
-  const ANSIBLE_ACTIONS = "add or init for a project; add, set or remove for a host; add or remove for a group; set or remove for a variable; generate or protect for a secret; ping or facts for connection; syntax, simulate, run, retry or cancel for playbook; run for adhoc";
+  const ANSIBLE_ACTIONS = "add or init for a project; add, set or remove for a host; add or remove for a group; set or remove for a variable; generate or protect for a secret; ping or facts for connection; syntax, simulate, run, retry or cancel for playbook; run for adhoc; install, upgrade or remove for galaxy; run or fix for lint; apply for template";
   command({
     name: "ansible_action", path: ["ansible"], title: "Change an Ansible project", strict: ansibleClosed,
-    summary: "Changes an Ansible project, tests connections, checks playbook syntax, simulates, runs, retries or cancels playbooks, or runs ad-hoc commands; dry run by default and needs confirm: true. Never takes or shows the value of a secret nor touches a key.",
-    description: "Runs ansible project add or init, host add, set or remove, group add or remove, var set or remove, secret generate or protect, ping, facts, playbook syntax, simulate, run, retry, cancel or adhoc. Local file actions (project, host, group, variable, secret) never connect to machines and edit project files only. Connection and execution actions: ping and facts connect by SSH without changing machines; playbook syntax checks syntax locally and never connects or changes machines; playbook simulate connects by SSH in check mode with diffs (does not change machines unless a task disables check_mode, which the plan warns about); playbook run and playbook retry connect by SSH and change machines; playbook cancel signals a running execution on this machine without connecting by SSH (and runs even while another execution is active); adhoc run connects by SSH to the target pattern and may change machines depending on the module. variable set, playbook vars and adhoc args refuse secrets without repeating them. Setting or showing the value of a secret, changing or removing one, removing a project and everything about a key are not here: a person does them in the CLI, in the TUI or in the web interface. A field of another action is refused. Returns the plan without connecting when dry_run is true (default); requires confirm: true when dry_run is false (except playbook syntax, which is read-only).",
+    summary: "Changes an Ansible project, tests connections, checks playbook syntax, simulates, runs, retries or cancels playbooks, runs ad-hoc commands, installs what requirements.yml asks, checks and corrects the files, or applies a template; dry run by default and needs confirm: true. Never takes or shows the value of a secret nor touches a key.",
+    description: "Runs ansible project add or init, host add, set or remove, group add or remove, var set or remove, secret generate or protect, ping, facts, playbook syntax, simulate, run, retry, cancel, adhoc, galaxy install, upgrade or remove, lint run or fix, or template apply. Local file actions (project, host, group, variable, secret) never connect to machines and edit project files only. Connection and execution actions: ping and facts connect by SSH without changing machines; playbook syntax checks syntax locally and never connects or changes machines; playbook simulate connects by SSH in check mode with diffs (does not change machines unless a task disables check_mode, which the plan warns about); playbook run and playbook retry connect by SSH and change machines; playbook cancel signals a running execution on this machine without connecting by SSH (and runs even while another execution is active); adhoc run connects by SSH to the target pattern and may change machines depending on the module. galaxy install and upgrade use the network and write in the folder of roles and collections, and take only what requirements.yml of the project asks: a name or an address is refused; galaxy remove deletes a folder of this machine without the network. lint run checks the files and writes nothing, so it needs no confirm; lint fix writes the corrected files in the project, without the network. template apply writes a playbook in the project, and the collections it needs in requirements.yml, without the network and without running anything: its secrets are only named, with the command for a person to create each one. variable set, playbook vars, template variables and adhoc args refuse secrets without repeating them. Setting or showing the value of a secret, changing or removing one, removing a project and everything about a key are not here: a person does them in the CLI, in the TUI or in the web interface. A field of another action is refused. Returns the plan without connecting when dry_run is true (default); requires confirm: true when dry_run is false (except playbook syntax and lint run, which are read-only).",
     input: {
-      resource: z.enum(["project", "host", "group", "variable", "secret", "connection", "playbook", "adhoc"], { error: ({ input }) => (input === undefined ? undefined : `The resource is project, host, group, variable, secret, connection, playbook or adhoc. ${ansibleClosed}`) }).describe("What to change, connect to, or execute."),
-      action: z.enum(["add", "init", "set", "remove", "generate", "protect", "ping", "facts", "syntax", "simulate", "run", "retry", "cancel"], { error: ({ input }) => (input === undefined ? `Send the action: ${ANSIBLE_ACTIONS}.` : `The action is ${ANSIBLE_ACTIONS}. ${ansibleClosed}`) }).describe("What to do with it."),
+      resource: z.enum(["project", "host", "group", "variable", "secret", "connection", "playbook", "adhoc", "galaxy", "lint", "template"], { error: ({ input }) => (input === undefined ? undefined : `The resource is project, host, group, variable, secret, connection, playbook, adhoc, galaxy, lint or template. ${ansibleClosed}`) }).describe("What to change, connect to, or execute."),
+      action: z.enum(["add", "init", "set", "remove", "generate", "protect", "ping", "facts", "syntax", "simulate", "run", "retry", "cancel", "install", "upgrade", "fix", "apply"], { error: ({ input }) => (input === undefined ? `Send the action: ${ANSIBLE_ACTIONS}.` : `The action is ${ANSIBLE_ACTIONS}. ${ansibleClosed}`) }).describe("What to do with it."),
       ...ansibleActionFields,
       dry_run: pveDryRun,
       confirm: pveConfirm,
@@ -2800,7 +2828,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       const takes = ansibleTakes[resource]![action];
       if (!takes) return pveRefuse(`${resource} takes ${Object.keys(ansibleTakes[resource]!).join(" or ")}, not ${action}. ${ansibleClosed}`);
       const wrong = Object.keys(ansibleActionFields).filter((field) => input[field] !== undefined && field !== takes.positional && !takes.needed.includes(field) && !takes.fields.includes(field));
-      if (wrong.length) return pveRefuse(`${label} does not take ${wrong.join(", ")}.${resource === "secret" ? ` ${ansibleClosed}` : ""}`);
+      if (wrong.length) return pveRefuse(`${label} does not take ${wrong.join(", ")}.${resource === "secret" ? ` ${ansibleClosed}` : resource === "galaxy" && action !== "remove" ? " It brings only what requirements.yml of the project asks: a person adds a name or an address there first." : ""}`);
       const missing = takes.needed.filter((field) => input[field] === undefined);
       if (missing.length) return pveRefuse(`${label} needs ${missing.join(" and ")}.`);
       if (label === "secret generate" && (input.name === undefined) === (input.as === undefined)) return pveRefuse("secret generate needs name or as, and only one.");
@@ -2814,10 +2842,13 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
           return pveRefuse(`The field vars carries a secret name or value, and this passes open text. Save it as a secret and cite its variable. ${ANSIBLE_PERSON}`);
         }
       }
+      if (input.variables !== undefined && ansibleTemplateVars(input.variables).some((entry) => holdsSecretInTemplateVar(entry, where))) {
+        return pveRefuse(`The field variables carries a secret name or value, and a playbook is open text. The template already reads its secrets by name. ${ANSIBLE_PERSON}`);
+      }
       if (input.args !== undefined && holdsSecretInArgs(String(input.args), where)) {
         return pveRefuse(`The field args carries a secret, and this passes open text. Save it as a secret and cite its variable. ${ANSIBLE_PERSON}`);
       }
-      const textFields = ["value", "address", "user", "limit", "start_at", "target", "module", "file", "tags", "skip_tags"] as const;
+      const textFields = ["value", "address", "user", "limit", "start_at", "target", "module", "file", "tags", "skip_tags", "name", "folder", "rules", "template"] as const;
       const secret = textFields.find((field) => {
         const raw = input[field];
         if (raw === undefined) return false;
@@ -2845,9 +2876,9 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       const takes = ansibleTakes[String(input.resource)]![String(input.action)]!;
       const { path, positional, fields, noDryRunFlag } = takes;
       const argument = positional && input[positional] !== undefined ? [String(input[positional])] : [];
-      const optionFields = fields.filter((f) => f !== "vars" && f !== "diff");
-      const options = ansibleOptions(input, optionFields, { environment: "env", environments: "env", groups: "group", remove_groups: "remove-group", tags: "tag", skip_tags: "skip-tag", start_at: "start-at" });
-      const vars = ansibleExtraVarEntries(input.vars).flatMap((entry) => (entry.startsWith("-") ? [`--var=${entry}`] : ["--var", entry]));
+      const optionFields = fields.filter((f) => f !== "vars" && f !== "diff" && f !== "variables");
+      const options = ansibleOptions(input, optionFields, { environment: "env", environments: "env", groups: "group", remove_groups: "remove-group", tags: "tag", skip_tags: "skip-tag", start_at: "start-at", rules: "rule", target: "hosts" });
+      const vars = [...ansibleExtraVarEntries(input.vars), ...ansibleTemplateVars(input.variables)].flatMap((entry) => (entry.startsWith("-") ? [`--var=${entry}`] : ["--var", entry]));
       const diff = input.diff === true ? ["--diff"] : [];
       // The value goes in one word: it may start with a hyphen.
       const value = input.value === undefined ? [] : [`--value=${String(input.value)}`];
