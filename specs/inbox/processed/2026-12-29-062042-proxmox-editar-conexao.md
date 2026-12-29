@@ -11,7 +11,7 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `06e9850277cb4afa835b5b38edbcec24312524807c40791a4070235adbbfac07` |
 | Backlog derivado | Nenhum |
-| Spec derivada | SPEC-0120: specs/defined/0120-proxmox-editar-conexao/spec.md |
+| Spec derivada | SPEC-0120: specs/in-progress/0120-proxmox-editar-conexao/spec.md |
 | Processada em | 2026-12-29T14:09:49Z |
 
 ## Texto original

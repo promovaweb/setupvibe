@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0120 |
 | Slug | 0120-proxmox-editar-conexao |
-| Status | Defined |
+| Status | Implementing |
 | Effort | 5 |
 | Effort updated at | 2026-12-29 |
 | Effort rationale | Um command novo sobre a tabela e o cofre que já existem, com teste antes de gravar e volta atrás numa falha; uma rota PATCH com a regra da chave da API, uma tool no MCP, a página de edição na web com mockup e Storybook, a ação na TUI, a mensagem do certificado vencido e os manuais de quatro edições em dois idiomas. Sem tabela nova. O cuidado maior é o token guardado não ir para outro endereço sem a pessoa. |
@@ -13,8 +13,8 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
-| Delivery Gate | Pending |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim (página Editar servidor na web, com o botão Editar no cartão e na página do servidor, e a ação de editar na lista de servidores da aba Proxmox da TUI) |
 | Atualizada em | 2026-12-29 |
@@ -727,7 +727,7 @@ Pending.
 
 #### Fase de interface
 
-- [x] T007 [CODE] [US-003] Criar o formulário para editar a conexão em `web/src/modules/proxmox/ConnectionEditPage.tsx`, com botões, mockup e Storybook — Refs: US-003, AC-007, AC-012, AC-013, FR-006 — Depends: T005
+- [x] T007 [CODE] [US-003] Criar o formulário para editar a conexão em `web/src/modules/proxmox/ConnectionEditPage.tsx`, com botões, mockup e Storybook — Refs: US-003, AC-007, AC-012, AC-013, FR-006 — Depends: T003, T005
   - [x] **PREP**: Ler `web/AGENTS.md` e os testes de guarda.
   - [x] **EXECUTE**: Produzir a página, a rota, os botões e as histórias.
   - [x] **VERIFY**: Rodar o teste do módulo e o `tsc`.
@@ -736,7 +736,7 @@ Pending.
   - [x] **IMPROVE**: Registrar melhoria ou ausência justificada.
   <!-- specsfy:evidence {"task":"T007","refs":["US-003","AC-007","AC-012","AC-013","FR-006"],"files":["web/src/modules/proxmox/ConnectionEditPage.tsx"],"commands":[{"run":"bun test --timeout 30000 shared/tests/proxmox-connection-edit.test.ts shared/tests/proxmox-transport.test.ts shared/tests/tui-proxmox-edit.test.ts shared/tests/proxmox-mcp-parity.test.ts","exit":0},{"run":"bun test --timeout 60000 web/tests/modules/proxmox-connection-edit.test.tsx","exit":0},{"run":"bunx tsc --noEmit","exit":0}]} -->
 
-- [x] T008 [CODE] [US-003] Ação de editar na TUI em `shared/tui/proxmox.ts` — Refs: US-003, AC-008, AC-014, AC-015, FR-007 — Depends: T004
+- [x] T008 [CODE] [US-003] Ação de editar na TUI em `shared/tui/proxmox.ts` — Refs: US-003, AC-008, AC-014, AC-015, FR-007 — Depends: T002, T004
   - [x] **PREP**: Ler `TUI.md` do Hub e as teclas do módulo.
   - [x] **EXECUTE**: Formulário em modo de edição e tecla `i`.
   - [x] **VERIFY**: Rodar `shared/tests/tui-proxmox-edit.test.ts` e os `tui-proxmox*`.

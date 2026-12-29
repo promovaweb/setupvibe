@@ -1625,29 +1625,29 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T026 [TEST] [TDD] [US-007] Escrever o teste RED de AC-026 (web: credencial) em `web/tests/modules/tailscale-network.test.tsx`, com o marcador `SPECSFY: AC-026` e transporte e executor falsos — Refs: AC-026, US-007, FR-012, FR-003, NFR-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T026 [TEST] [TDD] [US-007] Escrever o teste RED de AC-026 (web: credencial) em `web/tests/modules/tailscale-network.test.tsx`, com o marcador `SPECSFY: AC-026` e transporte e executor falsos — Refs: AC-026, US-007, FR-012, FR-003, NFR-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T027 [TEST] [TDD] [US-007] Escrever o teste RED de AC-027 (web: rede, etiqueta e esta máquina) em `web/tests/modules/tailscale-network.test.tsx`, com o marcador `SPECSFY: AC-027` e transporte e executor falsos — Refs: AC-027, US-007, FR-012, FR-008, NFR-006 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T027 [TEST] [TDD] [US-007] Escrever o teste RED de AC-027 (web: rede, etiqueta e esta máquina) em `web/tests/modules/tailscale-network.test.tsx`, com o marcador `SPECSFY: AC-027` e transporte e executor falsos — Refs: AC-027, US-007, FR-012, FR-008, NFR-006 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T028 [TEST] [TDD] [US-007] Escrever o teste RED de AC-028 (web: estados e endereços) em `web/tests/modules/tailscale-network.test.tsx`, com o marcador `SPECSFY: AC-028` e transporte e executor falsos — Refs: AC-028, US-007, FR-012, NFR-006, NFR-004 — Depends: none
-  - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx` e observar RED válido.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T028 [TEST] [TDD] [US-007] Escrever o teste RED de AC-028 (web: estados e endereços) em `web/tests/modules/tailscale-network.test.tsx`, com o marcador `SPECSFY: AC-028` e transporte e executor falsos — Refs: AC-028, US-007, FR-012, NFR-006, NFR-004 — Depends: none
+  - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/tailscale-network.test.tsx` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste; a conferência visual fica na tarefa de código da tela.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 - [x] T029 [TEST] [TDD] [US-007] Escrever o teste RED de AC-029 (tui: credencial e esta máquina) em `shared/tests/tui-tailscale-network.test.ts`, com o marcador `SPECSFY: AC-029` e transporte e executor falsos — Refs: AC-029, US-007, FR-013, FR-003, NFR-001 — Depends: none
   - [x] **PREP**: Ler o código citado, a spec e o brief do lote.
@@ -1748,7 +1748,8 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
 
 #### Fase de interface
 
-- [ ] T040 [CODE] [US-007] Implementar a visão Credencial em `web/src/modules/tailscale/CredentialView.tsx`, o formulário de criar ao conectar a credencial em `CredentialConnectPage.tsx` e a ação de apagar em `CredentialRemovePage.tsx`, a página de entrar em `EnrollPage.tsx` e a explicação em Esta máquina, com os componentes `CredentialSummary`, `CredentialForm` e `CliCommandCard` em `web/src/components/tailscale/`, as stories, as visões em `web/src/app/modules.ts`, as rotas em `web/src/app/App.tsx`, os textos em `network-messages.ts` e o mockup em `mockup/data/tailscale.ts` e `mockup/routes.json` — Refs: AC-015, AC-026, AC-028, US-004, US-007, FR-003, FR-006, FR-012, FR-013, FR-014, NFR-004, NFR-006 — Depends: T026, T027, T028
+- [x] T040 [CODE] [US-007] Implementar a visão Credencial em `web/src/modules/tailscale/CredentialView.tsx`, o formulário de criar ao conectar a credencial em `CredentialConnectPage.tsx` e a ação de apagar em `CredentialRemovePage.tsx`, a página de entrar em `EnrollPage.tsx` e a explicação em Esta máquina, com os componentes `CredentialSummary`, `CredentialForm` e `CliCommandCard` em `web/src/components/tailscale/`, as stories, as visões em `web/src/app/modules.ts`, as rotas em `web/src/app/App.tsx`, os textos em `network-messages.ts` e o mockup em `mockup/data/tailscale.ts` e `mockup/routes.json` — Refs: AC-015, AC-026, AC-028, US-004, US-007, FR-003, FR-006, FR-012, FR-013, FR-014, NFR-004, NFR-006 — Depends: T026, T027, T028
+  <!-- specsfy:evidence {"task":"T040","refs":["AC-015","AC-026","AC-028","US-004","US-007","FR-003","FR-006","FR-012","FR-013","FR-014","NFR-004","NFR-006"],"files":["web/src/modules/tailscale/CredentialView.tsx","web/src/modules/tailscale/CredentialConnectPage.tsx","web/src/modules/tailscale/CredentialRemovePage.tsx","web/src/modules/tailscale/EnrollPage.tsx","web/src/components/tailscale/CliCommandCard.stories.tsx","web/src/components/tailscale/CliCommandCard.tsx","web/src/components/tailscale/CredentialForm.stories.tsx","web/src/app/modules.ts","web/src/app/App.tsx","mockup/data/tailscale.ts","mockup/routes.json"],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/tailscale-network.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
   - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
@@ -1757,7 +1758,8 @@ Cada lote registra no relatório o RED e o GREEN de todos os cenários dele.
   - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
   - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T041 [CODE] [US-007] Implementar a visão Rede em `web/src/modules/tailscale/NetworkView.tsx` com DataGrid e coluna ID para listar e a linha como link para consultar, a página da máquina em `NetworkDevicePage.tsx` com o formulário de editar aprovação e vencimento, a ação de apagar em `NetworkDeviceRemovePage.tsx`, `NetworkPreparePage.tsx` e `NetworkKeyPage.tsx`, com `NetworkDevicesTable` e `PolicyDiff`, as stories, o mockup e o registro em `INTERFACE.md` — Refs: AC-027, AC-028, US-007, FR-008, FR-012, NFR-004, NFR-006 — Depends: T026, T027, T028
+- [x] T041 [CODE] [US-007] Implementar a visão Rede em `web/src/modules/tailscale/NetworkView.tsx` com DataGrid e coluna ID para listar e a linha como link para consultar, a página da máquina em `NetworkDevicePage.tsx` com o formulário de editar aprovação e vencimento, a ação de apagar em `NetworkDeviceRemovePage.tsx`, `NetworkPreparePage.tsx` e `NetworkKeyPage.tsx`, com `NetworkDevicesTable` e `PolicyDiff`, as stories, o mockup e o registro em `INTERFACE.md` — Refs: AC-027, AC-028, US-007, FR-008, FR-012, NFR-004, NFR-006 — Depends: T026, T027, T028
+  <!-- specsfy:evidence {"task":"T041","refs":["AC-027","AC-028","US-007","FR-008","FR-012","NFR-004","NFR-006"],"files":["web/src/modules/tailscale/NetworkView.tsx","web/src/modules/tailscale/NetworkDevicePage.tsx","web/src/modules/tailscale/NetworkDeviceRemovePage.tsx","web/src/modules/tailscale/NetworkPreparePage.tsx","web/src/modules/tailscale/NetworkKeyPage.tsx","INTERFACE.md"],"commands":[{"run":"bun test --timeout 60000 web/tests/modules/tailscale-network.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
   - [ ] **PREP**: Ler o código citado, a spec e o brief do lote.
   - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
