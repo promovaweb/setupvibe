@@ -20,7 +20,7 @@ import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import "./network-messages.ts";
 
-const DEFAULT_CONSOLE = "https://login.tailscale.com/admin/settings/trust-credentials";
+const DEFAULT_CONSOLE = "https://console.tailscale.com/admin/settings/trust-credentials";
 
 export function CredentialRemovePage() {
   const { t } = useI18n();

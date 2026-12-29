@@ -19,8 +19,8 @@ import "../../modules/tailscale/network-messages.ts";
 const CREDENTIAL_LINE = /^[^\s\u0000-\u001f\u007f]{1,512}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CONSOLE_URL = {
-  oauth: "https://login.tailscale.com/admin/settings/trust-credentials",
-  "api-token": "https://login.tailscale.com/admin/settings/keys",
+  oauth: "https://console.tailscale.com/admin/settings/trust-credentials",
+  "api-token": "https://console.tailscale.com/admin/settings/keys",
 } as const;
 
 export interface CredentialFormProps {

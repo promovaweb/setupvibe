@@ -90,7 +90,12 @@ async function capture(cols: number, rows: number, script: (ui: Driver) => Promi
     async type(text) { await setup.mockInput.typeText(text); await render(); },
     async wait(check, what) {
       for (let i = 0; i < 100; i++) {
-        if (check(setup.captureCharFrame())) return;
+        // On a busy machine a frame can still be going out (OutputBusy): it is read on the next turn.
+        try {
+          if (check(setup.captureCharFrame())) return;
+        } catch (e) {
+          if (!/OutputBusy/.test(String(e))) throw e;
+        }
         await Bun.sleep(10);
         await render();
       }

@@ -12,6 +12,81 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.128",
+      "status": "released",
+      "date": "2026-12-29",
+      "target": null,
+      "summary": "O SetupVibe passa a cuidar das suas outras máquinas por SSH, configura o Tailscale com uma credencial só e simplifica o Proxmox.",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0117-01",
+          "type": "added",
+          "text": "**Tailscale com uma credencial só (spec 0117):** ligue um cliente OAuth ou um token de API uma vez e o SetupVibe prepara a etiqueta, põe esta máquina na rede sem navegador, aprova máquinas novas e cuida do vencimento das chaves. O valor fica cifrado no cofre e nunca volta para a tela. Vale na CLI, API, web e TUI; pelo MCP, um agente lê a rede e aprova uma máquina.",
+          "spec": "0117",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T15:44:56Z"
+        },
+        {
+          "id": "i-0118-01",
+          "type": "added",
+          "text": "**Máquinas por SSH (spec 0118):** guarde a lista das suas outras máquinas, à mão ou importada do SSH, do Tailscale, do Docker Swarm, do Ansible e do Proxmox. Confirme a identidade de cada uma, leia o estado de todas, cuide das chaves e instale o Tailscale em várias de uma vez, com uma chave de uso único para cada. O SetupVibe não guarda senha e para quando a identidade de um servidor muda. Vale na Remote, Server, Linux e Omarchy, na CLI, API, web e TUI; pelo MCP, um agente lê, atualiza o estado e instala o Tailscale.",
+          "spec": "0118",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T15:44:57Z"
+        },
+        {
+          "id": "i-0120-01",
+          "type": "added",
+          "text": "**Editar um servidor Proxmox (spec 0120):** mude o endereço, o token e a conferência do certificado de uma conexão, com teste antes de gravar.",
+          "spec": "0120",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T15:44:57Z"
+        },
+        {
+          "id": "i-0121-01",
+          "type": "changed",
+          "text": "**Telas do Proxmox mais simples (spec 0121):** as máquinas aparecem primeiro, com o estado do token e o próximo passo. A VM onde o SetupVibe roda fica protegida contra desligar, reiniciar e apagar.",
+          "spec": "0121",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T15:44:57Z"
+        },
+        {
+          "id": "i-0000-961",
+          "type": "changed",
+          "text": "**Menu lateral:** o item e o subitem abertos usam a cor do grupo, sem retângulo em volta.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T15:44:58Z"
+        },
+        {
+          "id": "i-0000-962",
+          "type": "changed",
+          "text": "**Logs:** a lista não repete o nome do arquivo em cada linha e a tela explica o que mostra.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T15:44:58Z"
+        },
+        {
+          "id": "i-0000-963",
+          "type": "fixed",
+          "text": "**Proxmox pelo nome do Tailscale:** a conexão encontra um servidor `.ts.net` mesmo quando o DNS do sistema falha.",
+          "spec": null,
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-29T15:44:58Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-29T15:44:58Z"
+    },
+    {
       "version": "2.0.0-dev.127",
       "status": "released",
       "date": "2026-12-29",

@@ -571,7 +571,7 @@ describe("Proxmox TUI groups, tags and bulk actions (SPEC-0108)", () => {
         // The large sizes show the snapshots beside: the frame waits for that read to end.
         for (let i = 0; i < 200 && h.frame().includes(T("px.sn.reading")); i++) await h.see(/[\s\S]/).then(() => Bun.sleep(15));
         // The scroll bar is as long as the path of the log makes the panel: it leaves the frame too.
-        const lines = h.frame().replace(/\d+ s\b/g, "0 s").replace(/[█▀▄](?=│)/g, " ").split("\n").slice(3, height - 1).map((line) => line.trimEnd());
+        const lines = (await h.see(/[\s\S]/)).replace(/\d+ s\b/g, "0 s").replace(/[█▀▄](?=│)/g, " ").split("\n").slice(3, height - 1).map((line) => line.trimEnd());
         // The path of the log has the folder and the date of the machine that runs the test: the frame stops before it.
         const log = lines.findIndex((line) => line.includes(T("px.d.log")));
         const panels = lines.slice(0, log < 0 ? undefined : log).join("\n") + "\n";

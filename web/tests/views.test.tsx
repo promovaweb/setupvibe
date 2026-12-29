@@ -490,6 +490,8 @@ test("AC-027: internal links point at addresses that exist", async () => {
     routes.add(entry.route);
     for (const view of entry.views ?? []) routes.add(view.route);
   }
+  // Pages reached from a view, such as /tailscale/enroll, are routes of the app and not items of the menu.
+  for (const match of read("app/App.tsx").matchAll(/^\s*\["(\/[a-z/-]+)",/gm)) routes.add(match[1]!);
   const chapter = readRoot(CHAPTER);
   const cited = [...chapter.matchAll(/`(\/(?:machine|tailscale|docker|settings)(?:\/[a-z]+)?)`/g)].map((match) => match[1]!);
   expect(cited).toContain("/machine/cpu");

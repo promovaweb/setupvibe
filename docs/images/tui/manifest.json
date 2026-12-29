@@ -17,7 +17,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "c190d46eac0fe4ed6b31690c66dc8ed0263d9d0a51c08cac26ce14da12d9b565"
+    "hash": "91657f7de25ae8d0a5a7afa7db96a0f0da7508d61f875eeb671da710f132c159"
   },
   {
     "file": "en/linux-ansible-conferencia.png",
@@ -177,7 +177,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "3e1d8ed32e85adda77abf2161725051d5ce3b1d1a4cba643d94fb04e9c0d7665"
+    "hash": "262a7375f5fc666bc48a4950ac3d8e6f8f63b8d94810cb9ab9e73f0ea509e7bb"
   },
   {
     "file": "en/linux-ficha.png",
@@ -197,7 +197,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0727afb9706a2a1c57a039761fbe7c1437b6d68f5b121a6747ee030bc18d5cbe"
+    "hash": "8291198ef5dd7966b55360b3e0de0ce12a1f7ba10f525e3877f6d4d3393ac8be"
   },
   {
     "file": "en/linux-inicio.png",
@@ -207,7 +207,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "b6882a21018dbcb0e175ccdd06b3dc9d471c9154bccb495a8718a07b12fe840e"
+    "hash": "cded5094eea8e11eafab495477563f9ae316c4c600fc23aefa8770cfb4331c29"
   },
   {
     "file": "en/linux-inventario-categorias.png",
@@ -317,7 +317,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "33fe5b6f1e6180fbdfb027b16d517f9d01090d2fe517a7f9156bacd532618b41"
+    "hash": "3d49040ea18ff995eac45091fa61959d108e7b4f8ac446f3db4bcd14676dee48"
   },
   {
     "file": "en/linux-proxmox-grupo-plano.png",
@@ -327,7 +327,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0757d2d2b22d774d3599160429ae9066c9e74cd91c9dcdc7b21dd994b5cda764"
+    "hash": "34c422922d96d091477c2e1aabc9c5a987d5026d8d7302331f3df23160ec22be"
   },
   {
     "file": "en/linux-proxmox-grupos.png",
@@ -337,7 +337,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2ea10f8feb3d1344453acd7b43ac74670597f8d5ea720c50c2052465c89a4674"
+    "hash": "d142678efa65ed52ddf534abeda42cf8f30d714e49246441e74458b32c97d681"
   },
   {
     "file": "en/linux-resultado.png",
@@ -387,7 +387,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "22f6dbb898ff865be2cb747f1e9719093d026f61f1d11bc9df36719cc35d6ebf"
+    "hash": "0f5c4f516ba86cbb9dba72c7207fba356a31d961cbcbd21e21f737cc6a274adf"
   },
   {
     "file": "en/linux-usuarios.png",
@@ -677,7 +677,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2a720b83b8937b4a2b33b730176ba01d9623e54fb869adbf2a23bf0e803aa945"
+    "hash": "f77380afc664ac46aec4a3379f3024d5f59ce232ccf59a6a884217a4d7a16e4c"
   },
   {
     "file": "en/omarchy-ansible-conferencia.png",
@@ -837,7 +837,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a41acd151307b12d2f4490bdc8071c1cba3cc39f859fef9fbfb7967bc63a363d"
+    "hash": "fc26bb970afee926d2c85c93593abd67778b4c72dc2f2a60d020e9c075d89b71"
   },
   {
     "file": "en/omarchy-ficha.png",
@@ -857,7 +857,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "c75eebab65534038e079baa818aa200a4b12e2a9d668e93ca8dc4844d1c40947"
+    "hash": "fac8caf67ee6484db2f887a4754f25c9b3e9ef1afaa9ebabeb2a78c5410c19ff"
   },
   {
     "file": "en/omarchy-inicio.png",
@@ -867,7 +867,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "f8c16040c913319b02e45df2eb103b12419d22284750937413c379e97652f90c"
+    "hash": "7ea53db02be294056fd429d4dbe5baff721ee40c0f3192ac529f95a4ee98c7f9"
   },
   {
     "file": "en/omarchy-inventario-categorias.png",
@@ -967,7 +967,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "f068c168aef24bbf5c38a9d3d4aa54179f6f62cc86220627466741cb32c2ba8d"
+    "hash": "40b6849a5eda40a9d5523c4e2580ae24fb18432d1c77326446a7eae92b253089"
   },
   {
     "file": "en/omarchy-qemu-confirmacao.png",
@@ -1097,7 +1097,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "4616df2b347daba58bc2563ed703aefaf1af226eb9622c643e416db2a9413930"
+    "hash": "3f7329b1129dcae544ab6ec4edd6b9caaee68eeaec3c2bcb3d4ae7350593c56b"
   },
   {
     "file": "en/omarchy-usuarios.png",
@@ -1117,7 +1117,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "38ff3d2a985fb0e8e5ad07fbb61c652aff465ab622c873a866e4e5c0d18552b0"
+    "hash": "08fdce1cb34f1b30d3a46a09e41e48f43c8f5e216520d7b9773e824b4c2ce0e3"
   },
   {
     "file": "en/remote-ansible-conferencia.png",
@@ -1277,7 +1277,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0a059595e0d3eb342c5f68dbc273dd2890582069f905b2fb8f6554d5338de3cd"
+    "hash": "52221fa00cd116b4d5c6a05884ab18bdcd9a158e3e8c86bcba87489006c425cb"
   },
   {
     "file": "en/remote-ficha.png",
@@ -1297,7 +1297,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a5e18d26fe770afc3fe860bced82430c63e59320e5b5a1eba238bc3154997b67"
+    "hash": "c89bc84f48bdf8be4ab12011d76bcdb5aaea741dce422330cb2ab73b93cbd5b4"
   },
   {
     "file": "en/remote-inicio.png",
@@ -1307,7 +1307,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8e150118edef048a3494c08a30110010b3b5388475579c565bbcaa8297ae396b"
+    "hash": "01daea39b5dc9320072670bdc1e4825d5d4dd4895f0119237d46ebb1a229aece"
   },
   {
     "file": "en/remote-inventario-categorias.png",
@@ -1447,7 +1447,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "55f1b6a85ed6eaad5472271418e866bbe39e07d0402b7166f90c81dbdba695d0"
+    "hash": "8814cb222b028fb4d52b1839b948adfcc0fd3320af826896b5a11e9f94485504"
   },
   {
     "file": "en/remote-usuarios.png",
@@ -1467,7 +1467,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "334e0b82bb4afb5e1688fd3dfa0953c0138639a41faef01a010718b1bdd387dd"
+    "hash": "c5d8c224589c4030e3ec1121e87a7a791643156bbf1fa5707e2a823caa7c40fe"
   },
   {
     "file": "en/server-ansible-conferencia.png",
@@ -1627,7 +1627,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "302d746058f2fadd10d3b089eea1a66ebcb5c1aa222c1fbe930a67b1d1a9d42f"
+    "hash": "b1a8d28282fd2e30e21d04a82647e9e6a032174cc0f320e2634f41c4af71c731"
   },
   {
     "file": "en/server-ficha.png",
@@ -1647,7 +1647,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8aa54875ef451bdee94887a07d3cf8258a683c897a34804ec1480fc0b888080e"
+    "hash": "4b9f98e4b1dab377984bb40c813fb46e703afa0197c7dfe5b1dd5a757410eb16"
   },
   {
     "file": "en/server-inicio.png",
@@ -1657,7 +1657,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "eb64aaafed630c5814d22428720037c9458bcb15618eb6033465e6c3344a0413"
+    "hash": "4bf53ffb05565c40021c523de5423e16929b90d9d03d3549bfa7ff4aa104a7eb"
   },
   {
     "file": "en/server-inventario-categorias.png",
@@ -1807,7 +1807,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8b6b05c1bb6f51fc8d92942e7c400125885c6f744cc5c4091a3be6bceb0f2f7e"
+    "hash": "c3441e851551ed13b733ae28be602bf9d5244f16fb94fbde14ffe8a7827f6e49"
   },
   {
     "file": "en/server-usuarios.png",
@@ -2307,7 +2307,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "08f1becd7a0d17107639bc7ff0ab89adcdf59eed2aa9d9dce15844f1512311d9"
+    "hash": "ed496d0c7f681fa7848035f40baba5c3600a447724bba8470d0abbbcfc485fbb"
   },
   {
     "file": "linux-ansible-conferencia.png",
@@ -2467,7 +2467,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "975893e8aad26277530c4d9fb00d02e0d8b18b597eca6caa8858e01c93c881a3"
+    "hash": "9b4dfef17b50940f9f6c0ff2f8ebc189e9ed18059fd870da8e34c9e3a52d0f71"
   },
   {
     "file": "linux-ficha.png",
@@ -2487,7 +2487,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c01d8998d50b114991d0670d1757280e5d4167bb34bf111267959e5fdafb9e66"
+    "hash": "1cb4a72920cc7f9429d7d1c718539624431ec667f5e644efc3f186fc347a0e3b"
   },
   {
     "file": "linux-inicio.png",
@@ -2497,7 +2497,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "56857dbbddece6a5e5c25dab96d0208950ee5086ca9f80afa0eb7d761f91c93f"
+    "hash": "253d55fa69c143de51f9a934e2b02d9d5ff255144c8b6a94a755d99b687bd073"
   },
   {
     "file": "linux-inventario-categorias.png",
@@ -2607,7 +2607,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "5884ff6555013ec0508ceade892f738912abc235c9321813d9351e21541f561d"
+    "hash": "d4496fb4c1f5e54be83d8b9e85873156ca8b674d9b5e52db910eb4c82a6c70d6"
   },
   {
     "file": "linux-proxmox-grupo-plano.png",
@@ -2617,7 +2617,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "721993c7913b2db0fc43a877b29d279d2fe5f15830acec55586dcd46959afb1d"
+    "hash": "f6fb63fd54d46cb50166596cd2869a4048d97d381fecf34d3de892bf3bbe9704"
   },
   {
     "file": "linux-proxmox-grupos.png",
@@ -2627,7 +2627,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "fe1fb5d8064fce467b0807e4779845af0f788839ae2d84ac21e3074cc01d7f25"
+    "hash": "03c237abbcee8da30e86a93376b59bf090ed61c74057bad94ca6f059af261961"
   },
   {
     "file": "linux-resultado.png",
@@ -2677,7 +2677,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "341b9f263a4f7dbda3095b49f369180a52b4107aeaad749dd6b2c9cc9075c9d5"
+    "hash": "f69aa2f409f1ac6f641afa6c2de7efdf1c73b7be3e4c71c9d51532729fb5e919"
   },
   {
     "file": "linux-usuarios.png",
@@ -2967,7 +2967,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "db7502e496b469844c98e2286ff6940e45bfae2be6b266002c5ab7d747ddc334"
+    "hash": "1adf421c0b2935e81a150105cbc694915f0f6accf4b3ef3d2de6cde58df1fa1d"
   },
   {
     "file": "omarchy-ansible-conferencia.png",
@@ -3127,7 +3127,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "3a44076106aa27d0222922ac25fac52c8a5e616fce6e246c95a3b67a51f2c78b"
+    "hash": "7814f3f7cf0b0d53de686681f2ef8e7944b16014c105cd0ec0104a0345851142"
   },
   {
     "file": "omarchy-ficha.png",
@@ -3147,7 +3147,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ea2e073fc99ca2ea974b92770dfd9102c508cf4f57796fe4e463f62387d07b4a"
+    "hash": "edc4cdbf450c64789b38f172dc22e489caced00102a8369db269cf356037eecb"
   },
   {
     "file": "omarchy-inicio.png",
@@ -3157,7 +3157,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "61d2c26bf9b160eafe5a8f409c71077f82efa948e7c4340553bb89b67fa7e439"
+    "hash": "cf84f6a6e80ba2933feeac805cc8e24652f63d3c193c2a52dabae80932aea12d"
   },
   {
     "file": "omarchy-inventario-categorias.png",
@@ -3257,7 +3257,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "4be7c30cf2097007fdacd6e0bfe78bb2ee6df0ee3c1f02d0efe8e760a69ae183"
+    "hash": "87ace907914bf144271dbdfeb83e90202cd38152e06a824e5b8f42be860ad931"
   },
   {
     "file": "omarchy-qemu-confirmacao.png",
@@ -3387,7 +3387,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f6e74b5563e7d8e8c33c798f505fc6322d3537abdd9cc71958bcc3643f39048c"
+    "hash": "1978d355479d01d4f0415c7a5b3fe3385758bd0599cdc55d42755e0b4b1a5e6c"
   },
   {
     "file": "omarchy-usuarios.png",
@@ -3407,7 +3407,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "938d63ddb06bc8f0cc6ac688b54ba341079c312174e7accf8029e199bfd7217d"
+    "hash": "e731e7cd23ec2cdc3ea1d2db62b0e5e37da0459b8db0494c5141e60d4b643e71"
   },
   {
     "file": "remote-ansible-conferencia.png",
@@ -3567,7 +3567,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a8184253b7510c6c60189a59f2b2a43ccbd36b3a887cf0663918ef2fbcac1692"
+    "hash": "f7c5547bc4efb076394332b0757e68bbd6dc3ce5b546c2e6e77bf080c48c05de"
   },
   {
     "file": "remote-ficha.png",
@@ -3587,7 +3587,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "93ec80475947ad2c4d6c834dedb55a8e6f4e9dbf13fea3bed4f184f8d56b0f9a"
+    "hash": "7763325e1c8c66684d5b2d7e311e13221e32b0fa5f52df2447b97adb3f4f7544"
   },
   {
     "file": "remote-inicio.png",
@@ -3597,7 +3597,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "28275f4ee64c88848569bba9a346750e046f0be7c4f0496c1ff69b3dc9ebf921"
+    "hash": "0f9ad28abcce456aad664439add48da2660e001c05576e2dd9d5f8a5480ac4d1"
   },
   {
     "file": "remote-inventario-categorias.png",
@@ -3737,7 +3737,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "9915f88e945980c008e2ab41f49af76bfcb68a9a25e13b78ae22e48249b4b88b"
+    "hash": "c1b53f5a4a8662ad4e986b1fb6d04e9f608cf83a18fcfe9f4ba07341433cae35"
   },
   {
     "file": "remote-usuarios.png",
@@ -3757,7 +3757,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "4e9c62a194310472d77a6efc6534de639ecffa754e824de1ceb143ab3b378941"
+    "hash": "1261743256ae823ffae1e822a563e6a5dcbb1b39e35a97acc5e11d00730e9c8f"
   },
   {
     "file": "server-ansible-conferencia.png",
@@ -3917,7 +3917,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c4a16a72fa2ae50ce5020a3e9f988642ab8ea606dde86c86949d81857a033cbf"
+    "hash": "e21ac01015130184defcec309a9aa1fd77324d4488d8dfee128a35dc15df042f"
   },
   {
     "file": "server-ficha.png",
@@ -3937,7 +3937,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "1cc929a17cbd90fae5294300b737884b3ed75c782393f168b5c9fb070ee2ce30"
+    "hash": "a99749323ebcacefa42f882ea5c6692852a9d6b5f581521d25a0737ad0cabd2d"
   },
   {
     "file": "server-inicio.png",
@@ -3947,7 +3947,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a5f9e8095ed80f40b4a0c597fa8cbf007a64ac7295eb40c15e223932db902ba4"
+    "hash": "bb024c17a63ec9576014d3fe247daed0fc8695517bda893e395f510e811b2e6d"
   },
   {
     "file": "server-inventario-categorias.png",
@@ -4097,7 +4097,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "dec8b110b6781dac2b115770fb0a227279bd7792df3a28959278af710f00500c"
+    "hash": "7f7bfac9ef651632b92a7096b4b11ab37aa9693166c1353ea42cc23cdd6b37fc"
   },
   {
     "file": "server-usuarios.png",

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { CREDENTIALS_PAGE } from "../tailscale/credential.ts";
 import { buildWeb, type WebBuildResult } from "../../scripts/build-web.ts";
 
 import { credits, manifest as app } from "../core/app/manifest.ts";
@@ -16,7 +17,7 @@ import { credits, manifest as app } from "../core/app/manifest.ts";
  * repository and credits, the same ones of the About screen of the TUI).
  */
 const host = (url: string) => new URL(url).hostname;
-const NAMED_HOSTS = ["www.w3.org", "react.dev", "pve.exemplo.com", "pve.example.com", host(app.site), host(app.repository), ...credits.map((credit) => host(credit.url))];
+const NAMED_HOSTS = ["www.w3.org", "react.dev", "pve.exemplo.com", "pve.example.com", host(app.site), host(app.repository), host(CREDENTIALS_PAGE), ...credits.map((credit) => host(credit.url))];
 
 describe("web build", () => {
   let dir: string;

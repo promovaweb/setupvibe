@@ -4,6 +4,26 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.128] - 2026-12-29
+
+O SetupVibe passa a cuidar das suas outras máquinas por SSH, configura o Tailscale com uma credencial só e simplifica o Proxmox.
+
+### Adicionado
+
+- **Tailscale com uma credencial só (spec 0117):** ligue um cliente OAuth ou um token de API uma vez e o SetupVibe prepara a etiqueta, põe esta máquina na rede sem navegador, aprova máquinas novas e cuida do vencimento das chaves. O valor fica cifrado no cofre e nunca volta para a tela. Vale na CLI, API, web e TUI; pelo MCP, um agente lê a rede e aprova uma máquina.
+- **Máquinas por SSH (spec 0118):** guarde a lista das suas outras máquinas, à mão ou importada do SSH, do Tailscale, do Docker Swarm, do Ansible e do Proxmox. Confirme a identidade de cada uma, leia o estado de todas, cuide das chaves e instale o Tailscale em várias de uma vez, com uma chave de uso único para cada. O SetupVibe não guarda senha e para quando a identidade de um servidor muda. Vale na Remote, Server, Linux e Omarchy, na CLI, API, web e TUI; pelo MCP, um agente lê, atualiza o estado e instala o Tailscale.
+- **Editar um servidor Proxmox (spec 0120):** mude o endereço, o token e a conferência do certificado de uma conexão, com teste antes de gravar.
+
+### Alterado
+
+- **Telas do Proxmox mais simples (spec 0121):** as máquinas aparecem primeiro, com o estado do token e o próximo passo. A VM onde o SetupVibe roda fica protegida contra desligar, reiniciar e apagar.
+- **Menu lateral:** o item e o subitem abertos usam a cor do grupo, sem retângulo em volta.
+- **Logs:** a lista não repete o nome do arquivo em cada linha e a tela explica o que mostra.
+
+### Corrigido
+
+- **Proxmox pelo nome do Tailscale:** a conexão encontra um servidor `.ts.net` mesmo quando o DNS do sistema falha.
+
 ## [2.0.0-dev.127] - 2026-12-29
 
 O Docker ganha a gestão do Swarm e o histórico de logs na CLI, API, MCP, web e TUI, e a edição Windows ganha o ReviOS como item opcional.
