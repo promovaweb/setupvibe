@@ -1,6 +1,6 @@
 # SetupVibe Aliases
 
-> Shell environment aliases — v0.42.7
+> Shell environment aliases — v0.42.8
 
 This is the exhaustive list of all aliases configured by SetupVibe on all platforms.
 

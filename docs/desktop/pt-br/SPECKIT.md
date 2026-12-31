@@ -2,7 +2,7 @@
 
 O SetupVibe instala o [Spec-Kit](https://github.com/github/spec-kit) na edição Desktop (macOS e Linux desktop) via `uv tool install specify-cli`.
 
-> Guia de ferramentas — v0.42.7
+> Guia de ferramentas — v0.42.8
 
 - **Comando:** `specify`
 - **Pacote:** `specify-cli` (PyPI)

@@ -1,6 +1,6 @@
 # SetupVibe — Server Edition
 
-> Linux server setup — v0.42.7
+> Linux server setup — v0.42.8
 
 Prepare the Linux server that will host your applications. Server installs Docker and Ansible and configures SSH access. If you use your VPS to write and test code, choose Desktop.
 

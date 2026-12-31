@@ -1,6 +1,6 @@
 # SetupVibe Windows Edition (Beta)
 
-> Native Windows utility setup — v0.42.7
+> Native Windows utility setup — v0.42.8
 
 Work directly in PowerShell on Windows 11. Clone a project with Git, run a Python script or start a Node.js application. The Windows edition also installs AI CLIs you can sign in to with your own account.
 

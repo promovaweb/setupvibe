@@ -1,6 +1,6 @@
 # SetupVibe — Desktop Edition
 
-> Cross-platform development environment setup — v0.42.7
+> Cross-platform development environment setup — v0.42.8
 
 Set up the computer or VPS where you write code. Desktop configures your shell and installs Git, Docker and language runtimes so you can clone a project and start its services.
 

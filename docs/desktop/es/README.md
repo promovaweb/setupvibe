@@ -1,6 +1,6 @@
 # SetupVibe — Edición Escritorio
 
-> Configuración de entorno de desarrollo multiplataforma — v0.42.7
+> Configuración de entorno de desarrollo multiplataforma — v0.42.8
 
 Prepara el equipo o el VPS donde escribes código. Desktop configura el terminal e instala Git, Docker y los entornos de ejecución para que puedas clonar el proyecto y poner en marcha sus servicios.
 

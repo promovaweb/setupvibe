@@ -1,6 +1,6 @@
 # SetupVibe — Edição Desktop
 
-> Configuração de ambiente de desenvolvimento multiplataforma — v0.42.7
+> Configuração de ambiente de desenvolvimento multiplataforma — v0.42.8
 
 Prepare o computador ou a VPS onde você escreve código. Em uma instalação, o Desktop configura o terminal, instala linguagens e deixa Git e Docker disponíveis para clonar o projeto e subir seus serviços.
 

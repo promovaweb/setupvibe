@@ -1,6 +1,6 @@
 # SetupVibe Documentation
 
-> Automated development environment setup — v0.42.7
+> Automated development environment setup — v0.42.8
 
 Choose the machine you want to prepare. Use Desktop for the computer or VPS where you develop, Windows for native PowerShell, Omarchy for an existing Omarchy 4 installation, and Server for the Linux host that runs your applications. Each guide below includes the install command and the checks to run afterwards.
 

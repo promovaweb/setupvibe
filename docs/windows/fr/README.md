@@ -1,6 +1,6 @@
 # Édition Windows de SetupVibe (Beta)
 
-> Configuration des utilitaires Windows natifs — v0.42.7
+> Configuration des utilitaires Windows natifs — v0.42.8
 
 Travaillez directement dans PowerShell sous Windows 11. Clonez un projet avec Git, exécutez un script Python ou démarrez une application Node.js. L’édition Windows installe aussi les outils d’IA auxquels vous pouvez vous connecter avec votre compte.
 

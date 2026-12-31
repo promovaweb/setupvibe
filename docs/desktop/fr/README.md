@@ -1,6 +1,6 @@
 # SetupVibe — Édition Bureau
 
-> Configuration de l'environnement de développement multiplateforme — v0.42.7
+> Configuration de l'environnement de développement multiplateforme — v0.42.8
 
 Préparez l’ordinateur ou le VPS sur lequel vous développez. Desktop configure le terminal et installe Git, Docker et les environnements d’exécution pour que vous puissiez cloner un projet et démarrer ses services.
 

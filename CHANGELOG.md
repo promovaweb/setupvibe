@@ -4,6 +4,10 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ---
 
+## [v0.42.8] - 2026-12-31
+
+- O README ganha a seção "Apoio", com as empresas que apoiam a Promovaweb: StayCloud e Orkesio. Os instaladores não mudam.
+
 ## [v0.42.7] - 2026-11-22
 
 - Os READMEs e os guias ajudam a escolher a edição pelo uso da máquina. Os parágrafos acompanham a largura da tela nos quatro idiomas.

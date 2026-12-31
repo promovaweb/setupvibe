@@ -1,6 +1,6 @@
 # SetupVibe — Edición Servidor
 
-> Configuración de servidor Linux — v0.42.7
+> Configuración de servidor Linux — v0.42.8
 
 Prepara el servidor Linux donde vas a alojar tus aplicaciones. Server instala Docker y Ansible y configura el acceso por SSH. Si usas el VPS para escribir y probar código, elige Desktop.
 
